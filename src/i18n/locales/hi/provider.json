@@ -372,7 +372,9 @@
       "REQUEST_OFFERS_FULL": "इस अनुरोध पर पहले ही काफ़ी सेवा देने वाले जवाब दे चुके हैं।",
       "OFFER_RATE_REQUIRED": "इस काम के लिए अपनी दर बताएँ।",
       "NURSERY_STOCK_SHORT": "उस दिन के लिए आपके पास इतने तैयार पौधे नहीं हैं।",
-      "JOB_NOT_STARTED": "इसे आप काम के दिन पूरा दिखा सकते हैं।"
+      "JOB_NOT_STARTED": "इसे आप काम के दिन पूरा दिखा सकते हैं।",
+      "RATING_INVALID": "1 से 5 स्टार चुनें।",
+      "RATING_TAG_UNKNOWN": "चुना हुआ एक शब्द अब सूची में नहीं है। फिर से चुनकर भेजें।"
     },
     "catalogue": {
       "category": {
@@ -669,7 +671,11 @@
       "cancelYes": "हाँ, रद्द करें",
       "done": "पूरा",
       "cancelledByFarmer": "किसान ने रद्द किया",
-      "cancelledByYou": "आपने रद्द किया"
+      "cancelledByYou": "आपने रद्द किया",
+      "thisFarmer": "यह किसान",
+      "newFarmer": "नया किसान",
+      "rateFarmerQuestion": "यह किसान कैसा रहा?",
+      "youGave": "आपने इस किसान को दिए"
     }
   }
 }

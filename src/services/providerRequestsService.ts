@@ -15,6 +15,7 @@ import type { RequestPlant } from '@/services/farmServicesService';
 export const PROVIDER_REQUEST_CODES = [
   'NOT_AUTHENTICATED', 'PROVIDER_ROLE_NOT_ACTIVE', 'REQUEST_NOT_AVAILABLE', 'REQUEST_INPUT_INVALID',
   'REQUEST_DATE_INVALID', 'REQUEST_OFFERS_FULL', 'OFFER_RATE_REQUIRED', 'NURSERY_STOCK_SHORT', 'JOB_NOT_STARTED',
+  'RATING_INVALID', 'RATING_TAG_UNKNOWN',
 ] as const;
 export type ProviderRequestErrorCode = (typeof PROVIDER_REQUEST_CODES)[number] | 'UNAVAILABLE';
 
@@ -48,7 +49,16 @@ export interface ProviderRequestCard {
   agreed_unit: string | null;
   agreed_date: string | null;
   cancelled_by: 'FARMER' | 'PROVIDER' | null;
+  /** The farmer's stars for this job; null until the blind rule shows them. */
   farmer_rating: number | null;
+  farmer_rating_tags?: string[] | null;
+  /** This provider's own stars and words for the farmer on this job. */
+  my_rating?: number | null;
+  my_rating_tags?: string[] | null;
+  /** A finished job of this provider that he has not rated yet. */
+  rating_due?: boolean;
+  /** The farmer as a customer of services: shown ratings only; the average is null below the minimum count. */
+  farmer_score?: { rating_count: number; rating_average: number | null; jobs_completed: number } | null;
   created_at: string;
   /** Present only once the request is booked with this provider. */
   farmer: {
@@ -96,4 +106,7 @@ export const providerRequestsService = {
   /** Takes back an answer the farmer has not accepted yet, or cancels a booked job. */
   cancel: (requestId: string) => inboxCall('provider_request_cancel', { p_request_id: requestId }),
   done: (requestId: string) => inboxCall('provider_job_done', { p_request_id: requestId }),
+  /** Stars and picture words for the farmer of a finished job; given once. */
+  rate: (requestId: string, stars: number, tags: string[]) =>
+    inboxCall('provider_request_rate', { p_request_id: requestId, p: { stars, tags } }),
 };

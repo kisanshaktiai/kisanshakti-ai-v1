@@ -4,7 +4,8 @@ import { MemoryRouter } from 'react-router-dom';
 
 const mocks = vi.hoisted(() => ({
   online: true,
-  requests: { inbox: vi.fn(), respond: vi.fn(), cancel: vi.fn(), done: vi.fn() },
+  requests: { inbox: vi.fn(), respond: vi.fn(), cancel: vi.fn(), done: vi.fn(), rate: vi.fn() },
+  farm: { ratingTags: vi.fn() },
   provider: { loadCatalogue: vi.fn(), cropNames: vi.fn() },
 }));
 
@@ -17,6 +18,7 @@ vi.mock('@/i18n/config', () => ({
 }));
 vi.mock('@/hooks/useOfflineStatus', () => ({ useOfflineStatus: () => mocks.online }));
 vi.mock('@/services/providerRequestsService', () => ({ providerRequestsService: mocks.requests }));
+vi.mock('@/services/farmServicesService', () => ({ farmServicesService: mocks.farm }));
 vi.mock('@/services/providerWorkspaceService', async () => {
   const actual = await vi.importActual<typeof import('@/services/providerWorkspaceService')>('@/services/providerWorkspaceService');
   return { ...actual, providerWorkspaceService: mocks.provider };
@@ -65,6 +67,9 @@ describe('Requests from farmers (provider side)', () => {
     act(() => useProviderRequestsStore.setState({ inbox: null }));
     mocks.provider.loadCatalogue.mockResolvedValue(catalogue);
     mocks.provider.cropNames.mockResolvedValue({ 'c-1': { default: 'Test Crop One' } });
+    mocks.farm.ratingTags.mockResolvedValue([
+      { code: 'PAID_ON_TIME', label_en: 'Paid on time' }, { code: 'LAND_READY', label_en: 'Land was ready' },
+    ]);
   });
 
   it('a new request shows the work, the amount, the day and the distance, and nothing about the farmer', async () => {
@@ -164,5 +169,34 @@ describe('Requests from farmers (provider side)', () => {
     answer(mocks.requests.inbox, empty);
     show();
     expect(await screen.findByText('identity.home.SERVICE_PROVIDER.requestsTitle')).not.toBeNull();
+  });
+  it('a new request shows the farmer\'s stars from other providers, or "new" while there are too few', async () => {
+    answer(mocks.requests.inbox, { ...empty, new: [
+      { ...direct, farmer_score: { rating_count: 9, rating_average: 4.67, jobs_completed: 11 } },
+      { ...direct, id: 'r-8', farmer_score: { rating_count: 2, rating_average: null, jobs_completed: 2 } },
+    ] });
+    show();
+    expect((await screen.findAllByText('provider.requests.thisFarmer')).length).toBe(2);
+    expect(screen.queryByText('4.7')).not.toBeNull();
+    expect(screen.queryByText('(9)')).not.toBeNull();
+    expect(screen.getAllByText('provider.requests.newFarmer').length).toBe(1);
+  });
+
+  it('a finished job asks the provider for stars and words for the farmer, once', async () => {
+    const finished = { ...direct, id: 'r-9', status: 'DONE', agreed_rate: 1200, agreed_unit: 'PER_ACRE', agreed_date: dayValue(0),
+      farmer: { name: 'Test Farmer', mobile: '9000000000', land_name: 'Test land', village: 'Test village', lat: null, lon: null }, rating_due: true };
+    answer(mocks.requests.inbox, { ...empty, past: [finished] });
+    answer(mocks.requests.rate, { ...empty, past: [{ ...finished, rating_due: false, my_rating: 4, my_rating_tags: ['LAND_READY'] }] });
+    show();
+    expect(await screen.findByText('provider.requests.rateFarmerQuestion')).not.toBeNull();
+    expect(mocks.farm.ratingTags).toHaveBeenCalledWith('PROVIDER_TO_FARMER');
+    // nothing can be sent before a star is chosen
+    expect(screen.queryByText('farmServices.requests.sendStars')).toBeNull();
+    fireEvent.click(screen.getAllByLabelText('farmServices.requests.starN')[3]);
+    fireEvent.click(await screen.findByText('farmServices.ratingTag.PROVIDER_TO_FARMER.LAND_READY'));
+    fireEvent.click(screen.getByText('farmServices.requests.sendStars'));
+    await waitFor(() => expect(mocks.requests.rate).toHaveBeenCalledWith('r-9', 4, ['LAND_READY']));
+    await waitFor(() => expect(screen.queryByText('provider.requests.rateFarmerQuestion')).toBeNull());
+    expect(screen.queryByText('provider.requests.youGave')).not.toBeNull();
   });
 });

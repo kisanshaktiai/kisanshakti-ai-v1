@@ -177,6 +177,7 @@ export default function MyServiceRequests() {
                 {Number(o.rating_average).toFixed(1)} ({o.rating_count})
               </span>
             )}
+            {o.rating_average == null && <span className="font-semibold">{t('farmServices.ratings.newProvider')}</span>}
           </p>
         </div>
         <div className="flex flex-wrap items-end justify-between gap-2">

@@ -181,7 +181,8 @@
     "ratings": {
       "goodQuestion": "What was good?",
       "blindNote": "The other side sees your stars only after rating you too, or after some days. Stars cannot be changed later.",
-      "theyGaveYou": "The provider gave you"
+      "theyGaveYou": "The provider gave you",
+      "newProvider": "New"
     },
     "ratingTag": {
       "FARMER_TO_PROVIDER": {

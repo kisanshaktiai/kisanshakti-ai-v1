@@ -16,6 +16,8 @@ import { useServiceIcons } from '@/hooks/useServiceIcons';
 import {
   providerRequestsService, type ProviderInbox, type ProviderRequestCard,
 } from '@/services/providerRequestsService';
+import { RatingWordList, RatingWordPicker } from '@/components/services/RatingWords';
+import { farmServicesService, type RatingTag } from '@/services/farmServicesService';
 import { nurseryPhotoUrl } from '@/services/nurseryPhotoService';
 import { localName, providerWorkspaceService, type LocalNames } from '@/services/providerWorkspaceService';
 import { amountText, dayValue, estimateText, phoneLink, plantVarietyText, rateText } from '@/lib/farmServicesText';
@@ -69,6 +71,9 @@ export default function ProviderRequests() {
   const [change, setChange] = useState<{ id: string; rate: string; date: string } | null>(null);
   const [confirmCancel, setConfirmCancel] = useState<string | null>(null);
   const [cropNames, setCropNames] = useState<Record<string, LocalNames>>({});
+  const [stars, setStars] = useState<Record<string, number>>({});
+  const [words, setWords] = useState<Record<string, string[]>>({});
+  const [ratingTags, setRatingTags] = useState<RatingTag[]>([]);
 
   const all = inbox ? [...inbox.new, ...inbox.waiting, ...inbox.jobs, ...inbox.past] : [];
   const cropIdsKey = Array.from(new Set(all.map((r) => r.plant?.crop_id).filter(Boolean) as string[])).sort().join(',');
@@ -80,6 +85,41 @@ export default function ProviderRequests() {
       .catch(() => { /* the plant shows by its variety alone */ });
     return () => { cancelled = true; };
   }, [cropIdsKey]);
+
+  // The picture words are read once, when a finished job waits for this provider's stars. Stars can be sent without them.
+  const ratingDue = all.some((r) => r.rating_due);
+  useEffect(() => {
+    if (!ratingDue || ratingTags.length > 0) return;
+    let cancelled = false;
+    Promise.resolve().then(() => farmServicesService.ratingTags('PROVIDER_TO_FARMER'))
+      .then((tags) => { if (!cancelled && Array.isArray(tags)) setRatingTags(tags); })
+      .catch(() => { /* the stars alone can still be sent */ });
+    return () => { cancelled = true; };
+  }, [ratingDue, ratingTags.length]);
+  const toggleWord = (requestId: string, code: string) => setWords((current) => {
+    const mine = current[requestId] ?? [];
+    return { ...current, [requestId]: mine.includes(code) ? mine.filter((c) => c !== code) : [...mine, code] };
+  });
+
+  /** The farmer as other providers rated him: stars and count, or "New" while there are too few ratings. Never a name. */
+  const farmerScore = (r: ProviderRequestCard) => {
+    if (!r.farmer_score) return null;
+    const { rating_average: average, rating_count: count } = r.farmer_score;
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-muted/60 px-3 py-2">
+        <span className="text-base font-semibold text-foreground">{t('provider.requests.thisFarmer')}</span>
+        {average != null ? (
+          <span className="inline-flex items-center gap-1 text-base font-bold text-foreground">
+            <Star className="h-5 w-5 fill-current text-warning" aria-hidden="true" />
+            {new Intl.NumberFormat(i18n.language, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(Number(average))}
+            <span className="text-sm font-semibold text-muted-foreground">({count})</span>
+          </span>
+        ) : (
+          <StatusBadge tone="neutral">{t('provider.requests.newFarmer')}</StatusBadge>
+        )}
+      </div>
+    );
+  };
 
   /** Runs one write; every write answers with the whole inbox, kept by the service. */
   const act = async (id: string, write: () => Promise<ProviderInbox>) => {
@@ -188,6 +228,7 @@ export default function ProviderRequests() {
             </p>
           )}
         </div>
+        {farmerScore(r)}
 
         {changing ? (
           <div className="space-y-3">
@@ -262,6 +303,7 @@ export default function ProviderRequests() {
         <StatusBadge tone="busy">{t('provider.requests.waitingFarmer')}</StatusBadge>
         {r.my_offer && <p className="text-base font-bold text-foreground">{rateText(r.my_offer.rate, r.my_offer.pricing_unit, r.currency)}</p>}
       </div>
+      {farmerScore(r)}
       {cancelBlock(r, 'provider.requests.takeBackQuestion', 'provider.requests.takeBack')}
     </Panel>
   );
@@ -316,30 +358,97 @@ export default function ProviderRequests() {
     );
   };
 
-  const pastRow = (r: ProviderRequestCard) => (
-    <Panel key={r.id} className="flex items-center gap-3">
-      <div className="flex-1 min-w-0">
-        <p className="text-base font-bold leading-tight text-foreground break-words">{titleOf(r)}</p>
-        <p className="text-sm text-muted-foreground break-words">
-          {[r.farmer?.name, formatDay(r.agreed_date ?? r.needed_date)].filter(Boolean).join(' · ')}
-        </p>
-      </div>
-      {r.status === 'DONE' ? (
-        <StatusBadge tone="good">
-          {t('provider.requests.done')}
-          {r.farmer_rating != null && (
-            <span className="inline-flex items-center gap-0.5">
-              <Star className="h-4 w-4 fill-current text-warning" aria-hidden="true" />{r.farmer_rating}
-            </span>
-          )}
-        </StatusBadge>
-      ) : (
-        <StatusBadge tone="off">
-          {t(r.cancelled_by === 'FARMER' ? 'provider.requests.cancelledByFarmer' : 'provider.requests.cancelledByYou')}
-        </StatusBadge>
-      )}
-    </Panel>
+  const starRow = (count: number, label: string) => (
+    <p className="flex items-center gap-1" aria-label={label}>
+      {[1, 2, 3, 4, 5].map((n) => (
+        <Star key={n} className={cn('h-6 w-6', n <= count ? 'fill-current text-warning' : 'text-muted-foreground/40')} aria-hidden="true" />
+      ))}
+    </p>
   );
+
+  const pastRow = (r: ProviderRequestCard) => {
+    const chosen = stars[r.id] ?? 0;
+    return (
+      <Panel key={r.id} className="space-y-3">
+        <div className="flex items-center gap-3">
+          <div className="flex-1 min-w-0">
+            <p className="text-base font-bold leading-tight text-foreground break-words">{titleOf(r)}</p>
+            <p className="text-sm text-muted-foreground break-words">
+              {[r.farmer?.name, formatDay(r.agreed_date ?? r.needed_date)].filter(Boolean).join(' · ')}
+            </p>
+          </div>
+          {r.status === 'DONE' ? (
+            <StatusBadge tone="good">
+              {t('provider.requests.done')}
+              {r.farmer_rating != null && (
+                <span className="inline-flex items-center gap-0.5">
+                  <Star className="h-4 w-4 fill-current text-warning" aria-hidden="true" />{r.farmer_rating}
+                </span>
+              )}
+            </StatusBadge>
+          ) : (
+            <StatusBadge tone="off">
+              {t(r.cancelled_by === 'FARMER' ? 'provider.requests.cancelledByFarmer' : 'provider.requests.cancelledByYou')}
+            </StatusBadge>
+          )}
+        </div>
+
+        {r.farmer_rating != null && <RatingWordList direction="FARMER_TO_PROVIDER" codes={r.farmer_rating_tags ?? []} />}
+
+        {r.rating_due && (
+          <div className="space-y-3 border-t border-border pt-3">
+            <p className="text-base font-bold text-foreground">{t('provider.requests.rateFarmerQuestion')}</p>
+            <div className="flex justify-between" role="group" aria-label={t('provider.requests.rateFarmerQuestion')}>
+              {[1, 2, 3, 4, 5].map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  aria-label={t('farmServices.requests.starN', { count: n })}
+                  aria-pressed={chosen === n}
+                  disabled={!!busyId}
+                  onClick={() => setStars((current) => ({ ...current, [r.id]: n }))}
+                  className="flex h-14 w-14 items-center justify-center rounded-full active:scale-95"
+                >
+                  <Star className={cn('h-10 w-10', n <= chosen ? 'fill-current text-warning' : 'text-muted-foreground/50')} aria-hidden="true" />
+                </button>
+              ))}
+            </div>
+            {chosen > 0 && (
+              <>
+                <RatingWordPicker
+                  direction="PROVIDER_TO_FARMER"
+                  tags={ratingTags}
+                  chosen={words[r.id] ?? []}
+                  onToggle={(code) => toggleWord(r.id, code)}
+                  disabled={!!busyId}
+                  label={t('farmServices.ratings.goodQuestion')}
+                />
+                <Button
+                  className="h-14 w-full rounded-2xl text-lg font-bold"
+                  disabled={!!busyId || !isOnline}
+                  onClick={() => act(r.id, () => providerRequestsService.rate(r.id, chosen, words[r.id] ?? []))}
+                >
+                  {t('farmServices.requests.sendStars')}
+                </Button>
+                <p className="flex items-start gap-2 text-sm text-muted-foreground">
+                  <Lock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                  {t('farmServices.ratings.blindNote')}
+                </p>
+              </>
+            )}
+          </div>
+        )}
+
+        {r.my_rating != null && (
+          <div className="space-y-2 border-t border-border pt-3">
+            <p className="text-sm font-semibold text-muted-foreground">{t('provider.requests.youGave')}</p>
+            {starRow(r.my_rating, t('farmServices.requests.starN', { count: r.my_rating }))}
+            <RatingWordList direction="PROVIDER_TO_FARMER" codes={r.my_rating_tags ?? []} />
+          </div>
+        )}
+      </Panel>
+    );
+  };
 
   const empty = !!inbox && all.length === 0;
 

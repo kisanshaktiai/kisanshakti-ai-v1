@@ -372,7 +372,9 @@
       "REQUEST_OFFERS_FULL": "Enough providers have already answered this request.",
       "OFFER_RATE_REQUIRED": "Give your rate for this work.",
       "NURSERY_STOCK_SHORT": "You do not have enough plants ready for that day.",
-      "JOB_NOT_STARTED": "You can mark this done on the day of the work."
+      "JOB_NOT_STARTED": "You can mark this done on the day of the work.",
+      "RATING_INVALID": "Choose 1 to 5 stars.",
+      "RATING_TAG_UNKNOWN": "One of the chosen words is no longer in the list. Choose again and send."
     },
     "catalogue": {
       "category": {
@@ -669,7 +671,11 @@
       "cancelYes": "Yes, cancel",
       "done": "Done",
       "cancelledByFarmer": "Cancelled by the farmer",
-      "cancelledByYou": "Cancelled by you"
+      "cancelledByYou": "Cancelled by you",
+      "thisFarmer": "This farmer",
+      "newFarmer": "New farmer",
+      "rateFarmerQuestion": "How was this farmer?",
+      "youGave": "You gave this farmer"
     }
   }
 }

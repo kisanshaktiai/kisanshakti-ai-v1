@@ -95,6 +95,7 @@ export default function NurseryStorePage() {
                 {provider.rating_average.toFixed(1)} ({provider.rating_count})
               </StatusBadge>
             )}
+            {provider.rating_average == null && <StatusBadge tone="neutral">{t('farmServices.ratings.newProvider')}</StatusBadge>}
             {provider.verification_level && (
               <StatusBadge tone="neutral">{t(`farmServices.verification.${provider.verification_level}`, { defaultValue: provider.verification_level })}</StatusBadge>
             )}

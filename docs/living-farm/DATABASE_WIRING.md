@@ -376,4 +376,17 @@ The app does not call the new functions yet. Screens to build: stars with pictur
 
 Word names come from `farmServices.ratingTag.<direction>.<code>` (en, hi, mr), with the catalogue's `label_en` as fallback. Rendered at 320 px (Marathi) and 393 px (English) with test answers: the request sent was `{"p_request_id":"r4","p":{"stars":4,"tags":["ON_TIME","FAIR_RATE"]}}`. Not exercised against the live database: no live job is done yet.
 
-Still to build: the provider's rating of the farmer, the farmer's score on provider request cards with "New" labels, and My rating.
+**2. Provider rates the farmer, and 3. the farmer's score and "New" labels (2026-11-28).** `ProviderRequests.tsx`, `providerRequestsService.ts`, and one line each in `ServiceProviders.tsx`, `NurseryStorePage.tsx`, `MyServiceRequests.tsx`.
+
+| What the screen does | Wiring |
+|---|---|
+| A finished job the provider has not rated shows stars, then picture words, then Send | `rating_due` from `provider_request_card`; words from `service_rating_tags`, direction `PROVIDER_TO_FARMER` |
+| Sends the provider's stars and words | `provider_request_rate(p_request_id, p: {stars, tags})`, which answers with the inbox |
+| Shows what the provider gave, after rating | `my_rating`, `my_rating_tags` |
+| Shows the farmer's stars and words for the provider | `farmer_rating`, `farmer_rating_tags`; the server sends them only when the blind rule allows |
+| New and waiting requests show "This farmer" with stars and count, or "New farmer" | `farmer_score.rating_average` (null below the minimum count) and `rating_count`; no name or number is in it |
+| Farmer side: a provider with no average shows "New" on the provider list, the nursery store and each answer | `rating_average` null, as the server now stores it below the minimum count |
+
+Rendered at 320 px (Marathi) and 393 px (English) with test answers: no overflow, no text under 12 px, no control under 36 px. The request sent was `{"p_request_id":"r4","p":{"stars":4,"tags":["PAID_ON_TIME","EASY_TO_FIND"]}}`; the words were read with `direction=eq.PROVIDER_TO_FARMER&order=sort_order.asc`. Two tests added in `providerRequests.test.tsx`. Not exercised against the live database: no live job is done yet.
+
+Still to build: My rating (`farm_service_my_score`).

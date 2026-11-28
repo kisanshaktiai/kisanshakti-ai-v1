@@ -281,6 +281,7 @@ export default function ServiceProviders() {
                           {Number(p.rating_average).toFixed(1)} ({p.rating_count})
                         </span>
                       )}
+                      {p.rating_average == null && <span className="ml-2 font-semibold">{t('farmServices.ratings.newProvider')}</span>}
                     </p>
                   </div>
                   <button
