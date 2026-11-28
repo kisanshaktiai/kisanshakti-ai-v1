@@ -6,7 +6,7 @@ const mocks = vi.hoisted(() => ({
   online: true,
   farm: {
     enabled: vi.fn(), nearby: vi.fn(), providers: vi.fn(), store: vi.fn(), myRequests: vi.fn(), createRequest: vi.fn(),
-    acceptOffer: vi.fn(), declineOffer: vi.fn(), cancelRequest: vi.fn(), rateRequest: vi.fn(), saveProvider: vi.fn(),
+    acceptOffer: vi.fn(), declineOffer: vi.fn(), cancelRequest: vi.fn(), rateRequest: vi.fn(), rateRequestWith: vi.fn(), ratingTags: vi.fn(), saveProvider: vi.fn(),
   },
   provider: { loadCatalogue: vi.fn(), cropNames: vi.fn() },
   lands: [] as Record<string, unknown>[],
@@ -448,6 +448,26 @@ describe('Sorting, saving and asking (farmer side)', () => {
     await waitFor(() => expect(mocks.farm.rateRequest).toHaveBeenCalledWith('r-2', 4));
     await waitFor(() => expect(screen.queryByText('farmServices.requests.rateQuestion')).toBeNull());
     expect(screen.queryByLabelText('farmServices.requests.yourStars')).not.toBeNull();
+  });
+
+  it('my requests: words chosen with the stars are sent together; the stars of the provider show once the server gives them', async () => {
+    const done = { ...openRequest, id: 'r-2', status: 'DONE', agreed_rate: 1200, agreed_unit: 'PER_ACRE', agreed_date: '2027-01-10' };
+    mocks.farm.myRequests.mockResolvedValue([done]);
+    mocks.farm.ratingTags.mockResolvedValue([{ code: 'ON_TIME', label_en: 'On time' }, { code: 'GOOD_WORK', label_en: 'Good work' }]);
+    mocks.farm.rateRequestWith.mockResolvedValue([
+      { ...done, farmer_rating: 5, farmer_rating_tags: ['GOOD_WORK'], provider_rating: 4, provider_rating_tags: ['PAID_ON_TIME'] },
+    ]);
+    renderAt('/app/services-near-me/requests', <MyServiceRequests />);
+    expect(await screen.findByText('farmServices.requests.rateQuestion')).not.toBeNull();
+    await waitFor(() => expect(mocks.farm.ratingTags).toHaveBeenCalledWith('FARMER_TO_PROVIDER'));
+    expect(screen.queryByText('farmServices.ratings.goodQuestion')).toBeNull();
+    fireEvent.click(screen.getAllByLabelText('farmServices.requests.starN')[4]);
+    fireEvent.click(await screen.findByText('farmServices.ratingTag.FARMER_TO_PROVIDER.GOOD_WORK'));
+    fireEvent.click(screen.getByText('farmServices.requests.sendStars'));
+    await waitFor(() => expect(mocks.farm.rateRequestWith).toHaveBeenCalledWith('r-2', 5, ['GOOD_WORK']));
+    expect(mocks.farm.rateRequest).not.toHaveBeenCalled();
+    expect(await screen.findByText('farmServices.ratings.theyGaveYou')).not.toBeNull();
+    expect(screen.queryByText('farmServices.ratingTag.PROVIDER_TO_FARMER.PAID_ON_TIME')).not.toBeNull();
   });
 
   it('my requests: nothing asked yet leads to finding a provider', async () => {

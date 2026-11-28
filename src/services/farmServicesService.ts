@@ -19,7 +19,7 @@ export const FARM_SERVICES_CODES = [
   'REQUEST_INPUT_INVALID', 'REQUEST_QUANTITY_INVALID', 'REQUEST_DATE_INVALID', 'REQUEST_LAND_INVALID',
   'REQUEST_LAND_NOT_LOCATED', 'REQUEST_LIMIT_REACHED', 'REQUEST_SERVICE_NOT_FOUND', 'REQUEST_UNIT_INVALID',
   'REQUEST_NOT_FOUND', 'REQUEST_NOT_AVAILABLE', 'PROVIDER_NOT_ACCEPTING', 'PROVIDER_OUT_OF_REACH',
-  'PROVIDER_NOT_FOUND', 'NURSERY_STOCK_SHORT', 'OFFER_NOT_FOUND', 'OFFER_NOT_AVAILABLE', 'RATING_INVALID',
+  'PROVIDER_NOT_FOUND', 'NURSERY_STOCK_SHORT', 'OFFER_NOT_FOUND', 'OFFER_NOT_AVAILABLE', 'RATING_INVALID', 'RATING_TAG_UNKNOWN',
 ] as const;
 export type FarmServicesErrorCode = (typeof FARM_SERVICES_CODES)[number] | 'UNAVAILABLE';
 
@@ -129,11 +129,20 @@ export interface FarmRequest {
   agreed_date: string | null;
   cancelled_by: 'FARMER' | 'PROVIDER' | null;
   farmer_rating: number | null;
+  /** The words the farmer gave with his stars. */
+  farmer_rating_tags?: string[] | null;
+  /** The provider's stars for the farmer; null until the blind rule shows them. */
+  provider_rating?: number | null;
+  provider_rating_tags?: string[] | null;
   created_at: string;
   /** The provider's number is present only once the request is booked. */
   provider: { account_id: string; public_name: string; mobile: string | null } | null;
   offers: RequestOffer[];
 }
+export type RatingDirection = 'FARMER_TO_PROVIDER' | 'PROVIDER_TO_FARMER';
+/** One picture word of the rating catalogue (service_rating_tags). */
+export interface RatingTag { code: string; label_en: string; }
+
 /** One of: a provider's service, a nursery plant, or a service asked of everyone near the land. */
 export interface FarmRequestInput {
   kind: 'SERVICE' | 'NURSERY';
@@ -191,6 +200,16 @@ export const farmServicesService = {
   cancelRequest: (requestId: string) => rpc<FarmRequest[]>('farm_service_request_cancel', { p_request_id: requestId }),
   rateRequest: (requestId: string, stars: number) =>
     rpc<FarmRequest[]>('farm_service_request_rate', { p_request_id: requestId, p_stars: stars }),
+  /** Stars with picture words. */
+  rateRequestWith: (requestId: string, stars: number, tags: string[]) =>
+    rpc<FarmRequest[]>('farm_service_request_rate_with', { p_request_id: requestId, p: { stars, tags } }),
+  /** The active picture words of one direction, in catalogue order. */
+  async ratingTags(direction: RatingDirection): Promise<RatingTag[]> {
+    const { data, error } = await (supabase as any).from('service_rating_tags')
+      .select('code, label_en, sort_order').eq('direction', direction).order('sort_order');
+    if (error) throw toError(error);
+    return (data ?? []) as RatingTag[];
+  },
   saveProvider: (accountId: string, saved: boolean) =>
     rpc<boolean>('farm_services_save_provider', { p_account_id: accountId, p_saved: saved }),
 };

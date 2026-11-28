@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
-  CalendarDays, Check, CheckCheck, CircleCheck, ClipboardList, Handshake, MapPin, MessageCircle, Phone, Send, Star, TreePine,
+  CalendarDays, Check, CheckCheck, CircleCheck, ClipboardList, Handshake, Lock, MapPin, MessageCircle, Phone, Send, Star, TreePine,
   type LucideIcon,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -11,7 +11,8 @@ import { Panel, ProviderPage, SaveError, StatusBadge, type Tone } from '@/compon
 import { useOfflineStatus } from '@/hooks/useOfflineStatus';
 import { useServiceCatalogue } from '@/hooks/useServiceCatalogue';
 import { useServiceIcons } from '@/hooks/useServiceIcons';
-import { farmServicesService, type FarmRequest, type FarmRequestStatus, type RequestOffer } from '@/services/farmServicesService';
+import { RatingWordList, RatingWordPicker } from '@/components/services/RatingWords';
+import { farmServicesService, type FarmRequest, type FarmRequestStatus, type RatingTag, type RequestOffer } from '@/services/farmServicesService';
 import { nurseryPhotoUrl } from '@/services/nurseryPhotoService';
 import { localName, providerWorkspaceService, type LocalNames } from '@/services/providerWorkspaceService';
 import { FARM_SERVICES_ROUTES } from '@/lib/farmServicesRoutes';
@@ -86,6 +87,8 @@ export default function MyServiceRequests() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [confirmCancel, setConfirmCancel] = useState<string | null>(null);
   const [stars, setStars] = useState<Record<string, number>>({});
+  const [words, setWords] = useState<Record<string, string[]>>({});
+  const [ratingTags, setRatingTags] = useState<RatingTag[]>([]);
   const [cropNames, setCropNames] = useState<Record<string, LocalNames>>({});
   const justSent = !!(location.state as { sent?: boolean } | null)?.sent;
 
@@ -106,6 +109,21 @@ export default function MyServiceRequests() {
     document.addEventListener('visibilitychange', again);
     return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', again); };
   }, [isOnline, load]);
+
+  // The picture words for a rating are read once, when a finished job waits for stars. Stars can be sent without them.
+  const needsWords = (requests ?? []).some((r) => r.status === 'DONE' && r.farmer_rating == null);
+  useEffect(() => {
+    if (!needsWords || ratingTags.length > 0) return;
+    let cancelled = false;
+    Promise.resolve().then(() => farmServicesService.ratingTags('FARMER_TO_PROVIDER'))
+      .then((tags) => { if (!cancelled && Array.isArray(tags)) setRatingTags(tags); })
+      .catch(() => { /* the stars alone can still be sent */ });
+    return () => { cancelled = true; };
+  }, [needsWords, ratingTags.length]);
+  const toggleWord = (requestId: string, code: string) => setWords((current) => {
+    const mine = current[requestId] ?? [];
+    return { ...current, [requestId]: mine.includes(code) ? mine.filter((c) => c !== code) : [...mine, code] };
+  });
 
   const cropIdsKey = Array.from(new Set((requests ?? []).map((r) => r.plant?.crop_id).filter(Boolean) as string[])).sort().join(',');
   useEffect(() => {
@@ -297,11 +315,25 @@ export default function MyServiceRequests() {
 
                 {r.status === 'DONE' && (
                   r.farmer_rating != null ? (
-                    <p className="flex items-center gap-1" aria-label={t('farmServices.requests.yourStars', { count: r.farmer_rating })}>
-                      {[1, 2, 3, 4, 5].map((n) => (
-                        <Star key={n} className={cn('h-6 w-6', n <= (r.farmer_rating ?? 0) ? 'fill-current text-warning' : 'text-muted-foreground/40')} aria-hidden="true" />
-                      ))}
-                    </p>
+                    <div className="space-y-2">
+                      <p className="flex items-center gap-1" aria-label={t('farmServices.requests.yourStars', { count: r.farmer_rating })}>
+                        {[1, 2, 3, 4, 5].map((n) => (
+                          <Star key={n} className={cn('h-6 w-6', n <= (r.farmer_rating ?? 0) ? 'fill-current text-warning' : 'text-muted-foreground/40')} aria-hidden="true" />
+                        ))}
+                      </p>
+                      <RatingWordList direction="FARMER_TO_PROVIDER" codes={r.farmer_rating_tags ?? []} />
+                      {r.provider_rating != null && (
+                        <div className="space-y-2 rounded-2xl bg-muted/60 p-3">
+                          <p className="text-sm font-semibold text-muted-foreground">{t('farmServices.ratings.theyGaveYou')}</p>
+                          <p className="flex items-center gap-1" aria-label={t('farmServices.requests.starN', { count: r.provider_rating })}>
+                            {[1, 2, 3, 4, 5].map((n) => (
+                              <Star key={n} className={cn('h-6 w-6', n <= (r.provider_rating ?? 0) ? 'fill-current text-warning' : 'text-muted-foreground/40')} aria-hidden="true" />
+                            ))}
+                          </p>
+                          <RatingWordList direction="PROVIDER_TO_FARMER" codes={r.provider_rating_tags ?? []} />
+                        </div>
+                      )}
+                    </div>
                   ) : (
                     <div className="space-y-3">
                       <p className="text-base font-bold text-foreground">{t('farmServices.requests.rateQuestion')}</p>
@@ -321,9 +353,29 @@ export default function MyServiceRequests() {
                         ))}
                       </div>
                       {chosen > 0 && (
-                        <Button className="h-14 w-full rounded-2xl text-lg font-bold" disabled={!!busyId || !isOnline} onClick={() => act(r.id, () => farmServicesService.rateRequest(r.id, chosen))}>
-                          {t('farmServices.requests.sendStars')}
-                        </Button>
+                        <>
+                          <RatingWordPicker
+                            direction="FARMER_TO_PROVIDER"
+                            tags={ratingTags}
+                            chosen={words[r.id] ?? []}
+                            onToggle={(code) => toggleWord(r.id, code)}
+                            disabled={!!busyId}
+                            label={t('farmServices.ratings.goodQuestion')}
+                          />
+                          <Button
+                            className="h-14 w-full rounded-2xl text-lg font-bold"
+                            disabled={!!busyId || !isOnline}
+                            onClick={() => act(r.id, () => ((words[r.id] ?? []).length > 0
+                              ? farmServicesService.rateRequestWith(r.id, chosen, words[r.id])
+                              : farmServicesService.rateRequest(r.id, chosen)))}
+                          >
+                            {t('farmServices.requests.sendStars')}
+                          </Button>
+                          <p className="flex items-start gap-2 text-sm text-muted-foreground">
+                            <Lock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                            {t('farmServices.ratings.blindNote')}
+                          </p>
+                        </>
                       )}
                     </div>
                   )

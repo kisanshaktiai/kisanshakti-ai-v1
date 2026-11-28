@@ -1,6 +1,6 @@
 import {
   Banknote, Compass, Droplets, Hammer, Landmark, PawPrint, Recycle, Shovel, Shrub, Smartphone,
-  SprayCan, Sprout, Tractor, TreePine, Truck, Users, Warehouse, Wheat, Wrench, createLucideIcon, type LucideIcon,
+  SprayCan, Sprout, Tractor, TreePine, Truck, Users, Warehouse, Wheat, Wrench, createLucideIcon, type LucideIcon, Clock, ThumbsUp, IndianRupee, Smile, MapPin, Check,
 } from 'lucide-react';
 
 /**
@@ -90,4 +90,19 @@ const PAYMENT_ICONS: Record<string, LucideIcon> = {
 
 export function paymentIcon(code: string): LucideIcon {
   return PAYMENT_ICONS[code] || Banknote;
+}
+
+/** Pictures for the words given with a rating. A word added to the catalogue later shows a tick. */
+const RATING_TAG_ICONS: Record<string, LucideIcon> = {
+  ON_TIME: Clock,
+  GOOD_WORK: ThumbsUp,
+  FAIR_RATE: IndianRupee,
+  POLITE: Smile,
+  PAID_ON_TIME: IndianRupee,
+  LAND_READY: Sprout,
+  EASY_TO_FIND: MapPin,
+};
+
+export function ratingTagIcon(code: string): LucideIcon {
+  return RATING_TAG_ICONS[code] || Check;
 }

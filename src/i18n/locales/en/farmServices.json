@@ -175,7 +175,27 @@
       "NURSERY_STOCK_SHORT": "Not enough plants for that day. Ask for fewer or a later day.",
       "OFFER_NOT_FOUND": "This answer was not found.",
       "OFFER_NOT_AVAILABLE": "This answer is no longer open. Look at the list again.",
-      "RATING_INVALID": "Choose 1 to 5 stars."
+      "RATING_INVALID": "Choose 1 to 5 stars.",
+      "RATING_TAG_UNKNOWN": "One of the chosen words is no longer in the list. Choose again and send."
+    },
+    "ratings": {
+      "goodQuestion": "What was good?",
+      "blindNote": "The other side sees your stars only after rating you too, or after some days. Stars cannot be changed later.",
+      "theyGaveYou": "The provider gave you"
+    },
+    "ratingTag": {
+      "FARMER_TO_PROVIDER": {
+        "ON_TIME": "On time",
+        "GOOD_WORK": "Good work",
+        "FAIR_RATE": "Fair rate",
+        "POLITE": "Polite"
+      },
+      "PROVIDER_TO_FARMER": {
+        "PAID_ON_TIME": "Paid on time",
+        "LAND_READY": "Land was ready",
+        "EASY_TO_FIND": "Easy to find",
+        "POLITE": "Polite"
+      }
     }
   }
 }

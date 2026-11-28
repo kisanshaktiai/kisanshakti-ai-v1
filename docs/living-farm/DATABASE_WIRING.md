@@ -361,3 +361,19 @@ Migration: `supabase/migrations/20261128150000_service_two_way_ratings.sql`, app
 Read-only checks after it was applied: policy holds 7 blind days and 3 minimum ratings; 4 picture words in each direction; 4 new columns on `service_requests`; the seven new functions exist; the internal helpers are closed to the `anon` role and the five app-facing functions are open; `farm_service_rating_shown` answers true for a rating 8 days old, false for 1 day old, true when both sides rated; 2 requests in the table as before.
 
 The app does not call the new functions yet. Screens to build: stars with picture words for the farmer (`farm_service_request_rate_with`), the provider's rating of the farmer (`provider_request_rate`), the farmer's score on provider request cards (`farmer_score`), and My rating (`farm_service_my_score`).
+
+### Rating screens built
+
+**1. Farmer rates the provider with stars and words (2026-11-28).** `MyServiceRequests.tsx`, new `src/components/services/RatingWords.tsx`.
+
+| What the screen does | Wiring |
+|---|---|
+| Reads the picture words once, only when a finished job waits for stars | table `service_rating_tags`, direction `FARMER_TO_PROVIDER`, active rows, by `sort_order` |
+| Sends stars with words | `farm_service_request_rate_with(p_request_id, p: {stars, tags})` |
+| Sends stars alone, when no word is chosen or the words could not be read | `farm_service_request_rate(p_request_id, p_stars)`, as before |
+| Shows the farmer's own words after rating | `farmer_rating_tags` from `farm_service_requests_mine` |
+| Shows the provider's stars and words for the farmer | `provider_rating`, `provider_rating_tags`; the server sends them only when the blind rule allows |
+
+Word names come from `farmServices.ratingTag.<direction>.<code>` (en, hi, mr), with the catalogue's `label_en` as fallback. Rendered at 320 px (Marathi) and 393 px (English) with test answers: the request sent was `{"p_request_id":"r4","p":{"stars":4,"tags":["ON_TIME","FAIR_RATE"]}}`. Not exercised against the live database: no live job is done yet.
+
+Still to build: the provider's rating of the farmer, the farmer's score on provider request cards with "New" labels, and My rating.
