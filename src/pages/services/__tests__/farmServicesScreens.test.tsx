@@ -6,7 +6,7 @@ const mocks = vi.hoisted(() => ({
   online: true,
   farm: {
     enabled: vi.fn(), nearby: vi.fn(), providers: vi.fn(), store: vi.fn(), myRequests: vi.fn(), createRequest: vi.fn(),
-    acceptOffer: vi.fn(), declineOffer: vi.fn(), cancelRequest: vi.fn(), rateRequest: vi.fn(), rateRequestWith: vi.fn(), ratingTags: vi.fn(), saveProvider: vi.fn(),
+    acceptOffer: vi.fn(), declineOffer: vi.fn(), cancelRequest: vi.fn(), rateRequest: vi.fn(), rateRequestWith: vi.fn(), ratingTags: vi.fn(), myScore: vi.fn(), saveProvider: vi.fn(),
   },
   provider: { loadCatalogue: vi.fn(), cropNames: vi.fn() },
   lands: [] as Record<string, unknown>[],
@@ -426,6 +426,26 @@ describe('Sorting, saving and asking (farmer side)', () => {
     await waitFor(() => expect(mocks.farm.declineOffer).toHaveBeenCalledWith('o-1'));
     expect(await screen.findByText('farmServices.requests.cancelledByYou')).not.toBeNull();
     expect(screen.queryByText('farmServices.requests.cancel')).toBeNull();
+  });
+
+  it('my requests: shows the farmer his own stars from providers, or "new" while there are too few, only when a job is finished', async () => {
+    const done = { ...openRequest, id: 'r-2', status: 'DONE', agreed_rate: 1200, agreed_unit: 'PER_ACRE', agreed_date: '2027-01-10', farmer_rating: 5 };
+    mocks.farm.myRequests.mockResolvedValue([done]);
+    mocks.farm.myScore.mockResolvedValue({ rating_count: 9, rating_average: 4.67, jobs_completed: 11 });
+    renderAt('/app/services-near-me/requests', <MyServiceRequests />);
+    expect(await screen.findByText('farmServices.ratings.myRating')).not.toBeNull();
+    expect(screen.queryByText('4.7')).not.toBeNull();
+    expect(screen.queryByText('farmServices.ratings.myRatingNote')).not.toBeNull();
+    cleanup();
+    mocks.farm.myScore.mockResolvedValue({ rating_count: 1, rating_average: null, jobs_completed: 1 });
+    renderAt('/app/services-near-me/requests', <MyServiceRequests />);
+    expect(await screen.findByText('farmServices.ratings.myRatingNewNote')).not.toBeNull();
+    cleanup();
+    mocks.farm.myScore.mockClear();
+    mocks.farm.myRequests.mockResolvedValue([openRequest]);
+    renderAt('/app/services-near-me/requests', <MyServiceRequests />);
+    await screen.findByText('farmServices.requests.title');
+    expect(mocks.farm.myScore).not.toHaveBeenCalled();
   });
 
   it('my requests: a finished job asks for stars once; refused and unanswered ones offer to ask someone else', async () => {

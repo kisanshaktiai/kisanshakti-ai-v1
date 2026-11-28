@@ -389,4 +389,11 @@ Word names come from `farmServices.ratingTag.<direction>.<code>` (en, hi, mr), w
 
 Rendered at 320 px (Marathi) and 393 px (English) with test answers: no overflow, no text under 12 px, no control under 36 px. The request sent was `{"p_request_id":"r4","p":{"stars":4,"tags":["PAID_ON_TIME","EASY_TO_FIND"]}}`; the words were read with `direction=eq.PROVIDER_TO_FARMER&order=sort_order.asc`. Two tests added in `providerRequests.test.tsx`. Not exercised against the live database: no live job is done yet.
 
-Still to build: My rating (`farm_service_my_score`).
+**4. My rating (2026-11-28).** A panel at the top of `MyServiceRequests.tsx`, not a separate page, because the database gives one score and nothing more.
+
+| What the panel does | Wiring |
+|---|---|
+| Shows the farmer's stars and count as providers rated him, or "New" below the minimum count | `farm_service_my_score()` → `rating_average`, `rating_count` |
+| Is read only when the farmer has at least one finished job; the list works if it fails | `status = 'DONE'` rows of `farm_service_requests_mine` |
+
+Rendered at 320 px (Marathi, score 4.67 from 9) and 393 px (English, "New"): no overflow, no text under 12 px, no control under 36 px. One test added. Board 20 also shows "As a seller", a star breakdown and "what buyers say most"; none of these has data today (no customer tables, and `farm_service_my_score` returns no breakdown), so they are not built.

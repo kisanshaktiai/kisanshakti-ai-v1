@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
-  CalendarDays, Check, CheckCheck, CircleCheck, ClipboardList, Handshake, Lock, MapPin, MessageCircle, Phone, Send, Star, TreePine,
+  CalendarDays, Check, CheckCheck, CircleCheck, ClipboardList, Eye, Handshake, Lock, MapPin, MessageCircle, Phone, Send, Star, TreePine,
   type LucideIcon,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -12,7 +12,7 @@ import { useOfflineStatus } from '@/hooks/useOfflineStatus';
 import { useServiceCatalogue } from '@/hooks/useServiceCatalogue';
 import { useServiceIcons } from '@/hooks/useServiceIcons';
 import { RatingWordList, RatingWordPicker } from '@/components/services/RatingWords';
-import { farmServicesService, type FarmRequest, type FarmRequestStatus, type RatingTag, type RequestOffer } from '@/services/farmServicesService';
+import { farmServicesService, type FarmerScore, type FarmRequest, type FarmRequestStatus, type RatingTag, type RequestOffer } from '@/services/farmServicesService';
 import { nurseryPhotoUrl } from '@/services/nurseryPhotoService';
 import { localName, providerWorkspaceService, type LocalNames } from '@/services/providerWorkspaceService';
 import { FARM_SERVICES_ROUTES } from '@/lib/farmServicesRoutes';
@@ -89,6 +89,7 @@ export default function MyServiceRequests() {
   const [stars, setStars] = useState<Record<string, number>>({});
   const [words, setWords] = useState<Record<string, string[]>>({});
   const [ratingTags, setRatingTags] = useState<RatingTag[]>([]);
+  const [myScore, setMyScore] = useState<FarmerScore | null>(null);
   const [cropNames, setCropNames] = useState<Record<string, LocalNames>>({});
   const justSent = !!(location.state as { sent?: boolean } | null)?.sent;
 
@@ -109,6 +110,17 @@ export default function MyServiceRequests() {
     document.addEventListener('visibilitychange', again);
     return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', again); };
   }, [isOnline, load]);
+
+  // His own score as a customer is read when he has at least one finished job; the list works without it.
+  const finishedJobs = (requests ?? []).filter((r) => r.status === 'DONE').length;
+  useEffect(() => {
+    if (finishedJobs === 0) return;
+    let cancelled = false;
+    Promise.resolve().then(() => farmServicesService.myScore())
+      .then((score) => { if (!cancelled && score && typeof score.rating_count === 'number') setMyScore(score); })
+      .catch(() => { /* the list is shown without the score */ });
+    return () => { cancelled = true; };
+  }, [finishedJobs]);
 
   // The picture words for a rating are read once, when a finished job waits for stars. Stars can be sent without them.
   const needsWords = (requests ?? []).some((r) => r.status === 'DONE' && r.farmer_rating == null);
@@ -223,6 +235,30 @@ export default function MyServiceRequests() {
             </div>
           )}
           <SaveError message={actionError} />
+
+          {myScore && (
+            <Panel className="space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-base font-bold text-foreground">{t('farmServices.ratings.myRating')}</p>
+                {myScore.rating_average != null ? (
+                  <p className="inline-flex items-center gap-1 text-2xl font-bold text-foreground" aria-label={t('farmServices.ratings.myRatingValue', {
+                    stars: new Intl.NumberFormat(i18n.language, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(Number(myScore.rating_average)),
+                    count: myScore.rating_count,
+                  })}>
+                    <Star className="h-6 w-6 fill-current text-warning" aria-hidden="true" />
+                    {new Intl.NumberFormat(i18n.language, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(Number(myScore.rating_average))}
+                    <span className="text-sm font-semibold text-muted-foreground">({myScore.rating_count})</span>
+                  </p>
+                ) : (
+                  <StatusBadge tone="neutral">{t('farmServices.ratings.newProvider')}</StatusBadge>
+                )}
+              </div>
+              <p className="flex items-start gap-2 text-sm text-muted-foreground">
+                <Eye className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                {t(myScore.rating_average != null ? 'farmServices.ratings.myRatingNote' : 'farmServices.ratings.myRatingNewNote')}
+              </p>
+            </Panel>
+          )}
 
           {requests.length === 0 && (
             <EmptyState

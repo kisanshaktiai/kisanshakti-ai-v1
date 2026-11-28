@@ -139,6 +139,8 @@ export interface FarmRequest {
   provider: { account_id: string; public_name: string; mobile: string | null } | null;
   offers: RequestOffer[];
 }
+/** The farmer as a customer of services: shown ratings only; the average is null below the minimum count. */
+export interface FarmerScore { rating_count: number; rating_average: number | null; jobs_completed: number; }
 export type RatingDirection = 'FARMER_TO_PROVIDER' | 'PROVIDER_TO_FARMER';
 /** One picture word of the rating catalogue (service_rating_tags). */
 export interface RatingTag { code: string; label_en: string; }
@@ -207,6 +209,8 @@ export const farmServicesService = {
   cancelRequest: (requestId: string) => rpc<FarmRequest[]>('farm_service_request_cancel', { p_request_id: requestId }),
   rateRequest: (requestId: string, stars: number) =>
     rpc<FarmRequest[]>('farm_service_request_rate', { p_request_id: requestId, p_stars: stars }),
+  /** The farmer's own score as providers rated him. */
+  myScore: () => rpc<FarmerScore>('farm_service_my_score'),
   /** Stars with picture words. */
   rateRequestWith: (requestId: string, stars: number, tags: string[]) =>
     rpc<FarmRequest[]>('farm_service_request_rate_with', { p_request_id: requestId, p: { stars, tags } }),

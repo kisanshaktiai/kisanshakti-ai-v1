@@ -182,7 +182,11 @@
       "goodQuestion": "What was good?",
       "blindNote": "The other side sees your stars only after rating you too, or after some days. Stars cannot be changed later.",
       "theyGaveYou": "The provider gave you",
-      "newProvider": "New"
+      "newProvider": "New",
+      "myRating": "My stars from providers",
+      "myRatingValue": "{{stars}} of 5 stars from {{count}} providers",
+      "myRatingNote": "Providers see these stars on your requests. They never see your name or number until a job is booked.",
+      "myRatingNewNote": "Your stars show here after a few providers have rated you."
     },
     "ratingTag": {
       "FARMER_TO_PROVIDER": {

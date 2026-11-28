@@ -38,7 +38,7 @@ Farmer-app repo, branch `living-farm-ui`. "Old look" means the page is untouched
 | `/app/videos/legacy` | old look, no link to it found in the app | route only |
 | `/app/notifications/settings` | checked 2026-11-28 with a service worker present, unchanged, working | All |
 | `/app/crop-growth` | refined 2026-11-28 (text size, touch targets), working | All |
-| `/app/growth-tracking` | old look, working | from its parent page, as before |
+| `/app/growth-tracking` | refined 2026-11-28 (tabs 48 px), working | from its parent page, as before |
 | `/app/proactive-alerts` | refined 2026-11-28 (text size, touch targets), working | alert pin and chip; All |
 | `/app/subscription` | checked 2026-11-28 with the live plan shape; plan limits show ∞ / —; working | All; any locked item |
 | `/`, `/language-selection`, `/permissions`, `/auth`, `/mobile-auth`, `/pin`, `/pin-auth`, `/set-pin`, `/forgot-pin`, `/activate`, `/choose-roles`, `/welcome`, `/roles`, `/install`, not-found | old look, working | entry flow, unchanged |
