@@ -163,6 +163,13 @@ function toError(error: unknown): FarmServicesError {
   return new FarmServicesError(code ?? 'UNAVAILABLE');
 }
 
+/** A read of a lookup table the generated types do not know yet. */
+interface LookupQuery {
+  select: (columns: string) => LookupQuery;
+  eq: (column: string, value: unknown) => LookupQuery;
+  order: (column: string) => Promise<{ data: unknown[] | null; error: unknown }>;
+}
+
 async function rpc<T>(name: string, args?: Record<string, unknown>): Promise<T> {
   // The generated types do not know these functions yet; same pattern as providerWorkspaceService.
   const { data, error } = await (supabase as any).rpc(name, args);
@@ -205,7 +212,7 @@ export const farmServicesService = {
     rpc<FarmRequest[]>('farm_service_request_rate_with', { p_request_id: requestId, p: { stars, tags } }),
   /** The active picture words of one direction, in catalogue order. */
   async ratingTags(direction: RatingDirection): Promise<RatingTag[]> {
-    const { data, error } = await (supabase as any).from('service_rating_tags')
+    const { data, error } = await (supabase as unknown as { from: (table: string) => LookupQuery }).from('service_rating_tags')
       .select('code, label_en, sort_order').eq('direction', direction).order('sort_order');
     if (error) throw toError(error);
     return (data ?? []) as RatingTag[];

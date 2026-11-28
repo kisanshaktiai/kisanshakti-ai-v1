@@ -5,7 +5,7 @@ import type { RatingDirection, RatingTag } from '@/services/farmServicesService'
 import { cn } from '@/lib/utils';
 
 /** A picture word in the app language; the catalogue's English label is the fallback, as for the service catalogue. */
-export function useRatingWordLabel(direction: RatingDirection) {
+function useRatingWordLabel(direction: RatingDirection) {
   const { t } = useTranslation();
   return (code: string, fallback?: string) =>
     t(`farmServices.ratingTag.${direction}.${code}`, { defaultValue: fallback ?? code });
