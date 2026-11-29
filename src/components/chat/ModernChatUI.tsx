@@ -159,7 +159,7 @@ const cleanUserMessageContent = (content: string): string => {
 };
 
 export function ModernChatUI({ message, onCopy, onLike, onShare, onPlay, onSuggestionSelect, onClarificationSelect, onTakePhoto, isLoadingSuggestion }: ModernChatUIProps) {
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
   const isUser = message.role === 'user';
   const currentLanguage = i18n.language || 'hi';
   
@@ -429,23 +429,16 @@ export function ModernChatUI({ message, onCopy, onLike, onShare, onPlay, onSugge
         damping: 30 
       }}
       className={cn(
-        "flex gap-3 mb-4 group",
-        isUser ? 'justify-end' : 'justify-start'
+        "flex mb-4 group",
+        isUser ? 'justify-end' : 'flex-col items-stretch gap-2'
       )}
     >
-      {/* AI Avatar - Left Side */}
+      {/* Who is speaking: the farm companion mark, above its reply so the reply keeps the full width */}
       {!isUser && (
-        <motion.div
-          initial={{ scale: 0, rotate: -180 }}
-          animate={{ scale: 1, rotate: 0 }}
-          transition={{ type: "spring", stiffness: 500, damping: 25 }}
-        >
-          <Avatar className="h-9 w-9 border-2 border-primary/20 shadow-lg">
-            <AvatarFallback className="bg-gradient-to-br from-primary via-primary-hover to-primary-glow text-primary-foreground">
-              <Bot className="h-5 w-5" />
-            </AvatarFallback>
-          </Avatar>
-        </motion.div>
+        <div className="lf-who text-muted-foreground">
+          <span className="lf-spark" aria-hidden="true" />
+          <span>{t('living.brief.who')}</span>
+        </div>
       )}
 
       {/* Message Bubble */}
@@ -453,56 +446,14 @@ export function ModernChatUI({ message, onCopy, onLike, onShare, onPlay, onSugge
         isUser ? "max-w-[80%] md:max-w-[70%]" : "max-w-full md:max-w-[95%]",
         isUser && "flex flex-col items-end"
       )}>
-        <motion.div
-          whileHover={{ scale: 1.01, y: -1 }}
-          whileTap={{ scale: 0.99 }}
-          transition={{ type: "spring", stiffness: 400, damping: 25 }}
+        <div
           className={cn(
             "relative",
-            "transition-all duration-300",
             isUser
-              ? cn(
-                  // Modern 2030 glassmorphism user bubble with semantic tokens
-                  "rounded-2xl rounded-tr-md",
-                  "bg-gradient-to-br", userGradient,
-                  "text-primary-foreground",
-                  // Glassmorphism border with semantic tokens
-                  "border border-primary-foreground/20",
-                  // Backdrop blur for glass effect
-                  "backdrop-blur-md",
-                  userGlow,
-                  "px-4 py-3",
-                  // Modern glass shine overlay
-                  "before:absolute before:inset-0 before:rounded-2xl before:rounded-tr-md",
-                  "before:bg-gradient-to-t before:from-transparent before:via-primary-foreground/5 before:to-primary-foreground/15",
-                  "before:pointer-events-none",
-                  // Subtle inner shadow for depth
-                  "after:absolute after:inset-0 after:rounded-2xl after:rounded-tr-md",
-                  "after:shadow-[inset_0_1px_1px_rgba(255,255,255,0.2)]",
-                  "after:pointer-events-none"
-                )
-              : cn(
-                  // AI message bubble with semantic tokens
-                  "bg-card/95 backdrop-blur-sm",
-                  "border border-border/50",
-                  "rounded-2xl rounded-tl-md",
-                  "shadow-lg shadow-foreground/5",
-                  "p-0 overflow-hidden"
-                )
+              ? "rounded-3xl rounded-ee-md bg-primary text-primary-foreground px-4 py-3"
+              : "rounded-3xl rounded-ss-md border border-border bg-background p-0 overflow-hidden"
           )}
         >
-          {/* User bubble glass highlight band */}
-          {isUser && (
-            <div className="absolute inset-x-0 top-0 h-8 bg-gradient-to-b from-primary-foreground/20 via-primary-foreground/5 to-transparent rounded-t-2xl pointer-events-none" />
-          )}
-          
-          {/* AI Shimmer Effect */}
-          {!isUser && (
-            <div className="absolute inset-0 rounded-[20px] overflow-hidden pointer-events-none">
-              <div className="absolute top-0 -left-full h-full w-1/2 bg-gradient-to-r from-transparent via-white/5 to-transparent skew-x-12 animate-[shimmer_3s_infinite]" />
-            </div>
-          )}
-          
           {/* ═══════════════════════════════════════════════════════════════════════════
               2030-READY CLARIFICATION OPTIONS UI
               Shows interactive buttons/checkboxes for Decision Brain clarification questions
@@ -866,7 +817,7 @@ export function ModernChatUI({ message, onCopy, onLike, onShare, onPlay, onSugge
               </div>
             </>
           )}
-        </motion.div>
+        </div>
 
         {/* Action Buttons - AI Messages Only */}
         {!isUser && (
@@ -942,20 +893,6 @@ export function ModernChatUI({ message, onCopy, onLike, onShare, onPlay, onSugge
         )}
       </div>
 
-      {/* User Avatar - Right Side */}
-      {isUser && (
-        <motion.div
-          initial={{ scale: 0, rotate: 180 }}
-          animate={{ scale: 1, rotate: 0 }}
-          transition={{ type: "spring", stiffness: 500, damping: 25 }}
-        >
-          <Avatar className="h-9 w-9 border-2 border-primary/20 shadow-lg">
-            <AvatarFallback className="bg-gradient-to-br from-secondary to-muted text-secondary-foreground">
-              <User className="h-5 w-5" />
-            </AvatarFallback>
-          </Avatar>
-        </motion.div>
-      )}
     </motion.div>
   );
 }

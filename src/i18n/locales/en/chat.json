@@ -217,7 +217,34 @@
     },
     "land": {
       "growing": "Growing: {{crop}}"
-    }
+    },
+    "starters": {
+      "crop": {
+        "label": "Crop advice",
+        "query": "Which crop should I plant now?"
+      },
+      "weather": {
+        "label": "Weather",
+        "query": "What is the weather forecast for my area?"
+      },
+      "pest": {
+        "label": "Pest control",
+        "query": "How do I control pests on my crop?"
+      },
+      "irrigation": {
+        "label": "Irrigation",
+        "query": "When should I irrigate?"
+      }
+    },
+    "landStarters": {
+      "title": "Ask about this land",
+      "water": "Does this land need water now?",
+      "feed": "Which fertiliser should I give this land now?",
+      "pest": "Is there any pest or disease risk on this land now?"
+    },
+    "aboutLand": "What I know about this land",
+    "allLands": "Choose a land to talk about",
+    "answerStyle": "Advice style"
   },
   "__qa": {
     "voice_examples_en": [

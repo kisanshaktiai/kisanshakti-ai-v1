@@ -3,6 +3,7 @@ import { Leaf, Sprout, FlaskConical, Check } from 'lucide-react';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
 import { useUiTranslations } from '@/hooks/useUiTranslations';
+import '@/living/living.css';
 
 export type FarmingMode = 'unset' | 'fertilizer_pesticide' | 'organic_fertilizer' | 'organic_only';
 
@@ -94,8 +95,7 @@ export default function FarmingModeBadge({ mode, onSelectModeKey, className }: F
         type="button"
         onClick={(e) => { e.stopPropagation(); setOpen(true); }}
         className={cn(
-          'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1',
-          'text-[11px] font-semibold leading-none transition-colors active:scale-[0.97]',
+          'lf-pill lf-fs-cap border transition-colors',
           active ? active.pill : 'bg-muted text-muted-foreground border-border',
           className,
         )}
@@ -110,7 +110,7 @@ export default function FarmingModeBadge({ mode, onSelectModeKey, className }: F
           <SheetHeader className="px-5 pt-5 pb-2 text-left">
             <SheetTitle className="text-base font-semibold">{t('mode.sheet_title')}</SheetTitle>
           </SheetHeader>
-          <div className="space-y-2 px-4 pb-6">
+          <div className="space-y-2 px-4" style={{ paddingBottom: 'calc(1.5rem + var(--safe-bottom))' }}>
             {ORDER.map((m) => {
               const meta = MODE_META[m];
               const selected = mode === m;
@@ -124,7 +124,7 @@ export default function FarmingModeBadge({ mode, onSelectModeKey, className }: F
                     onSelectModeKey(meta.i18nKey);
                   }}
                   className={cn(
-                    'flex w-full items-center gap-3 rounded-2xl border-2 p-3 text-left transition-all',
+                    'flex w-full min-h-[64px] items-center gap-3 rounded-2xl border-2 p-3 text-start transition-colors',
                     'active:scale-[0.98]',
                     selected ? meta.pill : 'border-border bg-card',
                   )}
@@ -136,8 +136,8 @@ export default function FarmingModeBadge({ mode, onSelectModeKey, className }: F
                     {meta.icon}
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-semibold">{label_(meta.i18nKey)}</span>
-                    <span className="block truncate text-xs text-muted-foreground">{t(meta.descKey)}</span>
+                    <span className="lf-lab block">{label_(meta.i18nKey)}</span>
+                    <span className="lf-cap block text-muted-foreground">{t(meta.descKey)}</span>
                   </span>
                   {selected && <Check className="h-4 w-4 shrink-0" />}
                 </button>

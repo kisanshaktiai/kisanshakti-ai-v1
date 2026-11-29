@@ -26,8 +26,8 @@ Farmer-app repo, branch `living-farm-ui`. "Old look" means the page is untouched
 | `/app/lands/:id/soil` | lighter loading only; body unchanged | from its parent page, as before |
 | `/app/lands/:id/ndvi` | refined: chosen land, lighter loading, larger tabs; cards unchanged | from its parent page, as before |
 | `/app/diagnostics/environment` | old look, working | from its parent page, as before |
-| `/app/ai-chat` | old look, working | same page as chat |
-| `/app/chat` | reply card, reply actions and composer in the new look; rest old look, working | voice button → Type; All |
+| `/app/ai-chat` | Living Farm look (2026-11-29) | same page as chat |
+| `/app/chat` | Living Farm look throughout (2026-11-29), see "Chat" below | voice button → Type; All |
 | `/app/community` | refined 2026-11-28 (one bottom bar, tabs, action row, translated labels), working | All |
 | `/app/analytics` | refined 2026-11-28 (text size, touch targets), working | All |
 | `/app/schedule` | land step and schedule view refined; crop input step still as before | Day: "Full schedule" and "Make a schedule"; task pin and chip on Field; All |
@@ -97,3 +97,22 @@ Seen, not changed (logic):
 - The location step lists states by id, but `lands.state` holds names (33 of 33 live lands, read 2026-11-29), so State and District open blank, and choosing a state would save its id into `lands.state`. Add land keeps a separate `state_id` and saves the name.
 - Edit offers 'Well', 'Drip' … in capital letters, Add saves 'well', 'drip'. Live rows hold both spellings.
 - 'Dam', 'Other', 'Subsurface' have no translation key. The ten crops in the crop list are English words in code. Soil type labels come from `src/lib/soilType.ts` in English.
+
+## Chat (2026-11-29)
+
+The chat keeps one conversation per land (its own session, history and context) plus a General conversation. That model is unchanged; the screen now shows it.
+
+- **Header is the land.** Crop picture, land name, and crop · stage from the same land context the welcome panel reads (`useLandChatContext`). Tapping it opens or closes "What I know about this land" at any point in the conversation. On General it shows the assistant name.
+- **Land pills.** General and every land as 44 px pills with the full name (was 64×48 tiles with 9 px text cut at 7 letters). The selected pill is brought into view.
+- **Opens on the farmer's land.** Without `?landId=` the chat opens on the land chosen on Field / Day / Land, else the first active land (it used to open on General). Picking a land pill also makes it the chosen land elsewhere.
+- **Land context panel** (`LandContextCard`): outlined, larger text, units in place of the English words "Temp" and "RH". Three starter questions about the land are now shown; each sends its sentence as the farmer's own message through the normal send path.
+- **General welcome** (`GeneralChatWelcomeCard`): the four starter topics and the questions they send were English in code; they now come from `chat.starters.*` in en/hi/mr.
+- **Messages** (`ModernChatUI`): farmer bubble solid, reply outlined at full width with the companion mark above it. Removed: random bubble colours, glow, blur, the endless shimmer on every reply, avatars.
+- **Thinking line**: companion mark, land name, what it is doing. Removed: blur, endless gradient bar and bouncing dots.
+- **Above the composer**: advice style (organic / mixed / chemical) and the suggested next questions in one scrolling row.
+
+Seen, not changed:
+- `GeneralChatLandPicker` (asks which land a General question is about) was not rendered in this pass.
+- `FarmingModeBadge` keeps its in-code first-paint words for en/hi/mr; it is documented there as deliberate.
+- Reply analytics can show a token count line.
+- `chat.exampleQuestion1..3` name specific crops.

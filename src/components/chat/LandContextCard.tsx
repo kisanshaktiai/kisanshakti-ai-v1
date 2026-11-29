@@ -11,8 +11,6 @@
  */
 
 import React from 'react';
-import { Card } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   Cloud,
@@ -24,11 +22,13 @@ import {
   FlaskConical,
   CalendarDays,
   Wheat,
+  Bug,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useLandChatContext } from '@/hooks/useLandChatContext';
 import { cn } from '@/lib/utils';
 import { formatResolvedStage } from '@/lib/cropStage';
+import '@/living/living.css';
 
 interface LandContextCardProps {
   land: any;
@@ -96,118 +96,123 @@ export function LandContextCard({ land, onQuickAction }: LandContextCardProps) {
   const windKmh = wx?.wind_speed_kmh;
   const rainMm = wx?.rain_24h_mm ?? wx?.rain_1h_mm ?? 0;
 
+  const facts = [
+    l?.area_acres != null ? `${l.area_acres} ${t('common.acres')}` : null,
+    soil?.soil_type ?? l?.soil_type ?? null,
+    l?.district ?? null,
+  ].filter(Boolean).join(' • ');
+
+  const hasSoil =
+    soil?.ph_level != null ||
+    soil?.nitrogen_level ||
+    soil?.phosphorus_level ||
+    soil?.potassium_level ||
+    soil?.soil_moisture_surface_percent != null;
+
+  const starters: { key: 'water' | 'feed' | 'pest'; icon: React.ReactNode }[] = [
+    { key: 'water', icon: <Droplets className="h-5 w-5" aria-hidden="true" /> },
+    { key: 'feed', icon: <FlaskConical className="h-5 w-5" aria-hidden="true" /> },
+    { key: 'pest', icon: <Bug className="h-5 w-5" aria-hidden="true" /> },
+  ];
+
   return (
-    <Card className="p-3 bg-gradient-to-br from-primary/5 via-secondary/5 to-accent/5 border-primary/20">
-      {/* Header */}
-      <div className="flex items-center justify-between mb-2">
-        <div className="flex items-center gap-2 min-w-0">
-          <div className="w-8 h-8 rounded-xl bg-primary/15 flex items-center justify-center shrink-0">
-            <Sprout className="w-4 h-4 text-primary" />
-          </div>
-          <div className="min-w-0">
-            <h3 className="text-sm font-semibold text-foreground truncate">{l?.name}</h3>
-            <p className="text-[10px] text-muted-foreground truncate">
-              {l?.area_acres != null && (
-                <>
-                  {l.area_acres} {t('common.acres')}
-                </>
-              )}
-              {(soil?.soil_type || l?.soil_type) && (
-                <> • {soil?.soil_type ?? l?.soil_type}</>
-              )}
-              {l?.district && <> • {l.district}</>}
-            </p>
+    <section className="space-y-3" aria-label={t('chat.aboutLand')}>
+      {/* What the assistant is looking at */}
+      <div className="rounded-2xl border border-border bg-background">
+        <div className="flex items-center gap-3 p-4">
+          <span className="lf-spark shrink-0" aria-hidden="true" />
+          <div className="min-w-0 flex-1">
+            <p className="lf-cap font-semibold text-muted-foreground">{t('chat.aboutLand')}</p>
+            <h3 className="lf-head break-words text-foreground">{l?.name}</h3>
+            {facts && <p className="lf-cap text-muted-foreground">{facts}</p>}
+              <span className="lf-pill lf-pill-sm mt-2 border border-border bg-background text-foreground">
+                <span className={cn('h-2.5 w-2.5 rounded-full', ndvi_.color)} aria-hidden="true" />
+                {ndvi_.label}
+                {ndviScore != null && <span className="font-medium text-muted-foreground">{ndviScore.toFixed(2)}</span>}
+              </span>
           </div>
         </div>
-        <Badge className={cn(ndvi_.color, 'text-white text-[10px] px-2 py-0.5 shrink-0')}>
-          <Leaf className="w-2.5 h-2.5 mr-0.5" />
-          {ndvi_.label}
-          {ndviScore != null && <span className="ml-1">{ndviScore.toFixed(2)}</span>}
-        </Badge>
-      </div>
 
-      {/* Crop row */}
-      {isLoading && !cropName ? (
-        <Skeleton className="h-10 w-full rounded-lg mb-2" />
-      ) : cropName ? (
-        <div className="flex items-start gap-2 p-2 rounded-lg bg-success/10 border border-success/20 mb-2">
-          <Wheat className="w-4 h-4 text-success mt-0.5 shrink-0" />
-          <div className="flex-1 min-w-0 text-xs">
-            <div className="font-semibold text-foreground truncate">
-              {cropName}
-              {variety && <span className="text-muted-foreground font-normal"> · {variety}</span>}
-            </div>
-            <div className="text-[10px] text-muted-foreground flex flex-wrap gap-x-2 gap-y-0.5 mt-0.5">
-              {sowingDate && (
-                <span className="inline-flex items-center gap-1">
-                  <CalendarDays className="w-3 h-3" />
-                  {t('chat.sown', 'Sown')}: {fmtDate(sowingDate)}
-                  {das != null && ` · ${das} ${t('common.daysShort', 'd')}`}
-                </span>
-              )}
-              {growthStage && (
-                <span className="inline-flex items-center gap-1">
-                  <Sprout className="w-3 h-3" />
-                  {growthStage}
-                  {phen?.phenology_index != null && (
-                    <span className="text-muted-foreground/70">
-                      {' '}
-                      · {Math.round(phen.phenology_index * 100)}%
+        {/* Crop */}
+        {isLoading && !cropName ? (
+          <div className="border-t border-border p-4"><Skeleton className="h-12 w-full rounded-xl" /></div>
+        ) : cropName ? (
+          <div className="flex items-start gap-3 border-t border-border p-4">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[32%] bg-success/15 text-success">
+              <Wheat className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="lf-lab break-words text-foreground">
+                {cropName}
+                {variety && <span className="font-medium text-muted-foreground"> · {variety}</span>}
+              </p>
+              <ul className="lf-cap mt-1 space-y-0.5 text-muted-foreground">
+                {growthStage && (
+                  <li className="flex items-start gap-1.5 font-semibold text-foreground">
+                    <Sprout className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                    <span>
+                      {growthStage}
+                      {phen?.phenology_index != null && (
+                        <span className="font-medium text-muted-foreground"> · {Math.round(phen.phenology_index * 100)}%</span>
+                      )}
                     </span>
-                  )}
-                </span>
-              )}
-              {expectedHarvest && (
-                <span className="inline-flex items-center gap-1">
-                  <CalendarDays className="w-3 h-3" />
-                  {t('chat.harvest', 'Harvest')}: {fmtDate(expectedHarvest)}
-                </span>
-              )}
+                  </li>
+                )}
+                {sowingDate && (
+                  <li className="flex items-start gap-1.5">
+                    <CalendarDays className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>
+                      {t('chat.sown', 'Sown')}: {fmtDate(sowingDate)}
+                      {das != null && ` · ${das} ${t('common.daysShort', 'd')}`}
+                    </span>
+                  </li>
+                )}
+                {expectedHarvest && (
+                  <li className="flex items-start gap-1.5">
+                    <CalendarDays className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>{t('chat.harvest', 'Harvest')}: {fmtDate(expectedHarvest)}</span>
+                  </li>
+                )}
+              </ul>
             </div>
           </div>
+        ) : null}
+
+        {/* Weather now */}
+        <div className="grid grid-cols-4 divide-x divide-border border-t border-border rtl:divide-x-reverse">
+          <MetricTile
+            icon={<Thermometer className="h-4 w-4 text-warning" aria-hidden="true" />}
+            value={temperature != null ? `${Math.round(temperature)}` : '—'}
+            label="°C"
+            loading={isLoading && temperature == null}
+          />
+          <MetricTile
+            icon={<Droplets className="h-4 w-4 text-info" aria-hidden="true" />}
+            value={humidity != null ? `${Math.round(humidity)}` : '—'}
+            label="%"
+            loading={isLoading && humidity == null}
+          />
+          <MetricTile
+            icon={<Wind className="h-4 w-4 text-info" aria-hidden="true" />}
+            value={windKmh != null ? `${Math.round(windKmh)}` : '—'}
+            label="km/h"
+            loading={isLoading && windKmh == null}
+          />
+          <MetricTile
+            icon={<Cloud className="h-4 w-4 text-info" aria-hidden="true" />}
+            value={`${Number(rainMm ?? 0).toFixed(rainMm && rainMm < 10 ? 1 : 0)}`}
+            label="mm"
+            loading={isLoading && !wx}
+          />
         </div>
-      ) : null}
 
-      {/* Weather grid */}
-      <div className="grid grid-cols-4 gap-1.5 mb-2">
-        <MetricTile
-          icon={<Thermometer className="w-3.5 h-3.5 text-warning" />}
-          value={temperature != null ? `${Math.round(temperature)}°` : '—'}
-          label="Temp"
-          loading={isLoading && temperature == null}
-        />
-        <MetricTile
-          icon={<Droplets className="w-3.5 h-3.5 text-info" />}
-          value={humidity != null ? `${Math.round(humidity)}%` : '—'}
-          label="RH"
-          loading={isLoading && humidity == null}
-        />
-        <MetricTile
-          icon={<Wind className="w-3.5 h-3.5 text-info" />}
-          value={windKmh != null ? `${Math.round(windKmh)}` : '—'}
-          label="km/h"
-          loading={isLoading && windKmh == null}
-        />
-        <MetricTile
-          icon={<Cloud className="w-3.5 h-3.5 text-info" />}
-          value={`${Number(rainMm ?? 0).toFixed(rainMm && rainMm < 10 ? 1 : 0)}`}
-          label="mm"
-          loading={isLoading && !wx}
-        />
-      </div>
-
-      {/* Soil summary */}
-      {(soil?.ph_level != null ||
-        soil?.nitrogen_level ||
-        soil?.phosphorus_level ||
-        soil?.potassium_level ||
-        soil?.soil_moisture_surface_percent != null) && (
-        <div className="flex items-center gap-2 p-2 rounded-lg bg-muted/40 border border-border/40 mb-2">
-          <FlaskConical className="w-3.5 h-3.5 text-primary shrink-0" />
-          <div className="text-[10px] text-muted-foreground flex flex-wrap gap-x-3 gap-y-0.5">
+        {/* Soil summary */}
+        {hasSoil && (
+          <div className="lf-cap flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-border px-4 py-3 text-muted-foreground">
+            <FlaskConical className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
             {soil?.ph_level != null && (
               <span>
-                pH <span className="text-foreground font-medium">{soil.ph_level.toFixed(1)}</span>
+                pH <span className="font-semibold text-foreground">{soil.ph_level.toFixed(1)}</span>
               </span>
             )}
             {(soil?.nitrogen_level ||
@@ -215,7 +220,7 @@ export function LandContextCard({ land, onQuickAction }: LandContextCardProps) {
               soil?.potassium_level) && (
               <span>
                 NPK{' '}
-                <span className="text-foreground font-medium">
+                <span className="font-semibold text-foreground">
                   {(soil?.nitrogen_level ?? '-')[0] ?? '-'}·
                   {(soil?.phosphorus_level ?? '-')[0] ?? '-'}·
                   {(soil?.potassium_level ?? '-')[0] ?? '-'}
@@ -225,42 +230,39 @@ export function LandContextCard({ land, onQuickAction }: LandContextCardProps) {
             {soil?.soil_moisture_surface_percent != null && (
               <span>
                 {t('chat.moisture', 'Moisture')}{' '}
-                <span className="text-foreground font-medium">
+                <span className="font-semibold text-foreground">
                   {Math.round(soil.soil_moisture_surface_percent)}%
                 </span>
               </span>
             )}
             {soil?.agro_climatic_zone && (
-              <span className="truncate max-w-[140px]">{soil.agro_climatic_zone}</span>
+              <span className="min-w-0 truncate">{soil.agro_climatic_zone}</span>
             )}
           </div>
-        </div>
-      )}
+        )}
+      </div>
 
-      {/* Quick actions */}
+      {/* Starter questions about this land — each sends its sentence as the farmer's own message */}
       {onQuickAction && (
-        <div className="flex gap-1 flex-wrap">
-          <button
-            onClick={() => onQuickAction('irrigation')}
-            className="px-2 py-0.5 text-xs rounded-full bg-info/15 text-info hover:bg-info/25 transition-colors"
-          >
-            💧 {t('chat.irrigationTip')}
-          </button>
-          <button
-            onClick={() => onQuickAction('fertilizer')}
-            className="px-2 py-0.5 text-xs rounded-full bg-success/15 text-success hover:bg-success/25 transition-colors"
-          >
-            🌱 {t('chat.fertilizerAdvice')}
-          </button>
-          <button
-            onClick={() => onQuickAction('pest')}
-            className="px-2 py-0.5 text-xs rounded-full bg-destructive/15 text-destructive hover:bg-destructive/25 transition-colors"
-          >
-            🐛 {t('chat.pestRisk')}
-          </button>
+        <div className="space-y-2">
+          <p className="lf-cap font-semibold text-muted-foreground">{t('chat.landStarters.title')}</p>
+          <ul className="divide-y divide-border rounded-2xl border border-border">
+            {starters.map(({ key, icon }) => (
+              <li key={key}>
+                <button
+                  type="button"
+                  onClick={() => onQuickAction(t(`chat.landStarters.${key}`))}
+                  className="flex min-h-[52px] w-full items-center gap-3 px-4 py-3 text-start active:bg-muted"
+                >
+                  <span className="shrink-0 text-primary">{icon}</span>
+                  <span className="lf-lab min-w-0 flex-1 font-medium text-foreground">{t(`chat.landStarters.${key}`)}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
-    </Card>
+    </section>
   );
 }
 
@@ -276,14 +278,14 @@ function MetricTile({
   loading?: boolean;
 }) {
   return (
-    <div className="flex flex-col items-center p-1.5 rounded-lg bg-background/60 border border-border/40">
+    <div className="flex flex-col items-center gap-0.5 px-1 py-3">
       {icon}
       {loading ? (
-        <Skeleton className="h-3 w-8 mt-1" />
+        <Skeleton className="mt-1 h-5 w-8" />
       ) : (
-        <span className="text-xs font-semibold text-foreground mt-0.5">{value}</span>
+        <span className="lf-head leading-none text-foreground">{value}</span>
       )}
-      <span className="text-[9px] text-muted-foreground">{label}</span>
+      <span className="text-xs font-medium text-muted-foreground">{label}</span>
     </div>
   );
 }

@@ -14,7 +14,7 @@ import {
   Send, Mic, MicOff, Loader2, Bot, 
   RefreshCw, Wifi, WifiOff, MessageSquare, Mountain, 
   Paperclip, Camera, Image, ArrowLeft,
-  Search, X, Clock, MessageCircle, Check, AlertCircle
+  Search, X, Clock, MessageCircle, Check, AlertCircle, ChevronDown, Sparkles
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import '@/living/living.css';
@@ -50,7 +50,10 @@ import { ChatQuotaHeader } from '@/components/subscription/ChatQuotaHeader';
 import { ChatQuotaBanner } from '@/components/subscription/ChatQuotaBanner';
 import GeneralChatLandPicker from './GeneralChatLandPicker';
 import { useQueryClient } from '@tanstack/react-query';
-import { prefetchLandChatContext } from '@/hooks/useLandChatContext';
+import { prefetchLandChatContext, useLandChatContext } from '@/hooks/useLandChatContext';
+import { readChosenLand, rememberChosenLand } from '@/living/useChosenLand';
+import { useCropNames } from '@/hooks/useCropNames';
+import { formatResolvedStage } from '@/lib/cropStage';
 import type { Message } from './types';
 import { normalizeConfidencePct } from './types';
 
@@ -81,6 +84,8 @@ export function EnhancedAIChatInterface() {
   const selectLandTab = React.useCallback(
     (landId: string) => {
       setActiveTab(landId);
+      // One chosen land across Field, Day, Land and this chat.
+      rememberChosenLand(landId);
       if (tenant?.id && user?.id) {
         prefetchLandChatContext(queryClient, landId, tenant.id, user.id);
       }
@@ -155,6 +160,17 @@ export function EnhancedAIChatInterface() {
   const [dynamicQuickReplies, setDynamicQuickReplies] = useState<Record<string, string[]>>({});
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+  // Land tabs: the header opens and closes "what I know about this land".
+  const [showLandContext, setShowLandContext] = useState(false);
+  const cropNameOf = useCropNames();
+  // Bring the selected pill into view when the land changes (it may be off-screen in a long row).
+  const landPillsRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    landPillsRef.current
+      ?.querySelector<HTMLElement>('[aria-pressed="true"]')
+      ?.scrollIntoView({ block: 'nearest', inline: 'center' });
+  }, [activeTab, lands.length]);
+  const { context: landContext } = useLandChatContext(activeTab !== 'general' ? activeTab : undefined);
   // Land-scoped farming mode (SSOT: crop_schedules.farming_type → land_crops → farmers).
   // Hydrated on chat open (cached mirror for instant paint), refreshed from response metadata.
   // FIX 5 (2026-08-19): on the "general" tab there is no land in the tab id, which
@@ -210,6 +226,22 @@ export function EnhancedAIChatInterface() {
   //    in the farmer's language and prefill the composer.
   // ═══════════════════════════════════════════════════════════════════════════
   const [searchParams, setSearchParams] = useSearchParams();
+
+  // This chat is about a land. Unless a link names one (?landId=), open on the
+  // land already chosen on Field / Day / Land, else the first active land.
+  // "General" stays one tap away in the row of pills.
+  const openedOnLandRef = useRef(false);
+  useEffect(() => {
+    if (openedOnLandRef.current || lands.length === 0) return;
+    openedOnLandRef.current = true;
+    if (searchParams.get('landId') || searchParams.get('fromAlert')) return;
+    const chosenId = readChosenLand();
+    const land =
+      lands.find((l) => l.id === chosenId) ??
+      lands.find((l) => l.is_active !== false) ??
+      lands[0];
+    if (land) selectLandTab(land.id);
+  }, [lands, searchParams, selectLandTab]);
   const seededAlertRef = useRef<string | null>(null);
   // Holds the proactive-alert payload to attach to the NEXT outgoing user message,
   // keyed by tab. Cleared after one use so it never bleeds into subsequent turns.
@@ -337,7 +369,20 @@ export function EnhancedAIChatInterface() {
   });
   
   // CRITICAL FIX: Improved scroll to bottom with proper timing
+  // The opening panel and the land context read from the top: never jump past
+  // them. Following the newest message applies only once there are messages
+  // and the land context is closed.
+  const holdAtTopRef = useRef(false);
+  holdAtTopRef.current = (messages[activeTab] || []).length === 0 || showLandContext;
+  const messageCount = (messages[activeTab] || []).length;
+  useEffect(() => {
+    setShowLandContext(false);
+    // A land with no conversation yet opens at the top of its context.
+    if (messageCount === 0) scrollAreaRef.current?.scrollTo({ top: 0 });
+  }, [activeTab, messageCount]);
+
   const scrollToBottom = useCallback((force = false) => {
+    if (holdAtTopRef.current) return;
     if (!force && isUserScrollingRef.current) return;
     
     const container = scrollAreaRef.current;
@@ -1905,8 +1950,21 @@ export function EnhancedAIChatInterface() {
   const currentLand = activeTab !== 'general' ? lands.find(l => l.id === activeTab) : null;
   const quickReplies = dynamicQuickReplies[activeTab] || [];
 
+  // What the header says about the land in view. Crop and stage come from the
+  // same land context the welcome panel uses (already prefetched on tab select).
+  const landCropText = currentLand
+    ? (typeof currentLand.current_crop === 'string'
+        ? cropNameOf(currentLand.current_crop, currentLand.current_crop_id)
+        : currentLand.current_crop?.name) || landContext.activeCrop?.crop_name || null
+    : null;
+  const landStageText = currentLand ? formatResolvedStage(landContext.phenology, t as (key: string, opts?: unknown) => string) : null;
+  const headerLine = currentLand
+    ? [landCropText, landStageText].filter(Boolean).join(' · ') || t('chat.title', 'Farm AI')
+    : t('chat.title', 'Farm AI');
+  const showWelcome = !isLoadingHistory && currentMessages.length === 0 && !hasEverHadMessages[activeTab];
+
   return (
-    <div className="fixed inset-0 flex flex-col min-h-0 bg-gradient-to-br from-background via-background to-muted/30">
+    <div className="fixed inset-0 flex flex-col min-h-0 bg-background">
       {/* Camera Modal */}
       {user?.id && tenant?.id && (
         <CropPhotoCapture
@@ -1947,363 +2005,263 @@ export function EnhancedAIChatInterface() {
       />
 
 
-      {/* ═══════════════════════════════════════════════════════════════════════════
-          COMPACT HEADER - Mobile-First with Integrated Land Selector
-          ═══════════════════════════════════════════════════════════════════════════ */}
-      <header className="sticky top-0 z-50 flex-shrink-0 bg-background/95 backdrop-blur-xl border-b border-border/30">
-        {/* Header Row - Compact */}
-        <div className="flex items-center justify-between gap-2 px-3 py-2 pt-safe">
-          <div className="flex min-w-0 flex-1 items-center gap-2">
-            {/* Back Button */}
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => navigate('/app/home')}
-              aria-label={t('common.back')}
-              className="h-9 w-9 shrink-0 rounded-full"
-            >
-              <ArrowLeft className="h-5 w-5" />
-            </Button>
-            
-            {/* AI Avatar + Title */}
-            <div className="relative shrink-0">
-              <Avatar className="h-9 w-9 border-2 border-primary/30">
-                <AvatarFallback className="bg-gradient-to-br from-primary to-primary/80 text-primary-foreground text-sm">
-                  <Bot className="h-4 w-4" />
-                </AvatarFallback>
-              </Avatar>
-              <span className={cn(
-                "absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-background",
-                isOnline ? "bg-success" : "bg-warning"
-              )} />
-            </div>
-            
-            <div className="flex-1 min-w-0">
-              <h1 className="text-sm font-semibold truncate">{t('chat.title', 'Farm AI')}</h1>
-              <p className="text-[10px] text-muted-foreground">
-                {isOnline ? t('common.online', 'Online') : t('common.offline', 'Offline')}
-              </p>
-            </div>
-          </div>
-          
-          {/* Action Buttons */}
-          <div className="flex shrink-0 items-center gap-1">
-            <FarmingModeBadge
-              mode={farmingMode}
-              onSelectModeKey={(modeKey) => sendMessage(modeKey)}
-              className="mr-1"
-            />
-
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => setIsSearchOpen(!isSearchOpen)}
-              aria-label={t('common.search')}
-              className={cn("h-8 w-8 rounded-full", isSearchOpen && "bg-primary/10 text-primary")}
-            >
-              <Search className="h-4 w-4" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={handleRefresh}
-              disabled={isRefreshing}
-              aria-label={t('common.refresh')}
-              className="h-8 w-8 rounded-full"
-            >
-              <RefreshCw className={cn("h-4 w-4", isRefreshing && "animate-spin text-primary")} />
-            </Button>
-          </div>
-        </div>
-
-        {/* Search Bar - Compact */}
-        <AnimatePresence>
-          {isSearchOpen && (
-            <motion.div
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: "auto", opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
-              className="px-3 pb-2 overflow-hidden"
-            >
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input
-                  placeholder={t('chat.searchMessages', 'Search...')}
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-9 h-9 rounded-full text-sm"
-                />
-                {searchQuery && (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => setSearchQuery('')}
-                    className="absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7 rounded-full"
-                  >
-                    <X className="h-3 w-3" />
-                  </Button>
-                )}
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {/* Land Selector - Horizontal Swipe Cards */}
-        <div className="px-3 pb-2">
-          <div 
-            className="flex gap-2 overflow-x-auto scrollbar-hide snap-x snap-mandatory"
-            style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+      {/* Header: the land this conversation is about, then the row to change land */}
+      <header className="lf-sky-band z-50 flex-shrink-0 border-b border-border" style={{ paddingTop: 'var(--safe-top)' }}>
+        <div className="flex items-center gap-1 px-[var(--lf-gut)] pt-2">
+          <button
+            type="button"
+            onClick={() => navigate('/app/home')}
+            aria-label={t('common.back')}
+            className="lf-round -ms-2 shrink-0 text-foreground active:bg-background"
           >
-            {/* General Chat Card */}
-            <motion.button
-              whileTap={{ scale: 0.95 }}
-              onClick={() => setActiveTab('general')}
-              className={cn(
-                "flex-shrink-0 snap-start flex flex-col items-center justify-center",
-                "min-w-[64px] h-[48px] rounded-xl border transition-all",
-                activeTab === 'general'
-                  ? "bg-primary text-primary-foreground border-primary shadow-sm"
-                  : "bg-muted/50 border-border/40 hover:bg-muted"
-              )}
-            >
-              <MessageSquare className="h-4 w-4 mb-0.5" />
-              <span className="text-[9px] font-medium">{t('chat.tabs.general', 'General')}</span>
-            </motion.button>
+            <ArrowLeft className="h-5 w-5 rtl:rotate-180" aria-hidden />
+          </button>
 
-            {/* Land Cards - Show loading state or actual cards */}
-            {lands.length === 0 && !isLoadingHistory ? (
-              <div className="flex items-center gap-2 px-3 text-xs text-muted-foreground">
-                <Mountain className="h-4 w-4" />
-                <span>{t('chat.noLands', 'No lands added yet')}</span>
-              </div>
-            ) : (
-              lands.map(land => {
-                const cropEmoji = land.current_crop?.icon || land.current_crop?.name?.charAt(0) || '🌾';
-                const isActive = activeTab === land.id;
-                return (
-                  <motion.button
-                    key={land.id}
-                    whileTap={{ scale: 0.95 }}
-                    onClick={() => selectLandTab(land.id)}
-                    className={cn(
-                      "flex-shrink-0 snap-start flex flex-col items-center justify-center",
-                      "min-w-[64px] h-[48px] rounded-xl border transition-all px-2",
-                      isActive
-                        ? "bg-success text-success-foreground border-success shadow-sm"
-                        : "bg-muted/50 border-border/40 hover:bg-muted"
-                    )}
-                  >
-                    <CropImage cropId={land.current_crop_id} cropName={typeof land.current_crop === 'string' ? land.current_crop : (land.name || '')} fallbackIcon={cropEmoji} className="h-5 w-5 rounded-md bg-transparent text-[10px]" />
-                    <span className="text-[9px] font-medium truncate max-w-[56px] mt-0.5">
-                      {land.name?.substring(0, 7) || 'Land'}
-                    </span>
-                  </motion.button>
-                );
-              })
+          <button
+            type="button"
+            disabled={!currentLand}
+            aria-expanded={currentLand ? showLandContext || showWelcome : undefined}
+            aria-label={currentLand ? t('chat.aboutLand') : undefined}
+            onClick={() => {
+              setShowLandContext((open) => !open);
+              scrollAreaRef.current?.scrollTo({ top: 0 });
+            }}
+            className="flex min-w-0 flex-1 items-center gap-3 rounded-2xl py-1 text-start"
+          >
+            <span className="relative shrink-0">
+              <span className="grid h-11 w-11 place-items-center overflow-hidden rounded-[32%] bg-background text-primary ring-1 ring-inset ring-border">
+                {currentLand ? (
+                  <CropImage
+                    cropId={currentLand.current_crop_id}
+                    cropName={typeof currentLand.current_crop === 'string' ? currentLand.current_crop : (currentLand.name || '')}
+                    fallbackIcon={currentLand.current_crop?.icon || '🌾'}
+                    className="h-11 w-11 object-cover"
+                  />
+                ) : (
+                  <Sparkles className="h-5 w-5" aria-hidden />
+                )}
+              </span>
+              <span
+                className={cn(
+                  'absolute -bottom-0.5 -end-0.5 h-3 w-3 rounded-full border-2 border-background',
+                  isOnline ? 'bg-success' : 'bg-warning'
+                )}
+                aria-hidden
+              />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="lf-lab block truncate text-foreground">
+                {currentLand ? (currentLand.name || t('home.unnamed_land')) : t('chat.tabs.general', 'General')}
+              </span>
+              <span className="lf-cap block truncate text-muted-foreground">
+                {headerLine}
+                {!isOnline && <> · {t('common.offline', 'Offline')}</>}
+              </span>
+            </span>
+            {currentLand && (
+              <ChevronDown
+                className={cn('h-5 w-5 shrink-0 text-muted-foreground', (showLandContext || showWelcome) && 'rotate-180')}
+                aria-hidden
+              />
             )}
-          </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setIsSearchOpen(!isSearchOpen)}
+            aria-label={t('common.search')}
+            aria-pressed={isSearchOpen}
+            className={cn('grid h-11 w-11 shrink-0 place-items-center rounded-full', isSearchOpen ? 'bg-primary/15 text-primary' : 'text-foreground active:bg-background')}
+          >
+            <Search className="h-5 w-5" aria-hidden />
+          </button>
+          <button
+            type="button"
+            onClick={handleRefresh}
+            disabled={isRefreshing}
+            aria-label={t('common.refresh')}
+            className="-me-2 grid h-11 w-11 shrink-0 place-items-center rounded-full text-foreground active:bg-background"
+          >
+            <RefreshCw className={cn('h-5 w-5', isRefreshing && 'animate-spin text-primary')} aria-hidden />
+          </button>
         </div>
+
+        {/* Search */}
+        {isSearchOpen && (
+          <div className="px-[var(--lf-gut)] pt-2">
+            <div className="relative">
+              <Search className="absolute start-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" aria-hidden />
+              <Input
+                placeholder={t('chat.searchMessages', 'Search...')}
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="h-12 rounded-full bg-background ps-12 pe-12 text-base"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  aria-label={t('living.stop')}
+                  className="absolute end-1 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full text-muted-foreground"
+                >
+                  <X className="h-5 w-5" aria-hidden />
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Whose conversation: one pill per land, each with its own history and context */}
+        <nav
+          ref={landPillsRef}
+          aria-label={t('chat.allLands')}
+          className="flex gap-2 overflow-x-auto scrollbar-hide px-[var(--lf-gut)] py-2"
+          style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+        >
+          <button
+            type="button"
+            onClick={() => setActiveTab('general')}
+            aria-pressed={activeTab === 'general'}
+            className={cn(
+              'lf-pill shrink-0 border',
+              activeTab === 'general'
+                ? 'border-foreground bg-foreground text-background'
+                : 'border-border bg-background text-foreground'
+            )}
+            style={{ minHeight: 44 }}
+          >
+            <MessageSquare className="h-[18px] w-[18px] shrink-0" aria-hidden />
+            <span className="whitespace-nowrap">{t('chat.tabs.general', 'General')}</span>
+          </button>
+
+          {lands.length === 0 && !isLoadingHistory ? (
+            <div className="lf-cap flex items-center gap-2 px-2 text-muted-foreground">
+              <Mountain className="h-4 w-4 shrink-0" aria-hidden />
+              <span className="whitespace-nowrap">{t('chat.noLands', 'No lands added yet')}</span>
+            </div>
+          ) : (
+            lands.map(land => {
+              const cropEmoji = land.current_crop?.icon || land.current_crop?.name?.charAt(0) || '🌾';
+              const isActive = activeTab === land.id;
+              return (
+                <button
+                  key={land.id}
+                  type="button"
+                  onClick={() => selectLandTab(land.id)}
+                  aria-pressed={isActive}
+                  className={cn(
+                    'lf-pill shrink-0 border ps-2',
+                    isActive
+                      ? 'border-foreground bg-foreground text-background'
+                      : 'border-border bg-background text-foreground'
+                  )}
+                  style={{ minHeight: 44 }}
+                >
+                  <CropImage cropId={land.current_crop_id} cropName={typeof land.current_crop === 'string' ? land.current_crop : (land.name || '')} fallbackIcon={cropEmoji} className="h-7 w-7 shrink-0 rounded-full object-cover" />
+                  <span className="max-w-[10rem] truncate">{land.name || t('home.unnamed_land')}</span>
+                </button>
+              );
+            })
+          )}
+        </nav>
       </header>
 
-      {/* ═══════════════════════════════════════════════════════════════════════════
-          2030 FUTURISTIC MESSAGES AREA - Neural Chat Experience
-          ═══════════════════════════════════════════════════════════════════════════ */}
-      {/* CRITICAL FIX: Use pb-36 to ensure content isn't hidden behind fixed footer + safe area */}
-      <main 
+      {/* Messages */}
+      {/* pb-48 keeps the last message clear of the fixed composer and the home bar */}
+      <main
         ref={scrollAreaRef}
-        className="flex-1 min-h-0 overflow-y-auto overscroll-contain scroll-smooth pb-36"
+        className="flex-1 min-h-0 overflow-y-auto overscroll-contain bg-background pb-48"
       >
-        {/* Subtle gradient background pattern */}
-        <div className="relative">
-          <div className="absolute inset-0 opacity-[0.015] pointer-events-none">
-            <div className="absolute inset-0" style={{
-              backgroundImage: `radial-gradient(circle at 20% 30%, hsl(var(--primary)) 1px, transparent 1px),
-                               radial-gradient(circle at 80% 70%, hsl(var(--accent)) 1px, transparent 1px)`,
-              backgroundSize: '60px 60px'
+        <div className="mx-auto w-full max-w-2xl space-y-4 px-[var(--lf-gut)] py-4">
+          {/* Loading history */}
+          {isLoadingHistory && (
+            <div className="flex flex-col items-center justify-center gap-3 py-12" role="status">
+              <Loader2 className="h-8 w-8 animate-spin text-primary" aria-hidden />
+              <p className="lf-lab font-medium text-muted-foreground">
+                {t('chat.loadingHistory', 'Loading your conversations...')}
+              </p>
+            </div>
+          )}
+
+          {/* Opening panel. On a land it is that land's context, and the header can bring it back at any time. */}
+          {!isLoadingHistory && activeTab === 'general' && showWelcome && (
+            <GeneralChatWelcomeCard onQuickAction={(query) => {
+              setInputValue(query);
+              setTimeout(() => sendMessage(query), 100);
             }} />
-          </div>
-          
-          <div className="relative px-4 py-4 space-y-4">
-            {/* Loading History - Modern Skeleton */}
-            {isLoadingHistory && (
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                className="flex flex-col items-center justify-center py-12 space-y-4"
-              >
-                <div className="relative">
-                  <div className="absolute inset-0 bg-primary/20 rounded-full blur-xl animate-pulse" />
-                  <div className="relative p-4 rounded-full bg-gradient-to-br from-primary/20 to-accent/20 backdrop-blur-sm border border-primary/20">
-                    <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                  </div>
-                </div>
-                <p className="text-sm text-muted-foreground animate-pulse">
-                  {t('chat.loadingHistory', 'Loading your conversations...')}
+          )}
+          {!isLoadingHistory && currentLand && (showWelcome || showLandContext) && (
+            <LandContextCard
+              land={currentLand}
+              onQuickAction={(query) => {
+                setShowLandContext(false);
+                void sendMessage(query);
+              }}
+            />
+          )}
+
+          {/* Messages */}
+          {currentMessages
+            .filter(msg =>
+              !searchQuery ||
+              msg.content.toLowerCase().includes(searchQuery.toLowerCase())
+            )
+            .map((message) => (
+              <ModernChatUI
+                key={message.id}
+                message={{
+                  ...message,
+                  isCopied: copiedMessageId === message.id,
+                  isPlaying: playingMessageId === message.id
+                }}
+                onCopy={handleCopyMessage}
+                onLike={handleFeedback}
+                onShare={handleShare}
+                onPlay={handlePlayMessage}
+                onSuggestionSelect={handleSuggestionSelect}
+                onClarificationSelect={handleClarificationSelect}
+                onTakePhoto={() => setShowPhotoTool(true)}
+                isLoadingSuggestion={isLoadingSuggestion}
+              />
+            ))}
+
+          {/* Thinking: the companion mark and what it is doing, for this land */}
+          {isLoading && (
+            <div className="flex items-center gap-3 rounded-2xl border border-border bg-background px-4 py-3" role="status" aria-live="polite">
+              <span className="lf-spark shrink-0 motion-safe:animate-pulse" aria-hidden />
+              <div className="min-w-0 flex-1">
+                {currentLand && (
+                  <p className="lf-cap truncate font-semibold text-muted-foreground">
+                    {currentLand.name || t('home.unnamed_land')}
+                  </p>
+                )}
+                <p className="lf-lab font-medium text-foreground">
+                  {loadingMessage || t('chat.thinking', 'Analyzing your query...')}
                 </p>
-              </motion.div>
-            )}
+              </div>
+            </div>
+          )}
 
-            {/* Welcome Card - Only show if never had messages (prevents flash) */}
-            {!isLoadingHistory && currentMessages.length === 0 && !hasEverHadMessages[activeTab] && (
-              <motion.div
-                initial={{ opacity: 0, y: 20, scale: 0.95 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                transition={{ duration: 0.5, type: "spring", bounce: 0.3, delay: 0.1 }}
-              >
-                {activeTab === 'general' ? (
-                  <GeneralChatWelcomeCard onQuickAction={(query) => {
-                    setInputValue(query);
-                    setTimeout(() => sendMessage(query), 100);
-                  }} />
-                ) : currentLand ? (
-                  <LandContextCard land={currentLand} />
-                ) : null}
-              </motion.div>
-            )}
+          {/* Photo being read */}
+          {pendingVisionAnalysis && isAnalyzingImage && (
+            <VisionAnalysisCard
+              imageUrl={pendingVisionAnalysis.imageUrl}
+              isAnalyzing={true}
+              error={pendingVisionAnalysis.error}
+              language={language}
+            />
+          )}
 
-            {/* Messages with enhanced animations */}
-            <AnimatePresence mode="popLayout">
-              {currentMessages
-                .filter(msg => 
-                  !searchQuery || 
-                  msg.content.toLowerCase().includes(searchQuery.toLowerCase())
-                )
-                .map((message, index) => (
-                  <ModernChatUI
-                    key={message.id}
-                    message={{
-                      ...message,
-                      isCopied: copiedMessageId === message.id,
-                      isPlaying: playingMessageId === message.id
-                    }}
-                    onCopy={handleCopyMessage}
-                    onLike={handleFeedback}
-                    onShare={handleShare}
-                    onPlay={handlePlayMessage}
-                    onSuggestionSelect={handleSuggestionSelect}
-                    onClarificationSelect={handleClarificationSelect}
-                    onTakePhoto={() => setShowPhotoTool(true)}
-                    isLoadingSuggestion={isLoadingSuggestion}
-                  />
-                ))}
-            </AnimatePresence>
-
-            {/* Enhanced Loading Indicator - Futuristic Design */}
-            {isLoading && (
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="flex items-start gap-3"
-              >
-                <div className="relative">
-                  <div className="absolute inset-0 bg-primary/30 rounded-full blur-md animate-pulse" />
-                  <Avatar className="relative h-10 w-10 border-2 border-primary/40 shadow-lg">
-                    <AvatarFallback className="bg-gradient-to-br from-primary via-primary/90 to-accent text-primary-foreground">
-                      <Bot className="h-5 w-5" />
-                    </AvatarFallback>
-                  </Avatar>
-                </div>
-                <motion.div 
-                  initial={{ scale: 0.9 }}
-                  animate={{ scale: 1 }}
-                  className="flex-1 max-w-[80%]"
-                >
-                  <Card className="bg-card/90 backdrop-blur-sm border-border/50 shadow-lg overflow-hidden">
-                    {/* Animated gradient bar */}
-                    <div className="h-1 bg-gradient-to-r from-primary via-accent to-primary bg-[length:200%_auto] animate-[gradient-x_2s_linear_infinite]" />
-                    <div className="p-4">
-                      <div className="flex items-center gap-3">
-                        <div className="flex gap-1">
-                          {[0, 1, 2].map((i) => (
-                            <motion.div
-                              key={i}
-                              className="w-2 h-2 rounded-full bg-primary"
-                              animate={{
-                                scale: [1, 1.3, 1],
-                                opacity: [0.5, 1, 0.5]
-                              }}
-                              transition={{
-                                duration: 1,
-                                repeat: Infinity,
-                                delay: i * 0.2
-                              }}
-                            />
-                          ))}
-                        </div>
-                        <span className="text-sm font-medium text-muted-foreground">
-                          {loadingMessage || t('chat.thinking', 'Analyzing your query...')}
-                        </span>
-                      </div>
-                    </div>
-                  </Card>
-                </motion.div>
-              </motion.div>
-            )}
-
-            {/* Vision Analysis Pending - Enhanced */}
-            {pendingVisionAnalysis && isAnalyzingImage && (
-              <motion.div
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ duration: 0.3 }}
-              >
-                <VisionAnalysisCard
-                  imageUrl={pendingVisionAnalysis.imageUrl}
-                  isAnalyzing={true}
-                  error={pendingVisionAnalysis.error}
-                  language={language}
-                />
-              </motion.div>
-            )}
-            
-            {/* Bottom spacing for fixed input area */}
-            <div className="h-6" />
-          </div>
+          {/* Bottom spacing for fixed input area */}
+          <div className="h-6" />
         </div>
       </main>
-
-      {/* ═══════════════════════════════════════════════════════════════════════════
-          2030 QUICK REPLIES - Floating Neural Suggestions
-          ═══════════════════════════════════════════════════════════════════════════ */}
-      <AnimatePresence>
-        {quickReplies.length > 0 && !isLoading && (
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 10 }}
-            className="flex-shrink-0 px-4 pb-3"
-          >
-            <div className="flex gap-2 overflow-x-auto scrollbar-hide pb-1">
-              {quickReplies.slice(0, 4).map((reply, index) => (
-                <motion.div
-                  key={index}
-                  initial={{ opacity: 0, scale: 0.9 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ delay: index * 0.05 }}
-                >
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => sendMessage(reply)}
-                    className="flex-shrink-0 text-xs h-9 px-4 whitespace-nowrap rounded-xl bg-card/80 backdrop-blur-sm border-border/50 hover:bg-primary/10 hover:border-primary/40 hover:shadow-lg hover:shadow-primary/10 transition-all"
-                  >
-                    {reply}
-                  </Button>
-                </motion.div>
-              ))}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
 
       {/* ═══════════════════════════════════════════════════════════════════════════
           FOOTER INPUT - Exact Match: chat_bottom.png Reference
           ═══════════════════════════════════════════════════════════════════════════ */}
       <footer className="fixed bottom-0 left-0 right-0 z-50">
-        {/* Fade gradient for seamless blend */}
-        <div className="absolute -top-6 left-0 right-0 h-6 bg-gradient-to-t from-background to-transparent pointer-events-none" />
-        
-        <div className="relative bg-background px-4 pb-safe pt-2">
+        <div className="relative border-t border-border bg-background px-[var(--lf-gut)] pb-safe pt-2">
           {/* Attached Files Preview */}
           <AnimatePresence>
             {attachedFiles.length > 0 && (
@@ -2364,6 +2322,25 @@ export function EnhancedAIChatInterface() {
           <ChatQuotaHeader />
           <ChatQuotaBanner />
 
+          {/* Suggested next questions, then how advice should be given (organic, mixed, chemical) */}
+          <div className="mb-2 flex items-center gap-2 overflow-x-auto scrollbar-hide" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
+            <FarmingModeBadge
+              mode={farmingMode}
+              onSelectModeKey={(modeKey) => sendMessage(modeKey)}
+              className="shrink-0"
+            />
+            {!isLoading && quickReplies.slice(0, 4).map((reply, index) => (
+              <button
+                key={index}
+                type="button"
+                onClick={() => sendMessage(reply)}
+                className="lf-pill shrink-0 whitespace-nowrap border border-border bg-background font-semibold text-foreground active:bg-muted"
+              >
+                {reply}
+              </button>
+            ))}
+          </div>
+
           {/* Voice first: the mic is the largest control and sits under the thumb; photo is next; typing is the pill between them. */}
           <div className="mb-3 flex items-center gap-2">
             <button
@@ -2376,7 +2353,7 @@ export function EnhancedAIChatInterface() {
               <Camera className="h-6 w-6" aria-hidden />
             </button>
 
-            <div className="flex min-w-0 flex-1 items-center rounded-full border border-border bg-card pl-1 pr-3 shadow-sm" style={{ minHeight: 'var(--lf-tap)' }}>
+            <div className="flex min-w-0 flex-1 items-center rounded-full border-2 border-border bg-background ps-1 pe-3" style={{ minHeight: 'var(--lf-tap)' }}>
               <button
                 type="button"
                 aria-label={t('chat.input.attach_aria')}
