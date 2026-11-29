@@ -37,7 +37,7 @@ export function SoilRecordView({ row, kind, landName, ratings, onSpeak, isSpeaki
         <SoilReadingCard icon={Leaf} title={t('soil.organicCarbon')} reading={readings.oc} unit="%" scale="banded" digits={2} help={row.organic_carbon_text} />
       </div>
 
-      <section className="rounded-3xl border border-border bg-card p-4 shadow-sm">
+      <section className="rounded-3xl border border-border bg-card p-4">
         <h2 className="text-base font-semibold text-foreground">{t('soil.primaryNutrients')}</h2>
         <p className="mb-3 mt-1 text-xs text-muted-foreground">{t(kind === 'satellite' ? 'soil.npkSatelliteHelp' : 'soil.npkHelp')}</p>
         <NutrientTrio lockedLabel={t(kind === 'satellite' ? 'soil.needsLab' : 'soil.notInReport')} readings={[
@@ -48,7 +48,7 @@ export function SoilRecordView({ row, kind, landName, ratings, onSpeak, isSpeaki
       </section>
 
       {(shares || row.texture) && (
-        <section className="rounded-3xl border border-border bg-card p-4 shadow-sm">
+        <section className="rounded-3xl border border-border bg-card p-4">
           <h2 className="mb-3 flex items-center gap-2 text-base font-semibold text-foreground">
             <span className="grid h-8 w-8 place-items-center rounded-xl bg-primary/10"><Shapes className="h-4 w-4 text-primary" /></span>{t('soil.composition')}
           </h2>

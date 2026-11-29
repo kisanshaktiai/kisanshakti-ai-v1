@@ -144,7 +144,7 @@ export const PostCard: React.FC<PostCardProps> = ({
       <article
         className={cn(
           'relative bg-card rounded-3xl border border-border overflow-hidden',
-          'shadow-sm',
+          '',
           isSaved && 'ring-2 ring-primary/30'
         )}
       >

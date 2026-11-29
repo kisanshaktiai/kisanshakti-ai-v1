@@ -84,7 +84,7 @@ export const AlertEvidenceSection = forwardRef<HTMLDivElement, AlertEvidenceSect
               <BookOpen className="h-4 w-4 text-primary shrink-0" />
               <span className="flex-1 min-w-0">
                 <span className="block text-sm font-semibold text-foreground">{t('alerts.advice.title', 'What the crop knowledge base says')}</span>
-                <span className="block text-[11px] text-muted-foreground">
+                <span className="block text-xs text-muted-foreground">
                   {t('alerts.advice.count', { count: advice.length, defaultValue: '{{count}} steps for this stage' })}
                   {ctx?.stage && ctx?.das != null && ` · ${t('alerts.advice.basis', { stage: stageLabel(ctx.stage), das: ctx.das, defaultValue: '{{stage}}, day {{das}}' })}`}
                 </span>
@@ -92,7 +92,7 @@ export const AlertEvidenceSection = forwardRef<HTMLDivElement, AlertEvidenceSect
               <ChevronDown className={cn('h-4 w-4 text-muted-foreground transition-transform', adviceOpen && 'rotate-180')} />
             </CollapsibleTrigger>
             <CollapsibleContent className="mt-2 space-y-2">
-              {pending && <p className="text-[11px] text-muted-foreground px-1">{t('alerts.advice.translating', 'Translating…')}</p>}
+              {pending && <p className="text-xs text-muted-foreground px-1">{t('alerts.advice.translating', 'Translating…')}</p>}
               {advice.map((a, i) => (
                 <motion.div key={a.rule_id} initial={reduceMotion ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: reduceMotion ? 0 : i * 0.05 }}>
                   <AdviceCard item={a} text={tr(a.action_text ?? '')} cause={a.cause_name_en ? tr(a.cause_name_en) : null} />
@@ -147,14 +147,14 @@ export const AlertEvidenceSection = forwardRef<HTMLDivElement, AlertEvidenceSect
                 )}
                 {groupRows(rows).map(([group, items]) => (
                   <div key={group}>
-                    <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground mb-1">
+                    <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-1">
                       {GROUP_ICON[group]}{t(`alerts.evidence.${group}`, group)}
                     </p>
                     <dl className="divide-y divide-border/50">
                       {items.map((r) => (
                         <div key={r.key} className="flex items-start justify-between gap-3 py-1.5">
                           <dt className="text-muted-foreground">{r.label}</dt>
-                          <dd className="text-right font-semibold text-foreground">{r.value}{r.note && <span className="block text-[11px] font-normal text-muted-foreground">{r.note}</span>}</dd>
+                          <dd className="text-right font-semibold text-foreground">{r.value}{r.note && <span className="block text-xs font-normal text-muted-foreground">{r.note}</span>}</dd>
                         </div>
                       ))}
                     </dl>
@@ -178,10 +178,10 @@ function AdviceCard({ item, text, cause }: { item: AdviceItem; text: string; cau
   return (
     <div className="rounded-xl border border-border bg-background p-3">
       <div className="flex items-center gap-2 flex-wrap">
-        <span className={cn('inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold', ui.cls)}>
+        <span className={cn('inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold', ui.cls)}>
           <Icon className="h-3.5 w-3.5" />{t(`alerts.advice.intent_${intent}`, t('alerts.advice.intent_recommendation', 'Advice'))}
         </span>
-        {cause && <span className="text-[11px] text-muted-foreground">{cause}</span>}
+        {cause && <span className="text-xs text-muted-foreground">{cause}</span>}
       </div>
       <p className={cn('mt-2 text-sm leading-relaxed text-foreground whitespace-pre-line', !expanded && long && 'line-clamp-4')}>{text}</p>
       {long && (
@@ -196,7 +196,7 @@ function AdviceCard({ item, text, cause }: { item: AdviceItem; text: string; cau
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-lg border border-border bg-card px-2 py-2">
-      <p className="text-[11px] text-muted-foreground">{label}</p>
+      <p className="text-xs text-muted-foreground">{label}</p>
       <p className="text-sm font-bold text-foreground">{value}</p>
     </div>
   );

@@ -76,7 +76,7 @@ export function ProductGrid({
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
       {products.map((product) => (
-        <Card key={product.id} className="overflow-hidden hover:shadow-lg transition-shadow cursor-pointer">
+        <Card key={product.id} className="overflow-hidden transition-shadow cursor-pointer">
           <div className="relative">
             {product.featured && (
               <Badge className="absolute top-2 left-2 z-10">Featured</Badge>

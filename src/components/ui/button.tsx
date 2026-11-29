@@ -9,10 +9,10 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "rounded-full bg-gradient-primary text-primary-foreground shadow-lg hover:shadow-glow hover:scale-[1.02] active:scale-[0.98]",
-        destructive: "rounded-full bg-gradient-danger text-destructive-foreground shadow-lg hover:shadow-xl hover:scale-[1.02] active:scale-[0.98]",
+        default: "rounded-full bg-gradient-primary text-primary-foreground active:scale-[0.98]",
+        destructive: "rounded-full bg-gradient-danger text-destructive-foreground active:scale-[0.98]",
         outline: "rounded-full border-2 border-primary/40 bg-background hover:bg-primary/5 hover:border-primary hover:scale-[1.02] active:scale-[0.98]",
-        secondary: "rounded-full bg-secondary text-secondary-foreground shadow-md hover:bg-secondary/80 hover:shadow-lg hover:scale-[1.02] active:scale-[0.98]",
+        secondary: "rounded-full bg-secondary text-secondary-foreground hover:bg-secondary/80 active:scale-[0.98]",
         ghost: "rounded-xl hover:bg-accent hover:text-accent-foreground active:scale-[0.98]",
         surface: "rounded-lg border border-border bg-card text-foreground hover:border-primary/40 hover:bg-muted/40 active:bg-muted/60 motion-reduce:transition-none",
         quiet: "rounded-lg text-foreground hover:bg-muted/60 active:bg-muted motion-reduce:transition-none",

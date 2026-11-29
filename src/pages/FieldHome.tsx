@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle, ArrowRight, CalendarCheck, CloudRain, Droplet, Plus, Volume2, VolumeX } from 'lucide-react';
+import { AlertTriangle, ArrowRight, CalendarCheck, CloudRain, Droplet, Plus, Tractor, Volume2, VolumeX } from 'lucide-react';
 import { useLands } from '@/hooks/useLands';
 import { useWeather } from '@/hooks/useWeather';
 import { useFieldSky } from '@/hooks/useFieldSky';
@@ -16,6 +16,10 @@ import { chooseBrief, topAlert, type BriefTone } from '@/living/fieldBrief';
 import { useTodayTasks } from '@/living/useTodayTasks';
 import { LandBar } from '@/living/LandBar';
 import { useChosenLand } from '@/living/useChosenLand';
+import { useFarmServicesFlag } from '@/hooks/useFarmServicesFlag';
+import { useFarmServicesStore } from '@/stores/farmServicesStore';
+import { FarmServicesHomeBlock } from '@/components/home/FarmServicesHomeBlock';
+import { FARM_SERVICES_ROUTES } from '@/lib/farmServicesRoutes';
 import '@/living/living.css';
 
 interface HomeLand {
@@ -104,11 +108,15 @@ export default function FieldHome() {
   if (tasks.length) pins.push({ key: 'tasks', icon: CalendarCheck, tone: 'do', label: t('living.pins.tasks', { count: tasks.length }), onSelect: () => navigate('/app/schedule') });
   if (alerts.length) pins.push({ key: 'alerts', icon: AlertTriangle, tone: brief.kind === 'alert' && brief.tone === 'stop' ? 'stop' : 'warn', label: t('living.pins.alerts', { count: alerts.length }), onSelect: () => navigate('/app/proactive-alerts') });
 
+  const farmServicesOn = useFarmServicesFlag();
+  const offersWaiting = useFarmServicesStore((st) => st.nearby?.requests?.offers_waiting ?? 0);
+
   const cropLabel = land?.current_crop ? cropNameOf(land.current_crop, land.current_crop_id) : null;
   const landLabel = land ? [land.name || t('home.unnamed_land'), cropLabel].filter(Boolean).join(' · ') : t('living.brief.no_land');
   const briefAction = brief.kind === 'alert' ? '/app/proactive-alerts' : brief.kind === 'task' ? '/app/schedule' : brief.kind === 'key' && brief.key === 'no_land' ? '/app/lands/add' : null;
 
   return (
+    <>
     <div className="lf-home">
       <LandBar lands={lands} land={land} onChoose={choose} />
 
@@ -170,8 +178,23 @@ export default function FieldHome() {
           {land && sky.cropActive && irrigationNeeded === true && brief.kind !== 'key' && (
             <span className="lf-pill lf-hide-short bg-info/10 text-info"><Droplet size={16} aria-hidden />{t('living.scene.water_low')}</span>
           )}
+          {/* Work done by others (tractor, labour, spraying, plants): one tap from the first screen, with a count when an answer waits. */}
+          {farmServicesOn && (
+            <button type="button" className="lf-pill border border-border bg-background text-foreground" onClick={() => navigate(FARM_SERVICES_ROUTES.home)}>
+              <Tractor size={16} aria-hidden className="text-primary" />
+              {t('farmServices.title')}
+              {offersWaiting > 0 && <span className="grid h-5 min-w-[20px] place-items-center rounded-full bg-primary px-1 text-xs font-bold text-primary-foreground">{offersWaiting}</span>}
+            </button>
+          )}
         </div>
       </div>
     </div>
+    {/* Below the first screen: the kinds of work with providers near this farmer, and his requests. */}
+    {farmServicesOn && (
+      <div style={{ padding: '0 var(--lf-gut) 16px' }}>
+        <FarmServicesHomeBlock />
+      </div>
+    )}
+    </>
   );
 }

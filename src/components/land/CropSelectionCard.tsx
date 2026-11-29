@@ -170,8 +170,8 @@ export function CropSelectionCard({
     : 'from-secondary/20 via-secondary/10 to-muted/10';
   
   const selectedColor = variant === 'current' 
-    ? 'border-primary/50 bg-gradient-to-br from-primary/10 to-accent/5' 
-    : 'border-secondary/50 bg-gradient-to-br from-secondary/10 to-muted/5';
+    ? 'border-primary/50 bg-primary/10' 
+    : 'border-secondary/50 bg-secondary/10';
 
   return (
     <>
@@ -183,14 +183,14 @@ export function CropSelectionCard({
       >
         <Card className={cn(
           "relative overflow-hidden transition-all duration-300",
-          "border-2 hover:shadow-lg active:scale-[0.98]",
+          "border-2 active:scale-[0.98]",
           "min-h-[100px] p-4",
           value ? selectedColor : "border-border/50 hover:border-primary/30"
         )}>
           {/* Background Gradient */}
           <div className={cn(
             "absolute inset-0 opacity-50 transition-opacity duration-300",
-            value ? `bg-gradient-to-br ${gradientColors}` : "bg-transparent"
+            value ? `${gradientColors}` : "bg-transparent"
           )} />
           
           <div className="relative flex items-center justify-between">
@@ -201,8 +201,8 @@ export function CropSelectionCard({
                 "transition-all duration-300",
                 value 
                   ? variant === 'current' 
-                    ? "bg-gradient-to-br from-primary/30 to-primary/10 shadow-lg shadow-primary/20" 
-                    : "bg-gradient-to-br from-secondary/30 to-secondary/10"
+                    ? "bg-primary/30 border border-border" 
+                    : "bg-secondary/30"
                   : "bg-muted/50"
               )}>
                 {icon || (variant === 'current' 
@@ -265,10 +265,10 @@ export function CropSelectionCard({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-background/95 backdrop-blur-xl"
+            className="fixed inset-0 z-50 bg-background"
           >
             {/* Header */}
-            <div className="sticky top-0 z-10 bg-background/80 backdrop-blur-xl border-b border-border/50 px-4 py-3">
+            <div className="sticky top-0 z-10 bg-background border-b border-border/50 px-4 py-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
                   {step === 'crops' ? (
@@ -348,9 +348,9 @@ export function CropSelectionCard({
                       onClick={() => handleGroupSelect(group)}
                       className={cn(
                         "relative aspect-square",
-                        "bg-gradient-to-br from-background to-muted/30",
+                        "bg-background",
                         "border-2 border-border/50 hover:border-primary/50",
-                        "rounded-2xl shadow-md hover:shadow-xl",
+                        "rounded-2xl border border-border",
                         "transition-all duration-300",
                         "flex flex-col items-center justify-center gap-2",
                         "p-3 group"
@@ -390,12 +390,12 @@ export function CropSelectionCard({
                         onClick={() => handleCropSelect(crop)}
                         className={cn(
                           "relative p-3",
-                          "bg-gradient-to-br from-background to-muted/30",
+                          "bg-background",
                           "border-2",
                           isSelected 
-                            ? "border-primary bg-primary/10 shadow-lg shadow-primary/20" 
+                            ? "border-primary bg-primary/10" 
                             : "border-border/50 hover:border-primary/50",
-                          "rounded-2xl shadow-md hover:shadow-xl",
+                          "rounded-2xl border border-border",
                           "transition-all duration-300",
                           "flex flex-col items-center gap-2",
                           "min-h-[110px] group"
@@ -412,7 +412,7 @@ export function CropSelectionCard({
                           </motion.div>
                         )}
                         
-                        <CropImage cropId={crop.id} cropName={crop.label} fallbackIcon={crop.icon} className="h-11 w-11 sm:h-14 sm:w-14 text-lg sm:text-xl border border-border/60 shadow-sm" />
+                        <CropImage cropId={crop.id} cropName={crop.label} fallbackIcon={crop.icon} className="h-11 w-11 sm:h-14 sm:w-14 text-lg sm:text-xl border border-border/60" />
                         
                         <div className="text-center space-y-0.5">
                           <p className={cn(
@@ -422,7 +422,7 @@ export function CropSelectionCard({
                             {displayCropName(crop)}
                           </p>
                           {crop.label !== displayCropName(crop) && (
-                            <p className="text-[10px] text-muted-foreground leading-tight">
+                            <p className="text-xs text-muted-foreground leading-tight">
                               {crop.label}
                             </p>
                           )}
@@ -430,7 +430,7 @@ export function CropSelectionCard({
                         
                         {/* Badges */}
                         {crop.is_popular && (
-                          <Badge variant="secondary" className="text-[9px] px-1.5 py-0 bg-yellow-500/20 text-yellow-700 dark:text-yellow-400 border-yellow-500/30">
+                          <Badge variant="secondary" className="text-xs px-1.5 py-0 bg-yellow-500/20 text-yellow-700 dark:text-yellow-400 border-yellow-500/30">
                             <Sparkles className="w-2 h-2 mr-0.5" />
                             {t('lands.wizard.popular')}
                           </Badge>

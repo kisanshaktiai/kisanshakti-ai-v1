@@ -33,8 +33,8 @@ export function LandSoilSummary({ landId }: { landId: string }) {
   const open = () => navigate(`/app/lands/${landId}/soil`);
 
   return (
-    <section className="overflow-hidden rounded-3xl border border-border bg-card shadow-sm">
-      <header className="relative overflow-hidden bg-gradient-to-br from-primary/15 via-card to-card p-4">
+    <section className="overflow-hidden rounded-3xl border border-border bg-card">
+      <header className="relative overflow-hidden bg-primary/15 p-4">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <p className="flex items-center gap-1.5 text-sm font-bold text-foreground"><Sparkles className="h-4 w-4 text-primary" />{t('lands.details.soil_ai_title')}</p>

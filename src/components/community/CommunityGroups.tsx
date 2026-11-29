@@ -126,10 +126,10 @@ export const CommunityGroups: React.FC<CommunityGroupsProps> = ({ viewLanguage, 
         onClick={() => handleModalStateChange(true)}
         className={cn(
           "w-full p-4 mb-6 rounded-3xl",
-          "bg-gradient-to-r from-primary via-primary/90 to-primary/80",
+          "bg-primary",
           "flex items-center justify-center gap-3",
           "text-primary-foreground font-semibold text-lg",
-          "shadow-xl shadow-primary/25"
+          "border border-border"
         )}
       >
         <div className="w-12 h-12 rounded-2xl bg-primary-foreground/20 flex items-center justify-center">
@@ -155,9 +155,9 @@ export const CommunityGroups: React.FC<CommunityGroupsProps> = ({ viewLanguage, 
               whileTap={{ scale: 0.98 }}
               className={cn(
                 "bg-card rounded-3xl p-4",
-                "border border-border/50 shadow-lg shadow-black/5",
+                "border border-border/50",
                 "flex flex-col items-center text-center",
-                "hover:shadow-xl transition-shadow cursor-pointer"
+                "transition-shadow cursor-pointer"
               )}
               onClick={() => handleDiscussCropGroup(group)}
             >
@@ -214,12 +214,12 @@ export const CommunityGroups: React.FC<CommunityGroupsProps> = ({ viewLanguage, 
               transition={{ delay: index * 0.05 }}
               className={cn(
                 "bg-card rounded-3xl p-4",
-                "border border-border/50 shadow-lg shadow-black/5",
+                "border border-border/50",
                 "flex items-center gap-4"
               )}
             >
               {/* Group Avatar */}
-              <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center text-2xl flex-shrink-0">
+              <div className="w-14 h-14 rounded-2xl bg-primary/20 flex items-center justify-center text-2xl flex-shrink-0">
                 {group.avatar_url || '👥'}
               </div>
 

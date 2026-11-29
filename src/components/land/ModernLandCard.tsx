@@ -146,7 +146,7 @@ export const ModernLandCard = memo(function ModernLandCard({ land, onRefresh }: 
 
   return (
     <>
-      <article className="flex h-full flex-col overflow-hidden rounded-[var(--lf-r)] border border-border bg-card shadow-sm">
+      <article className="flex h-full flex-col overflow-hidden rounded-[var(--lf-r)] border border-border bg-card">
         {/* The farmer's own field from above */}
         <button type="button" onClick={openDetails} aria-label={t('lands.card.view_details')} className="relative block w-full overflow-hidden bg-muted" style={{ height: 'clamp(120px, 36vw, 190px)' }}>
           <LandThumbnail
@@ -155,7 +155,7 @@ export const ModernLandCard = memo(function ModernLandCard({ land, onRefresh }: 
             landName={land.name}
             className="h-full w-full"
           />
-          <span className="lf-pill lf-pill-sm absolute bottom-2 left-2 bg-card text-foreground shadow-sm">
+          <span className="lf-pill lf-pill-sm absolute bottom-2 left-2 bg-card text-foreground">
             <Mountain size={14} aria-hidden />
             {formatArea()}
           </span>

@@ -32,7 +32,7 @@ export function CategoryFilter({
           'flex items-center gap-1.5 px-4 h-11 rounded-2xl flex-shrink-0 snap-start',
           'border touch-manipulation transition-colors text-sm font-medium',
           active
-            ? 'bg-primary text-primary-foreground border-primary shadow-sm'
+            ? 'bg-primary text-primary-foreground border-primary'
             : 'bg-card text-foreground border-border/60 active:bg-muted',
         )}
       >

@@ -9,6 +9,7 @@ import { useFarmServicesStore } from '@/stores/farmServicesStore';
 import { FARM_SERVICES_ROUTES } from '@/lib/farmServicesRoutes';
 import { requestsSummary } from '@/lib/farmServicesText';
 import { catalogueLabel } from '@/lib/providerText';
+import '@/living/living.css';
 
 /** Kinds of work shown on the home screen: the ones with the most providers near the farmer. */
 const TILES = 4;
@@ -40,36 +41,36 @@ export function FarmServicesHomeBlock() {
   const hasRequests = !!counts && counts.offers_waiting + counts.open + counts.booked + counts.to_rate > 0;
 
   return (
-    <section className="mb-4 rounded-3xl border border-border/40 bg-card/70 p-3 shadow-sm backdrop-blur-sm" aria-label={t('farmServices.title')}>
-      <Link to={FARM_SERVICES_ROUTES.home} className="flex min-h-[44px] items-center gap-3">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+    <section className="rounded-[var(--lf-r)] border border-border bg-background" aria-label={t('farmServices.title')}>
+      <Link to={FARM_SERVICES_ROUTES.home} className="flex min-h-[var(--lf-tap)] items-center gap-3 p-3">
+        <span className="lf-tile shrink-0 bg-primary/10 text-primary">
           <Tractor className="h-6 w-6" strokeWidth={1.75} aria-hidden="true" />
         </span>
-        <span className="flex-1 min-w-0">
-          <span className="block text-base font-bold leading-tight text-foreground">{t('farmServices.title')}</span>
-          <span className="block text-sm text-muted-foreground break-words">{t('farmServices.home.hint')}</span>
+        <span className="min-w-0 flex-1">
+          <span className="lf-lab block text-foreground">{t('farmServices.title')}</span>
+          <span className="lf-cap block break-words text-muted-foreground">{t('farmServices.home.hint')}</span>
         </span>
-        <span className="flex shrink-0 items-center text-sm font-semibold text-primary">
+        <span className="lf-cap flex shrink-0 items-center font-semibold text-primary">
           {t('farmServices.home.seeAll')}
-          <ChevronRight className="h-5 w-5" aria-hidden="true" />
+          <ChevronRight className="h-5 w-5 rtl:rotate-180" aria-hidden="true" />
         </span>
       </Link>
 
       {tiles.length > 0 && (
-        <div className="mt-3 grid grid-cols-4 gap-2">
+        <div className="grid grid-cols-4 gap-2 border-t border-border p-3">
           {tiles.map((f) => {
             const Icon = iconFor(f.code);
             return (
               <Link
                 key={f.code}
                 to={FARM_SERVICES_ROUTES.family(f.code)}
-                className="relative flex min-h-[92px] flex-col items-center gap-1.5 rounded-2xl bg-muted/60 px-1 py-2 text-center active:scale-[0.98]"
+                className="relative flex min-h-[92px] min-w-0 flex-col items-center gap-1.5 rounded-2xl px-1 py-2 text-center active:bg-muted"
               >
-                <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                <span className="grid h-11 w-11 place-items-center rounded-[32%] bg-primary/10 text-primary">
                   <Icon className="h-6 w-6" strokeWidth={1.75} aria-hidden="true" />
                 </span>
-                <span className="text-xs font-semibold leading-tight text-foreground break-words">{catalogueLabel('category', f.code, f.label_en)}</span>
-                <span className="absolute right-1 top-1 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-primary px-1 text-[11px] font-bold text-primary-foreground">
+                <span className="lf-fs-cap w-full font-semibold leading-tight text-foreground" style={{ overflowWrap: 'anywhere' }}>{catalogueLabel('category', f.code, f.label_en)}</span>
+                <span className="absolute end-1 top-1 grid h-5 min-w-[20px] place-items-center rounded-full bg-foreground px-1 text-xs font-bold text-background">
                   {f.count}
                 </span>
               </Link>
@@ -81,19 +82,19 @@ export function FarmServicesHomeBlock() {
       {hasRequests && (
         <Link
           to={FARM_SERVICES_ROUTES.requests}
-          className={`mt-3 flex min-h-[56px] items-center gap-3 rounded-2xl px-3 py-2 active:scale-[0.99] ${waiting > 0 ? 'bg-warning-soft' : 'bg-muted/60'}`}
+          className={`flex min-h-[56px] items-center gap-3 rounded-b-[var(--lf-r)] border-t border-border px-3 py-2 ${waiting > 0 ? 'bg-warning/10' : ''}`}
         >
           <ClipboardList className="h-6 w-6 shrink-0 text-primary" aria-hidden="true" />
-          <span className="flex-1 min-w-0">
-            <span className="block text-base font-bold leading-tight text-foreground">{t('farmServices.requests.title')}</span>
-            <span className="block text-sm text-foreground/80 break-words">{requestsSummary(counts)}</span>
+          <span className="min-w-0 flex-1">
+            <span className="lf-lab block text-foreground">{t('farmServices.requests.title')}</span>
+            <span className="lf-cap block break-words text-muted-foreground">{requestsSummary(counts)}</span>
           </span>
           {waiting > 0 && (
-            <span className="flex h-7 min-w-[28px] shrink-0 items-center justify-center rounded-full bg-primary px-2 text-sm font-bold text-primary-foreground">
+            <span className="grid h-7 min-w-[28px] shrink-0 place-items-center rounded-full bg-primary px-2 text-sm font-bold text-primary-foreground">
               {waiting}
             </span>
           )}
-          <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+          <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground rtl:rotate-180" aria-hidden="true" />
         </Link>
       )}
     </section>

@@ -175,7 +175,7 @@ export const LandAgronomyPanel: React.FC<LandAgronomyPanelProps> = ({
         {metrics.map((m) => (
           <div
             key={m.key}
-            className="rounded-2xl border border-border/60 bg-card p-2.5 shadow-sm"
+            className="rounded-2xl border border-border/60 bg-card p-2.5"
           >
             <div className="flex flex-col items-center text-center gap-0.5">
               <m.icon className={cn('h-4 w-4', m.tone)} />

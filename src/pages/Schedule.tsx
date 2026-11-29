@@ -637,7 +637,7 @@ export default function Schedule() {
                 key={step}
                 className={`h-1.5 rounded-full transition-all duration-500 ${
                   index === currentStepIndex
-                    ? 'w-6 bg-gradient-to-r from-primary to-accent shadow-sm shadow-primary/40'
+                    ? 'w-6 bg-primary shadow-primary/40'
                     : index < currentStepIndex
                     ? 'w-4 bg-primary/60'
                     : 'w-4 bg-primary/20'

@@ -184,7 +184,7 @@ export const QuickPostCreator: React.FC<QuickPostCreatorProps> = ({
     <motion.div
       layout
       className={cn(
-        'mx-3 mb-4 bg-card rounded-3xl border border-border overflow-hidden shadow-sm'
+        'mx-3 mb-4 bg-card rounded-3xl border border-border overflow-hidden'
       )}
     >
       <div className="p-4">
@@ -224,7 +224,7 @@ export const QuickPostCreator: React.FC<QuickPostCreatorProps> = ({
             aria-label={isRecording ? 'Stop recording' : 'Start recording'}
             className={cn(
               'relative w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0',
-              'transition-colors shadow-md',
+              'transition-colors border border-border',
               isRecording
                 ? 'bg-destructive text-destructive-foreground'
                 : 'bg-primary text-primary-foreground'
@@ -287,7 +287,7 @@ export const QuickPostCreator: React.FC<QuickPostCreatorProps> = ({
               <Button
                 onClick={handleSubmit}
                 disabled={(!content.trim() && !selectedImage) || createPostMutation.isPending}
-                className="w-full rounded-full gap-2 h-11 text-base font-semibold shadow-md"
+                className="w-full rounded-full gap-2 h-11 text-base font-semibold border border-border"
               >
                 {createPostMutation.isPending ? (
                   <Loader2 className="w-4 h-4 animate-spin" />

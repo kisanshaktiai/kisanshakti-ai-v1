@@ -27,11 +27,11 @@ export function PlanBadge({ planName = 'Free', className, size = 'sm' }: PlanBad
     <Badge
       variant="outline"
       className={cn(
-        'gap-1 font-semibold bg-gradient-to-r border',
+        'gap-1 font-semibold border',
         config.gradient,
         config.text,
         config.border,
-        size === 'sm' ? 'text-[10px] px-2 py-0.5' : 'text-xs px-2.5 py-1',
+        size === 'sm' ? 'text-xs px-2 py-0.5' : 'text-xs px-2.5 py-1',
         className
       )}
     >

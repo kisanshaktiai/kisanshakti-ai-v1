@@ -200,7 +200,7 @@ export default function Profile() {
         {/* ── Column 1: who the farmer is ─────────────────────────────── */}
         <div className="space-y-4">
           {/* Identity */}
-          <section className="relative overflow-hidden rounded-3xl bg-primary text-primary-foreground shadow-md">
+          <section className="relative overflow-hidden rounded-3xl bg-primary text-primary-foreground border border-border">
             <div aria-hidden="true" className="pointer-events-none absolute -right-10 -top-14 h-44 w-44 rounded-full bg-primary-foreground/10" />
             <div aria-hidden="true" className="pointer-events-none absolute -bottom-20 -left-10 h-40 w-40 rounded-full bg-primary-foreground/5" />
 

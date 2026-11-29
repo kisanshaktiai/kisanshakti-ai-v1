@@ -478,26 +478,26 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
               <h3 className="text-sm font-semibold text-foreground leading-tight truncate">
                 {land.name}
               </h3>
-              <p className="text-[11px] text-muted-foreground leading-tight truncate">
+              <p className="text-xs text-muted-foreground leading-tight truncate">
                 {[land.village, land.district].filter(Boolean).join(', ')}
               </p>
             </div>
 
             {/* Attribute chips — DB values only, horizontally scrollable */}
             <div className="flex-1 min-w-0 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-              <span className="shrink-0 inline-flex items-center gap-1 h-7 px-2.5 rounded-full bg-primary/10 border border-primary/20 text-[11px] font-medium text-primary whitespace-nowrap">
+              <span className="shrink-0 inline-flex items-center gap-1 h-7 px-2.5 rounded-full bg-primary/10 border border-primary/20 text-xs font-medium text-primary whitespace-nowrap">
                 <Wheat className="h-3 w-3" />
                 {land.area_acres}
                 {land.area_guntas ? ` • ${land.area_guntas}g` : ''}
               </span>
               {land.soil_type && (
-                <span className="shrink-0 inline-flex items-center gap-1 h-7 px-2.5 rounded-full bg-muted border border-border/60 text-[11px] font-medium text-foreground whitespace-nowrap">
+                <span className="shrink-0 inline-flex items-center gap-1 h-7 px-2.5 rounded-full bg-muted border border-border/60 text-xs font-medium text-foreground whitespace-nowrap">
                   <Mountain className="h-3 w-3 text-muted-foreground" />
                   {localizeLandValue(t, 'soil_types', land.soil_type)}
                 </span>
               )}
               {land.water_source && (
-                <span className="shrink-0 inline-flex items-center gap-1 h-7 px-2.5 rounded-full bg-info/10 border border-info/20 text-[11px] font-medium text-foreground whitespace-nowrap">
+                <span className="shrink-0 inline-flex items-center gap-1 h-7 px-2.5 rounded-full bg-info/10 border border-info/20 text-xs font-medium text-foreground whitespace-nowrap">
                   <Droplets className="h-3 w-3 text-info" />
                   {localizeLandValue(t, 'water_sources', land.water_source)}
                 </span>
@@ -547,9 +547,9 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
                       {localizedCropName || cropName}
                     </p>
                     {localizedCropName && cropName && localizedCropName !== cropName && (
-                      <p className="text-[11px] text-muted-foreground truncate leading-tight">{cropName}</p>
+                      <p className="text-xs text-muted-foreground truncate leading-tight">{cropName}</p>
                     )}
-                    <p className="text-[11px] text-muted-foreground truncate leading-tight">
+                    <p className="text-xs text-muted-foreground truncate leading-tight">
                       {[cropVariety, sowingDate && wizardStep === 'planting' ? formatFarmerDate(sowingDate, appLang) : null].filter(Boolean).join(' • ')}
                     </p>
                   </div>
@@ -604,7 +604,7 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
                           {t('schedule.crop_input.variety_label')}
                         </Label>
                         <div className="rounded-xl border border-dashed border-border bg-muted/30 p-3 space-y-2">
-                          <p className="text-[11px] leading-snug text-muted-foreground">
+                          <p className="text-xs leading-snug text-muted-foreground">
                             {t(
                               'schedule.variety.none_for_crop',
                               'No seed varieties are listed for this crop yet. You can type the variety name you sowed.'
@@ -934,7 +934,7 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
                       <Sprout className="h-3.5 w-3.5 text-primary" />
                       {t('schedule.method.title')}
                     </Label>
-                    <p className="text-[11px] text-muted-foreground -mt-1">
+                    <p className="text-xs text-muted-foreground -mt-1">
                       {t('schedule.method.subtitle')}
                     </p>
                     <div className="space-y-2">
@@ -961,7 +961,7 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
                               <span className="block text-xs text-muted-foreground mt-0.5">
                                 {t(`schedule.method.${option.mode}_subtitle`)}
                               </span>
-                              <span className="block text-[11px] text-muted-foreground/80 mt-0.5">
+                              <span className="block text-xs text-muted-foreground/80 mt-0.5">
                                 {t(`schedule.method.${option.mode}_tradeoff`)}
                               </span>
                             </span>
@@ -980,7 +980,7 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
                         {t('schedule.crop_input.intercrop_label', 'Intercrops (Optional)')}
                       </Label>
                       {intercrops.length > 0 && (
-                        <span className="text-[10px] font-semibold text-success dark:text-success bg-success/10 px-2 py-0.5 rounded-full">
+                        <span className="text-xs font-semibold text-success dark:text-success bg-success/10 px-2 py-0.5 rounded-full">
                           {intercrops.length}/3 • {totalIntercropArea}% area
                         </span>
                       )}

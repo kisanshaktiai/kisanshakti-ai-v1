@@ -202,9 +202,9 @@ export function CentralizedCropSelector({
             <button
               className={cn(
                 "relative w-full aspect-square",
-                "bg-gradient-to-br from-background/90 to-background/70",
-                "backdrop-blur-2xl border border-border/50",
-                "rounded-xl shadow-lg hover:shadow-xl",
+                "bg-background/90",
+                "border border-border/50",
+                "rounded-xl border border-border",
                 "transition-all duration-300 ease-out",
                 "hover:-translate-y-0.5 active:translate-y-0",
                 "group overflow-hidden"
@@ -217,7 +217,7 @@ export function CentralizedCropSelector({
               </div>
               
               {/* Glow effect */}
-              <div className="absolute -inset-1 bg-gradient-to-r from-primary/20 to-accent/20 rounded-xl blur-xl opacity-0 group-hover:opacity-60 transition-opacity duration-500" />
+              <div className="absolute -inset-1 bg-primary/20 rounded-xl blur-xl opacity-0 group-hover:opacity-60 transition-opacity duration-500" />
               
               {/* Content */}
               <div className="relative h-full flex flex-col items-center justify-center p-3 space-y-1">
@@ -233,7 +233,7 @@ export function CentralizedCropSelector({
                 </motion.div>
                 
                 {/* Label with better typography */}
-                <span className="text-[10px] sm:text-xs font-semibold text-foreground/80 group-hover:text-foreground transition-colors text-center leading-tight">
+                <span className="text-xs sm:text-xs font-semibold text-foreground/80 group-hover:text-foreground transition-colors text-center leading-tight">
                   {displayGroupName(group)}
                 </span>
                 
@@ -309,13 +309,13 @@ export function CentralizedCropSelector({
                   <button
                     className={cn(
                       "relative w-full p-2 sm:p-3 text-left",
-                      "bg-gradient-to-br from-background/80 to-background/60",
-                      "backdrop-blur-xl border",
+                      "bg-background/80",
+                      "border",
                       isSelected 
-                        ? "border-primary/50 shadow-lg shadow-primary/20" 
-                        : "border-border/40 shadow-md",
+                        ? "border-primary/50" 
+                        : "border-border/40",
                       "rounded-lg transition-all duration-300",
-                      "hover:shadow-lg hover:-translate-y-0.5 active:translate-y-0",
+                      "hover:-translate-y-0.5 active:translate-y-0",
                       "group overflow-hidden"
                     )}
                     onClick={() => handleCropSelect(crop)}
@@ -323,7 +323,7 @@ export function CentralizedCropSelector({
                     {/* Selection gradient overlay */}
                     {isSelected && (
                       <motion.div
-                        className="absolute inset-0 bg-gradient-to-br from-primary/15 to-accent/10"
+                        className="absolute inset-0 bg-primary/15"
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         transition={{ duration: 0.3 }}
@@ -331,7 +331,7 @@ export function CentralizedCropSelector({
                     )}
                     
                     {/* Hover effect */}
-                    <div className="absolute inset-0 bg-gradient-to-br from-primary/0 to-accent/0 group-hover:from-primary/10 group-hover:to-accent/5 transition-all duration-500" />
+                    <div className="absolute inset-0 bg-primary/0 transition-all duration-500" />
                     
                     {/* Content - Compact for grid */}
                     <div className="relative flex flex-col items-center text-center space-y-2">
@@ -345,10 +345,10 @@ export function CentralizedCropSelector({
                         <div className={cn(
                           "absolute inset-0 rounded-full blur-lg transition-all duration-300",
                           isSelected 
-                            ? "bg-gradient-to-br from-primary/40 to-accent/40" 
-                            : "bg-gradient-to-br from-primary/20 to-accent/20 group-hover:from-primary/30 group-hover:to-accent/30"
+                            ? "bg-primary/40" 
+                            : "bg-primary/20"
                         )} />
-                        <CropImage cropId={crop.id} cropName={displayCropName(crop)} fallbackIcon={crop.icon} className="relative h-11 w-11 sm:h-14 sm:w-14 text-lg sm:text-xl border border-border/60 shadow-sm" />
+                        <CropImage cropId={crop.id} cropName={displayCropName(crop)} fallbackIcon={crop.icon} className="relative h-11 w-11 sm:h-14 sm:w-14 text-lg sm:text-xl border border-border/60" />
                       </motion.div>
                       
                       {/* Labels - Compact */}
@@ -360,7 +360,7 @@ export function CentralizedCropSelector({
                           {displayCropName(crop)}
                         </p>
                         {crop.label !== displayCropName(crop) && (
-                          <p className="text-[10px] text-muted-foreground/70 leading-tight line-clamp-1">
+                          <p className="text-xs text-muted-foreground/70 leading-tight line-clamp-1">
                             {crop.label}
                           </p>
                         )}
@@ -370,13 +370,13 @@ export function CentralizedCropSelector({
                       {(crop.is_popular || crop.season) && (
                         <div className="flex flex-wrap gap-1 justify-center">
                           {crop.is_popular && (
-                            <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-gradient-to-r from-warning/20 to-warning/20 border border-warning/30">
+                            <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-warning/20 border border-warning/30">
                               <Sparkles className="h-2 w-2 text-warning dark:text-warning" />
-                              <span className="text-[9px] font-medium text-warning dark:text-warning">{t('schedule.crop_selector.hot')}</span>
+                              <span className="text-xs font-medium text-warning dark:text-warning">{t('schedule.crop_selector.hot')}</span>
                             </span>
                           )}
                           {crop.season && (
-                            <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-muted/50 text-muted-foreground font-medium line-clamp-1">
+                            <span className="text-xs px-1.5 py-0.5 rounded-full bg-muted/50 text-muted-foreground font-medium line-clamp-1">
                               {crop.season}
                             </span>
                           )}
@@ -391,7 +391,7 @@ export function CentralizedCropSelector({
                           animate={{ scale: 1, rotate: 0 }}
                           transition={{ type: "spring", stiffness: 500, damping: 25 }}
                         >
-                          <div className="w-4 h-4 rounded-full bg-gradient-to-br from-primary to-primary/80 shadow-md shadow-primary/30 flex items-center justify-center">
+                          <div className="w-4 h-4 rounded-full bg-primary border border-border flex items-center justify-center">
                             <Check className="h-2.5 w-2.5 text-white" />
                           </div>
                         </motion.div>
@@ -426,7 +426,7 @@ export function CentralizedCropSelector({
   }
 
   const containerClass = cn(
-    "bg-background/50 backdrop-blur-sm rounded-lg overflow-hidden flex flex-col",
+    "bg-background rounded-lg overflow-hidden flex flex-col",
     variant === 'compact' && "h-full",
     variant === 'modal' && "h-[calc(100vh-10rem)]",
     variant === 'default' && "h-full",

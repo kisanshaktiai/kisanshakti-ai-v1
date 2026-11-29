@@ -396,9 +396,9 @@ const CropScheduleView: React.FC<CropScheduleViewProps> = ({ landId, landName, c
 
   if (loading) {
     return (
-      <div className="min-h-full bg-gradient-to-b from-background via-accent/5 to-primary/5">
+      <div className="min-h-full bg-background">
         {/* Header Skeleton */}
-        <div className="sticky top-0 z-30 bg-background/80 backdrop-blur-2xl border-b border-border/50">
+        <div className="sticky top-0 z-30 bg-background border-b border-border/50">
           <div className="px-4 py-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3 flex-1">
@@ -464,7 +464,7 @@ const CropScheduleView: React.FC<CropScheduleViewProps> = ({ landId, landName, c
 
   if (!schedule) {
     return (
-      <div className="min-h-full bg-gradient-to-b from-background via-accent/5 to-primary/5">
+      <div className="min-h-full bg-background">
         {/* Compact inline summary (no sticky — parent provides header) */}
         <div className="px-4 pt-3 pb-1">
           <h2 className="text-base font-bold text-foreground leading-tight">
@@ -489,7 +489,7 @@ const CropScheduleView: React.FC<CropScheduleViewProps> = ({ landId, landName, c
             <div className="pt-4">
               <Button
                 onClick={onBack}
-                className="bg-gradient-to-r from-primary to-accent hover:shadow-lg hover:shadow-primary/30 transition-all"
+                className="bg-primary transition-all"
               >
                 <Plus className="h-4 w-4 mr-2" />
                 {t('schedule.schedule_view.generate_schedule')}
@@ -531,7 +531,7 @@ const CropScheduleView: React.FC<CropScheduleViewProps> = ({ landId, landName, c
             {(['basic', 'graphical'] as const).map((view) => (
               <button key={view} type="button" aria-pressed={displayView === view} aria-label={t(`schedule.graphical.${view}`)} onClick={() => setDisplayView(view)}
                 className={`relative flex h-10 min-w-10 items-center justify-center gap-1 rounded-full px-3 lf-fs-cap font-semibold transition-colors duration-300 ${displayView === view ? 'text-foreground' : 'text-muted-foreground'}`}>
-                {displayView === view && <motion.span layoutId="schedule-view-pill" className="absolute inset-0 rounded-full border border-border/60 bg-background shadow-sm" transition={{ type: 'spring', stiffness: 420, damping: 32 }} />}
+                {displayView === view && <motion.span layoutId="schedule-view-pill" className="absolute inset-0 rounded-full border border-border/60 bg-background" transition={{ type: 'spring', stiffness: 420, damping: 32 }} />}
                 <span className="relative flex items-center gap-1">
                   {view === 'basic' ? <Calendar className="size-4" /> : <Sprout className="size-4" />}
                   {view === 'graphical' && <span className="rounded-full bg-primary/15 px-1 lf-fs-cap font-bold leading-tight text-primary">β</span>}
@@ -568,7 +568,7 @@ const CropScheduleView: React.FC<CropScheduleViewProps> = ({ landId, landName, c
 
         {/* Compact HUD: merged counts + photo/refresh actions (replaces 3 stacked cards) */}
         <div className="flex items-stretch gap-2">
-          <div className="grid flex-1 grid-cols-3 divide-x divide-border/60 rounded-2xl border border-border/60 bg-card shadow-sm">
+          <div className="grid flex-1 grid-cols-3 divide-x divide-border/60 rounded-2xl border border-border/60 bg-card">
             {[
               { v: upcomingCount, l: i18n.t('schedule.upcoming'), c: 'text-primary' },
               { v: completedTasks.length, l: i18n.t('schedule.complete'), c: 'text-success' },
@@ -593,10 +593,10 @@ const CropScheduleView: React.FC<CropScheduleViewProps> = ({ landId, landName, c
       <div className="px-2 pb-nav-safe">
         <Tabs value={viewMode} onValueChange={(v) => setViewMode(v as any)} className="mt-1">
           <TabsList className="grid h-11 w-full grid-cols-4 rounded-full border border-border/60 bg-muted/60 p-1">
-            <TabsTrigger value="today" className="h-9 rounded-full text-sm font-bold data-[state=active]:shadow-sm">{i18n.t('schedule.today')}</TabsTrigger>
-            <TabsTrigger value="week" className="h-9 rounded-full text-sm font-bold data-[state=active]:shadow-sm">{i18n.t('schedule.week')}</TabsTrigger>
-            <TabsTrigger value="month" className="h-9 rounded-full text-sm font-bold data-[state=active]:shadow-sm">{i18n.t('schedule.month')}</TabsTrigger>
-            <TabsTrigger value="all" className="h-9 rounded-full text-sm font-bold data-[state=active]:shadow-sm">{i18n.t('schedule.all')}</TabsTrigger>
+            <TabsTrigger value="today" className="h-9 rounded-full text-sm font-bold">{i18n.t('schedule.today')}</TabsTrigger>
+            <TabsTrigger value="week" className="h-9 rounded-full text-sm font-bold">{i18n.t('schedule.week')}</TabsTrigger>
+            <TabsTrigger value="month" className="h-9 rounded-full text-sm font-bold">{i18n.t('schedule.month')}</TabsTrigger>
+            <TabsTrigger value="all" className="h-9 rounded-full text-sm font-bold">{i18n.t('schedule.all')}</TabsTrigger>
           </TabsList>
 
           <TabsContent value={viewMode} className="mt-3 space-y-3">

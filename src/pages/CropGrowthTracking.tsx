@@ -63,7 +63,7 @@ export default function CropGrowthTracking() {
   return (
     <div className="min-h-full bg-background">
       {/* Header */}
-      <header className="sticky top-0 z-40 bg-background/95 backdrop-blur border-b">
+      <header className="sticky top-0 z-40 bg-background border-b">
         <div className="flex items-center justify-between p-4">
           <div className="flex items-center gap-3">
             <Button variant="ghost" size="icon" onClick={() => navigate(-1)} aria-label={t('common.back')}>

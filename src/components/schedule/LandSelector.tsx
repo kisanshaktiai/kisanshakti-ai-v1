@@ -265,10 +265,10 @@ export default function LandSelector({ lands, onSelectLand, onViewSchedule, onEd
                   "bg-card/80",
                   "border",
                   hasSchedule 
-                    ? "border-primary/70 bg-gradient-to-br from-primary/5 to-accent/5" 
+                    ? "border-primary/70 bg-primary/5" 
                     : "border-border/50",
                   "hover:border-primary/70",
-                  "shadow-lg hover:shadow-xl",
+                  "border border-border",
                   "transition-all duration-300 ease-out",
                   "hover:scale-[1.02]"
                 )}
@@ -278,7 +278,7 @@ export default function LandSelector({ lands, onSelectLand, onViewSchedule, onEd
                 <div className={cn(
                   "absolute inset-0 transition-opacity duration-300",
                   hasSchedule 
-                    ? "bg-gradient-to-br from-primary/10 via-accent/5 to-success/10 opacity-50 group-hover:opacity-70"
+                    ? "bg-primary/10 opacity-50 group-hover:opacity-70"
                     : "bg-gradient-to-br from-primary/5 via-transparent to-accent/5 opacity-0 group-hover:opacity-100"
                 )} />
                 
@@ -290,7 +290,7 @@ export default function LandSelector({ lands, onSelectLand, onViewSchedule, onEd
                     transition={{ type: "spring", stiffness: 200, damping: 15 }}
                     className="absolute top-2 right-2 z-10"
                   >
-                    <Badge className="bg-gradient-to-r from-primary to-accent text-primary-foreground border-0 shadow-lg flex items-center gap-1.5 px-2.5 py-1">
+                    <Badge className="bg-primary text-primary-foreground border-0 flex items-center gap-1.5 px-2.5 py-1">
                       <Sparkles className="h-3 w-3" />
                       <span className="text-xs font-semibold">{t('schedule.land_selector.ai_schedule_ready')}</span>
                     </Badge>
@@ -354,8 +354,8 @@ export default function LandSelector({ lands, onSelectLand, onViewSchedule, onEd
                   <div className={cn(
                     "rounded-lg p-3",
                     hasSchedule 
-                      ? "bg-gradient-to-r from-primary/15 to-accent/15 border border-primary/20" 
-                      : "bg-gradient-to-r from-primary/10 to-accent/10"
+                      ? "bg-primary/15 border border-primary/20" 
+                      : "bg-primary/10"
                   )}>
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
@@ -522,7 +522,7 @@ export default function LandSelector({ lands, onSelectLand, onViewSchedule, onEd
       >
         <Button
           onClick={() => navigate('/app/lands/add')}
-          className="bg-primary hover:bg-primary/90 text-primary-foreground shadow-lg rounded-full px-8 py-6 flex items-center gap-3"
+          className="bg-primary hover:bg-primary/90 text-primary-foreground border border-border rounded-full px-8 py-6 flex items-center gap-3"
           size="lg"
         >
           <Plus className="h-5 w-5" />
@@ -532,7 +532,7 @@ export default function LandSelector({ lands, onSelectLand, onViewSchedule, onEd
 
       {/* Delete Confirmation Dialog */}
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <AlertDialogContent className="w-[calc(100vw-2.5rem)] max-w-sm rounded-3xl border-border/60 bg-card p-6 shadow-2xl">
+        <AlertDialogContent className="w-[calc(100vw-2.5rem)] max-w-sm rounded-3xl border-border/60 bg-card p-6">
           <AlertDialogHeader className="space-y-3">
             <div className="mx-auto h-14 w-14 rounded-full bg-destructive/10 border border-destructive/20 flex items-center justify-center">
               <Trash2 className="h-6 w-6 text-destructive" />
@@ -547,7 +547,7 @@ export default function LandSelector({ lands, onSelectLand, onViewSchedule, onEd
           <AlertDialogFooter className="flex-col gap-2.5 sm:flex-col sm:space-x-0 mt-2">
             <AlertDialogAction
               onClick={confirmDeleteSchedule}
-              className="w-full h-12 rounded-full bg-destructive text-destructive-foreground font-semibold shadow-md hover:bg-destructive/90 active:scale-[0.98] transition-all"
+              className="w-full h-12 rounded-full bg-destructive text-destructive-foreground font-semibold border border-border hover:bg-destructive/90 active:scale-[0.98] transition-all"
             >
               {t('schedule.land_selector.delete_dialog.delete')}
             </AlertDialogAction>

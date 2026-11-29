@@ -110,8 +110,8 @@ export const FarmingRecommendations: React.FC<FarmingRecommendationsProps> = ({
             className="flex-none w-[140px] snap-center"
           >
             <Card className={cn(
-              "relative overflow-hidden border h-full transition-all hover:shadow-md",
-              "bg-gradient-to-br from-card to-card/80",
+              "relative overflow-hidden border h-full transition-all",
+              "bg-card",
               rec.color === 'text-success' && "border-success/30",
               rec.color === 'text-destructive' && "border-destructive/30",
               rec.color === 'text-warning' && "border-warning/30",

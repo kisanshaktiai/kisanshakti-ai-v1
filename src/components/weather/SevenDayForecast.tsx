@@ -167,7 +167,7 @@ export const SevenDayForecast: React.FC<SevenDayForecastProps> = ({ forecast }) 
                 className={cn(
                   "relative overflow-hidden transition-all duration-300",
                   "bg-card/90 border-border/50",
-                  "hover:shadow-lg hover:scale-[1.01]",
+                  "hover:scale-[1.01]",
                   isFirstDay && "ring-2 ring-primary/30 bg-primary/5"
                 )}
               >
@@ -211,7 +211,7 @@ export const SevenDayForecast: React.FC<SevenDayForecastProps> = ({ forecast }) 
                         animate={{ width: barStyle.width }}
                         transition={{ delay: 0.6 + index * 0.05, duration: 0.4 }}
                         className={cn(
-                          "absolute h-full rounded-full bg-gradient-to-r",
+                          "absolute h-full rounded-full",
                           getTemperatureBarGradient(day.temp.min, day.temp.max)
                         )}
                         style={{ left: barStyle.left }}

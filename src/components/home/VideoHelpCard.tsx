@@ -18,7 +18,7 @@ export function VideoHelpCard({ videos, onClick }: VideoHelpCardProps) {
 
   return (
     <Card 
-      className="overflow-hidden border-border/40 backdrop-blur-sm hover:shadow-[0_10px_40px_-10px_rgba(var(--primary-rgb),0.3)] transition-all duration-300 cursor-pointer"
+      className="overflow-hidden border-border/40 hover:shadow-[0_10px_40px_-10px_rgba(var(--primary-rgb),0.3)] transition-all duration-300 cursor-pointer"
       onClick={onClick}
     >
       <CardContent className="p-4">
@@ -49,7 +49,7 @@ export function VideoHelpCard({ videos, onClick }: VideoHelpCardProps) {
                 whileTap={{ scale: 0.97 }}
                 className="flex-shrink-0 w-36 snap-start cursor-pointer group"
               >
-                <div className="relative aspect-[9/16] rounded-2xl overflow-hidden bg-gradient-to-br from-primary/10 via-accent/5 to-secondary/10 shadow-lg border border-border/20">
+                <div className="relative aspect-[9/16] rounded-2xl overflow-hidden bg-primary/10 border border-border/20">
                   {thumb ? (
                     <img 
                       src={thumb} 
@@ -69,7 +69,7 @@ export function VideoHelpCard({ videos, onClick }: VideoHelpCardProps) {
                   {/* Centered play button - Facebook style */}
                   <div className="absolute inset-0 flex items-center justify-center">
                     <motion.div 
-                      className="w-12 h-12 rounded-full bg-white/90 backdrop-blur-sm flex items-center justify-center shadow-xl"
+                      className="w-12 h-12 rounded-full bg-white flex items-center justify-center border border-border"
                       whileHover={{ scale: 1.1 }}
                       whileTap={{ scale: 0.9 }}
                     >
@@ -81,7 +81,7 @@ export function VideoHelpCard({ videos, onClick }: VideoHelpCardProps) {
                   {video.is_featured && (
                     <Badge 
                       variant="default" 
-                      className="absolute top-2 right-2 bg-accent text-accent-foreground text-[10px] px-2 py-1 h-auto shadow-lg"
+                      className="absolute top-2 right-2 bg-accent text-accent-foreground text-xs px-2 py-1 h-auto border border-border"
                     >
                       Featured
                     </Badge>
@@ -96,8 +96,8 @@ export function VideoHelpCard({ videos, onClick }: VideoHelpCardProps) {
 
                   {/* View count */}
                   {views > 0 && (
-                    <div className="absolute top-2 left-2 bg-black/70 backdrop-blur-sm rounded-full px-2.5 py-1">
-                      <p className="text-white text-[10px] font-semibold">
+                    <div className="absolute top-2 left-2 bg-black/70 rounded-full px-2.5 py-1">
+                      <p className="text-white text-xs font-semibold">
                         {views} views
                       </p>
                     </div>

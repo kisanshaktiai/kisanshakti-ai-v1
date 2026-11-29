@@ -78,7 +78,7 @@ export const TrendingTopics: React.FC<TrendingTopicsProps> = ({ viewLanguage }) 
                 <div className={cn(
                   "w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm",
                   index < 3 
-                    ? "bg-gradient-to-br from-warning to-warning/80 text-warning-foreground"
+                    ? "bg-warning text-warning-foreground"
                     : "bg-secondary text-muted-foreground"
                 )}>
                   {index + 1}

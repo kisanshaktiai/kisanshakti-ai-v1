@@ -45,10 +45,10 @@ export function SoilVerdictCard({ kind, landName, dateLabel, readings, onSpeak, 
   const lines = readings ? soilVerdictLines(readings, t, i18n.language) : [];
   return (
     <motion.section initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
-      className="relative overflow-hidden rounded-3xl border border-primary/20 bg-gradient-to-br from-primary/15 via-card to-card p-5 shadow-sm">
+      className="relative overflow-hidden rounded-3xl border border-primary/20 bg-primary/15 p-5">
       <div aria-hidden className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-primary/10 blur-2xl" />
       <div className="relative flex items-start justify-between gap-3">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-background/80 px-3 py-1.5 text-xs font-semibold text-foreground shadow-sm">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-background/80 px-3 py-1.5 text-xs font-semibold text-foreground">
           <Icon className="h-3.5 w-3.5 text-primary" />{t(`soil.sourceTypes.${kind}`)}{dateLabel && <span className="font-normal text-muted-foreground">· {dateLabel}</span>}
         </span>
         {lines.length > 0 && (

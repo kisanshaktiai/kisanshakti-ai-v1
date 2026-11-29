@@ -25,7 +25,7 @@ import '@/living/living.css';
  * (`useWeather`, `useLands`, `useLandWeatherState`); only the drawing changed:
  * no moving background, no blur, no chart library, sizes from the shared fluid scale.
  */
-const card = 'rounded-[var(--lf-r)] border border-border bg-card shadow-sm';
+const card = 'rounded-[var(--lf-r)] border border-border bg-card';
 const pad = { padding: 'clamp(12px, 3.6vw, 18px)' } as const;
 const gut = { padding: '0 var(--lf-gut)' } as const;
 
@@ -186,7 +186,7 @@ export default function Weather() {
                 <p className="lf-lab mt-0.5 flex items-center gap-1 font-normal text-muted-foreground"><Thermometer size={16} aria-hidden />{t('weather.hero.feels_like', { temp: Math.round(currentWeather.feels_like) })}</p>
               </div>
               <div className="flex shrink-0 flex-col items-center gap-2">
-                <span className="grid place-items-center rounded-[32%] bg-card text-primary shadow-sm" style={{ width: 'clamp(72px, 22vw, 104px)', height: 'clamp(72px, 22vw, 104px)' }}><HeroIcon style={{ width: '55%', height: '55%' }} aria-hidden /></span>
+                <span className="grid place-items-center rounded-[32%] bg-card text-primary" style={{ width: 'clamp(72px, 22vw, 104px)', height: 'clamp(72px, 22vw, 104px)' }}><HeroIcon style={{ width: '55%', height: '55%' }} aria-hidden /></span>
                 {currentWeather.provider && <span className="lf-cap text-muted-foreground">{currentWeather.provider}</span>}
               </div>
             </div>

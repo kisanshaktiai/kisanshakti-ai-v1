@@ -168,16 +168,16 @@ export function FieldSkyMap(props: {
       {frameCount > 1 && (
         <button type="button" onClick={togglePlay} aria-pressed={playing}
           aria-label={playing ? t('sky.map.stop', 'Stop') : t('sky.map.play', 'Play the days')} title={playing ? t('sky.map.stop', 'Stop') : t('sky.map.play', 'Play the days')}
-          className={cn('shrink-0 h-11 w-11 rounded-full inline-flex items-center justify-center border shadow-sm transition-colors', playing ? 'bg-primary text-primary-foreground border-primary' : 'bg-card text-primary border-primary')}>
+          className={cn('shrink-0 h-11 w-11 rounded-full inline-flex items-center justify-center border transition-colors', playing ? 'bg-primary text-primary-foreground border-primary' : 'bg-card text-primary border-primary')}>
           {playing ? <Square className="h-4 w-4" /> : <Play className="h-5 w-5" />}
         </button>
       )}
       <div className="flex gap-2 overflow-x-auto scrollbar-hide min-w-0 flex-1" aria-label={t('sky.map.dates', 'Days the satellite saw the field')}>
         {active.frames.map((f, i) => { const on = i === dateIdx; return (
           <button key={f.date + i} ref={on ? activeChipRef : undefined} type="button" onClick={() => { setPlaying(false); setDateIdx(i); }} aria-pressed={on}
-            className={cn('shrink-0 min-h-11 px-3 py-1 rounded-xl border text-left leading-tight transition-colors', on ? 'bg-primary text-primary-foreground border-primary shadow-sm' : 'bg-card text-foreground border-border/60')}>
+            className={cn('shrink-0 min-h-11 px-3 py-1 rounded-xl border text-left leading-tight transition-colors', on ? 'bg-primary text-primary-foreground border-primary' : 'bg-card text-foreground border-border/60')}>
             <span className="block text-[13px] font-semibold whitespace-nowrap">{formatSkyDay(f.date, i18n.language)}</span>
-            {on && frameAge != null && <span className="block text-[11px] opacity-90 whitespace-nowrap">{t('sky.map.days_ago', '{{days}} days ago', { days: frameAge })}</span>}
+            {on && frameAge != null && <span className="block text-xs opacity-90 whitespace-nowrap">{t('sky.map.days_ago', '{{days}} days ago', { days: frameAge })}</span>}
           </button>); })}
       </div>
     </div>

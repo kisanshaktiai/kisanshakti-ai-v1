@@ -48,7 +48,7 @@ export default function ScheduleLoadingOverlay({ isLoading, cropName, farmingTyp
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        className="fixed inset-0 z-50 flex items-center justify-center bg-background/95 backdrop-blur-xl"
+        className="fixed inset-0 z-50 flex items-center justify-center bg-background"
       >
         <div className="max-w-md w-full mx-4 space-y-6">
           {/* Main Animation Area */}
@@ -64,7 +64,7 @@ export default function ScheduleLoadingOverlay({ isLoading, cropName, farmingTyp
             <motion.div
               animate={{ scale: [1, 1.1, 1], opacity: [0.5, 0.8, 0.5] }}
               transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
-              className="absolute w-28 h-28 rounded-full bg-gradient-to-br from-primary/20 to-accent/20 border border-primary/40"
+              className="absolute w-28 h-28 rounded-full bg-primary/20 border border-primary/40"
             />
 
             {/* Inner spinning elements */}
@@ -88,7 +88,7 @@ export default function ScheduleLoadingOverlay({ isLoading, cropName, farmingTyp
             </motion.div>
 
             {/* Center icon - smooth crossfade between steps */}
-            <div className="relative z-10 w-16 h-16 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center shadow-2xl">
+            <div className="relative z-10 w-16 h-16 rounded-full bg-primary flex items-center justify-center border border-border">
               <AnimatePresence mode="wait">
                 {loadingSteps.map((step, index) => {
                   const Icon = step.icon;

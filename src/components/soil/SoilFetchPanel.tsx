@@ -69,7 +69,7 @@ export function SoilFetchPanel({ state, savedEstimate = null, requesting, error,
       </SoilVerdictCard>
 
       {active && (
-        <section role="status" aria-live="polite" className="space-y-3 rounded-3xl border border-border bg-card p-5 shadow-sm">
+        <section role="status" aria-live="polite" className="space-y-3 rounded-3xl border border-border bg-card p-5">
           <div className="flex justify-between text-sm font-medium"><span>{t(job?.status === 'queued' ? 'soil.queued' : 'soil.fetchingLayers')}</span><span className="tabular-nums">{job?.progress || 0}%</span></div>
           <Progress value={job?.progress || 0} className="h-2.5" />
           <p className="text-xs text-muted-foreground">{t('soil.canLeave')}</p>
@@ -101,7 +101,7 @@ export function SoilFetchPanel({ state, savedEstimate = null, requesting, error,
             <SoilReadingCard icon={Droplets} title={t('soil.ph')} reading={readings.ph} scale="ph" />
             <SoilReadingCard icon={Leaf} title={t('soil.organicCarbon')} reading={readings.oc} unit="%" scale="banded" digits={2} />
           </div>
-          <section className="rounded-3xl border border-border bg-card p-4 shadow-sm">
+          <section className="rounded-3xl border border-border bg-card p-4">
             <h2 className="text-base font-semibold text-foreground">{t('soil.primaryNutrients')}</h2>
             <p className="mb-3 mt-1 text-xs text-muted-foreground">{t('soil.npkSatelliteHelp')}</p>
             <NutrientTrio lockedLabel={t('soil.needsLab')} readings={[
@@ -111,7 +111,7 @@ export function SoilFetchPanel({ state, savedEstimate = null, requesting, error,
             ]} />
           </section>
           {shares && (
-            <section className="rounded-3xl border border-border bg-card p-4 shadow-sm">
+            <section className="rounded-3xl border border-border bg-card p-4">
               <h2 className="mb-3 flex items-center gap-2 text-base font-semibold text-foreground">
                 <span className="grid h-8 w-8 place-items-center rounded-xl bg-primary/10"><Shapes className="h-4 w-4 text-primary" /></span>{t('soil.composition')}
               </h2>

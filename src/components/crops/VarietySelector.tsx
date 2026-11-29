@@ -99,7 +99,7 @@ export function VarietySelector({
           <Sprout className="h-3.5 w-3.5 text-primary" />
           {resolvedLabel}
           {selected && (
-            <span className="text-[10px] font-normal text-foreground/70">
+            <span className="text-xs font-normal text-foreground/70">
               · {chipName(selected)}
             </span>
           )}
@@ -109,7 +109,7 @@ export function VarietySelector({
             type="button"
             variant="ghost"
             size="sm"
-            className="h-6 px-2 text-[11px]"
+            className="h-6 px-2 text-xs"
             onClick={() => onChange(null)}
           >
             <X className="h-3 w-3 mr-1" /> {t('common.clear', 'Clear')}
@@ -133,21 +133,21 @@ export function VarietySelector({
       {/* Region-first suggestion is derived only from master_products.state_suitability. */}
       {regional.length > 0 && !showAllRegions && (
         <div className="flex items-center justify-between gap-2 rounded-xl bg-primary/5 border border-primary/15 px-3 py-2">
-          <p className="text-[11px] text-muted-foreground">{t('schedule.variety.regional_suggestions', 'Suggested for your selected land region')}</p>
-          <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-[11px]" onClick={() => setShowAllRegions(true)}>
+          <p className="text-xs text-muted-foreground">{t('schedule.variety.regional_suggestions', 'Suggested for your selected land region')}</p>
+          <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={() => setShowAllRegions(true)}>
             {t('schedule.variety.show_other_regions', 'See other varieties')}
           </Button>
         </div>
       )}
       {showAllRegions && regional.length > 0 && (
-        <Button type="button" variant="ghost" size="sm" className="h-7 px-0 text-[11px]" onClick={() => setShowAllRegions(false)}>
+        <Button type="button" variant="ghost" size="sm" className="h-7 px-0 text-xs" onClick={() => setShowAllRegions(false)}>
           {t('schedule.variety.show_regional_first', 'Show suggestions for my region')}
         </Button>
       )}
 
       {/* Helper hint */}
       {!loading && filtered.length > 0 && (
-        <p className="text-[10px] text-muted-foreground/80 italic">
+        <p className="text-xs text-muted-foreground/80 italic">
           {t('schedule.variety.tap_to_view', 'Tap any variety to see full details')}
         </p>
       )}
@@ -176,14 +176,14 @@ export function VarietySelector({
                 onClick={() => setPreviewId(v.id)}
                 className={cn(
                   'group relative text-left rounded-2xl border bg-card px-3.5 py-3 transition-all active:scale-[0.97] min-h-[84px]',
-                  'hover:border-primary/60 hover:shadow-sm hover:bg-primary/5',
+                  'hover:border-primary/60 hover:bg-primary/5',
                   isSelected
-                    ? 'border-primary bg-primary/10 ring-2 ring-primary/50 shadow-sm'
+                    ? 'border-primary bg-primary/10 ring-2 ring-primary/50'
                     : 'border-border/60'
                 )}
               >
                 {v.is_featured && !isSelected && (
-                  <span className="absolute -top-1.5 -right-1 flex items-center gap-0.5 rounded-full bg-primary text-primary-foreground text-[9px] font-bold px-1.5 py-0.5 shadow">
+                  <span className="absolute -top-1.5 -right-1 flex items-center gap-0.5 rounded-full bg-primary text-primary-foreground text-xs font-bold px-1.5 py-0.5 shadow">
                     <Sparkles className="h-2 w-2" />
                     {t('schedule.variety.featured', 'Recommended')}
                   </span>
@@ -199,7 +199,7 @@ export function VarietySelector({
                       {localName}
                     </span>
                     {showEnglishSubtitle && (
-                      <span className="block text-[10px] text-muted-foreground leading-tight truncate mt-0.5">
+                      <span className="block text-xs text-muted-foreground leading-tight truncate mt-0.5">
                         {v.name}
                       </span>
                     )}
@@ -209,7 +209,7 @@ export function VarietySelector({
                   {(v.maturity_days_min || v.maturity_days_max) && (
                     <Badge
                       variant="outline"
-                      className="h-5 text-[10px] px-1.5 border-border/50 text-muted-foreground"
+                      className="h-5 text-xs px-1.5 border-border/50 text-muted-foreground"
                     >
                       {v.maturity_days_min ?? '?'}–{v.maturity_days_max ?? '?'}{t('schedule.variety.days', 'days').charAt(0)}
                     </Badge>
@@ -217,7 +217,7 @@ export function VarietySelector({
                   {v.yield_potential_qtl_per_acre != null && (
                     <Badge
                       variant="outline"
-                      className="h-5 text-[10px] px-1.5 border-border/50 text-muted-foreground"
+                      className="h-5 text-xs px-1.5 border-border/50 text-muted-foreground"
                     >
                       ~{v.yield_potential_qtl_per_acre}q
                     </Badge>

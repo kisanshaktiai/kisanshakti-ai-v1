@@ -36,7 +36,7 @@ export default function AllFeatures() {
 
   const tile = (key: string, Icon: LucideIcon, label: string, locked: boolean, onSelect: () => void) => (
     <button key={key} type="button" onClick={onSelect}
-      className="relative flex min-w-0 flex-col items-center gap-2 rounded-[var(--lf-r)] border border-border bg-card px-2 py-3 text-center shadow-sm" style={{ minHeight: 'calc(var(--lf-tap) * 2)' }}>
+      className="relative flex min-w-0 flex-col items-center gap-2 rounded-[var(--lf-r)] border border-border bg-card px-2 py-3 text-center" style={{ minHeight: 'calc(var(--lf-tap) * 2)' }}>
       <span className="lf-tile bg-primary/10 text-primary"><Icon size={24} aria-hidden /></span>
       <span className="lf-cap w-full font-bold" style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', overflowWrap: 'anywhere' }}>{label}</span>
       {locked && <span className="absolute end-2 top-2 text-muted-foreground" aria-label={t('living.all.locked')}><Lock size={16} aria-hidden /></span>}
@@ -49,11 +49,11 @@ export default function AllFeatures() {
         <h1 className="lf-head min-w-0">{t('living.all.title')}</h1>
         <WorkspaceSwitcher variant="header" />
       </div>
+      {farmServicesOn && <FarmServicesHomeBlock />}
       <div className="lf-grid3">
         {listed.map((f) => tile(f.id, f.icon as LucideIcon, t(f.labelKey), !!f.locked, () => navigate(f.locked ? '/app/subscription' : f.path)))}
         {MORE.map((m) => tile(m.path, m.icon, t(m.labelKey), false, () => navigate(m.path)))}
       </div>
-      {farmServicesOn && <FarmServicesHomeBlock />}
       {(videos as unknown[]).length > 0 && (
         <Suspense fallback={<div className="h-32" aria-hidden />}>
           <VideoHelpCard videos={videos as never[]} onClick={() => navigate('/app/reels')} />

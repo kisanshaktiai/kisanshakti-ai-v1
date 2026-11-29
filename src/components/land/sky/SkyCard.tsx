@@ -42,8 +42,8 @@ export function SkyCard({ sky }: { sky: FieldSky }) {
           <div className="h-11 w-11 rounded-2xl bg-info/15 grid place-items-center shrink-0"><Icon className="h-5 w-5 text-info" /></div>
           <div className="min-w-0">
             <p className="text-sm font-semibold">{headline}</p>
-            <p className="text-[11px] text-muted-foreground">{[seen, support].filter(Boolean).join(' · ')}</p>
-            {radarLine && <p className="text-[11px] text-muted-foreground mt-0.5">{radarLine}</p>}
+            <p className="text-xs text-muted-foreground">{[seen, support].filter(Boolean).join(' · ')}</p>
+            {radarLine && <p className="text-xs text-muted-foreground mt-0.5">{radarLine}</p>}
           </div>
         </div>
 
@@ -60,11 +60,11 @@ export function SkyCard({ sky }: { sky: FieldSky }) {
                     className={cn('shrink-0 flex flex-col items-center gap-1 rounded-xl border px-2 py-1.5 min-w-[52px]',
                       newest ? 'border-primary bg-primary/10' : 'border-border/40 bg-muted/30')}>
                     <VisitIcon className={cn('h-4 w-4', v.kind === 'clear' ? 'text-warning' : 'text-info')} />
-                    <span className={cn('text-[11px] leading-none whitespace-nowrap', newest ? 'font-bold text-foreground' : 'font-medium text-muted-foreground')}>{formatSkyDay(v.date, i18n.language)}</span>
+                    <span className={cn('text-xs leading-none whitespace-nowrap', newest ? 'font-bold text-foreground' : 'font-medium text-muted-foreground')}>{formatSkyDay(v.date, i18n.language)}</span>
                   </motion.li>);
               })}
             </ol>
-            <div className="flex items-center gap-3 mt-1.5 text-[11px] text-muted-foreground">
+            <div className="flex items-center gap-3 mt-1.5 text-xs text-muted-foreground">
               <span className="inline-flex items-center gap-1"><Sun className="h-3.5 w-3.5 text-warning" />{t('sky.sky.visit_clear', 'clear view')}</span>
               <span className="inline-flex items-center gap-1"><RadioTower className="h-3.5 w-3.5 text-info" />{t('sky.sky.visit_radar', 'radar')}</span>
             </div>

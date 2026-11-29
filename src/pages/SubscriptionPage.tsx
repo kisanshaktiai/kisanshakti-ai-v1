@@ -199,7 +199,7 @@ export default function SubscriptionPage() {
                 className={cn(
                   'h-10 rounded-full px-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none',
                   billingCycle === cycle
-                    ? 'bg-primary text-primary-foreground shadow-sm'
+                    ? 'bg-primary text-primary-foreground'
                     : 'text-muted-foreground'
                 )}
               >

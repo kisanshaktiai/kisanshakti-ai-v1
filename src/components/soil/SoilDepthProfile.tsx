@@ -28,7 +28,7 @@ export function SoilDepthProfile({ model }: { model: SoilModel }) {
   const max = Math.max(...values.map((v) => v ?? 0)) || 1;
 
   return (
-    <section className="rounded-3xl border border-border bg-card p-4 shadow-sm">
+    <section className="rounded-3xl border border-border bg-card p-4">
       <h2 className="flex items-center gap-2 text-base font-semibold text-foreground">
         <span className="grid h-8 w-8 place-items-center rounded-xl bg-primary/10"><Layers className="h-4 w-4 text-primary" /></span>
         {t('soil.depthProfile')}
@@ -55,14 +55,14 @@ export function SoilDepthProfile({ model }: { model: SoilModel }) {
             return (
               <li key={d} className={cn(LAYER_HEIGHT[i], 'flex flex-col justify-center border-t border-dashed border-border')}>
                 <div className="flex items-baseline justify-between gap-2">
-                  <span className="text-[11px] text-muted-foreground">{t('soil.depthRange', { range: d.replace('cm', '').replace('-', '–') })}</span>
-                  <span className="text-sm font-bold tabular-nums text-foreground">{fmt(v, meta.digits)}{v !== null && meta.unit && <span className="ml-0.5 text-[10px] font-medium text-muted-foreground">{meta.unit}</span>}</span>
+                  <span className="text-xs text-muted-foreground">{t('soil.depthRange', { range: d.replace('cm', '').replace('-', '–') })}</span>
+                  <span className="text-sm font-bold tabular-nums text-foreground">{fmt(v, meta.digits)}{v !== null && meta.unit && <span className="ml-0.5 text-xs font-medium text-muted-foreground">{meta.unit}</span>}</span>
                 </div>
                 <div className="mt-1 h-2 w-full overflow-hidden rounded-full bg-muted">
                   {v !== null && <motion.div className="h-full rounded-full bg-primary" initial={{ width: reduceMotion ? `${(v / max) * 100}%` : '0%' }}
                     animate={{ width: `${(v / max) * 100}%` }} transition={{ duration: 0.6, delay: reduceMotion ? 0 : i * 0.1 }} />}
                 </div>
-                {layer && layer.quality !== 'complete' && <span className="mt-0.5 text-[10px] text-muted-foreground">{t('soil.limitedCoverage')}</span>}
+                {layer && layer.quality !== 'complete' && <span className="mt-0.5 text-xs text-muted-foreground">{t('soil.limitedCoverage')}</span>}
               </li>
             );
           })}

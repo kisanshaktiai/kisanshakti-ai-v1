@@ -35,7 +35,7 @@ export function EmptyState({
         className,
       )}
     >
-      <div className="mb-5 flex h-20 w-20 items-center justify-center rounded-3xl bg-gradient-to-br from-primary/10 to-accent/10 ring-1 ring-border/40 shadow-sm">
+      <div className="mb-5 flex h-20 w-20 items-center justify-center rounded-3xl bg-primary/10 ring-1 ring-border/40">
         {Icon ? (
           <Icon className="h-9 w-9 text-primary" strokeWidth={1.5} />
         ) : (
@@ -49,7 +49,7 @@ export function EmptyState({
         </p>
       )}
       {actionLabel && onAction && (
-        <Button onClick={onAction} className="rounded-full px-6 shadow-md">
+        <Button onClick={onAction} className="rounded-full px-6 border border-border">
           {actionLabel}
         </Button>
       )}

@@ -685,7 +685,7 @@ export function SmartLandConfirmCard({
 
       {/* ───────── Floating voice mic FAB ───────── */}
       <div
-        className="absolute right-3 z-[5] rounded-full bg-background/90 shadow-lg p-1.5"
+        className="absolute right-3 z-[5] rounded-full bg-background/90 border border-border p-1.5"
         style={{ bottom: 'calc(var(--safe-bottom) + 92px)' }}
       >
         <LandVoiceCapture

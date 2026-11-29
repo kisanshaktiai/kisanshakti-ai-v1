@@ -18,8 +18,8 @@ interface PageShellProps {
 
 const variantClasses: Record<NonNullable<PageShellProps['variant']>, string> = {
   default: 'bg-background',
-  'gradient-primary': 'bg-gradient-to-br from-primary/5 via-background to-accent/5',
-  'gradient-soft': 'bg-gradient-to-b from-background via-background to-muted/20',
+  'gradient-primary': 'bg-primary/5',
+  'gradient-soft': 'bg-background',
   plain: '',
 };
 

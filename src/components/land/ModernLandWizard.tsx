@@ -395,7 +395,7 @@ export function ModernLandWizard({ boundary, area, onComplete, onCancel }: Moder
   ];
 
   return (
-    <div className="min-h-full bg-gradient-to-br from-primary/5 via-background to-secondary/5 p-4 pb-24">
+    <div className="min-h-full bg-primary/5 p-4 pb-24">
       {/* Progress Bar */}
       <div className="max-w-4xl mx-auto mb-6">
         <div className="flex items-center justify-between mb-4">
@@ -404,7 +404,7 @@ export function ModernLandWizard({ boundary, area, onComplete, onCancel }: Moder
               <div className={cn(
                 "flex items-center justify-center w-12 h-12 rounded-full transition-all duration-300",
                 currentStep >= step.number 
-                  ? "bg-primary text-primary-foreground shadow-lg shadow-primary/30" 
+                  ? "bg-primary text-primary-foreground border border-border" 
                   : "bg-muted text-muted-foreground"
               )}>
                 <step.icon className="w-5 h-5" />
@@ -427,7 +427,7 @@ export function ModernLandWizard({ boundary, area, onComplete, onCancel }: Moder
 
       {/* Main Content */}
       <div className="max-w-4xl mx-auto">
-        <Card className="backdrop-blur-md bg-card/95 border-border/50 shadow-xl">
+        <Card className="bg-card border-border/50">
           <AnimatePresence mode="wait">
             <motion.div
               key={currentStep}

@@ -11,7 +11,7 @@ export function SoilAllValues({ rows }: { rows: Array<{ key: string; label: stri
   const shown = rows.filter((r) => r.value !== null);
   if (!shown.length) return null;
   return (
-    <Accordion type="single" collapsible className="rounded-3xl border border-border bg-card px-4 shadow-sm">
+    <Accordion type="single" collapsible className="rounded-3xl border border-border bg-card px-4">
       <AccordionItem value="values" className="border-none">
         <AccordionTrigger className="min-h-12 text-sm font-semibold hover:no-underline">
           <span className="flex items-center gap-2"><ListTree className="h-4 w-4 text-primary" />{t('soil.allValues')}</span>
@@ -20,8 +20,8 @@ export function SoilAllValues({ rows }: { rows: Array<{ key: string; label: stri
           <dl className="grid grid-cols-2 gap-2">
             {shown.map((r) => (
               <div key={r.key} className="rounded-2xl bg-muted/50 p-3">
-                <dt className="text-[11px] text-muted-foreground">{r.label}</dt>
-                <dd className="mt-0.5 text-base font-bold tabular-nums text-foreground">{fmt(r.value, r.digits ?? 2)}{r.unit && <span className="ml-1 text-[11px] font-medium text-muted-foreground">{r.unit}</span>}</dd>
+                <dt className="text-xs text-muted-foreground">{r.label}</dt>
+                <dd className="mt-0.5 text-base font-bold tabular-nums text-foreground">{fmt(r.value, r.digits ?? 2)}{r.unit && <span className="ml-1 text-xs font-medium text-muted-foreground">{r.unit}</span>}</dd>
               </div>
             ))}
           </dl>
@@ -40,7 +40,7 @@ export function SoilHowEstimated({ model }: { model: SoilModel }) {
   const x0 = Math.min(...xs), y0 = Math.min(...ys), dx = Math.max(...xs) - x0 || 1, dy = Math.max(...ys) - y0 || 1;
   const plot = points.map((p) => ({ x: 20 + 260 * (p.x_m - x0) / dx, y: 145 - 125 * (p.y_m - y0) / dy, order: p.order }));
   return (
-    <Accordion type="single" collapsible className="rounded-3xl border border-border bg-card px-4 shadow-sm">
+    <Accordion type="single" collapsible className="rounded-3xl border border-border bg-card px-4">
       <AccordionItem value="how" className="border-none">
         <AccordionTrigger className="min-h-12 text-sm font-semibold hover:no-underline">
           <span className="flex items-center gap-2"><Info className="h-4 w-4 text-primary" />{t('soil.howEstimated')}</span>

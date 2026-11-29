@@ -584,7 +584,7 @@ export function CropPhotoCapture(props: CropPhotoCaptureProps) {
                   </div>
                   {/* Two clear options: camera on top, file upload directly below. */}
                   <div className="flex flex-col gap-2.5">
-                    <Button className="h-14 w-full min-w-0 whitespace-normal rounded-xl text-base font-semibold shadow-sm" disabled={picking} onClick={() => openCamera()}>
+                    <Button className="h-14 w-full min-w-0 whitespace-normal rounded-xl text-base font-semibold" disabled={picking} onClick={() => openCamera()}>
                       {picking ? <Loader2 className="h-5 w-5 mr-2 shrink-0 animate-spin" /> : <Camera className="h-5 w-5 mr-2 shrink-0" />}
                       <span className="min-w-0">{shots.length === 0 ? t('cropGrowth.takePhoto') : t(`${K}.takeNext`)}</span>
                     </Button>
@@ -717,7 +717,7 @@ export function GeneralResultCard({
         {photoUrl && (
           <div className="relative">
             <img src={photoUrl} alt="" className="h-48 w-full object-cover" />
-            <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-background/90 px-2.5 py-1 text-xs font-medium text-foreground backdrop-blur">
+            <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-background px-2.5 py-1 text-xs font-medium text-foreground">
               <Icon className="h-3.5 w-3.5 text-primary" />{t(`${K}.category.${id.category}`)}
             </span>
           </div>
@@ -779,7 +779,7 @@ export function GeneralResultCard({
           style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
           {tabs.map(({ key, icon: TabIcon }) => (
             <TabsTrigger key={key} value={key}
-              className="flex h-auto min-w-0 flex-col gap-1 whitespace-normal rounded-xl px-1 py-2 text-sm font-medium leading-tight text-muted-foreground data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-sm">
+              className="flex h-auto min-w-0 flex-col gap-1 whitespace-normal rounded-xl px-1 py-2 text-sm font-medium leading-tight text-muted-foreground data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
               <TabIcon className="h-5 w-5 shrink-0" />
               <span className="break-words text-center">{t(`${K}.tab.${key}`)}</span>
             </TabsTrigger>

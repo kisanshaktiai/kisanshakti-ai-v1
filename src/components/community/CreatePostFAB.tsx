@@ -21,7 +21,7 @@ export const CreatePostFAB: React.FC<CreatePostFABProps> = ({ onClick }) => {
       whileTap={{ scale: 0.95 }}
       onClick={onClick}
       aria-label={t('social.post.create')}
-      className="fixed bottom-44 right-4 z-50 w-14 h-14 rounded-full bg-gradient-to-br from-primary to-primary/80 shadow-lg shadow-primary/30 flex items-center justify-center text-primary-foreground"
+      className="fixed bottom-44 right-4 z-50 w-14 h-14 rounded-full bg-primary border border-border flex items-center justify-center text-primary-foreground"
     >
       <Plus className="w-6 h-6" />
     </motion.button>

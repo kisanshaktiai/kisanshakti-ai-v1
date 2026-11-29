@@ -339,7 +339,7 @@ export default function LandDetails() {
   const irrigationNeeded = sky.cropActive ? sky.water.irrigationNeeded : null;
   const place = joinPlace({ village: land.village, taluka: land.taluka || undefined, district: land.taluka ? undefined : land.district }, ['village','taluka','district']);
 
-  const card = 'rounded-[var(--lf-r)] border border-border bg-card shadow-sm';
+  const card = 'rounded-[var(--lf-r)] border border-border bg-card';
   const pad = { padding: 'clamp(12px, 3.6vw, 18px)' } as const;
   const gut = { padding: '0 var(--lf-gut)' } as const;
   const tap = { minHeight: 'var(--lf-tap)' } as const;

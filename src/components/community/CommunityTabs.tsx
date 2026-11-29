@@ -41,7 +41,7 @@ export const CommunityTabs: React.FC<CommunityTabsProps> = ({
                 'relative flex min-h-11 items-center justify-center gap-1.5 py-2 rounded-xl',
                 'text-sm font-medium transition-all duration-200',
                 isActive
-                  ? 'flex-[2] bg-primary text-primary-foreground shadow-sm'
+                  ? 'flex-[2] bg-primary text-primary-foreground'
                   : 'flex-1 text-muted-foreground'
               )}
             >

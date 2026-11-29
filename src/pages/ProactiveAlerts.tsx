@@ -434,7 +434,7 @@ export default function ProactiveAlerts() {
                     onClick={() => isUnread && markSeen(alert.id)}
                     style={health ? { backgroundColor: health.surface, borderColor: health.border } : undefined}
                     className={cn(
-                      'relative overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-colors duration-500',
+                      'relative overflow-hidden rounded-2xl border border-border bg-card transition-colors duration-500',
                       isHistorical && 'opacity-70',
                       isCritical && !isHistorical && 'ring-1 ring-destructive/40',
                     )}
@@ -667,7 +667,7 @@ function Header({
   t, navigate, showHistory, setShowHistory, unreadCount,
 }: any) {
   return (
-    <div className="sticky top-0 z-20 bg-background/95 backdrop-blur-sm border-b border-border">
+    <div className="sticky top-0 z-20 bg-background border-b border-border">
       <div className="px-3 py-2 flex items-center gap-2">
         <Button variant="ghost" size="icon" onClick={() => navigate('/app/home')} aria-label={t('common.back')} className="h-9 w-9 rounded-lg shrink-0">
           <ArrowLeft className="h-4 w-4" />
@@ -774,7 +774,7 @@ function LandCard({
       style={health && !active ? { backgroundColor: health.surface, borderColor: health.border } : undefined}
       className={cn(
         'shrink-0 snap-start w-[118px] rounded-xl border px-2.5 py-2 text-left transition-colors duration-500 flex flex-col gap-1.5 min-h-11',
-        active ? 'ring-2 ring-primary/50 shadow-sm bg-primary/10 border-primary' : 'bg-card border-border hover:bg-accent/30',
+        active ? 'ring-2 ring-primary/50 bg-primary/10 border-primary' : 'bg-card border-border hover:bg-accent/30',
       )}
     >
       <div className="flex items-center justify-between gap-1.5">

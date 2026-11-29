@@ -156,7 +156,7 @@ export function MarketingInsightsDashboard({ tenantId }: { tenantId: string }) {
           </Card>
         ) : (
           insights.map((insight) => (
-            <Card key={insight.id} className="hover:shadow-lg transition-shadow">
+            <Card key={insight.id} className="transition-shadow">
               <CardContent className="p-6">
                 <div className="flex items-start justify-between mb-4">
                   <div className="flex items-center gap-3">

@@ -70,7 +70,7 @@ export function SeasonCard({ sky }: { sky: FieldSky }) {
             </ComposedChart>
           </ResponsiveContainer>
         </div>
-        <div className="flex items-center gap-3 text-[11px] text-muted-foreground mt-2">
+        <div className="flex items-center gap-3 text-xs text-muted-foreground mt-2">
           <span className="inline-flex items-center gap-1"><i className="h-2 w-4 rounded-sm bg-success/30" />{t('sky.season.legend_band', 'expected now')}</span>
           <span className="inline-flex items-center gap-1"><i className="h-0.5 w-4 bg-primary" />{t('sky.season.legend_seen', 'seen')}</span>
           {sky.forecast && <span className="inline-flex items-center gap-1"><i className="h-0.5 w-4 border-t-2 border-dashed border-primary" />{t('sky.season.legend_forecast', 'forecast')}</span>}

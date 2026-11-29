@@ -172,7 +172,7 @@ export default function DayView() {
           const Icon = task.task_type === 'irrigation' ? Droplets : CalendarCheck;
           const speakingThis = isSpeaking && speakingId === task.id;
           return (
-            <article key={task.id} className="rounded-[var(--lf-r)] border border-border bg-card shadow-sm" style={{ padding: 'clamp(12px, 3.6vw, 18px)' }}>
+            <article key={task.id} className="rounded-[var(--lf-r)] border border-border bg-card" style={{ padding: 'clamp(12px, 3.6vw, 18px)' }}>
               <div className="flex items-start gap-3">
                 <span className={`lf-tile ${done ? 'bg-success/15 text-success' : 'bg-primary/10 text-primary'}`}>{done ? <Check size={26} aria-hidden /> : <Icon size={26} aria-hidden />}</span>
                 <div className="min-w-0 flex-1">

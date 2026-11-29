@@ -711,7 +711,7 @@ export function GoogleMapBoundaryDrawer({
     <div className="relative w-full h-full">
       {/* Loading overlay */}
       {mapLoading && (
-        <div className="absolute inset-0 bg-background/80 backdrop-blur-sm z-50 flex items-center justify-center">
+        <div className="absolute inset-0 bg-background z-50 flex items-center justify-center">
           <Card className="p-6 space-y-4 text-center">
             <Loader2 className="h-8 w-8 animate-spin mx-auto text-primary" />
             <p className="text-muted-foreground">{t('lands.map.loading.hybrid')}</p>
@@ -724,7 +724,7 @@ export function GoogleMapBoundaryDrawer({
       <button
         onClick={handleCenterOnLocation}
         aria-label={t('lands.map.loading.center_me')}
-        className="absolute right-3 z-20 h-12 w-12 bg-background/95 backdrop-blur-md shadow-xl rounded-full flex items-center justify-center hover:bg-accent/10 transition-colors border border-border/60"
+        className="absolute right-3 z-20 h-12 w-12 bg-background rounded-full flex items-center justify-center hover:bg-accent/10 transition-colors border border-border/60"
         style={{ bottom: 'calc(var(--safe-bottom) + 220px)' }}
         disabled={isCentering}
       >

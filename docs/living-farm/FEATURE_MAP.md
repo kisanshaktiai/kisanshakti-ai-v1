@@ -161,3 +161,21 @@ Tested with a stand-in recogniser at 320×568 (Marathi) and 393×852 (English): 
 - **Open, owner's decision**: the names. Marathi शेत and जमीन (Hindi खेत and ज़मीन) mean the same thing to a farmer, yet they are two different buttons. The old app's bar was होम · समुदाय · विश्लेषण · प्रोफाइल. Choices shown to the owner: A आज · कामे · जमीन · सर्व, B होम · कामे · जमीन · सर्व, C शिवार · कामे · जमीन · सर्व. Names are not changed until he picks.
 
 Names decided by the owner (2026-11-30): माझे शेत · कामे · पाहणी · सर्व (Hindi मेरा खेत · काम · जाँच · सभी; English My Farm · Work · Check · All). Only the four `living.dock.*` words changed, in en/hi/mr; routes, icons and screens are the same. All candidates were measured in the bar at 320 and 360 px and none was cut.
+
+## Old-style sweep, services upfront, wiring (2026-11-30)
+
+**Farm services brought to the first screen.** Before, "Services near me" was only a block at the bottom of the All screen. Now, when the tenant's farm-services switch is on:
+- My Farm shows a pill beside the advice ("Services near me", with a count when a provider's answer waits);
+- the full card (four kinds of work with the most providers nearby, and "My requests") sits directly under the first screen of My Farm;
+- the same card is first on the All screen, above the feature tiles.
+The card itself is restyled (outlined, no blur, no text under 12 px). `FarmServicesHomeBlock.tsx`, `FieldHome.tsx`, `AllFeatures.tsx`. What the card loads and where it links are unchanged.
+
+**Sweep of pages still carrying the old look.** In the parts used by Schedule, Add land, Soil report, Satellite, Crop growth, Community, Profile, Alerts, Land details, Weather, Market, Analytics, My lands, Subscription and the All screen (62 files): blur removed, decorative gradients replaced by their flat colour, drop shadows removed (a border is added where the element had none), 9–11 px text raised to 12 px. Fades over photos (to black / transparent) are left as they are. The base card and the main buttons (`ui/card.tsx`, `ui/button.tsx`) no longer carry a drop shadow or grow on hover; the tenant's button gradient token is kept.
+
+Rendered after the sweep at 360×740 in Marathi with empty data: My Farm, All, Schedule, Add land, Soil report, Satellite, Crop growth, Community, Profile, Alerts, Weather, Market, Analytics, My lands, Subscription, Land details. None crashed, none overflowed sideways, none had text under 12 px or blur.
+
+**Wiring audit (how a farmer reaches each screen).**
+- From the bottom bar: My Farm, Work, Check, All, and Ask (centre).
+- From All: every feature in the registry that the tenant has on, plus Videos, Advisory, Notification settings, Subscription, and farm services.
+- Routes with no link from any screen: `/app/ai-dashboard`, `/app/videos/legacy`, `/app/growth-tracking` (a second address for Crop growth), `/app/diagnostics/environment` (admin only).
+- Reached only from inside another screen: Soil report and Satellite (from a land), My service requests (from the services card), Profile edit (from Profile).

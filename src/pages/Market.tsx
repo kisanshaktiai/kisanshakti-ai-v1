@@ -199,7 +199,7 @@ export default function Market() {
                 <TabsTrigger
                   key={tab.id}
                   value={tab.id}
-                  className="lf-cap flex min-w-0 flex-col items-center justify-center gap-1 rounded-2xl px-1 font-bold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-sm"
+                  className="lf-cap flex min-w-0 flex-col items-center justify-center gap-1 rounded-2xl px-1 font-bold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
                   style={{ minHeight: 'var(--lf-tap)' }}
                 >
                   <tab.icon size={20} aria-hidden />

@@ -29,7 +29,7 @@ export function FarmIntelligenceCard({ landId }: { landId: string }) {
   const s = data.state ?? {};
 
   return (
-    <Card className="border-border/50 shadow-lg">
+    <Card className="border-border/50">
       <CardHeader className="pb-4">
         <CardTitle className="flex items-center gap-2 text-xl font-bold text-foreground">
           <Sparkles className="h-5 w-5 text-primary" />

@@ -133,7 +133,7 @@ export function CropGrowthAnalysisCard({ analysis, onActionComplete }: CropGrowt
             <div className="flex flex-wrap gap-1.5">
               <span className="text-xs text-muted-foreground">{t('cropGrowth.basedOn', 'Based on')}:</span>
               {analysis.analysis_based_on.map((factor, idx) => (
-                <Badge key={idx} variant="outline" className="text-[10px] px-1.5 py-0 bg-primary/5">
+                <Badge key={idx} variant="outline" className="text-xs px-1.5 py-0 bg-primary/5">
                   {factor}
                 </Badge>
               ))}
@@ -176,7 +176,7 @@ export function CropGrowthAnalysisCard({ analysis, onActionComplete }: CropGrowt
           
           {/* Yield Estimate with Context */}
           {analysis.yield_estimate && (
-            <div className="p-3 rounded-lg bg-gradient-to-r from-primary/5 to-accent/5 border border-primary/20">
+            <div className="p-3 rounded-lg bg-primary/5 border border-primary/20">
               <div className="flex items-center justify-between mb-2">
                 <span className="text-sm font-medium">{t('cropGrowth.yieldEstimate', 'Expected Yield')}</span>
                 <Badge variant="outline" className="text-xs">
@@ -186,10 +186,10 @@ export function CropGrowthAnalysisCard({ analysis, onActionComplete }: CropGrowt
               <p className="text-lg font-bold text-primary">{analysis.yield_estimate.range}</p>
               {analysis.yield_estimate.assumptions && analysis.yield_estimate.assumptions.length > 0 && (
                 <div className="mt-2 space-y-1">
-                  <p className="text-[10px] text-muted-foreground font-medium">{t('cropGrowth.assumptions', 'Assumptions')}:</p>
+                  <p className="text-xs text-muted-foreground font-medium">{t('cropGrowth.assumptions', 'Assumptions')}:</p>
                   <div className="flex flex-wrap gap-1">
                     {analysis.yield_estimate.assumptions.map((assumption, idx) => (
-                      <span key={idx} className="text-[10px] px-1.5 py-0.5 rounded bg-muted/50 text-muted-foreground">
+                      <span key={idx} className="text-xs px-1.5 py-0.5 rounded bg-muted/50 text-muted-foreground">
                         {assumption}
                       </span>
                     ))}
@@ -312,7 +312,7 @@ export function CropGrowthAnalysisCard({ analysis, onActionComplete }: CropGrowt
                         </span>
                         {action.confidence_score != null && (
                           <Badge variant="outline" className={cn(
-                            "text-[10px]",
+                            "text-xs",
                             Math.round(action.confidence_score * 100) >= 80 ? "bg-success/10 text-success" :
                             Math.round(action.confidence_score * 100) >= 60 ? "bg-warning/10 text-warning" :
                             "bg-destructive/10 text-destructive"
@@ -328,7 +328,7 @@ export function CropGrowthAnalysisCard({ analysis, onActionComplete }: CropGrowt
                       {action.based_on && action.based_on.length > 0 && (
                         <div className="mt-2 flex flex-wrap gap-1">
                           {action.based_on.map((basis, bIdx) => (
-                            <span key={bIdx} className="text-[9px] px-1.5 py-0.5 rounded bg-primary/10 text-primary">
+                            <span key={bIdx} className="text-xs px-1.5 py-0.5 rounded bg-primary/10 text-primary">
                               {basis}
                             </span>
                           ))}
@@ -336,7 +336,7 @@ export function CropGrowthAnalysisCard({ analysis, onActionComplete }: CropGrowt
                       )}
                       
                       {action.scientific_reason && (
-                        <p className="text-[10px] text-muted-foreground mt-2 italic border-l-2 border-primary/30 pl-2">
+                        <p className="text-xs text-muted-foreground mt-2 italic border-l-2 border-primary/30 pl-2">
                           💡 {action.scientific_reason}
                         </p>
                       )}

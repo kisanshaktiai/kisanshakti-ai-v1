@@ -142,7 +142,7 @@ export default function LandManagement() {
     <button
       type="button"
       onClick={() => navigate(`/app/lands/${land.id}`)}
-      className="flex w-full items-center gap-3 rounded-[var(--lf-r)] border border-border bg-card text-start shadow-sm"
+      className="flex w-full items-center gap-3 rounded-[var(--lf-r)] border border-border bg-card text-start"
       style={{ padding: 'clamp(10px, 3vw, 14px)', minHeight: 'var(--lf-tap)' }}
     >
       <span className="relative grid h-10 w-10 shrink-0 place-items-center" aria-hidden>
@@ -194,7 +194,7 @@ export default function LandManagement() {
           { icon: Grid3x3, value: totalArea.toFixed(1), label: t('common.acres') },
           { icon: Sprout, value: String(cultivatedLands), label: t('lands.stats.cultivated', { count: cultivatedLands }).replace(String(cultivatedLands), '').trim() },
         ].map((stat, index) => (
-          <div key={index} className="flex min-w-0 flex-col items-center rounded-[var(--lf-r)] border border-border bg-card text-center shadow-sm" style={{ padding: 'clamp(8px, 2.6vw, 14px) 4px' }}>
+          <div key={index} className="flex min-w-0 flex-col items-center rounded-[var(--lf-r)] border border-border bg-card text-center" style={{ padding: 'clamp(8px, 2.6vw, 14px) 4px' }}>
             <stat.icon size={20} className="text-primary" aria-hidden />
             <span className="lf-head" style={{ fontFamily: 'Inter, system-ui, sans-serif' }}>{stat.value}</span>
             <span className="lf-cap w-full truncate text-muted-foreground">{stat.label}</span>
@@ -293,7 +293,7 @@ export default function LandManagement() {
         )}
 
         {filteredLands.length > 0 && (
-          <button type="button" onClick={() => navigate('/app/lands/add')} className="lf-lab mt-4 flex w-full items-center justify-center gap-2 rounded-full bg-primary text-primary-foreground shadow-sm" style={{ minHeight: 'var(--lf-tap)' }}>
+          <button type="button" onClick={() => navigate('/app/lands/add')} className="lf-lab mt-4 flex w-full items-center justify-center gap-2 rounded-full bg-primary text-primary-foreground" style={{ minHeight: 'var(--lf-tap)' }}>
             <Plus size={22} aria-hidden />{t('lands.cta.add')}
           </button>
         )}

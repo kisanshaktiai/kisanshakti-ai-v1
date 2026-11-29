@@ -147,7 +147,7 @@ export function CropStageFigure({ sky }: { sky: FieldSky; compact?: boolean }) {
           <span className="min-w-0 truncate text-right ml-auto">{label(lane[lane.length - 1])}</span>
         </div>
         {(anyWater || anyHeat) && (
-          <div className="flex flex-wrap gap-x-3 gap-y-1 mt-1.5 text-[11px] text-muted-foreground">
+          <div className="flex flex-wrap gap-x-3 gap-y-1 mt-1.5 text-xs text-muted-foreground">
             {anyWater && <span className="inline-flex items-center gap-1"><Droplets className="h-3 w-3 text-info" />{t('sky.season.figure_water_legend', 'stages where water matters most')}</span>}
             {anyHeat && <span className="inline-flex items-center gap-1"><Flame className="h-3 w-3 text-warning" />{t('sky.season.figure_heat_legend', 'stages where heat can harm the crop')}</span>}
           </div>
@@ -169,7 +169,7 @@ export function CropStageFigure({ sky }: { sky: FieldSky; compact?: boolean }) {
 
       <GreennessToday sky={sky} current={current} show={done} />
 
-      <p className="text-[11px] text-muted-foreground mt-3">{t('sky.season.figure_note', 'Illustration from the crop\'s stage table — not a photo of your field.')}</p>
+      <p className="text-xs text-muted-foreground mt-3">{t('sky.season.figure_note', 'Illustration from the crop\'s stage table — not a photo of your field.')}</p>
     </div>
   );
 }
@@ -197,7 +197,7 @@ function GreennessToday({ sky, current, show }: { sky: FieldSky; current: StageS
           initial={reduce ? false : { left: '0%', opacity: 0 }} animate={show ? { left: p(r.value), opacity: 1 } : { left: '0%', opacity: 0 }}
           transition={{ duration: reduce ? 0 : 0.6, ease: 'easeOut' }} />
       </div>
-      <div className="flex items-center gap-3 text-[11px] text-muted-foreground mt-1.5">
+      <div className="flex items-center gap-3 text-xs text-muted-foreground mt-1.5">
         <span className="inline-flex items-center gap-1"><i className="h-2 w-4 rounded-sm bg-success/30 border border-success/40" />{t('sky.season.legend_band', 'expected now')}</span>
         <span className="inline-flex items-center gap-1"><i className="h-2.5 w-2.5 rounded-full bg-primary" />{t('sky.season.legend_seen', 'seen')}</span>
       </div>

@@ -230,7 +230,7 @@ export function AvatarUpload({
   return (
     <>
       <div className="relative shrink-0">
-        <Avatar className={cn(sizeClasses[size], "ring-2 ring-background shadow-md")}>
+        <Avatar className={cn(sizeClasses[size], "ring-2 ring-background border border-border")}>
           <AvatarImage src={currentAvatarUrl} alt="" />
           <AvatarFallback className="bg-muted text-primary">
             <User className="w-1/2 h-1/2" aria-hidden="true" />
@@ -259,7 +259,7 @@ export function AvatarUpload({
               )}
             >
               {/* Always visible: a phone has no hover to reveal it. */}
-              <span className="absolute -bottom-1 -right-1 flex h-8 w-8 items-center justify-center rounded-full border-2 border-background bg-card text-primary shadow-sm">
+              <span className="absolute -bottom-1 -right-1 flex h-8 w-8 items-center justify-center rounded-full border-2 border-background bg-card text-primary">
                 <Camera className="h-4 w-4" aria-hidden="true" />
               </span>
             </label>
