@@ -33264,6 +33264,33 @@ export type Database = {
           },
         ]
       }
+      service_rating_tags: {
+        Row: {
+          code: string
+          created_at: string
+          direction: string
+          is_active: boolean
+          label_en: string
+          sort_order: number
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          direction: string
+          is_active?: boolean
+          label_en: string
+          sort_order?: number
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          direction?: string
+          is_active?: boolean
+          label_en?: string
+          sort_order?: number
+        }
+        Relationships: []
+      }
       service_request_events: {
         Row: {
           actor: string
@@ -33376,6 +33403,7 @@ export type Database = {
           family_code: string
           farmer_id: string
           farmer_rating: number | null
+          farmer_rating_tags: string[]
           farmer_tenant_id: string
           id: string
           kind: string
@@ -33384,6 +33412,9 @@ export type Database = {
           nursery_batch_id: string | null
           nursery_product_id: string | null
           provider_account_id: string | null
+          provider_rated_at: string | null
+          provider_rating: number | null
+          provider_rating_tags: string[]
           provider_service_id: string | null
           quantity: number
           quantity_unit: string
@@ -33408,6 +33439,7 @@ export type Database = {
           family_code: string
           farmer_id: string
           farmer_rating?: number | null
+          farmer_rating_tags?: string[]
           farmer_tenant_id: string
           id?: string
           kind: string
@@ -33416,6 +33448,9 @@ export type Database = {
           nursery_batch_id?: string | null
           nursery_product_id?: string | null
           provider_account_id?: string | null
+          provider_rated_at?: string | null
+          provider_rating?: number | null
+          provider_rating_tags?: string[]
           provider_service_id?: string | null
           quantity: number
           quantity_unit: string
@@ -33440,6 +33475,7 @@ export type Database = {
           family_code?: string
           farmer_id?: string
           farmer_rating?: number | null
+          farmer_rating_tags?: string[]
           farmer_tenant_id?: string
           id?: string
           kind?: string
@@ -33448,6 +33484,9 @@ export type Database = {
           nursery_batch_id?: string | null
           nursery_product_id?: string | null
           provider_account_id?: string | null
+          provider_rated_at?: string | null
+          provider_rating?: number | null
+          provider_rating_tags?: string[]
           provider_service_id?: string | null
           quantity?: number
           quantity_unit?: string
@@ -46333,6 +46372,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      farm_service_farmer_score: {
+        Args: { p_farmer_id: string }
+        Returns: Json
+      }
       farm_service_land_distance: {
         Args: { p_account_id: string; p_land_id: string }
         Returns: number
@@ -46347,10 +46390,29 @@ export type Database = {
         }
         Returns: undefined
       }
+      farm_service_my_score: { Args: never; Returns: Json }
       farm_service_offer_accept: { Args: { p_offer_id: string }; Returns: Json }
       farm_service_offer_decline: {
         Args: { p_offer_id: string }
         Returns: Json
+      }
+      farm_service_rating_input: {
+        Args: { p: Json; p_direction: string }
+        Returns: {
+          stars: number
+          tags: string[]
+        }[]
+      }
+      farm_service_rating_rule: {
+        Args: never
+        Returns: {
+          blind_days: number
+          min_count: number
+        }[]
+      }
+      farm_service_rating_shown: {
+        Args: { p_given_at: string; p_other_given_at: string }
+        Returns: boolean
       }
       farm_service_refresh_provider_stats: {
         Args: { p_account_id: string }
@@ -46367,6 +46429,10 @@ export type Database = {
       farm_service_request_create: { Args: { p: Json }; Returns: Json }
       farm_service_request_rate: {
         Args: { p_request_id: string; p_stars: number }
+        Returns: Json
+      }
+      farm_service_request_rate_with: {
+        Args: { p: Json; p_request_id: string }
         Returns: Json
       }
       farm_service_requests_mine: { Args: never; Returns: Json }
@@ -47502,6 +47568,10 @@ export type Database = {
       provider_request_cancel: { Args: { p_request_id: string }; Returns: Json }
       provider_request_card: {
         Args: { p_account_id: string; p_request_id: string }
+        Returns: Json
+      }
+      provider_request_rate: {
+        Args: { p: Json; p_request_id: string }
         Returns: Json
       }
       provider_request_respond: {
