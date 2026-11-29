@@ -85,3 +85,15 @@ Seen, not changed:
 - `LanguageConfirmDialog.tsx` keeps its in-code table of "You selected …" in 14 languages. It is deliberate (the sentence must appear in the language just picked, before that language's files exist).
 - Forgot PIN shows the resend countdown with a Latin "s" for seconds.
 - `PermissionOnboarding`, `MobileAuth`, `PinAuth`, `SetPin`, `InstallPWA` have older lint errors (`any`) in logic lines that this work did not touch.
+
+## Edit land (2026-11-29)
+
+`/app/lands/:id/edit` — the four-step form after the map (`src/components/land/EditLandWizard.tsx`) is in the Living Farm look: sky-band header clear of the notch with close and listen buttons, one column of 56 px fields, review as label–value rows, Previous/Next fixed above the home bar. The save call and the values it sends are unchanged.
+
+- Footer buttons, the fallback land name and the listen button's spoken lines were English in code; they now use the existing `lands.wizard.buttons.*` and `lands.wizard.voice_guides.*` keys.
+- Water source and irrigation choices show translated labels where a key exists. The stored value is kept exactly; if it is not one of the listed choices (or differs only in letter case) it is still shown as selected instead of a blank field.
+
+Seen, not changed (logic):
+- The location step lists states by id, but `lands.state` holds names (33 of 33 live lands, read 2026-11-29), so State and District open blank, and choosing a state would save its id into `lands.state`. Add land keeps a separate `state_id` and saves the name.
+- Edit offers 'Well', 'Drip' … in capital letters, Add saves 'well', 'drip'. Live rows hold both spellings.
+- 'Dam', 'Other', 'Subsurface' have no translation key. The ten crops in the crop list are English words in code. Soil type labels come from `src/lib/soilType.ts` in English.

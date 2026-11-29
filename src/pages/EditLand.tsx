@@ -8,7 +8,6 @@ import { GoogleMapsScriptProvider } from '@/components/maps/GoogleMapsScriptProv
 import { GoogleMapBoundaryDrawer } from '@/components/land/GoogleMapBoundaryDrawer';
 import { EditLandWizard } from '@/components/land/EditLandWizard';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { landsApi } from '@/services/landsApi';
 
 interface LatLng {
@@ -138,10 +137,10 @@ export default function EditLand() {
   if (loadingLand) {
     return (
       <div className="fixed inset-0 flex items-center justify-center bg-background z-50">
-        <Card className="p-6 space-y-4 text-center">
-          <Loader2 className="h-8 w-8 animate-spin mx-auto text-primary" />
-          <p className="text-muted-foreground">{t('lands.edit.loading')}</p>
-        </Card>
+        <div className="space-y-4 text-center" role="status">
+          <Loader2 className="h-8 w-8 animate-spin mx-auto text-primary" aria-hidden="true" />
+          <p className="text-base text-muted-foreground">{t('lands.edit.loading')}</p>
+        </div>
       </div>
     );
   }
