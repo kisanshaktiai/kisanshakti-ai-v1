@@ -397,3 +397,22 @@ Rendered at 320 px (Marathi) and 393 px (English) with test answers: no overflow
 | Is read only when the farmer has at least one finished job; the list works if it fails | `status = 'DONE'` rows of `farm_service_requests_mine` |
 
 Rendered at 320 px (Marathi, score 4.67 from 9) and 393 px (English, "New"): no overflow, no text under 12 px, no control under 36 px. One test added. Board 20 also shows "As a seller", a star breakdown and "what buyers say most"; none of these has data today (no customer tables, and `farm_service_my_score` returns no breakdown), so they are not built.
+
+## Provider workspace in the approved look (2026-11-29)
+
+Boards 1 to 4 of the proposal applied. UI only: no service call, store, hook or route is changed. Seven pages were rendered inside the real `WorkspaceLayout` at 320x568 (Marathi) and 393x852 with a 47/34 px notch (English), with test answers for `provider_workspace_get`, `provider_workspace_enabled`, `provider_requests_inbox`, `get_account_reach` and the catalogue tables: home, My business, services list, new service, edit service, nursery, working hours.
+
+| | Before | After |
+|---|---|---|
+| Shell header (`WorkspaceLayout.tsx`) | 56 px high even on a notched phone, so the page title slid under it; blurred | follows the notch (`--app-header-h`, 103 px with a 47 px notch); solid |
+| Shell bottom bar | blurred white bar, 93 to 115 px, labels 11 px | the ink bar of the farmer dock without the voice button (`lf-dock`), labels 12.5 px and up |
+| Cards (`Panel`, `NavRow`, tiles, chips, number box in `ProviderUi.tsx`, and cards in the pages) | shadow, no outline | outline, no shadow |
+| Action buttons | rounded corners with shadow | pills, no shadow; text inputs keep rounded corners |
+| Provider home statement | a solid coloured card | large words on the sky tint (`lf-sky-band`), coloured by state |
+| Nursery counts | a solid coloured block | large numbers on the sky tint |
+| Nursery: Add stock, Edit, Pause | words cut to one letter at 320 and 393 px | icon above the full word |
+| Nursery: remove photo | 28 px | 36 px |
+
+Measured on all 14 renders after the change: no overflow, no text under 12 px, no control under 36 px, no blur. The shared kit also serves the farmer's Services-near-me pages, which take the same outlined cards and pill buttons.
+
+Not rendered: provider profile form, days off, equipment, requests in this pass (they use the same kit), and the customer workspace pages.

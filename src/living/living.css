@@ -78,3 +78,6 @@
 
 /* Size only, for small labels inside existing components that keep their own weight and line height. */
 .lf-fs-cap { font-size: var(--lf-fs-cap); }
+
+/* ---- sky band: the same sky tint as the field scene, for a page's opening statement (provider and nursery home) ---- */
+.lf-sky-band { background: linear-gradient(to bottom, hsl(var(--info) / 0.18), hsl(var(--info) / 0.04)); }

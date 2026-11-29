@@ -61,7 +61,7 @@ function PillRow({ label, options, value, onChange }: {
             onClick={() => { hapticFeedback('light'); onChange(option.value); }}
             className={cn(
               'flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-4 text-base transition-colors',
-              isOn ? 'bg-primary text-primary-foreground font-bold' : 'bg-card text-foreground font-medium shadow-sm',
+              isOn ? 'bg-primary text-primary-foreground font-bold' : 'border border-border bg-card text-foreground font-medium',
             )}
           >
             {option.icon && <option.icon className="h-5 w-5 shrink-0" strokeWidth={1.75} aria-hidden="true" />}
@@ -353,7 +353,7 @@ export default function ServiceProviders() {
                     <button
                       type="button"
                       onClick={() => navigate(FARM_SERVICES_ROUTES.store(p.account_id))}
-                      className="flex w-full h-14 items-center justify-center gap-2 rounded-2xl bg-primary text-lg font-bold text-primary-foreground shadow-md active:scale-[0.99]"
+                      className="flex w-full h-14 items-center justify-center gap-2 rounded-full bg-primary text-lg font-bold text-primary-foreground active:scale-[0.99]"
                     >
                       {t('farmServices.openStore')}
                       <ArrowRight className="h-5 w-5" aria-hidden="true" />

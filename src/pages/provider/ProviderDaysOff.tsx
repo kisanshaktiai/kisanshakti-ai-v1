@@ -107,7 +107,7 @@ export default function ProviderDaysOff() {
                   onClick={() => pickQuick(q)}
                   className={cn(
                     'min-h-[64px] rounded-3xl border-[3px] px-3 text-lg font-bold transition-colors active:scale-[0.98]',
-                    isOn ? 'border-primary bg-primary/10 text-foreground' : 'border-transparent bg-card text-foreground shadow-sm',
+                    isOn ? 'border-primary bg-primary/10 text-foreground' : 'border-transparent bg-card text-foreground',
                   )}
                 >
                   {t(`provider.daysOff.quick.${q.key}`)}
@@ -184,7 +184,7 @@ export default function ProviderDaysOff() {
               {blackout.source === 'MANUAL' && (
                 <Button
                   variant="outline"
-                  className="h-12 shrink-0 rounded-2xl"
+                  className="h-12 shrink-0 rounded-full"
                   disabled={saving || !isOnline}
                   onClick={() => run(() => providerWorkspaceService.cancelBlackout(blackout.id))}
                 >

@@ -83,7 +83,7 @@ export default function ProviderServices() {
                 <div className="grid grid-cols-3 gap-2">
                   <Button
                     variant="outline"
-                    className="h-12 rounded-2xl"
+                    className="h-12 rounded-full"
                     onClick={() => navigate(PROVIDER_ROUTES.serviceEdit(service.id))}
                     disabled={!isOnline}
                     aria-label={t('provider.common.edit')}
@@ -93,7 +93,7 @@ export default function ProviderServices() {
                   </Button>
                   <Button
                     variant="outline"
-                    className="h-12 rounded-2xl"
+                    className="h-12 rounded-full"
                     disabled={busy}
                     onClick={() => run(() => providerWorkspaceService.setServiceStatus(service.id, paused ? 'ACTIVE' : 'PAUSED'))}
                   >
@@ -102,7 +102,7 @@ export default function ProviderServices() {
                   </Button>
                   <AlertDialog>
                     <AlertDialogTrigger asChild>
-                      <Button variant="outline" className="h-12 rounded-2xl" disabled={busy}>
+                      <Button variant="outline" className="h-12 rounded-full" disabled={busy}>
                         <Trash2 className="w-4 h-4 mr-1.5" aria-hidden="true" />
                         <span className="truncate">{t('provider.common.remove')}</span>
                       </Button>

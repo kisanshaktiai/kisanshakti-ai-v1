@@ -157,13 +157,13 @@ export default function ProviderEquipment() {
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-2">
-                <Button variant="outline" className="h-12 rounded-2xl" onClick={() => openEdit(item)} disabled={!isOnline}>
+                <Button variant="outline" className="h-12 rounded-full" onClick={() => openEdit(item)} disabled={!isOnline}>
                   <Pencil className="w-4 h-4 mr-1.5" aria-hidden="true" />
                   {t('provider.common.edit')}
                 </Button>
                 <AlertDialog>
                   <AlertDialogTrigger asChild>
-                    <Button variant="outline" className="h-12 rounded-2xl" disabled={saving || !isOnline}>
+                    <Button variant="outline" className="h-12 rounded-full" disabled={saving || !isOnline}>
                       <Trash2 className="w-4 h-4 mr-1.5" aria-hidden="true" />
                       {t('provider.common.remove')}
                     </Button>
@@ -283,7 +283,7 @@ export default function ProviderEquipment() {
                     </>
                   )}
 
-                  <Button type="submit" disabled={!canSave} className="w-full h-14 rounded-2xl text-lg font-semibold">
+                  <Button type="submit" disabled={!canSave} className="w-full h-14 rounded-full text-lg font-semibold">
                     {saving && <Loader2 className="w-5 h-5 animate-spin mr-2" aria-hidden="true" />}
                     {t('provider.common.save')}
                   </Button>

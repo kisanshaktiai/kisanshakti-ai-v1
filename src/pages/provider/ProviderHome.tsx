@@ -29,12 +29,12 @@ function setupSteps(workspace: ProviderWorkspace, reachSet: boolean): { key: Ste
 
 const STEP_ICONS = { profile: Store, service: Wrench, hours: CalendarOff, reach: MapPin } as const;
 
-// The big status card: colour and icon say the state before the words do.
-const STATE_CARD: Record<AvailabilityState, string> = {
-  AVAILABLE: 'bg-primary text-primary-foreground',
-  BUSY: 'bg-warning-soft text-warning-foreground',
-  NOT_ACCEPTING: 'bg-muted text-foreground',
-  OFFLINE: 'bg-muted text-foreground',
+// The big statement: its colour says the state before the words do.
+const STATE_TEXT: Record<AvailabilityState, string> = {
+  AVAILABLE: 'text-primary',
+  BUSY: 'text-warning-foreground',
+  NOT_ACCEPTING: 'text-foreground',
+  OFFLINE: 'text-foreground',
 };
 
 /**
@@ -124,11 +124,11 @@ export default function ProviderHome() {
             />
           )}
 
-          <div className={cn('rounded-3xl p-5 space-y-4 shadow-md', STATE_CARD[state])}>
+          <div className="lf-sky-band space-y-4 rounded-3xl p-5">
             <div className="flex items-center gap-3">
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium opacity-80">{t('provider.availability.title')}</p>
-                <p className="text-2xl font-bold leading-tight break-words">{availabilityText}</p>
+                <p className="text-sm font-medium text-muted-foreground">{t('provider.availability.title')}</p>
+                <p className={cn('text-[clamp(1.75rem,8.5vw,2.5rem)] font-bold leading-[1.05] break-words', STATE_TEXT[state])}>{availabilityText}</p>
               </div>
               {profile && (
                 <label htmlFor="provider-accepting" className="flex shrink-0 flex-col items-center gap-1">
@@ -140,15 +140,15 @@ export default function ProviderHome() {
                     aria-label={t('provider.availability.acceptingLabel')}
                     className="h-9 w-16 [&>span]:h-8 [&>span]:w-8 [&>span]:data-[state=checked]:translate-x-7"
                   />
-                  <span className="text-xs font-semibold opacity-90">{t('provider.availability.acceptingShort')}</span>
+                  <span className="text-xs font-semibold text-foreground">{t('provider.availability.acceptingShort')}</span>
                 </label>
               )}
             </div>
-            <p className="text-sm opacity-80">{t(`provider.availability.hint.${state}`)}</p>
+            <p className="text-sm text-muted-foreground">{t(`provider.availability.hint.${state}`)}</p>
             {profile && (
               <Button
                 variant="secondary"
-                className="w-full h-14 rounded-2xl text-base font-semibold bg-background text-foreground hover:bg-background/90"
+                className="w-full h-14 rounded-full border border-border text-base font-semibold bg-background text-foreground hover:bg-background/90"
                 onClick={() => navigate(PROVIDER_ROUTES.daysOff)}
               >
                 <CalendarOff className="w-5 h-5 mr-2" aria-hidden="true" />
@@ -245,7 +245,7 @@ export default function ProviderHome() {
               <button
                 type="button"
                 onClick={() => navigate(PROVIDER_ROUTES.services)}
-                className="flex min-h-[132px] flex-col gap-3 rounded-3xl bg-card p-4 text-left shadow-sm active:scale-[0.98]"
+                className="flex min-h-[132px] flex-col gap-3 rounded-3xl border border-border bg-card p-4 text-left active:scale-[0.98]"
               >
                 <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
                   <Wrench className="h-6 w-6" aria-hidden="true" />
@@ -256,7 +256,7 @@ export default function ProviderHome() {
               <button
                 type="button"
                 onClick={() => navigate(PROVIDER_ROUTES.nursery)}
-                className="flex min-h-[132px] flex-col gap-3 rounded-3xl bg-card p-4 text-left shadow-sm active:scale-[0.98]"
+                className="flex min-h-[132px] flex-col gap-3 rounded-3xl border border-border bg-card p-4 text-left active:scale-[0.98]"
               >
                 <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
                   <TreePine className="h-6 w-6" aria-hidden="true" />

@@ -395,7 +395,7 @@ export default function ProviderServiceForm() {
                 <CollapsibleTrigger asChild>
                   <button
                     type="button"
-                    className="flex w-full min-h-[64px] items-center justify-between gap-3 rounded-3xl bg-card px-4 text-left shadow-sm"
+                    className="flex w-full min-h-[64px] items-center justify-between gap-3 rounded-3xl border border-border bg-card px-4 text-left"
                   >
                     <span>
                       <span className="block text-base font-bold text-foreground">{t('provider.services.moreTitle')}</span>
@@ -409,7 +409,7 @@ export default function ProviderServiceForm() {
                   {numberField('service-min-qty', 'minQty', 'provider.services.minQtyLabel', 'provider.services.minQtyHint', '0.01')}
                   {numberField('service-advance', 'advancePercent', 'provider.services.advanceLabel', 'provider.services.advanceHint')}
 
-                  <fieldset className="space-y-3 rounded-3xl bg-card p-4 shadow-sm">
+                  <fieldset className="space-y-3 rounded-3xl border border-border bg-card p-4">
                     <legend className="px-1 text-base font-bold text-foreground">{t('provider.services.capacityTitle')}</legend>
                     {numberField('service-capacity', 'capacityValue', 'provider.services.capacityValueLabel', undefined, '0.01')}
                     <Field label={t('provider.services.capacityUnitLabel')} htmlFor="service-capacity-unit">
@@ -455,7 +455,7 @@ export default function ProviderServiceForm() {
 
                   {numberField('service-cancel', 'cancellationHours', 'provider.services.cancellationLabel', 'provider.services.cancellationHint')}
 
-                  <fieldset className="space-y-3 rounded-3xl bg-card p-4 shadow-sm">
+                  <fieldset className="space-y-3 rounded-3xl border border-border bg-card p-4">
                     <legend className="px-1 text-base font-bold text-foreground">{t('provider.services.seasonTitle')}</legend>
                     <Field label={t('provider.services.seasonStartLabel')} htmlFor="service-season-start">
                       <NativeSelect id="service-season-start" value={form.seasonStart} onChange={(v) => set('seasonStart', v)} options={monthOptions} placeholder={t('provider.services.allYear')} disabled={saving} />

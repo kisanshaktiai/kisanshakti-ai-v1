@@ -187,10 +187,10 @@ export default function ProviderRequests() {
       <div className="space-y-2 rounded-2xl bg-muted p-3">
         <p className="text-base font-semibold text-foreground">{t(questionKey)}</p>
         <div className="grid grid-cols-2 gap-2">
-          <Button variant="outline" className="h-12 rounded-2xl text-base" disabled={!!busyId} onClick={() => setConfirmCancel(null)}>
+          <Button variant="outline" className="h-12 rounded-full text-base" disabled={!!busyId} onClick={() => setConfirmCancel(null)}>
             {t('provider.requests.keep')}
           </Button>
-          <Button variant="destructive" className="h-12 rounded-2xl text-base font-semibold" disabled={!!busyId || !isOnline} onClick={() => act(r.id, () => providerRequestsService.cancel(r.id))}>
+          <Button variant="destructive" className="h-12 rounded-full text-base font-semibold" disabled={!!busyId || !isOnline} onClick={() => act(r.id, () => providerRequestsService.cancel(r.id))}>
             {t('provider.requests.cancelYes')}
           </Button>
         </div>
@@ -252,11 +252,11 @@ export default function ProviderRequests() {
               />
             </Field>
             <div className="grid grid-cols-3 gap-2">
-              <Button variant="outline" className="h-14 rounded-2xl text-base font-semibold" disabled={!!busyId} onClick={() => setChange(null)}>
+              <Button variant="outline" className="h-14 rounded-full text-base font-semibold" disabled={!!busyId} onClick={() => setChange(null)}>
                 {t('provider.common.back')}
               </Button>
               <Button
-                className="col-span-2 h-14 rounded-2xl text-lg font-bold shadow-md"
+                className="col-span-2 h-14 rounded-full text-lg font-bold"
                 disabled={!offerValid || !!busyId || !isOnline}
                 onClick={() => act(r.id, () => providerRequestsService.respond(r.id, { action: 'OFFER', rate: offerRate as number, offer_date: changing.date }))}
               >
@@ -267,21 +267,21 @@ export default function ProviderRequests() {
         ) : (
           <div className="space-y-2">
             {hasRate ? (
-              <Button className="h-14 w-full rounded-2xl text-lg font-bold shadow-md" disabled={!!busyId || !isOnline} onClick={() => act(r.id, () => providerRequestsService.respond(r.id, { action: 'ACCEPT' }))}>
+              <Button className="h-14 w-full rounded-full text-lg font-bold" disabled={!!busyId || !isOnline} onClick={() => act(r.id, () => providerRequestsService.respond(r.id, { action: 'ACCEPT' }))}>
                 <Check className="mr-2 h-5 w-5" aria-hidden="true" />
                 {t('provider.requests.yes')}
               </Button>
             ) : (
-              <Button className="h-14 w-full rounded-2xl text-lg font-bold shadow-md" disabled={!!busyId || !isOnline} onClick={() => setChange({ id: r.id, rate: '', date: r.needed_date })}>
+              <Button className="h-14 w-full rounded-full text-lg font-bold" disabled={!!busyId || !isOnline} onClick={() => setChange({ id: r.id, rate: '', date: r.needed_date })}>
                 {t('provider.requests.giveRate')}
               </Button>
             )}
             <div className="grid grid-cols-2 gap-2">
-              <Button variant="outline" className="h-14 rounded-2xl text-base font-semibold" disabled={!!busyId || !isOnline} onClick={() => act(r.id, () => providerRequestsService.respond(r.id, { action: 'REFUSE' }))}>
+              <Button variant="outline" className="h-14 rounded-full text-base font-semibold" disabled={!!busyId || !isOnline} onClick={() => act(r.id, () => providerRequestsService.respond(r.id, { action: 'REFUSE' }))}>
                 {t('provider.requests.no')}
               </Button>
               {hasRate && (
-                <Button variant="outline" className="h-14 rounded-2xl text-base font-semibold" disabled={!!busyId || !isOnline} onClick={() => setChange({ id: r.id, rate: String(rate), date: r.needed_date })}>
+                <Button variant="outline" className="h-14 rounded-full text-base font-semibold" disabled={!!busyId || !isOnline} onClick={() => setChange({ id: r.id, rate: String(rate), date: r.needed_date })}>
                   {t('provider.requests.change')}
                 </Button>
               )}
@@ -334,13 +334,13 @@ export default function ProviderRequests() {
             </div>
             <div className={cn('grid gap-2', farmer.mobile && farmer.lat != null && farmer.lon != null ? 'grid-cols-2' : 'grid-cols-1')}>
               {farmer.mobile && (
-                <a href={phoneLink(farmer.mobile)} className="flex h-14 items-center justify-center gap-2 rounded-2xl bg-primary text-lg font-bold text-primary-foreground shadow-md active:scale-[0.99]">
+                <a href={phoneLink(farmer.mobile)} className="flex h-14 items-center justify-center gap-2 rounded-full bg-primary text-lg font-bold text-primary-foreground active:scale-[0.99]">
                   <Phone className="h-5 w-5" aria-hidden="true" />
                   {t('provider.requests.call')}
                 </a>
               )}
               {farmer.lat != null && farmer.lon != null && (
-                <a href={mapLink(farmer.lat, farmer.lon)} target="_blank" rel="noopener noreferrer" className="flex h-14 items-center justify-center gap-2 rounded-2xl bg-card text-lg font-bold text-foreground shadow-sm active:scale-[0.99]">
+                <a href={mapLink(farmer.lat, farmer.lon)} target="_blank" rel="noopener noreferrer" className="flex h-14 items-center justify-center gap-2 rounded-full border border-border bg-card text-lg font-bold text-foreground active:scale-[0.99]">
                   <Navigation className="h-5 w-5" aria-hidden="true" />
                   {t('provider.requests.way')}
                 </a>
@@ -348,7 +348,7 @@ export default function ProviderRequests() {
             </div>
           </div>
         )}
-        <Button className="h-14 w-full rounded-2xl text-lg font-bold" disabled={!canFinish || !!busyId || !isOnline} onClick={() => act(r.id, () => providerRequestsService.done(r.id))}>
+        <Button className="h-14 w-full rounded-full text-lg font-bold" disabled={!canFinish || !!busyId || !isOnline} onClick={() => act(r.id, () => providerRequestsService.done(r.id))}>
           <CheckCheck className="mr-2 h-5 w-5" aria-hidden="true" />
           {t(r.kind === 'NURSERY' ? 'provider.requests.given' : 'provider.requests.workDone')}
         </Button>
@@ -424,7 +424,7 @@ export default function ProviderRequests() {
                   label={t('farmServices.ratings.goodQuestion')}
                 />
                 <Button
-                  className="h-14 w-full rounded-2xl text-lg font-bold"
+                  className="h-14 w-full rounded-full text-lg font-bold"
                   disabled={!!busyId || !isOnline}
                   onClick={() => act(r.id, () => providerRequestsService.rate(r.id, chosen, words[r.id] ?? []))}
                 >

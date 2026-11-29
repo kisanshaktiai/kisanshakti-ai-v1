@@ -154,7 +154,7 @@ export default function NurseryStorePage() {
                   <button
                     type="button"
                     onClick={() => book(p, crop, variety)}
-                    className="flex w-full h-14 items-center justify-center gap-2 rounded-2xl bg-primary text-lg font-bold text-primary-foreground shadow-md active:scale-[0.99]"
+                    className="flex w-full h-14 items-center justify-center gap-2 rounded-full bg-primary text-lg font-bold text-primary-foreground active:scale-[0.99]"
                   >
                     {t('farmServices.bookPlants')}
                     <ArrowRight className="h-5 w-5" aria-hidden="true" />

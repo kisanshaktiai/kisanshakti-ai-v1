@@ -159,7 +159,7 @@ export default function ProviderHours() {
                   onClick={() => toggleDay(weekday)}
                   className={cn(
                     'flex min-h-[72px] flex-col items-center justify-center gap-1 rounded-2xl border-[3px] text-sm font-bold transition-colors active:scale-95',
-                    day.is_working ? 'border-primary bg-primary text-primary-foreground' : 'border-transparent bg-card text-muted-foreground shadow-sm',
+                    day.is_working ? 'border-primary bg-primary text-primary-foreground' : 'border-transparent bg-card text-muted-foreground',
                   )}
                 >
                   {day.is_working ? <Check className="h-5 w-5" aria-hidden="true" /> : <span className="h-5" aria-hidden="true" />}

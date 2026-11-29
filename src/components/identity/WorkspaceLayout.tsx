@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import '@/living/living.css';
 import { useTranslation } from 'react-i18next';
 import { Briefcase, Home, Inbox, User } from 'lucide-react';
-import { cn } from '@/lib/utils';
 import { LanguageSelector } from '@/components/LanguageSelector';
 import { SpeakPageButton } from '@/components/header/SpeakPageButton';
 import { ScrollContext } from '@/components/layout/ScrollContext';
@@ -61,7 +61,11 @@ export function WorkspaceLayout({ role }: WorkspaceLayoutProps) {
   return (
     <ScrollContext.Provider value={mainRef}>
       <div className="flex flex-col h-mobile-screen bg-background">
-        <header className="glass-header fixed top-0 left-0 right-0 h-14 z-40 flex items-center gap-1.5 px-3 pt-safe">
+        {/* Height and top padding follow the notch, as in the farmer layout, so the page never slides under the header. */}
+        <header
+          className="fixed top-0 left-0 right-0 z-40 flex items-center gap-1.5 border-b border-border bg-background px-3"
+          style={{ height: 'var(--app-header-h)', paddingTop: 'var(--safe-top)' }}
+        >
           <div className="flex-1 min-w-0">
             {hasSeveralRoles ? (
               <WorkspaceSwitcher variant="header" />
@@ -84,49 +88,29 @@ export function WorkspaceLayout({ role }: WorkspaceLayoutProps) {
 
         <main
           ref={mainRef}
-          className="pb-nav-safe mobile-scroll-container"
-          style={{ paddingTop: '3.5rem' }}
+          className="lf-pb-dock mobile-scroll-container"
+          style={{ paddingTop: 'var(--app-header-h)' }}
         >
           <Outlet />
         </main>
 
-        <nav className="fixed bottom-0 left-0 right-0 glassmorphism-nav border-t border-border/10 z-50 backdrop-blur-xl pb-safe">
-          <div className="h-20 flex justify-around items-center px-3">
+        {/* The same ink bar as the farmer app's dock, without the voice button: this shell mounts no farmer feature. */}
+        <nav className="lf-dock">
+          <div className="lf-dock-bar">
             {navItems.map(({ path, icon: Icon, labelKey, end, count }) => (
-              <NavLink
-                key={path}
-                to={path}
-                end={end}
-                className="flex flex-col items-center justify-center flex-1 h-full py-2 group"
-              >
-                {({ isActive }) => (
-                  <>
-                    <div
-                      className={cn(
-                        'relative w-12 h-12 rounded-2xl flex items-center justify-center transition-colors group-active:scale-95',
-                        isActive ? 'bg-primary/15' : 'hover:bg-muted/60',
-                      )}
-                    >
-                      <Icon className={cn('w-5 h-5', isActive ? 'text-primary' : 'text-muted-foreground')} aria-hidden="true" />
-                      {count > 0 && (
-                        <span
-                          className="absolute -right-0.5 -top-0.5 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-destructive px-1 text-[11px] font-bold text-destructive-foreground"
-                          aria-label={t('provider.requests.newCount', { count })}
-                        >
-                          {count}
-                        </span>
-                      )}
-                    </div>
+              <NavLink key={path} to={path} end={end} className="lf-dock-item">
+                <span className="relative">
+                  <Icon className="h-[22px] w-[22px]" aria-hidden="true" />
+                  {count > 0 && (
                     <span
-                      className={cn(
-                        'text-[11px] mt-1 font-medium leading-tight',
-                        isActive ? 'text-primary font-semibold' : 'text-muted-foreground/80',
-                      )}
+                      className="absolute -right-3 -top-2 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-destructive px-1 lf-fs-cap font-bold text-destructive-foreground"
+                      aria-label={t('provider.requests.newCount', { count })}
                     >
-                      {t(labelKey)}
+                      {count}
                     </span>
-                  </>
-                )}
+                  )}
+                </span>
+                <span>{t(labelKey)}</span>
               </NavLink>
             ))}
           </div>

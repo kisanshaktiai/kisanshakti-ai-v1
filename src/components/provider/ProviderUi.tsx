@@ -52,7 +52,7 @@ export function ProviderPage({
               type="button"
               onClick={() => navigate(backTo)}
               aria-label={t('provider.common.back')}
-              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-card text-foreground shadow-sm active:scale-95"
+              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-border bg-card text-foreground active:scale-95"
             >
               <ArrowLeft className="h-6 w-6" aria-hidden="true" />
             </button>
@@ -133,7 +133,7 @@ export function PrimaryAction({
   icon?: LucideIcon;
 }) {
   return (
-    <Button type={type} onClick={onClick} disabled={disabled || busy} className="w-full h-14 rounded-2xl text-lg font-semibold shadow-md">
+    <Button type={type} onClick={onClick} disabled={disabled || busy} className="w-full h-14 rounded-full text-lg font-semibold">
       {busy ? <Loader2 className="w-5 h-5 animate-spin mr-2" aria-hidden="true" /> : Icon ? <Icon className="w-5 h-5 mr-2" aria-hidden="true" /> : null}
       {children}
     </Button>
@@ -243,7 +243,7 @@ export function TileGrid({ label, options, selected, onToggle, columns = 2, disa
             onClick={() => { hapticFeedback('light'); onToggle(value); }}
             className={cn(
               'relative flex min-h-[112px] flex-col items-center justify-center gap-2 rounded-3xl border-[3px] px-2 py-3 text-center transition-colors active:scale-[0.98] disabled:opacity-60',
-              isOn ? 'border-primary bg-primary/10 text-foreground' : 'border-transparent bg-card text-foreground shadow-sm',
+              isOn ? 'border-primary bg-primary/10 text-foreground' : 'border-transparent bg-card text-foreground ring-1 ring-inset ring-border',
             )}
           >
             {isOn && (
@@ -288,7 +288,7 @@ export function ChoiceChips({ options, selected, onToggle, disabled, label }: Ch
             onClick={() => onToggle(option.value)}
             className={cn(
               'min-h-[48px] rounded-full px-5 py-2 text-base text-left transition-colors disabled:opacity-60',
-              isOn ? 'bg-primary text-primary-foreground font-bold' : 'bg-card text-foreground font-medium shadow-sm',
+              isOn ? 'bg-primary text-primary-foreground font-bold' : 'border border-border bg-card text-foreground font-medium',
             )}
           >
             {option.label}
@@ -326,7 +326,7 @@ export function BigNumber({ id, label, value, onChange, step = 1, min = 0, capti
     onChange(String(next));
   };
   return (
-    <div className="rounded-3xl bg-card p-4 shadow-sm">
+    <div className="rounded-3xl border border-border bg-card p-4">
       <label htmlFor={id} className="block text-center text-sm font-semibold text-muted-foreground">{label}</label>
       <div className="mt-2 flex items-center gap-3">
         <button
@@ -426,7 +426,7 @@ export function NavRow({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="flex w-full min-h-[80px] items-center gap-4 rounded-3xl bg-card p-4 text-left shadow-sm active:scale-[0.99] disabled:opacity-60"
+      className="flex w-full min-h-[80px] items-center gap-4 rounded-3xl border border-border bg-card p-4 text-left active:scale-[0.99] disabled:opacity-60"
     >
       <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
         <Icon className="h-7 w-7" strokeWidth={1.75} aria-hidden="true" />
@@ -442,5 +442,5 @@ export function NavRow({
 
 /** A card, rounded like everything else on these screens. */
 export function Panel({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cn('rounded-3xl bg-card p-4 shadow-sm', className)}>{children}</div>;
+  return <div className={cn('rounded-3xl border border-border bg-card p-4', className)}>{children}</div>;
 }

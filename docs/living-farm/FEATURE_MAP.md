@@ -42,7 +42,7 @@ Farmer-app repo, branch `living-farm-ui`. "Old look" means the page is untouched
 | `/app/proactive-alerts` | refined 2026-11-28 (text size, touch targets), working | alert pin and chip; All |
 | `/app/subscription` | checked 2026-11-28 with the live plan shape; plan limits show ∞ / —; working | All; any locked item |
 | `/`, `/language-selection`, `/permissions`, `/auth`, `/mobile-auth`, `/pin`, `/pin-auth`, `/set-pin`, `/forgot-pin`, `/activate`, `/choose-roles`, `/welcome`, `/roles`, `/install`, not-found | old look, working | entry flow, unchanged |
-| `/provider` and its 10 children, `/customer` and `/customer/profile` | old look, working | role switcher, unchanged (separate shell) |
+| `/provider` and its 10 children, `/customer` and `/customer/profile` | shell and provider pages in the approved look 2026-11-29 (7 provider pages rendered; customer pages share the shell, not rendered), working | role switcher, unchanged (separate shell) |
 
 ## What the old home showed, and where it is now
 

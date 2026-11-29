@@ -282,18 +282,18 @@ export default function ProviderNursery() {
             onChange={onPhotoPicked}
           />
 
-          <div className="grid grid-cols-3 rounded-3xl bg-primary p-4 text-center text-primary-foreground shadow-md">
+          <div className="lf-sky-band grid grid-cols-3 rounded-3xl p-4 text-center text-foreground">
             <div>
               <p className="text-3xl font-bold leading-tight">{products.length}</p>
-              <p className="text-xs font-medium opacity-90">{t('provider.nursery.summaryPlants')}</p>
+              <p className="text-xs font-medium text-muted-foreground">{t('provider.nursery.summaryPlants')}</p>
             </div>
-            <div className="border-x border-primary-foreground/30">
+            <div className="border-x border-border">
               <p className="text-3xl font-bold leading-tight">{totals.stock}</p>
-              <p className="text-xs font-medium opacity-90">{t('provider.nursery.summaryStock')}</p>
+              <p className="text-xs font-medium text-muted-foreground">{t('provider.nursery.summaryStock')}</p>
             </div>
             <div>
               <p className="text-3xl font-bold leading-tight">{totals.reserved}</p>
-              <p className="text-xs font-medium opacity-90">{t('provider.nursery.summaryReserved')}</p>
+              <p className="text-xs font-medium text-muted-foreground">{t('provider.nursery.summaryReserved')}</p>
             </div>
           </div>
 
@@ -348,7 +348,7 @@ export default function ProviderNursery() {
                         onClick={() => removePhoto(item.id, path)}
                         disabled={photoBusy === item.id || !isOnline}
                         aria-label={t('provider.nursery.removePhoto')}
-                        className="absolute -right-1.5 -top-1.5 flex h-7 w-7 items-center justify-center rounded-full bg-foreground text-background shadow disabled:opacity-50"
+                        className="absolute -right-2.5 -top-2.5 flex h-9 w-9 items-center justify-center rounded-full border-2 border-background bg-foreground text-background disabled:opacity-50"
                       >
                         <X className="h-4 w-4" aria-hidden="true" />
                       </button>
@@ -400,17 +400,17 @@ export default function ProviderNursery() {
                 ))}
 
                 <div className="grid grid-cols-3 gap-2">
-                  <Button className="h-12 rounded-2xl" onClick={() => openNewBatch(item.id)} disabled={!isOnline}>
-                    <Plus className="w-4 h-4 mr-1.5" aria-hidden="true" />
-                    <span className="truncate">{t('provider.nursery.addStock')}</span>
+                  <Button className="h-auto min-h-[56px] flex-col gap-1 whitespace-normal rounded-3xl px-1 py-2 text-sm leading-tight" onClick={() => openNewBatch(item.id)} disabled={!isOnline}>
+                    <Plus className="h-5 w-5" aria-hidden="true" />
+                    <span className="max-w-full break-words">{t('provider.nursery.addStock')}</span>
                   </Button>
-                  <Button variant="outline" className="h-12 rounded-2xl" onClick={() => openEditProduct(item)} disabled={!isOnline}>
-                    <Pencil className="w-4 h-4 mr-1.5" aria-hidden="true" />
-                    <span className="truncate">{t('provider.common.edit')}</span>
+                  <Button variant="outline" className="h-auto min-h-[56px] flex-col gap-1 whitespace-normal rounded-3xl px-1 py-2 text-sm leading-tight" onClick={() => openEditProduct(item)} disabled={!isOnline}>
+                    <Pencil className="h-5 w-5" aria-hidden="true" />
+                    <span className="max-w-full break-words">{t('provider.common.edit')}</span>
                   </Button>
-                  <Button variant="outline" className="h-12 rounded-2xl" onClick={() => togglePause(item)} disabled={saving || !isOnline}>
-                    {paused ? <Play className="w-4 h-4 mr-1.5" aria-hidden="true" /> : <Pause className="w-4 h-4 mr-1.5" aria-hidden="true" />}
-                    <span className="truncate">{t(paused ? 'provider.services.resume' : 'provider.services.pause')}</span>
+                  <Button variant="outline" className="h-auto min-h-[56px] flex-col gap-1 whitespace-normal rounded-3xl px-1 py-2 text-sm leading-tight" onClick={() => togglePause(item)} disabled={saving || !isOnline}>
+                    {paused ? <Play className="h-5 w-5" aria-hidden="true" /> : <Pause className="h-5 w-5" aria-hidden="true" />}
+                    <span className="max-w-full break-words">{t(paused ? 'provider.services.resume' : 'provider.services.pause')}</span>
                   </Button>
                 </div>
               </Panel>
@@ -539,7 +539,7 @@ export default function ProviderNursery() {
                     </>
                   )}
 
-                  <Button type="submit" disabled={!canSaveProduct} className="w-full h-14 rounded-2xl text-lg font-semibold">
+                  <Button type="submit" disabled={!canSaveProduct} className="w-full h-14 rounded-full text-lg font-semibold">
                     {saving && <Loader2 className="w-5 h-5 animate-spin mr-2" aria-hidden="true" />}
                     {t('provider.common.save')}
                   </Button>
@@ -569,7 +569,7 @@ export default function ProviderNursery() {
                   <Field label={t('provider.nursery.readyLabel')} htmlFor="nursery-ready">
                     <Input id="nursery-ready" type="date" value={batch.readyDate} onChange={(e) => setBatch({ ...batch, readyDate: e.target.value })} className={INPUT_CLASS} disabled={saving} required />
                   </Field>
-                  <Button type="submit" disabled={!canSaveBatch} className="w-full h-14 rounded-2xl text-lg font-semibold">
+                  <Button type="submit" disabled={!canSaveBatch} className="w-full h-14 rounded-full text-lg font-semibold">
                     {saving && <Loader2 className="w-5 h-5 animate-spin mr-2" aria-hidden="true" />}
                     {t('provider.common.save')}
                   </Button>
