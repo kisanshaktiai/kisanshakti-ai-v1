@@ -1,4 +1,5 @@
 // CHANGE LOG (newest first)
+// 2026-11-30 — Advisor card land context also resolves from dataAudit.land (recovered-primary turns had crop/stage/das/area null).
 // 2026-10-29 16:20 UTC — Pass verified tenant into photo ownership guards; no decision changes.
 // 2026-10-06 10:05 UTC — forceTranslate: neutral voice (no persona/self-intro), script-purity gate rejects garbled rewrites.
 // 2026-10-06 09:30 UTC — Persist data_audit in stored assistant metadata; forward dataAudit on
@@ -2856,7 +2857,10 @@ serve(async (req) => {
             llm: (system: string, user: string) => _explainerLLM(system, user, { db: supabase, farmerId: finalFarmerId, traceId: _explainTrace }),
             landContext: (orchestratorResponse as any)?.land_context
               ?? (orchestratorResponse as any)?.decision_output?.land_context
-              ?? (orchestratorResponse as any)?.metadata?.land_context ?? null,
+              ?? (orchestratorResponse as any)?.metadata?.land_context
+              // 2026-11-30 — recovered-primary turns carry the land only on dataAudit.land (same object stored as
+              // decision_brain_data.land_context below); without it the card had crop/stage/das/area = null.
+              ?? (orchestratorResponse as any)?.dataAudit?.land ?? null,
             greetingFallback: getUiString('chat.greeting', detectedLanguage),
             products: _prods, traceId: (orchestratorResponse.metadata as any)?.trace_id,
           });

@@ -45,12 +45,27 @@ Deno.test('EX4 leaked English + critic flags trigger ONE repair pass, then accep
   assertEquals(r.explained_by, 'LLM_REPAIRED'); assertEquals(r.verification.attempts, 2);
   assert(!r.what_happened.includes('BPH'));
 });
-Deno.test('EX5 an invented number is never repaired — the facts-only card is served', async () => {
+Deno.test('EX5 an invented number that survives the rewrite pass never reaches the farmer — the facts-only card is served', async () => {
   const llm = async (sys: string) => sys.startsWith('You check text') ? JSON.stringify({ flags: [] })
     : JSON.stringify({ greeting: 'ग', what_happened: 'x', why: 'y', how_to_fix: 'z', how_lines: ['युरिया 5 kg प्रति एकर'], extras: [] });
   const r = await ex.explainDecision({ frame, lang: 'zz', llm, factsOnlyCard: base });
   assertEquals(r.explained_by, 'FACTS_ONLY'); assertEquals(r.verification.numbers_ok, false);
   assertEquals(r.how_lines, base.how_lines);
+});
+// 2026-11-30 — live trace_mx269t2t_c9udv7: one stray number sent the whole card to the untranslated DB facts.
+Deno.test('EX5b an invented number gets ONE rewrite pass; a clean rewrite is accepted in the farmer language', async () => {
+  let gen = 0; let sawNote = false;
+  const llm = async (sys: string, user: string) => {
+    if (sys.startsWith('You check text')) return JSON.stringify({ flags: [] });
+    gen++;
+    if (gen === 2) sawNote = user.includes('not in the FACTS') && user.includes('37');
+    return gen === 1
+      ? JSON.stringify({ greeting: 'ग', what_happened: 'x', why: '37% y', how_to_fix: 'z', how_lines: ['2 kg, 200 L'], extras: [] })
+      : JSON.stringify({ greeting: 'ग', what_happened: 'x', why: 'y', how_to_fix: 'z', how_lines: ['2 kg, 200 L'], extras: [] });
+  };
+  const r = await ex.explainDecision({ frame, lang: 'zz', llm, factsOnlyCard: base });
+  assertEquals(r.explained_by, 'LLM_REPAIRED'); assertEquals(r.verification.attempts, 2);
+  assertEquals(r.verification.numbers_ok, true); assert(sawNote); assert(!r.why.includes('37'));
 });
 Deno.test('EX6 no LLM at all → facts-only card, never an empty reply', async () => {
   const r = await ex.explainDecision({ frame, lang: 'zz', llm: async () => { throw new Error('down'); }, factsOnlyCard: base });

@@ -1,5 +1,8 @@
 /**
  * CHANGE LOG (newest first)
+ *   2026-11-30 — an unbacked number now gets the one existing rewrite pass before the card drops to the DB facts
+ *     (live trace_mx269t2t_c9udv7: one stray "15%" sent the whole Marathi card to the English facts-only fallback).
+ *     The rewrite is re-checked by the same numbersBacked gate, so no unbacked number can reach the farmer.
  *   2026-10-05 10:30 UTC — Indic digits (all 9 Indian scripts) folded to ASCII before the number check, so a
  *     number written in Devanagari etc. is verified instead of slipping past; formulation codes (WP/EC/SC/WG/SG/SL)
  *     never count as English leaks; the critic only runs when the deterministic checks fail (a clean draft is
@@ -172,16 +175,19 @@ export async function explainDecision(opts: {
         verification: { numbers_ok: true, script_ok: true, critic_flags: [], attempts } };
     }
 
-    if (!nums.ok) {
-      // a number that is not in the facts is an invention — never repaired, always dropped to the facts
+    if (!nums.ok && attempts > maxRepairs) {
+      // a number that is not in the facts is an invention — it never reaches the farmer. It gets the same single
+      // rewrite pass as a wording problem (the rewrite is re-checked by the same numbersBacked gate); if the
+      // rewrite still carries an unbacked number the card drops to the facts.
       console.warn(`[EXPLAINER] trace=${opts.traceId ?? '-'} unbacked numbers ${nums.offending.join(', ')} — facts-only card used`);
       return { ...factsOnly, verification: { numbers_ok: false, script_ok: script.ok, critic_flags: critique, attempts } };
     }
     if (attempts > maxRepairs) break;
     repairNote = `\n\nREWRITE. Problems found in your previous answer — fix ONLY the wording, keep every fact and number identical:\n`
+      + (!nums.ok ? `- these numbers are not in the FACTS: ${nums.offending.join(', ')}. Remove them. Every number you write must appear in the FACTS exactly as given.\n` : '')
       + (script.leaks.length ? `- these English words leaked into the farmer's script: ${script.leaks.join(', ')}. Use the farmer's word of this language, or explain in simple words.\n` : '')
       + (critique.length ? `- replace these: ${critique.join('; ')}\n` : '');
-    console.log(`[EXPLAINER] trace=${opts.traceId ?? '-'} repair pass: leaks=[${script.leaks.join(',')}] critic=[${critique.join(',')}]`);
+    console.log(`[EXPLAINER] trace=${opts.traceId ?? '-'} repair pass: unbacked=[${nums.offending.join(',')}] leaks=[${script.leaks.join(',')}] critic=[${critique.join(',')}]`);
   }
   console.warn(`[EXPLAINER] trace=${opts.traceId ?? '-'} still not farmer-clean after ${attempts} passes — facts-only card used`);
   return { ...factsOnly, explained_by: 'FACTS_ONLY', verification: { numbers_ok: true, script_ok: false, critic_flags: critique, attempts } };
