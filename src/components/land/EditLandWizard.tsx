@@ -55,9 +55,16 @@ export function EditLandWizard({
     name: existingData?.name || '',
     survey_no: existingData?.survey_number || '',
     ownership_type: existingData?.ownership_type || 'owned',
+    // The land row stores place NAMES (as Add land saves them). The *_id fields
+    // only drive the pickers; they are found from the stored names once the
+    // lists load, and are never saved.
+    state_id: '',
     state: existingData?.state || '',
+    district_id: '',
     district: existingData?.district || '',
+    taluka_id: '',
     taluka: existingData?.taluka || '',
+    village_id: '',
     village: existingData?.village || '',
     soil_type: normalizeSoilType(existingData?.soil_type) || '',
     water_source: existingData?.water_source || '',
@@ -86,24 +93,67 @@ export function EditLandWizard({
 
   // Load districts when state changes
   useEffect(() => {
-    if (formData.state) {
-      loadDistricts(formData.state);
+    if (formData.state_id) {
+      loadDistricts(formData.state_id);
     }
-  }, [formData.state]);
+  }, [formData.state_id]);
 
   // Load talukas when district changes
   useEffect(() => {
-    if (formData.district) {
-      loadTalukas(formData.district);
+    if (formData.district_id) {
+      loadTalukas(formData.district_id);
     }
-  }, [formData.district]);
+  }, [formData.district_id]);
 
   // Load villages when taluka changes
   useEffect(() => {
-    if (formData.taluka) {
-      loadVillages(formData.taluka);
+    if (formData.taluka_id) {
+      loadVillages(formData.taluka_id);
     }
-  }, [formData.taluka]);
+  }, [formData.taluka_id]);
+
+  // Find each picker's id from the name stored on the land, one level at a
+  // time as its list arrives. Only fills an id that is still empty, so it
+  // never overrides what the farmer picks.
+  const sameName = (a?: string | null, b?: string | null) =>
+    !!a && !!b && a.trim().toLowerCase() === b.trim().toLowerCase();
+  useEffect(() => {
+    if (formData.state_id || !formData.state) return;
+    const match = states.find((x) => sameName(x.name, formData.state));
+    if (match) setFormData((prev) => ({ ...prev, state_id: match.id }));
+  }, [states, formData.state, formData.state_id]);
+  useEffect(() => {
+    if (formData.district_id || !formData.district) return;
+    const match = districts.find((x) => sameName(x.name, formData.district));
+    if (match) setFormData((prev) => ({ ...prev, district_id: match.id }));
+  }, [districts, formData.district, formData.district_id]);
+  useEffect(() => {
+    if (formData.taluka_id || !formData.taluka) return;
+    const match = talukas.find((x) => sameName(x.name, formData.taluka));
+    if (match) setFormData((prev) => ({ ...prev, taluka_id: match.id }));
+  }, [talukas, formData.taluka, formData.taluka_id]);
+  useEffect(() => {
+    if (formData.village_id || !formData.village) return;
+    const match = villages.find((x) => sameName(x.name, formData.village));
+    if (match) setFormData((prev) => ({ ...prev, village_id: match.id }));
+  }, [villages, formData.village, formData.village_id]);
+
+  // A pick sets the id and the name, and clears everything below it — the
+  // same way Add land does.
+  const pickPlace = (level: 'state' | 'district' | 'taluka' | 'village', id: string) => {
+    const list = { state: states, district: districts, taluka: talukas, village: villages }[level];
+    const name = list.find((x) => x.id === id)?.name || '';
+    setFormData((prev) => {
+      const next = { ...prev, [`${level}_id`]: id, [level]: name };
+      if (level === 'state') Object.assign(next, { district_id: '', district: '', taluka_id: '', taluka: '', village_id: '', village: '' });
+      if (level === 'state' || level === 'district') Object.assign(next, { taluka_id: '', taluka: '', village_id: '', village: '' });
+      if (level !== 'village') Object.assign(next, { village_id: '', village: '' });
+      return next;
+    });
+    if (level === 'state') { setDistricts([]); setTalukas([]); setVillages([]); }
+    if (level === 'district') { setTalukas([]); setVillages([]); }
+    if (level === 'taluka') setVillages([]);
+  };
 
   const loadStates = async () => {
     const { data } = await supabase
@@ -174,6 +224,14 @@ export function EditLandWizard({
 
     setIsLoading(true);
     try {
+      const keptDates: Record<string, unknown> = {};
+      for (const field of [
+        'cultivation_date', 'planting_date', 'harvest_date', 'last_harvest_date',
+        'last_sowing_date', 'expected_harvest_date', 'last_soil_test_date', 'last_ndvi_calculation',
+      ]) {
+        if (existingData?.[field] != null) keptDates[field] = existingData[field];
+      }
+
       // Use the lands API to update which will inject tenant_id and farmer_id server-side
       await landsApi.updateLand(landId, {
         name: formData.name,
@@ -186,8 +244,10 @@ export function EditLandWizard({
         irrigation_type: formData.irrigation_type,
         current_crop: formData.current_crop,
         previous_crop: existingData?.previous_crop,
-        cultivation_date: formData.planting_date,
-        last_harvest_date: formData.expected_harvest_date,
+        // This form has no date inputs. The update endpoint sets any date it is
+        // not given to empty, so every date on the land is sent back exactly as
+        // it was loaded — an edit here must not change or clear a date.
+        ...keptDates,
         state: formData.state,
         district: formData.district,
         taluka: formData.taluka,
@@ -251,15 +311,16 @@ export function EditLandWizard({
   const optionLabel = (group: 'water_sources' | 'irrigation_types', value: string) =>
     t(`lands.wizard.${group}.${value.toLowerCase()}`, { defaultValue: value });
 
-  const waterSources = withStored([
-    'Well', 'Borewell', 'Canal', 'River', 'Pond',
-    'Rainwater', 'Dam', 'Other'
-  ], existingData?.water_source);
+  // Same values Add land saves (lowercase), so both screens write one spelling.
+  const waterSources = withStored(
+    ['well', 'borewell', 'canal', 'river', 'rain', 'tank'],
+    existingData?.water_source,
+  );
 
-  const irrigationTypes = withStored([
-    'Drip', 'Sprinkler', 'Flood', 'Furrow',
-    'Surface', 'Subsurface', 'Manual', 'Other'
-  ], existingData?.irrigation_type);
+  const irrigationTypes = withStored(
+    ['drip', 'sprinkler', 'flood', 'furrow', 'manual', 'none'],
+    existingData?.irrigation_type,
+  );
 
   const commonCrops = withStored([
     'Wheat', 'Rice', 'Cotton', 'Sugarcane', 'Maize',
@@ -291,12 +352,13 @@ export function EditLandWizard({
     onChange: (value: string) => void,
     options: { value: string; label: string }[],
     disabled?: boolean,
+    storedName?: string,
   ) => (
     <div>
       <Label htmlFor={id} className={LABEL}>{label}</Label>
       <Select value={value} onValueChange={onChange} disabled={disabled}>
         <SelectTrigger id={id} className={FIELD}>
-          <SelectValue placeholder={t('lands.wizard.form.select', { field: label })} />
+          <SelectValue placeholder={storedName || t('lands.wizard.form.select', { field: label })} />
         </SelectTrigger>
         <SelectContent>
           {options.map((o) => (
@@ -412,18 +474,18 @@ export function EditLandWizard({
 
           {currentStep === 1 && (
             <>
-              {select('state', t('lands.wizard.form.state'), formData.state,
-                (value) => handleInputChange('state', value),
-                states.map((x) => ({ value: x.id, label: x.name })))}
-              {select('district', t('lands.wizard.form.district'), formData.district,
-                (value) => handleInputChange('district', value),
-                districts.map((x) => ({ value: x.id, label: x.name })), !formData.state)}
-              {select('taluka', t('lands.wizard.form.taluka'), formData.taluka,
-                (value) => handleInputChange('taluka', value),
-                talukas.map((x) => ({ value: x.id, label: x.name })), !formData.district)}
-              {select('village', t('lands.wizard.form.village'), formData.village,
-                (value) => handleInputChange('village', value),
-                villages.map((x) => ({ value: x.id, label: x.name })), !formData.taluka)}
+              {select('state', t('lands.wizard.form.state'), formData.state_id,
+                (value) => pickPlace('state', value),
+                states.map((x) => ({ value: x.id, label: x.name })), false, formData.state)}
+              {select('district', t('lands.wizard.form.district'), formData.district_id,
+                (value) => pickPlace('district', value),
+                districts.map((x) => ({ value: x.id, label: x.name })), !formData.state_id, formData.district)}
+              {select('taluka', t('lands.wizard.form.taluka'), formData.taluka_id,
+                (value) => pickPlace('taluka', value),
+                talukas.map((x) => ({ value: x.id, label: x.name })), !formData.district_id, formData.taluka)}
+              {select('village', t('lands.wizard.form.village'), formData.village_id,
+                (value) => pickPlace('village', value),
+                villages.map((x) => ({ value: x.id, label: x.name })), !formData.taluka_id, formData.village)}
             </>
           )}
 
@@ -453,10 +515,10 @@ export function EditLandWizard({
                 [t('lands.wizard.review_labels.area'), t('lands.edit.area_display', { acres: area.acres.toFixed(2) })],
               ])}
               {reviewBlock(t('lands.wizard.review.location'), [
-                [t('lands.wizard.review_labels.state'), states.find(s => s.id === formData.state)?.name || notSet],
-                [t('lands.wizard.review_labels.district'), districts.find(d => d.id === formData.district)?.name || notSet],
-                [t('lands.wizard.review_labels.taluka'), talukas.find(tk => tk.id === formData.taluka)?.name || notSet],
-                [t('lands.wizard.review_labels.village'), villages.find(v => v.id === formData.village)?.name || notSet],
+                [t('lands.wizard.review_labels.state'), formData.state || notSet],
+                [t('lands.wizard.review_labels.district'), formData.district || notSet],
+                [t('lands.wizard.review_labels.taluka'), formData.taluka || notSet],
+                [t('lands.wizard.review_labels.village'), formData.village || notSet],
               ])}
               {reviewBlock(t('lands.wizard.review.land_details'), [
                 [t('lands.wizard.review_labels.soil_type'), soilTypeLabel(formData.soil_type) || notSet],
