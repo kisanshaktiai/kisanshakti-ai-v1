@@ -201,7 +201,7 @@ export default function DayView() {
           );
         })}
 
-        <button type="button" onClick={() => navigate('/app/schedule')} className="flex items-center justify-center gap-1 rounded-full border border-border bg-card font-bold text-primary" style={{ minHeight: 'var(--lf-tap)', fontSize: 'var(--lf-fs-lab)' }}>
+        <button type="button" onClick={() => navigate(land ? `/app/schedule?landId=${land.id}` : '/app/schedule')} className="flex items-center justify-center gap-1 rounded-full border border-border bg-card font-bold text-primary" style={{ minHeight: 'var(--lf-tap)', fontSize: 'var(--lf-fs-lab)' }}>
           {t('living.day.full_schedule')}<ChevronRight size={18} aria-hidden />
         </button>
       </div>

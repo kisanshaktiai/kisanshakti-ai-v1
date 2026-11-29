@@ -179,3 +179,7 @@ Rendered after the sweep at 360×740 in Marathi with empty data: My Farm, All, S
 - From All: every feature in the registry that the tenant has on, plus Videos, Advisory, Notification settings, Subscription, and farm services.
 - Routes with no link from any screen: `/app/ai-dashboard`, `/app/videos/legacy`, `/app/growth-tracking` (a second address for Crop growth), `/app/diagnostics/environment` (admin only).
 - Reached only from inside another screen: Soil report and Satellite (from a land), My service requests (from the services card), Profile edit (from Profile).
+
+Two links corrected (2026-11-30):
+- Check screen, "Water in the root zone" band: opened the weather page; now opens that land's satellite page (`/app/lands/:id/ndvi`). The sky band above it still opens weather.
+- Work screen, "Full schedule": opened the list of all lands' schedules; now opens the chosen land's schedule directly (`/app/schedule?landId=<land>`; `Schedule.tsx` reads the land once and shows its schedule). "Make a schedule", shown when the land has none, still opens the schedule page as before.

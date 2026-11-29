@@ -117,7 +117,7 @@ export default function LandCore() {
           head={cropHead} line={sky.cropActive ? cropLine : null}
           pill={sky.cropActive && sky.stage.next?.name ? { tone: cropTone === 'warn' ? 'warn' : 'idle', icon: ChevronRight, text: t('living.land.next_stage', { stage: t(stageKey(sky.stage.next.name), sky.stage.next.name) }) } : null} />
 
-        <Band flex={1} bg="hsl(var(--tertiary, var(--secondary)) / 0.45)" onOpen={() => navigate('/app/weather')} label={t('living.land.water')}
+        <Band flex={1} bg="hsl(var(--tertiary, var(--secondary)) / 0.45)" onOpen={() => navigate(`/app/lands/${land.id}/ndvi`)} label={t('living.land.water')}
           graphic={irrigation == null ? null : <div className="absolute inset-x-0 bottom-0 bg-info/75" style={{ height: irrigation ? '22%' : '70%' }} aria-hidden />}
           head={waterHead} pill={irrigation === true ? { tone: 'do', icon: Droplets, text: t('living.brief.water_needed') } : null} />
 

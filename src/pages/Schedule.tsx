@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -140,6 +140,19 @@ export default function Schedule() {
       setFlowStep('schedule-view');
     }
   };
+
+  // Opened for one land (?landId=, from the Work screen's "Full schedule"): go straight to that
+  // land's schedule instead of the list of all lands. Done once, when the lands have arrived.
+  const [searchParams] = useSearchParams();
+  const openedForLandRef = useRef(false);
+  useEffect(() => {
+    const landId = searchParams.get('landId');
+    if (!landId || openedForLandRef.current || lands.length === 0) return;
+    openedForLandRef.current = true;
+    handleViewSchedule(landId);
+    // handleViewSchedule only reads `lands`, which is in the list below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams, lands]);
 
   const handleEditSchedule = (landId: string) => {
     const land = lands.find(l => l.id === landId);
