@@ -1,7 +1,6 @@
 import { Navigate } from 'react-router-dom';
 import { useAccountStore } from '@/stores/accountStore';
 import { landingRouteFor, workspaceRoleOf } from '@/lib/accountRoles';
-import { WorkspaceSwitcher } from '@/components/identity/WorkspaceSwitcher';
 
 /**
  * Role gate at the entry of the farmer route tree (/app/*).
@@ -11,8 +10,9 @@ import { WorkspaceSwitcher } from '@/components/identity/WorkspaceSwitcher';
  *     before the flag came on) → children render exactly as before;
  *   - the session belongs to the Provider or Customer workspace → the person is
  *     sent there and no farmer page is mounted;
- *   - the session is in the Farmer workspace → children render, plus the
- *     workspace switcher for people who hold several roles.
+ *   - the session is in the Farmer workspace → children render. The workspace
+ *     switcher for people who hold several roles sits in the top row of the
+ *     four dock screens (Field, Day, Land, All), not floating over every page.
  *
  * This is a convenience for the person, not the security boundary: the
  * database refuses farmer rows to a session whose role is not FARMER.
@@ -25,10 +25,5 @@ export function FarmerRoleGate({ children }: { children: React.ReactNode }) {
     return <Navigate to={landingRouteFor(account) ?? '/'} replace />;
   }
 
-  return (
-    <>
-      {children}
-      {account && role === 'FARMER' && <WorkspaceSwitcher variant="floating" />}
-    </>
-  );
+  return <>{children}</>;
 }

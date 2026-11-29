@@ -1,11 +1,14 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Sprout, SunMedium, Layers, LayoutGrid, Mic, Camera, Keyboard, Navigation } from 'lucide-react';
+import { Sprout, SunMedium, Layers, LayoutGrid, Mic, Camera, Keyboard, Navigation, MapPinned } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from '@/components/ui/drawer';
 import { useModernVoice } from '@/contexts/ModernVoiceContext';
 import { useFeatures } from '@/hooks/useFeatures';
+import { useLands } from '@/hooks/useLands';
+import { useCropNames } from '@/hooks/useCropNames';
+import { readChosenLand } from './useChosenLand';
 import './living.css';
 
 // The photo flow carries the camera and QR code; it is fetched the first time the farmer opens it, not with the app shell.
@@ -31,6 +34,9 @@ export function LivingDock({ hidden = false }: { hidden?: boolean }) {
   const { pathname } = useLocation();
   const { showVoiceMode, hideVoiceMode, isVoiceModeActive } = useModernVoice();
   const { features } = useFeatures();
+  const { lands: rawLands } = useLands();
+  const lands = (rawLands ?? []) as Array<{ id: string; name?: string | null; is_active?: boolean | null; current_crop?: string | null; current_crop_id?: string | null }>;
+  const cropNameOf = useCropNames();
   const [askOpen, setAskOpen] = useState(false);
   const [scanOpen, setScanOpen] = useState(false);
   // Stays true after the first open so the flow keeps its own closing behaviour.
@@ -68,6 +74,15 @@ export function LivingDock({ hidden = false }: { hidden?: boolean }) {
     ...(voiceNav ? [{ key: 'go', icon: Navigation, run: () => { setAskOpen(false); window.dispatchEvent(new Event('voice-navigation:start')); } }] : []),
   ];
 
+  const primaryWay = ways.find((w) => w.primary);
+  const otherWays = ways.filter((w) => !w.primary);
+  // The land the question will be about: the one chosen on Field / Day / Land, else the first active one (the chat's own rule).
+  const chosenId = readChosenLand();
+  const askLand = lands.find((l) => l.id === chosenId) ?? lands.find((l) => l.is_active !== false) ?? lands[0] ?? null;
+  const askLandLabel = askLand
+    ? [askLand.name || t('home.unnamed_land'), askLand.current_crop ? cropNameOf(askLand.current_crop, askLand.current_crop_id) : null].filter(Boolean).join(' · ')
+    : '';
+
   return (
     <>
       <nav className="lf-dock" data-tour="nav" aria-label={t('living.dock.label')}>
@@ -84,23 +99,37 @@ export function LivingDock({ hidden = false }: { hidden?: boolean }) {
         </div>
       </nav>
 
+      {/* Ask panel: the dock's orb, grown. Speaking is the one large action; the other ways sit under it. */}
       <Drawer open={askOpen} onOpenChange={setAskOpen}>
-        <DrawerContent>
-          <DrawerHeader>
+        <DrawerContent className="rounded-t-[28px] border-0">
+          <DrawerHeader className="items-center gap-3 pb-0">
+            {askLand && (
+              <span className="lf-pill lf-pill-sm mx-auto w-fit max-w-full border border-border bg-background text-foreground">
+                <MapPinned size={16} aria-hidden className="shrink-0 text-primary" />
+                <span className="truncate">{askLandLabel}</span>
+              </span>
+            )}
             <DrawerTitle className="lf-head text-center">{t('living.ask.title')}</DrawerTitle>
           </DrawerHeader>
-          <div className="flex items-end justify-around gap-1 px-3 pt-2" style={{ paddingBottom: 'calc(1.5rem + var(--safe-bottom))' }}>
-            {ways.map(({ key, icon: Icon, primary, run }) => (
-              <button key={key} type="button" onClick={run} className="flex min-w-0 flex-1 flex-col items-center gap-2">
-                <span
-                  className={primary ? 'grid place-items-center rounded-full bg-primary text-primary-foreground shadow-lg' : 'grid place-items-center rounded-full bg-primary/10 text-primary'}
-                  style={{ width: primary ? 'calc(var(--lf-orb) + 14px)' : 'calc(var(--lf-tap) + 6px)', height: primary ? 'calc(var(--lf-orb) + 14px)' : 'calc(var(--lf-tap) + 6px)' }}
-                >
-                  <Icon size={primary ? 36 : 26} aria-hidden />
-                </span>
-                <span className={`${primary ? 'lf-lab text-primary' : 'lf-cap'} max-w-full text-center leading-tight`} style={{ overflowWrap: 'anywhere' }}>{t(`living.ask.${key}`)}</span>
+
+          <div className="flex flex-col items-center gap-4 px-[var(--lf-gut)] pt-2" style={{ paddingBottom: 'calc(1.25rem + var(--safe-bottom))' }}>
+            {primaryWay && (
+              <button type="button" onClick={primaryWay.run} className="lf-ask-hero" aria-label={t('living.ask.speak')}>
+                <span className="lf-ask-ring" aria-hidden />
+                <span className="lf-ask-ring" aria-hidden />
+                <span className="lf-ask-orb"><Mic size={40} strokeWidth={2.2} aria-hidden /></span>
               </button>
-            ))}
+            )}
+            <span className="lf-lab -mt-2 text-primary" aria-hidden>{t('living.ask.speak')}</span>
+
+            <div className="grid w-full max-w-md gap-2" style={{ gridTemplateColumns: `repeat(${otherWays.length}, minmax(0, 1fr))` }}>
+              {otherWays.map(({ key, icon: Icon, run }, i) => (
+                <button key={key} type="button" onClick={run} className="lf-ask-way" style={{ ['--i' as string]: i }}>
+                  <Icon size={24} aria-hidden className="text-primary" />
+                  <span className="lf-cap max-w-full text-center font-semibold leading-tight text-foreground" style={{ overflowWrap: 'anywhere' }}>{t(`living.ask.${key}`)}</span>
+                </button>
+              ))}
+            </div>
           </div>
         </DrawerContent>
       </Drawer>

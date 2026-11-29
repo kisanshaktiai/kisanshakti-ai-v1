@@ -8,6 +8,7 @@ import { useFarmServicesFlag } from '@/hooks/useFarmServicesFlag';
 import { useYouTubeChannelReels } from '@/hooks/useYouTubeChannelReels';
 import { FarmServicesHomeBlock } from '@/components/home/FarmServicesHomeBlock';
 import '@/living/living.css';
+import { WorkspaceSwitcher } from '@/components/identity/WorkspaceSwitcher';
 
 const VideoHelpCard = lazy(() => import('@/components/home/VideoHelpCard').then((m) => ({ default: m.VideoHelpCard })));
 
@@ -44,7 +45,10 @@ export default function AllFeatures() {
 
   return (
     <div className="flex flex-col gap-5" style={{ padding: '12px var(--lf-gut) 16px', fontSize: 'var(--lf-fs-body)' }}>
-      <h1 className="lf-head">{t('living.all.title')}</h1>
+      <div className="flex min-h-[var(--lf-tap)] items-center justify-between gap-3">
+        <h1 className="lf-head min-w-0">{t('living.all.title')}</h1>
+        <WorkspaceSwitcher variant="header" />
+      </div>
       <div className="lf-grid3">
         {listed.map((f) => tile(f.id, f.icon as LucideIcon, t(f.labelKey), !!f.locked, () => navigate(f.locked ? '/app/subscription' : f.path)))}
         {MORE.map((m) => tile(m.path, m.icon, t(m.labelKey), false, () => navigate(m.path)))}

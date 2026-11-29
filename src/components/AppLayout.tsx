@@ -106,10 +106,12 @@ export function AppLayout() {
             <ModernVoiceAssistant />
             <VoiceIndicator />
 
-            {/* Native Voice Navigation Button - Floating (hidden on full-screen routes) */}
+            {/* Voice navigation. The dock's ask panel starts it ("Go by voice"); the button itself is
+                out of sight on every page until it is listening or showing its panel, so no screen
+                carries a second mic beside the dock. */}
             {!isFullScreenRoute && (
               <NativeVoiceButton
-                className={`right-4 bottom-[calc(var(--lf-dock-h)+var(--safe-bottom)+0.75rem)] ${isFieldHome ? 'lf-voice-tucked' : ''}`}
+                className="right-4 bottom-[calc(var(--lf-dock-h)+var(--safe-bottom)+0.75rem)] lf-voice-tucked"
                 size="md"
                 showTranscript={true}
                 showExamples={true}

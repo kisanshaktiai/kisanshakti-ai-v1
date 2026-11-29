@@ -128,3 +128,13 @@ Rendered after the provider restyle at 320×568 (Marathi) and 393×852 with a no
 Changed (look only): the role card on the workspace home is now the sky band with an outlined picture instead of a solid shadowed block; the profile card, the service-area card and their buttons are outlined pills without shadow (`WorkspaceHome.tsx`, `WorkspaceProfile.tsx`, `ReachCard.tsx`).
 
 Not redesigned: `/app/diagnostics/environment`. It is gated to admin roles from `user_roles`, has no link from any farmer screen, and shows internal weather-engine tables.
+
+## One mic, one role switch (2026-11-29)
+
+Reported from the live app: the ask panel behind the dock's centre mic was still the old row of four round icons; land details and crop schedule showed a second floating mic above the dock and a floating role-switch button.
+
+- **Ask panel** (`LivingDock.tsx`, `living.css`): the panel is the dock's orb grown large. It names the land the question will be about (the chosen land, else the first active one — the chat's own rule), the mic is the one large action, and Photo / Type / Go by voice sit under it as outlined tiles. On open the orb rises and its rings spread once (transform and opacity only, 0.5 s, nothing loops, nothing moves with reduced motion). What each choice does is unchanged.
+- **Second mic removed from view** (`AppLayout.tsx`): the voice-navigation button is now out of sight on every page until it is listening or showing its panel. It is still started from "Go by voice" in the ask panel, as on Field before.
+- **Floating role switch removed** (`FarmerRoleGate.tsx`): the workspace switch now sits only in the top row of Field, Day, Land and All (`LandBar`, and added to `AllFeatures.tsx`). It no longer floats over land details, crop schedule and the other inner pages.
+
+Measured at 320×568 (Marathi) and 393×852 (English) with the panel open: no sideways overflow, no text under 12 px, no control under 36 px, no endless animation.

@@ -81,3 +81,25 @@
 
 /* ---- sky band: the same sky tint as the field scene, for a page's opening statement (provider and nursery home) ---- */
 .lf-sky-band { background: linear-gradient(to bottom, hsl(var(--info) / 0.18), hsl(var(--info) / 0.04)); }
+
+/* Ask panel (opened by the dock orb). The mic is the dock's orb at a larger size, so the panel reads as the orb growing.
+   Everything moves once on open, with transform and opacity only, and not at all when reduced motion is on. */
+.lf-ask-hero { position: relative; display: grid; place-items: center; width: clamp(148px, 44vw, 176px); aspect-ratio: 1; border-radius: 50%; }
+.lf-ask-ring { position: absolute; inset: 0; border-radius: 50%; border: 2px solid hsl(var(--primary) / 0.18); }
+.lf-ask-ring + .lf-ask-ring { inset: 11%; border-color: hsl(var(--primary) / 0.34); background: hsl(var(--primary) / 0.06); }
+.lf-ask-orb { position: relative; display: grid; place-items: center; width: 60%; aspect-ratio: 1; border-radius: 50%; color: hsl(var(--primary-foreground));
+  background: radial-gradient(circle at 32% 28%, hsl(var(--accent)) 0 12%, transparent 13%), conic-gradient(from 200deg, hsl(var(--primary)), hsl(var(--primary-variant, var(--primary))), hsl(var(--primary)));
+  border: 4px solid hsl(var(--background)); box-shadow: 0 0 0 2px hsl(var(--accent)); transition: transform 100ms ease-out; }
+.lf-ask-hero:active .lf-ask-orb { transform: scale(0.95); }
+.lf-ask-way { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-width: 0; min-height: 68px; padding: 10px 6px; border-radius: var(--lf-r); border: 1px solid hsl(var(--border)); background: hsl(var(--background)); }
+.lf-ask-way:active { background: hsl(var(--muted)); }
+@media (max-height: 640px) { .lf-ask-hero { width: 132px; } }
+@media (prefers-reduced-motion: no-preference) {
+  .lf-ask-orb { animation: lf-ask-orb-in 420ms cubic-bezier(0.2, 0.9, 0.3, 1.25) both; }
+  .lf-ask-ring { animation: lf-ask-ring-in 520ms cubic-bezier(0.2, 0.9, 0.3, 1.15) 60ms both; }
+  .lf-ask-ring + .lf-ask-ring { animation-delay: 0ms; }
+  .lf-ask-way { animation: lf-ask-rise 300ms ease-out both; animation-delay: calc(var(--i, 0) * 50ms + 140ms); }
+}
+@keyframes lf-ask-orb-in { from { transform: translateY(48px) scale(0.55); } to { transform: none; } }
+@keyframes lf-ask-ring-in { from { transform: scale(0.5); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes lf-ask-rise { from { transform: translateY(12px); opacity: 0; } to { transform: none; opacity: 1; } }
