@@ -154,3 +154,8 @@ Now: Speak opens the voice sheet (`src/living/AskVoice.tsx`). The farmer speaks 
 - Voice commands for moving around the app stay under "Go by voice".
 
 Tested with a stand-in recogniser at 320×568 (Marathi) and 393×852 (English): listening → live words → sent → chat link with the text and the land; no speech → retry; chat sent the question once on the right land. Not tested: a real microphone and the phone's own recogniser.
+
+## Bottom bar: label spacing and names (2026-11-29)
+
+- **Fixed**: the label sat 1 px under its icon with a 1.35 line height, so marks above the Devanagari letters (े, ि, र्) touched the icon. The label now sits 3 px under the icon, has a 1.5 line height and 2 px of head room inside its clip box (`living.css`, `.lf-dock-item`). Measured at 320, 360 and 445 px wide in Marathi, Hindi and English: no label is cut and the stack stays inside the bar.
+- **Open, owner's decision**: the names. Marathi शेत and जमीन (Hindi खेत and ज़मीन) mean the same thing to a farmer, yet they are two different buttons. The old app's bar was होम · समुदाय · विश्लेषण · प्रोफाइल. Choices shown to the owner: A आज · कामे · जमीन · सर्व, B होम · कामे · जमीन · सर्व, C शिवार · कामे · जमीन · सर्व. Names are not changed until he picks.

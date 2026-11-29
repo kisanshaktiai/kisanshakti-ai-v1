@@ -24,9 +24,11 @@
 .lf-dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; padding: var(--lf-dock-pad) var(--lf-gut) calc(var(--lf-dock-pad) + var(--safe-bottom)); pointer-events: none; }
 .lf-dock-bar { pointer-events: auto; max-width: 520px; margin: 0 auto; height: var(--lf-bar); border-radius: 999px; display: flex; align-items: center; justify-content: space-between; padding: 0 clamp(6px, 2vw, 12px);
   background: hsl(var(--foreground)); color: hsl(var(--background)); box-shadow: 0 14px 28px -10px hsl(var(--foreground) / 0.5); }
-.lf-dock-item { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; font-size: clamp(12.5px, 3.3vw, 14px); line-height: 1.35; font-weight: 600; opacity: 0.72; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 2px; }
+.lf-dock-item { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: clamp(12.5px, 3.3vw, 14px); line-height: 1.5; font-weight: 600; opacity: 0.72; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 2px; }
 .lf-dock-item[aria-current='page'] { opacity: 1; color: hsl(var(--accent)); }
-.lf-dock-item span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+/* Scripts with marks above the line (Devanagari, Tamil, Bengali ...) need room over the letters: the label keeps its own
+   2px of head space inside its clip box, and sits 3px under the icon, so a mark never touches or loses its top. */
+.lf-dock-item span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; padding-top: 2px; }
 .lf-orb-wrap { flex: none; width: calc(var(--lf-orb) + 10px); height: 100%; position: relative; }
 .lf-orb { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -62%); width: var(--lf-orb); height: var(--lf-orb); border-radius: 50%; display: grid; place-items: center; color: hsl(var(--primary-foreground));
   background: radial-gradient(circle at 32% 28%, hsl(var(--accent)) 0 14%, transparent 15%), conic-gradient(from 200deg, hsl(var(--primary)), hsl(var(--primary-variant, var(--primary))), hsl(var(--primary)));
