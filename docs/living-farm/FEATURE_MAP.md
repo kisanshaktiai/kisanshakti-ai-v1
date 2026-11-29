@@ -120,3 +120,11 @@ Seen, not changed:
 - `FarmingModeBadge` keeps its in-code first-paint words for en/hi/mr; it is documented there as deliberate.
 - Reply analytics can show a token count line.
 - `chat.exampleQuestion1..3` name specific crops.
+
+## Workspace pages (2026-11-29)
+
+Rendered after the provider restyle at 320×568 (Marathi) and 393×852 with a notch (English): business profile form, days off, equipment, requests, workspace profile, customer home, customer profile. None overflowed sideways, none had text under 12 px or a control under 36 px, none used blur. Business profile, days off, equipment and requests needed no change.
+
+Changed (look only): the role card on the workspace home is now the sky band with an outlined picture instead of a solid shadowed block; the profile card, the service-area card and their buttons are outlined pills without shadow (`WorkspaceHome.tsx`, `WorkspaceProfile.tsx`, `ReachCard.tsx`).
+
+Not redesigned: `/app/diagnostics/environment`. It is gated to admin roles from `user_roles`, has no link from any farmer screen, and shows internal weather-engine tables.

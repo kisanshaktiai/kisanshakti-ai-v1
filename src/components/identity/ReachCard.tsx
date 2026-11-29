@@ -90,7 +90,7 @@ export function ReachCard({ role }: { role: ReachRole }) {
   const { reach, isSet, summary } = useReachSummary(role);
 
   return (
-    <Card className="p-4 space-y-3">
+    <Card className="p-4 space-y-3 rounded-2xl border border-border bg-background shadow-none">
       <div className="flex items-start gap-3">
         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-primary/15 text-primary">
           <MapPin className="h-5 w-5" aria-hidden="true" />
@@ -111,7 +111,7 @@ export function ReachCard({ role }: { role: ReachRole }) {
       </div>
       <Button
         variant={isSet ? 'outline' : 'default'}
-        className="w-full h-12 text-base"
+        className={`w-full h-12 rounded-full text-base font-semibold shadow-none ${isSet ? "border-2" : ""}`}
         onClick={() => setOpen(true)}
         disabled={!isOnline}
       >

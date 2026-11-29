@@ -39,13 +39,13 @@ export default function WorkspaceHome({ role }: { role: WorkspaceRole }) {
         </h1>
       </div>
 
-      <div className="flex items-center gap-4 rounded-3xl bg-primary p-5 text-primary-foreground shadow-md">
-        <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-primary-foreground/20">
+      <div className="lf-sky-band flex items-center gap-4 rounded-3xl border border-border p-5 text-foreground">
+        <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-[32%] bg-background text-primary ring-1 ring-inset ring-border">
           <RoleIcon className="h-8 w-8" aria-hidden="true" />
         </span>
         <div className="min-w-0">
           <p className="text-xl font-bold leading-tight">{t(`identity.roles.${role}.name`)}</p>
-          <p className="text-sm opacity-90 mt-1">{t(`identity.roles.${role}.description`)}</p>
+          <p className="text-sm text-muted-foreground mt-1">{t(`identity.roles.${role}.description`)}</p>
         </div>
       </div>
 

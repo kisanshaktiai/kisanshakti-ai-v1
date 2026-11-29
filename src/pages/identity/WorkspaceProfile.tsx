@@ -80,15 +80,15 @@ export default function WorkspaceProfile() {
     <PageShell variant="gradient-soft">
       <h1 className="text-2xl font-bold text-foreground">{t('nav.profile')}</h1>
 
-      <Card className="divide-y divide-border">
+      <Card className="divide-y divide-border rounded-2xl border border-border bg-background shadow-none">
         {rows.map((row) => (
           <div key={row.label} className="flex items-center justify-between gap-3 px-4 py-4">
             <span className="text-sm text-muted-foreground">{row.label}</span>
-            <span className="text-base font-semibold text-foreground text-right break-words">{row.value}</span>
+            <span className="text-base font-semibold text-foreground text-end break-words">{row.value}</span>
           </div>
         ))}
         <div className="p-3">
-          <Button variant="outline" className="w-full h-12 text-base" onClick={openEditor} disabled={!isOnline}>
+          <Button variant="outline" className="w-full h-12 rounded-full border-2 text-base font-semibold" onClick={openEditor} disabled={!isOnline}>
             <Pencil className="w-4 h-4 mr-2" aria-hidden="true" />
             {t('identity.profile.edit')}
           </Button>
@@ -99,9 +99,9 @@ export default function WorkspaceProfile() {
         <button
           type="button"
           onClick={() => navigate(ROUTE_ROLES)}
-          className="w-full min-h-[64px] flex items-center gap-3 rounded-2xl border border-border bg-card p-4 text-left"
+          className="w-full min-h-[64px] flex items-center gap-3 rounded-2xl border border-border bg-background p-4 text-start"
         >
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-primary/15 text-primary">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[32%] bg-primary/15 text-primary">
             <Users className="h-5 w-5" aria-hidden="true" />
           </span>
           <span className="flex-1 min-w-0">
@@ -112,7 +112,7 @@ export default function WorkspaceProfile() {
         </button>
       )}
 
-      <Button variant="outline" className="w-full h-12 text-base" onClick={handleLogout} disabled={loggingOut}>
+      <Button variant="outline" className="w-full h-12 rounded-full border-2 text-base font-semibold" onClick={handleLogout} disabled={loggingOut}>
         {loggingOut ? (
           <Loader2 className="w-4 h-4 animate-spin mr-2" aria-hidden="true" />
         ) : (
@@ -142,7 +142,7 @@ export default function WorkspaceProfile() {
                 onChange={(e) => setName(e.target.value.slice(0, NAME_MAX))}
                 maxLength={NAME_MAX}
                 autoComplete="name"
-                className="h-14 text-lg rounded-2xl"
+                className="h-14 text-lg rounded-2xl border-2"
                 disabled={saving}
                 required
               />
@@ -164,7 +164,7 @@ export default function WorkspaceProfile() {
                 ))}
               </select>
             </div>
-            <Button type="submit" disabled={!name.trim() || saving} className="w-full h-12 text-base">
+            <Button type="submit" disabled={!name.trim() || saving} className="w-full h-14 rounded-full text-lg font-semibold shadow-none">
               {saving && <Loader2 className="w-4 h-4 animate-spin mr-2" aria-hidden="true" />}
               {t('identity.profile.save')}
             </Button>
