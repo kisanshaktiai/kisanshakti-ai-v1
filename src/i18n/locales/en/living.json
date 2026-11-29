@@ -2,9 +2,9 @@
   "living": {
     "dock": {
       "label": "Main menu",
-      "field": "Field",
-      "day": "Day",
-      "land": "Land",
+      "field": "My Farm",
+      "day": "Work",
+      "land": "Check",
       "all": "All",
       "ask": "Ask"
     },

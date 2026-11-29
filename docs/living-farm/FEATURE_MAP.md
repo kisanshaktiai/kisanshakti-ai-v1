@@ -159,3 +159,5 @@ Tested with a stand-in recogniser at 320×568 (Marathi) and 393×852 (English): 
 
 - **Fixed**: the label sat 1 px under its icon with a 1.35 line height, so marks above the Devanagari letters (े, ि, र्) touched the icon. The label now sits 3 px under the icon, has a 1.5 line height and 2 px of head room inside its clip box (`living.css`, `.lf-dock-item`). Measured at 320, 360 and 445 px wide in Marathi, Hindi and English: no label is cut and the stack stays inside the bar.
 - **Open, owner's decision**: the names. Marathi शेत and जमीन (Hindi खेत and ज़मीन) mean the same thing to a farmer, yet they are two different buttons. The old app's bar was होम · समुदाय · विश्लेषण · प्रोफाइल. Choices shown to the owner: A आज · कामे · जमीन · सर्व, B होम · कामे · जमीन · सर्व, C शिवार · कामे · जमीन · सर्व. Names are not changed until he picks.
+
+Names decided by the owner (2026-11-30): माझे शेत · कामे · पाहणी · सर्व (Hindi मेरा खेत · काम · जाँच · सभी; English My Farm · Work · Check · All). Only the four `living.dock.*` words changed, in en/hi/mr; routes, icons and screens are the same. All candidates were measured in the bar at 320 and 360 px and none was cut.
