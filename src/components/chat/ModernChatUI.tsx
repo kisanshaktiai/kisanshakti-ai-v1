@@ -438,6 +438,14 @@ export function ModernChatUI({ message, onCopy, onLike, onShare, onPlay, onSugge
         <div className="lf-who text-muted-foreground">
           <span className="lf-spark" aria-hidden="true" />
           <span>{t('living.brief.who')}</span>
+          {message.isPlaying && (
+            <span className="inline-flex items-center gap-1.5 text-primary" role="status">
+              <span className="lf-speak-bars" aria-hidden>
+                {[0, 1, 2, 3].map((i) => <span key={i} style={{ ['--i' as string]: i }} />)}
+              </span>
+              {t('living.ask.speaking')}
+            </span>
+          )}
         </div>
       )}
 

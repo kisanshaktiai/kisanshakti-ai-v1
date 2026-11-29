@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Sprout, SunMedium, Layers, LayoutGrid, Mic, Camera, Keyboard, Navigation, MapPinned } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from '@/components/ui/drawer';
-import { useModernVoice } from '@/contexts/ModernVoiceContext';
+import { AskVoice } from './AskVoice';
 import { useFeatures } from '@/hooks/useFeatures';
 import { useLands } from '@/hooks/useLands';
 import { useCropNames } from '@/hooks/useCropNames';
@@ -32,18 +32,38 @@ export function LivingDock({ hidden = false }: { hidden?: boolean }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const { showVoiceMode, hideVoiceMode, isVoiceModeActive } = useModernVoice();
   const { features } = useFeatures();
   const { lands: rawLands } = useLands();
   const lands = (rawLands ?? []) as Array<{ id: string; name?: string | null; is_active?: boolean | null; current_crop?: string | null; current_crop_id?: string | null }>;
   const cropNameOf = useCropNames();
   const [askOpen, setAskOpen] = useState(false);
   const [scanOpen, setScanOpen] = useState(false);
+  const [voiceOpen, setVoiceOpen] = useState(false);
+  // While the farmer scrolls down a long page the dock steps aside (only the orb stays); it returns on scrolling up.
+  const [tucked, setTucked] = useState(false);
   // Stays true after the first open so the flow keeps its own closing behaviour.
   const [scanLoaded, setScanLoaded] = useState(false);
   useEffect(() => { if (scanOpen) setScanLoaded(true); }, [scanOpen]);
 
-  useEffect(() => { setAskOpen(false); }, [pathname]);
+  useEffect(() => { setAskOpen(false); setVoiceOpen(false); setTucked(false); }, [pathname]);
+
+  useEffect(() => {
+    if (hidden) return;
+    const scroller = document.querySelector<HTMLElement>('main.mobile-scroll-container');
+    if (!scroller) return;
+    let last = scroller.scrollTop;
+    const onScroll = () => {
+      const top = scroller.scrollTop;
+      const atEnd = top + scroller.clientHeight >= scroller.scrollHeight - 8;
+      if (top < 48 || atEnd) setTucked(false);
+      else if (top - last > 12) setTucked(true);
+      else if (last - top > 12) setTucked(false);
+      else return;
+      last = top;
+    };
+    scroller.addEventListener('scroll', onScroll, { passive: true });
+    return () => scroller.removeEventListener('scroll', onScroll);
+  }, [hidden, pathname]);
 
   if (hidden) return null;
 
@@ -58,7 +78,7 @@ export function LivingDock({ hidden = false }: { hidden?: boolean }) {
     const Icon = it.icon;
     const active = it.match(pathname);
     return (
-      <button key={it.path} type="button" className="lf-dock-item" data-tour={it.tour} aria-current={active ? 'page' : undefined} onClick={() => go(it.path)}>
+      <button key={it.path} type="button" className="lf-dock-item" tabIndex={tucked ? -1 : undefined} data-tour={it.tour} aria-current={active ? 'page' : undefined} onClick={() => go(it.path)}>
         <Icon size={24} aria-hidden />
         <span>{t(it.labelKey)}</span>
       </button>
@@ -68,7 +88,7 @@ export function LivingDock({ hidden = false }: { hidden?: boolean }) {
   const voiceNav = askOpen && typeof document !== 'undefined' && !!document.querySelector('[data-voice-nav]');
   const ways: Array<{ key: string; icon: LucideIcon; primary?: boolean; run: () => void }> = [
     { key: 'photo', icon: Camera, run: () => { setAskOpen(false); setScanOpen(true); } },
-    { key: 'speak', icon: Mic, primary: true, run: () => { setAskOpen(false); if (isVoiceModeActive) hideVoiceMode(); else showVoiceMode(); } },
+    { key: 'speak', icon: Mic, primary: true, run: () => { setAskOpen(false); setVoiceOpen(true); } },
     { key: 'type', icon: Keyboard, run: () => { setAskOpen(false); go('/app/chat'); } },
     // Voice navigation ("show my lands"): starts the app's existing voice-navigation button. Offered only where that button exists.
     ...(voiceNav ? [{ key: 'go', icon: Navigation, run: () => { setAskOpen(false); window.dispatchEvent(new Event('voice-navigation:start')); } }] : []),
@@ -83,9 +103,18 @@ export function LivingDock({ hidden = false }: { hidden?: boolean }) {
     ? [askLand.name || t('home.unnamed_land'), askLand.current_crop ? cropNameOf(askLand.current_crop, askLand.current_crop_id) : null].filter(Boolean).join(' · ')
     : '';
 
+  const askByVoice = (text: string) => {
+    setVoiceOpen(false);
+    const chat = features.find((f) => f.path === '/app/chat');
+    if (chat && (chat.locked || !chat.enabled)) { navigate('/app/subscription'); return; }
+    const query = new URLSearchParams({ voiceAsk: text });
+    if (askLand) query.set('landId', askLand.id);
+    navigate(`/app/chat?${query.toString()}`);
+  };
+
   return (
     <>
-      <nav className="lf-dock" data-tour="nav" aria-label={t('living.dock.label')}>
+      <nav className="lf-dock" data-tour="nav" data-tucked={tucked ? '' : undefined} aria-label={t('living.dock.label')}>
         <div className="lf-dock-bar">
           {item(ITEMS[0])}
           {item(ITEMS[1])}
@@ -133,6 +162,15 @@ export function LivingDock({ hidden = false }: { hidden?: boolean }) {
           </div>
         </DrawerContent>
       </Drawer>
+
+      {/* Speak: the farmer's words become text and go to the chat as his own message, on the land named above. */}
+      <AskVoice
+        open={voiceOpen}
+        onOpenChange={setVoiceOpen}
+        landLabel={askLandLabel}
+        onType={() => { setVoiceOpen(false); go('/app/chat'); }}
+        onAsk={askByVoice}
+      />
 
       {scanLoaded && (
         <Suspense fallback={null}>

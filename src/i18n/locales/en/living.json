@@ -13,7 +13,16 @@
       "speak": "Speak",
       "photo": "Photo",
       "type": "Type",
-      "go": "Go by voice"
+      "go": "Go by voice",
+      "listening": "Listening",
+      "speakNow": "Speak your question",
+      "heard": "Sending your question",
+      "silent": "I did not hear you",
+      "tryAgain": "Try again",
+      "done": "Done",
+      "typeInstead": "Type instead",
+      "speaking": "Speaking",
+      "thinkingAbout": "Thinking about {{land}}"
     },
     "brief": {
       "who": "Your farm companion",

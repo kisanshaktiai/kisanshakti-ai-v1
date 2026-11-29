@@ -247,6 +247,24 @@ export function EnhancedAIChatInterface() {
   // keyed by tab. Cleared after one use so it never bleeds into subsequent turns.
   const proactiveAlertRef = useRef<Record<string, any>>({});
 
+  // A question spoken in the dock's voice sheet arrives as ?voiceAsk=<text> (with ?landId= when the
+  // farmer has a land). It is sent once, as the farmer's own message, through the normal send path,
+  // and its answer is read aloud because the farmer asked by voice.
+  const [pendingVoiceAsk, setPendingVoiceAsk] = useState<{ text: string; tab: string } | null>(null);
+  const voiceAskTakenRef = useRef(false);
+  const speakNextReplyRef = useRef(false);
+  useEffect(() => {
+    const text = searchParams.get('voiceAsk')?.trim();
+    if (!text || voiceAskTakenRef.current) return;
+    const landIdParam = searchParams.get('landId');
+    if (landIdParam && lands.length === 0) return; // wait for lands to load
+    if (!user?.id || !tenant?.id) return;
+    voiceAskTakenRef.current = true;
+    setPendingVoiceAsk({ text, tab: landIdParam && lands.some((l) => l.id === landIdParam) ? landIdParam : 'general' });
+    // With a land, the effect below opens that land and clears the link; without one, clear it here.
+    if (!landIdParam) setSearchParams({}, { replace: true });
+  }, [searchParams, lands, user?.id, tenant?.id, setSearchParams]);
+
   useEffect(() => {
     const fromAlert = searchParams.get('fromAlert');
     const landIdParam = searchParams.get('landId');
@@ -1346,14 +1364,8 @@ export function EnhancedAIChatInterface() {
     setAttachedFiles([]);
     setIsLoading(true);
     
-    // Random loading messages
-    const loadingMessages = language === 'hi' 
-      ? ['जवाब तैयार कर रहा हूं...', 'सोच रहा हूं...', 'विश्लेषण कर रहा हूं...']
-      : language === 'mr'
-      ? ['उत्तर तयार करत आहे...', 'विचार करत आहे...', 'विश्लेषण करत आहे...']
-      : ['Preparing answer...', 'Thinking...', 'Analyzing...'];
-    
-    setLoadingMessage(loadingMessages[Math.floor(Math.random() * loadingMessages.length)]);
+    // The thinking line shows its own translated words (chat.thinking) when this is empty.
+    setLoadingMessage('');
     
     try {
       const sessionId = await getCurrentSessionId();
@@ -1926,6 +1938,29 @@ export function EnhancedAIChatInterface() {
     setPlayingMessageId(null);
   };
 
+  // Send the spoken question once its land is open and that land's history has loaded.
+  useEffect(() => {
+    if (!pendingVoiceAsk || isLoadingHistory || isLoading) return;
+    if (activeTab !== pendingVoiceAsk.tab) return;
+    const { text } = pendingVoiceAsk;
+    setPendingVoiceAsk(null);
+    speakNextReplyRef.current = true;
+    void sendMessage(text);
+    // sendMessage reads the current tab and session from state; the conditions above are what make it safe to call.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingVoiceAsk, activeTab, isLoadingHistory, isLoading]);
+
+  // The answer to a spoken question is read aloud, with the same reader the speaker button uses.
+  useEffect(() => {
+    if (!speakNextReplyRef.current || isLoading) return;
+    const list = messages[activeTab] || [];
+    const last = list[list.length - 1];
+    if (!last || last.role !== 'assistant' || !last.content) return;
+    speakNextReplyRef.current = false;
+    void handlePlayMessage(last.id, last.content);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [messages, activeTab, isLoading]);
+
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
@@ -2225,20 +2260,15 @@ export function EnhancedAIChatInterface() {
               />
             ))}
 
-          {/* Thinking: the companion mark and what it is doing, for this land */}
+          {/* Thinking: a ring turns round the companion mark, and the line names the land being thought about */}
           {isLoading && (
             <div className="flex items-center gap-3 rounded-2xl border border-border bg-background px-4 py-3" role="status" aria-live="polite">
-              <span className="lf-spark shrink-0 motion-safe:animate-pulse" aria-hidden />
-              <div className="min-w-0 flex-1">
-                {currentLand && (
-                  <p className="lf-cap truncate font-semibold text-muted-foreground">
-                    {currentLand.name || t('home.unnamed_land')}
-                  </p>
-                )}
-                <p className="lf-lab font-medium text-foreground">
-                  {loadingMessage || t('chat.thinking', 'Analyzing your query...')}
-                </p>
-              </div>
+              <span className="lf-think" aria-hidden><span className="lf-spark" /></span>
+              <p className="lf-lab min-w-0 flex-1 font-medium text-foreground">
+                {loadingMessage || (currentLand
+                  ? t('living.ask.thinkingAbout', { land: currentLand.name || t('home.unnamed_land') })
+                  : t('chat.thinking', 'Analyzing your query...'))}
+              </p>
             </div>
           )}
 

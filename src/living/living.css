@@ -103,3 +103,40 @@
 @keyframes lf-ask-orb-in { from { transform: translateY(48px) scale(0.55); } to { transform: none; } }
 @keyframes lf-ask-ring-in { from { transform: scale(0.5); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes lf-ask-rise { from { transform: translateY(12px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* Voice question (opened by Speak in the ask panel). The same orb, with halos that breathe and bars that move only
+   while the mic is open — they stop the moment listening stops, and never move with reduced motion. */
+.lf-voice { position: relative; display: grid; place-items: center; width: clamp(148px, 44vw, 184px); aspect-ratio: 1; }
+.lf-voice-halo { position: absolute; inset: 0; border-radius: 50%; background: hsl(var(--primary) / 0.07); }
+.lf-voice-halo + .lf-voice-halo { inset: 12%; background: hsl(var(--primary) / 0.12); }
+.lf-voice[data-state='silent'] .lf-voice-halo { background: hsl(var(--muted)); }
+.lf-voice[data-state='silent'] .lf-ask-orb { filter: grayscale(1); opacity: 0.7; }
+.lf-voice-bars { display: flex; align-items: center; gap: 5px; height: 40px; }
+.lf-voice-bars span { width: 5px; height: 100%; border-radius: 3px; background: hsl(var(--primary)); transform: scaleY(0.22); }
+.lf-voice-bars[data-state='silent'] span { background: hsl(var(--border)); }
+@media (max-height: 640px) { .lf-voice { width: 128px; } .lf-voice-bars { height: 28px; } }
+@media (prefers-reduced-motion: no-preference) {
+  .lf-voice[data-state='listening'] .lf-voice-halo { animation: lf-voice-breathe 1.8s ease-in-out infinite; }
+  .lf-voice[data-state='listening'] .lf-voice-halo + .lf-voice-halo { animation-delay: 0.3s; }
+  .lf-voice-bars[data-state='listening'] span { animation: lf-voice-bar 0.9s ease-in-out infinite; animation-delay: calc(var(--i) * -0.13s); }
+}
+@keyframes lf-voice-breathe { 0%, 100% { transform: scale(0.94); } 50% { transform: scale(1.04); } }
+@keyframes lf-voice-bar { 0%, 100% { transform: scaleY(0.22); } 50% { transform: scaleY(1); } }
+
+/* Thinking, in the chat: a ring turns round the companion mark while the answer is prepared. */
+.lf-think { position: relative; flex: none; width: 44px; height: 44px; display: grid; place-items: center; }
+.lf-think::before { content: ''; position: absolute; inset: 0; border-radius: 50%; border: 3px solid hsl(var(--border)); border-top-color: hsl(var(--primary)); }
+@media (prefers-reduced-motion: no-preference) { .lf-think::before { animation: lf-think-turn 1s linear infinite; } }
+@keyframes lf-think-turn { to { transform: rotate(360deg); } }
+
+/* Speaking, in the chat: small bars beside the companion mark of the reply being read aloud. */
+.lf-speak-bars { display: inline-flex; align-items: center; gap: 2px; height: 14px; }
+.lf-speak-bars span { width: 3px; height: 100%; border-radius: 2px; background: hsl(var(--primary)); transform: scaleY(0.4); }
+@media (prefers-reduced-motion: no-preference) { .lf-speak-bars span { animation: lf-voice-bar 0.8s ease-in-out infinite; animation-delay: calc(var(--i) * -0.16s); } }
+
+/* Dock steps aside while the farmer scrolls down a long page: only the orb stays. It returns on scrolling up. */
+.lf-dock-bar, .lf-dock-item { transition: background-color 180ms ease-out, box-shadow 180ms ease-out, opacity 180ms ease-out; }
+.lf-dock[data-tucked] .lf-dock-bar { background: transparent; box-shadow: none; pointer-events: none; }
+.lf-dock[data-tucked] .lf-dock-item { opacity: 0; }
+.lf-dock[data-tucked] .lf-orb { pointer-events: auto; }
+@media (prefers-reduced-motion: reduce) { .lf-dock-bar, .lf-dock-item { transition: none; } }

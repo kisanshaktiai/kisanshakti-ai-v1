@@ -138,3 +138,19 @@ Reported from the live app: the ask panel behind the dock's centre mic was still
 - **Floating role switch removed** (`FarmerRoleGate.tsx`): the workspace switch now sits only in the top row of Field, Day, Land and All (`LandBar`, and added to `AllFeatures.tsx`). It no longer floats over land details, crop schedule and the other inner pages.
 
 Measured at 320×568 (Marathi) and 393×852 (English) with the panel open: no sideways overflow, no text under 12 px, no control under 36 px, no endless animation.
+
+## Speak a question (2026-11-29)
+
+Before: "Speak" in the ask panel opened the old voice-command overlay. It matched spoken words to app commands (open weather, show lands); a farming question was not sent to the AI chat.
+
+Now: Speak opens the voice sheet (`src/living/AskVoice.tsx`). The farmer speaks in the app language, the words appear live, and the finished sentence goes to the chat as the farmer's own message on the land named in the sheet.
+
+- **Speech to text**: the chat mic's own hook, `useSpeechRecognition` (the phone's recogniser in the installed app, the browser's on the web), in the app language. No new service, no edge function.
+- **Hand-off**: the dock opens `/app/chat?voiceAsk=<text>&landId=<land>`. The chat takes it once, opens that land, waits for its history, and calls its normal `sendMessage`. A spoken question and a typed one take the same path (same session, same `ai-agriculture-chat` request).
+- **Answer**: the reply to a spoken question is read aloud with the same reader the speaker button uses; the reply being read shows "Speaking" beside the companion mark.
+- **Thinking**: a ring turns round the companion mark and the line names the land. The Hindi and Marathi waiting words that were written in the code are gone; the line uses the language files.
+- **No speech heard**: the sheet says so and offers "Try again" and "Type instead".
+- **Dock steps aside**: scrolling down a long page leaves only the orb; scrolling up, or reaching the top or the end, brings the dock back.
+- Voice commands for moving around the app stay under "Go by voice".
+
+Tested with a stand-in recogniser at 320×568 (Marathi) and 393×852 (English): listening → live words → sent → chat link with the text and the land; no speech → retry; chat sent the question once on the right land. Not tested: a real microphone and the phone's own recogniser.
