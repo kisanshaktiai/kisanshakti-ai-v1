@@ -141,16 +141,20 @@ export default function Schedule() {
     }
   };
 
-  // Opened for one land (?landId=, from the Work screen's "Full schedule"): go straight to that
-  // land's schedule instead of the list of all lands. Done once, when the lands have arrived.
+  // Opened for one land (?landId=, from the Work screen): go straight to that land's schedule,
+  // or to its crop form, instead of the list of all lands. Done once, when the lands have arrived.
   const [searchParams] = useSearchParams();
   const openedForLandRef = useRef(false);
   useEffect(() => {
     const landId = searchParams.get('landId');
     if (!landId || openedForLandRef.current || lands.length === 0) return;
     openedForLandRef.current = true;
-    handleViewSchedule(landId);
-    // handleViewSchedule only reads `lands`, which is in the list below.
+    // &new=1 (from "Make a schedule" on a land that has none): open that land's crop form,
+    // the same step as picking the land from the list.
+    const land = lands.find((l) => l.id === landId);
+    if (searchParams.get('new') === '1' && land) handleLandSelect(land);
+    else handleViewSchedule(landId);
+    // Both handlers only read `lands`, which is in the list below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams, lands]);
 

@@ -183,3 +183,4 @@ Rendered after the sweep at 360×740 in Marathi with empty data: My Farm, All, S
 Two links corrected (2026-11-30):
 - Check screen, "Water in the root zone" band: opened the weather page; now opens that land's satellite page (`/app/lands/:id/ndvi`). The sky band above it still opens weather.
 - Work screen, "Full schedule": opened the list of all lands' schedules; now opens the chosen land's schedule directly (`/app/schedule?landId=<land>`; `Schedule.tsx` reads the land once and shows its schedule). "Make a schedule", shown when the land has none, still opens the schedule page as before.
+- Work screen, "Make a schedule" (shown when the chosen land has none): now opens that land's crop form directly (`/app/schedule?landId=<land>&new=1`), the same step as picking the land from the list.

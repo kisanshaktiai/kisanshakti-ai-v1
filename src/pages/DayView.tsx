@@ -163,7 +163,7 @@ export default function DayView() {
         {land && (landsLoading || tasksLoading) && <Notice text={t('living.brief.loading')} />}
         {land && !tasksLoading && tasksError && <Notice tone="warn" text={t('living.brief.cannot_load')} action={t('living.day.retry')} icon={RefreshCw} onAction={() => void refetch()} />}
         {land && !tasksLoading && !tasksError && !hasSchedule && (
-          <Notice text={t('living.day.no_schedule')} action={t('living.day.make_schedule')} onAction={() => navigate('/app/schedule')} />
+          <Notice text={t('living.day.no_schedule')} action={t('living.day.make_schedule')} onAction={() => navigate(land ? `/app/schedule?landId=${land.id}&new=1` : '/app/schedule')} />
         )}
         {hasSchedule && !tasksLoading && !tasksError && dayTasks.length === 0 && <Notice tone="ok" text={t('living.day.nothing_this_day')} />}
 
