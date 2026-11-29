@@ -452,6 +452,21 @@
       "on": "On",
       "off": "Off",
       "blocked": "Blocked"
+    },
+    "location": {
+      "title": "Location",
+      "body": "For accurate weather, mandi prices and village-level advice.",
+      "say": "Allow location for accurate weather, market prices and village advice."
+    },
+    "mic": {
+      "title": "Microphone",
+      "body": "Talk to the app in your own language to ask farming questions.",
+      "say": "Allow microphone so you can speak to the app in your own language."
+    },
+    "camera": {
+      "title": "Camera",
+      "body": "Snap a crop photo to detect pests and diseases instantly.",
+      "say": "Allow camera to photograph crops and detect pests and diseases."
     }
   },
   "quota": {
@@ -500,5 +515,14 @@
     "next": "Next",
     "skip": "Skip",
     "done": "Done"
+  },
+  "languageSelect": {
+    "title": "Choose your language",
+    "subtitle": "You can change it any time in Settings.",
+    "continue": "Continue",
+    "recommended": "For your area",
+    "detecting": "Finding your area…",
+    "enableLocation": "Turn on location",
+    "groupLabel": "Languages"
   }
 }

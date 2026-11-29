@@ -4,17 +4,16 @@ import { useTranslation } from 'react-i18next';
 import { authErrorMessage } from '@/lib/authErrors';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Card } from '@/components/ui/card';
 import { supabase, updateSupabaseHeaders } from '@/integrations/supabase/client';
 import { farmerAuthService } from '@/services/farmerAuthService';
 import { useTenant } from '@/contexts/TenantContext';
 import { useAuthFlowStore } from '@/stores/authFlowStore';
 import { useAuthStore } from '@/stores/authStore';
-import { Loader2, Phone, ArrowLeft, ChevronRight, WifiOff, Sparkles } from 'lucide-react';
+import { Loader2, Phone, ChevronRight } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useOfflineStatus } from '@/hooks/useOfflineStatus';
 import { offlineAuthService } from '@/services/offlineAuthService';
-import { motion } from 'framer-motion';
+import { EntryFrame, ENTRY_INPUT, ENTRY_PRIMARY } from '@/living/EntryFrame';
 
 export default function AuthScreen() {
   const { t } = useTranslation();
@@ -128,182 +127,87 @@ export default function AuthScreen() {
   // Show loading state while tenant is loading
   if (tenantLoading) {
     return (
-      <div className="min-h-mobile-screen bg-gradient-to-br from-primary/10 via-background to-accent/10 flex items-center justify-center p-4">
-        <motion.div
-          initial={{ opacity: 0, scale: 0.9 }}
-          animate={{ opacity: 1, scale: 1 }}
-          className="glassmorphism-strong rounded-3xl p-8"
-        >
-          <div className="flex items-center space-x-3">
-            <Loader2 className="w-5 h-5 animate-spin text-primary" />
-            <span className="text-muted-foreground">{t('toast.loading')}</span>
-          </div>
-        </motion.div>
+      <div className="min-h-mobile-screen bg-background flex items-center justify-center p-4">
+        <div className="flex items-center gap-3" role="status">
+          <Loader2 className="w-5 h-5 animate-spin text-primary" aria-hidden="true" />
+          <span className="text-base text-muted-foreground">{t('toast.loading')}</span>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-mobile-screen bg-gradient-to-br from-primary/10 via-background to-accent/10 flex flex-col items-center justify-center p-4 relative overflow-hidden">
-      {/* Animated background elements */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        {[...Array(3)].map((_, i) => (
-          <motion.div
-            key={i}
-            className="absolute rounded-full bg-primary/5"
-            style={{
-              width: `${200 + i * 100}px`,
-              height: `${200 + i * 100}px`,
-              left: `${20 + i * 30}%`,
-              top: `${10 + i * 25}%`,
-            }}
-            animate={{
-              y: [0, 30, 0],
-              x: [0, 20, 0],
-              scale: [1, 1.1, 1],
-            }}
-            transition={{
-              duration: 8 + i * 2,
-              repeat: Infinity,
-              ease: "easeInOut",
-            }}
-          />
-        ))}
-      </div>
+    <EntryFrame
+      icon={Phone}
+      title={mode === 'register' ? t('auth.register') : t('auth.welcome')}
+      subtitle={mode === 'register' ? t('auth.registerDescription') : t('auth.enterPhoneDescription')}
+      onBack={() => navigate('/language-selection')}
+      backLabel={t('auth.back')}
+      footer={mode === 'check' ? (
+        <p className="text-center text-base text-muted-foreground">
+          {t('auth.noAccountYet')}{' '}
+          <Button
+            variant="link"
+            onClick={() => setMode('register')}
+            className="h-11 px-2 text-base font-semibold text-primary"
+          >
+            {t('auth.registerNow')}
+          </Button>
+        </p>
+      ) : undefined}
+    >
+      {error && (
+        <Alert variant={mode === 'register' ? 'default' : 'destructive'} className="rounded-2xl">
+          <AlertDescription className="text-base">{error}</AlertDescription>
+        </Alert>
+      )}
 
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-        className="w-full max-w-md relative z-10"
-      >
-        {/* Floating Card with Glassmorphism */}
-        <div className="glassmorphism-strong rounded-3xl p-8 space-y-8 shadow-float border-2 border-white/10">
-          {/* Header */}
-          <div className="space-y-6">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => navigate('/language-selection')}
-              className="mb-2 hover:bg-primary/5"
-            >
-              <ArrowLeft className="w-4 h-4 mr-2" />
-              {t('auth.back')}
-            </Button>
-            
-            <div className="text-center space-y-4">
-              {/* Icon with glow */}
-              <motion.div 
-                className="relative w-24 h-24 mx-auto"
-                animate={{
-                  scale: [1, 1.05, 1],
-                }}
-                transition={{
-                  duration: 3,
-                  repeat: Infinity,
-                  ease: "easeInOut",
-                }}
-              >
-                <div className="absolute inset-0 rounded-full bg-primary/20 blur-2xl" />
-                <div className="relative w-full h-full bg-gradient-primary rounded-full flex items-center justify-center shadow-glow">
-                  <Phone className="w-12 h-12 text-white drop-shadow-lg" />
-                </div>
-                <motion.div
-                  className="absolute -top-1 -right-1"
-                  animate={{ rotate: [0, 360] }}
-                  transition={{ duration: 4, repeat: Infinity, ease: "linear" }}
-                >
-                  <Sparkles className="w-6 h-6 text-primary" />
-                </motion.div>
-              </motion.div>
-
-              <div className="space-y-2">
-                <h1 className="text-3xl font-bold bg-gradient-primary bg-clip-text text-transparent">
-                  {mode === 'register' ? t('auth.register') : t('auth.welcome')}
-                </h1>
-                <p className="text-base text-muted-foreground px-4">
-                  {mode === 'register' 
-                    ? t('auth.registerDescription')
-                    : t('auth.enterPhoneDescription')}
-                </p>
-              </div>
-            </div>
+      <form onSubmit={handleSubmit} className="space-y-6">
+        <div className="space-y-2">
+          <label htmlFor="auth-mobile" className="text-base font-semibold text-foreground">
+            {t('auth.mobileNumber')}
+          </label>
+          <div className="relative">
+            <span className="absolute start-5 top-1/2 -translate-y-1/2 text-muted-foreground font-bold text-lg z-10">
+              +91
+            </span>
+            <Input
+              id="auth-mobile"
+              type="tel"
+              inputMode="numeric"
+              placeholder="9876543210"
+              value={mobile}
+              onChange={(e) => setMobile(e.target.value.replace(/\D/g, '').slice(0, 10))}
+              className={`ps-16 ${ENTRY_INPUT}`}
+              maxLength={10}
+              required
+              disabled={isLoading}
+              autoFocus
+            />
           </div>
-
-          {error && (
-            <motion.div
-              initial={{ opacity: 0, y: -10 }}
-              animate={{ opacity: 1, y: 0 }}
-            >
-              <Alert variant={mode === 'register' ? 'default' : 'destructive'} className="rounded-2xl">
-                <AlertDescription>{error}</AlertDescription>
-              </Alert>
-            </motion.div>
-          )}
-
-          <form onSubmit={handleSubmit} className="space-y-6">
-            <div className="space-y-3">
-              <label className="text-sm font-semibold text-foreground">
-                {t('auth.mobileNumber')}
-              </label>
-              <div className="relative">
-                <span className="absolute left-5 top-1/2 -translate-y-1/2 text-muted-foreground font-bold text-base z-10">
-                  +91
-                </span>
-                <Input
-                  type="tel"
-                  placeholder="9876543210"
-                  value={mobile}
-                  onChange={(e) => setMobile(e.target.value.replace(/\D/g, '').slice(0, 10))}
-                  className="pl-16 h-14 text-lg rounded-2xl border-2 focus:border-primary bg-background/50 backdrop-blur-sm"
-                  maxLength={10}
-                  required
-                  disabled={isLoading}
-                  autoFocus
-                />
-              </div>
-              <p className="text-xs text-muted-foreground pl-2">
-                {t('auth.mobileHint')}
-              </p>
-            </div>
-
-            <Button 
-              type="submit" 
-              variant="pill-gradient"
-              size="lg"
-              className="w-full group" 
-              disabled={isLoading || mobile.length < 10}
-            >
-              {isLoading ? (
-                <>
-                  <Loader2 className="w-5 h-5 animate-spin mr-2" />
-                  {mode === 'register' ? t('auth.registering') : t('auth.checking')}
-                </>
-              ) : (
-                <>
-                  {mode === 'register' ? t('auth.continue') : t('auth.continue')}
-                  <ChevronRight className="w-5 h-5 ml-2 group-hover:translate-x-1 transition-transform" />
-                </>
-              )}
-            </Button>
-          </form>
-
-          {mode === 'check' && (
-            <div className="text-center pt-2">
-              <p className="text-sm text-muted-foreground">
-                {t('auth.noAccountYet')}{' '}
-                <Button
-                  variant="link"
-                  onClick={() => setMode('register')}
-                  className="p-0 h-auto font-semibold text-primary"
-                >
-                  {t('auth.registerNow')}
-                </Button>
-              </p>
-            </div>
-          )}
+          <p className="text-sm text-muted-foreground">
+            {t('auth.mobileHint')}
+          </p>
         </div>
-      </motion.div>
-    </div>
+
+        <Button
+          type="submit"
+          className={ENTRY_PRIMARY}
+          disabled={isLoading || mobile.length < 10}
+        >
+          {isLoading ? (
+            <>
+              <Loader2 className="w-5 h-5 animate-spin mr-2" aria-hidden="true" />
+              {mode === 'register' ? t('auth.registering') : t('auth.checking')}
+            </>
+          ) : (
+            <>
+              {t('auth.continue')}
+              <ChevronRight className="w-5 h-5 ml-2 rtl:rotate-180" aria-hidden="true" />
+            </>
+          )}
+        </Button>
+      </form>
+    </EntryFrame>
   );
 }

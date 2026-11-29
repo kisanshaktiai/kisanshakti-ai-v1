@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
+import { EntryFrame, ENTRY_PRIMARY } from '@/living/EntryFrame';
 import { RoleOptionList } from '@/components/identity/RoleOptionList';
 import { isMultiRoleEnabled } from '@/services/farmerAuthService';
 import { REGISTER_ROLES_KEY } from '@/services/accountSessionService';
@@ -47,28 +46,21 @@ export default function ChooseRoles() {
   };
 
   return (
-    <div className="min-h-mobile-screen bg-gradient-to-br from-primary/10 via-background to-accent/10 flex flex-col items-center justify-center p-4">
-      <Card className="w-full max-w-md p-6 space-y-6 shadow-xl">
-        <div className="space-y-4">
-          <Button variant="ghost" size="sm" onClick={() => navigate('/auth')} className="mb-2">
-            <ArrowLeft className="w-4 h-4 mr-2" />
-            {t('auth.back')}
-          </Button>
-          <div className="text-center space-y-2">
-            <h1 className="text-2xl font-bold text-foreground">{t('identity.chooseRoles.title')}</h1>
-            <p className="text-sm text-muted-foreground">{t('identity.chooseRoles.description')}</p>
-          </div>
-        </div>
-
-        <RoleOptionList selected={selected} onToggle={toggle} />
-
+    <EntryFrame
+      title={t('identity.chooseRoles.title')}
+      subtitle={t('identity.chooseRoles.description')}
+      onBack={() => navigate('/auth')}
+      backLabel={t('auth.back')}
+      footer={(
         <div className="space-y-2">
-          <Button onClick={handleContinue} disabled={selected.length === 0} className="w-full h-12 text-base">
+          <Button onClick={handleContinue} disabled={selected.length === 0} className={ENTRY_PRIMARY}>
             {t('auth.continue')}
           </Button>
-          <p className="text-center text-xs text-muted-foreground">{t('identity.chooseRoles.addLater')}</p>
+          <p className="text-center text-sm text-muted-foreground">{t('identity.chooseRoles.addLater')}</p>
         </div>
-      </Card>
-    </div>
+      )}
+    >
+      <RoleOptionList selected={selected} onToggle={toggle} />
+    </EntryFrame>
   );
 }

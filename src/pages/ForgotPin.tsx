@@ -3,11 +3,16 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { authErrorMessage } from '@/lib/authErrors';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/components/ui/input-otp';
-import { Loader2, KeyRound, ArrowLeft } from 'lucide-react';
+import { Loader2, KeyRound } from 'lucide-react';
+import {
+  EntryFrame, ENTRY_INPUT, ENTRY_PIN_GROUP, ENTRY_PIN_SLOT, ENTRY_PRIMARY, ENTRY_QUIET,
+} from '@/living/EntryFrame';
+
+/** Six code boxes that still fit side by side on a 320 px phone. */
+const CODE_SLOT = 'h-14 w-[clamp(40px,12vw,48px)] rounded-xl border-2 text-xl first:rounded-xl first:border-2 last:rounded-xl';
 import { useTenant } from '@/contexts/TenantContext';
 import { farmerAuthService } from '@/services/farmerAuthService';
 import { accountSessionService } from '@/services/accountSessionService';
@@ -154,166 +159,145 @@ export default function ForgotPin() {
   };
 
   return (
-    <div className="min-h-mobile-screen bg-gradient-to-br from-primary/10 via-background to-accent/10 flex flex-col items-center justify-center p-4">
-      <Card className="w-full max-w-md p-6 space-y-6 shadow-xl">
-        <div className="space-y-4">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => (step === 'code' ? setStep('mobile') : navigate('/pin-auth'))}
-            className="mb-2"
-          >
-            <ArrowLeft className="w-4 h-4 mr-2" />
-            {t('auth.back')}
-          </Button>
+    <EntryFrame
+      icon={KeyRound}
+      title={t('auth.forgotPin')}
+      subtitle={step === 'mobile'
+        ? (t('auth.resetEnterMobile') || 'Enter your mobile number and we will send a reset code.')
+        : (t('auth.resetEnterCode') || 'Enter the code we sent and choose a new PIN.')}
+      onBack={() => (step === 'code' ? setStep('mobile') : navigate('/pin-auth'))}
+      backLabel={t('auth.back')}
+    >
+      {error && (
+        <Alert variant="destructive" className="rounded-2xl">
+          <AlertDescription className="text-base">{error}</AlertDescription>
+        </Alert>
+      )}
+      {!error && notice && (
+        <Alert className="rounded-2xl">
+          <AlertDescription className="text-base">{notice}</AlertDescription>
+        </Alert>
+      )}
 
-          <div className="text-center space-y-3">
-            <div className="w-20 h-20 mx-auto bg-primary/10 rounded-full flex items-center justify-center animate-scale-in">
-              <KeyRound className="w-10 h-10 text-primary" />
-            </div>
-            <div className="space-y-2">
-              <h1 className="text-2xl font-bold text-foreground">
-                {t('auth.forgotPin')}
-              </h1>
-              <p className="text-sm text-muted-foreground">
-                {step === 'mobile'
-                  ? (t('auth.resetEnterMobile') || 'Enter your mobile number and we will send a reset code.')
-                  : (t('auth.resetEnterCode') || 'Enter the code we sent and choose a new PIN.')}
-              </p>
+      {step === 'mobile' ? (
+        <div className="space-y-6">
+          <div className="space-y-2">
+            <label htmlFor="forgot-pin-mobile" className="text-base font-semibold text-foreground">
+              {t('auth.mobileNumber')}
+            </label>
+            <Input
+              id="forgot-pin-mobile"
+              type="tel"
+              inputMode="numeric"
+              maxLength={10}
+              value={mobile}
+              onChange={(e) => setMobile(e.target.value.replace(/\D/g, ''))}
+              placeholder="9876543210"
+              disabled={isLoading}
+              className={ENTRY_INPUT}
+              autoFocus
+            />
+            <p className="text-sm text-muted-foreground">
+              {t('auth.mobileHint')}
+            </p>
+          </div>
+
+          <Button
+            onClick={sendCode}
+            disabled={isLoading || cleanedMobile.length !== 10}
+            className={ENTRY_PRIMARY}
+          >
+            {isLoading ? (
+              <>
+                <Loader2 className="w-5 h-5 animate-spin mr-2" aria-hidden="true" />
+                {t('auth.sendingResetCode') || t('auth.checking')}
+              </>
+            ) : (
+              t('auth.sendResetCode') || t('auth.continue')
+            )}
+          </Button>
+        </div>
+      ) : (
+        <div className="space-y-6">
+          <div className="space-y-2">
+            <p className="text-base font-semibold text-foreground">
+              {t('auth.resetCode') || 'Reset code'}
+            </p>
+            <div className="flex justify-center">
+              <InputOTP maxLength={6} value={code} onChange={setCode} disabled={isLoading}>
+                <InputOTPGroup className="gap-1.5">
+                  {[0, 1, 2, 3, 4, 5].map((i) => (
+                    <InputOTPSlot key={i} index={i} className={CODE_SLOT} />
+                  ))}
+                </InputOTPGroup>
+              </InputOTP>
             </div>
           </div>
-        </div>
 
-        {error && (
-          <Alert variant="destructive">
-            <AlertDescription>{error}</AlertDescription>
-          </Alert>
-        )}
-        {!error && notice && (
-          <Alert>
-            <AlertDescription>{notice}</AlertDescription>
-          </Alert>
-        )}
-
-        {step === 'mobile' ? (
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <label className="text-sm font-medium text-foreground">
-                {t('auth.mobileNumber')}
-              </label>
-              <Input
-                type="tel"
-                inputMode="numeric"
-                maxLength={10}
-                value={mobile}
-                onChange={(e) => setMobile(e.target.value.replace(/\D/g, ''))}
-                placeholder="9876543210"
-                disabled={isLoading}
-                className="h-12 text-base"
-                autoFocus
-              />
-              <p className="text-xs text-muted-foreground">
-                {t('auth.mobileHint')}
-              </p>
+          <div className="space-y-2">
+            <p className="text-base font-semibold text-foreground">
+              {t('auth.newPin') || 'New PIN'}
+            </p>
+            <div className="flex justify-center">
+              <InputOTP maxLength={4} value={newPin} onChange={setNewPin} disabled={isLoading}>
+                <InputOTPGroup className={ENTRY_PIN_GROUP}>
+                  {[0, 1, 2, 3].map((i) => (
+                    <InputOTPSlot key={i} index={i} mask className={ENTRY_PIN_SLOT} />
+                  ))}
+                </InputOTPGroup>
+              </InputOTP>
             </div>
+          </div>
 
+          <div className="space-y-2">
+            <p className="text-base font-semibold text-foreground">
+              {t('auth.reEnterPin')}
+            </p>
+            <div className="flex justify-center">
+              <InputOTP
+                maxLength={4}
+                value={confirmPin}
+                onChange={setConfirmPin}
+                disabled={isLoading}
+              >
+                <InputOTPGroup className={ENTRY_PIN_GROUP}>
+                  {[0, 1, 2, 3].map((i) => (
+                    <InputOTPSlot key={i} index={i} mask className={ENTRY_PIN_SLOT} />
+                  ))}
+                </InputOTPGroup>
+              </InputOTP>
+            </div>
+          </div>
+
+          <div className="space-y-3">
             <Button
-              onClick={sendCode}
-              disabled={isLoading || cleanedMobile.length !== 10}
-              className="w-full h-12 text-base"
+              onClick={submitReset}
+              disabled={isLoading || code.length !== 6 || confirmPin.length !== 4}
+              className={ENTRY_PRIMARY}
             >
               {isLoading ? (
                 <>
-                  <Loader2 className="w-4 h-4 animate-spin mr-2" />
-                  {t('auth.sendingResetCode') || t('auth.checking')}
+                  <Loader2 className="w-5 h-5 animate-spin mr-2" aria-hidden="true" />
+                  {t('auth.settingPin')}
                 </>
               ) : (
-                t('auth.sendResetCode') || t('auth.continue')
+                t('auth.resetPin') || t('auth.setPin')
               )}
             </Button>
+
+            <Button
+              variant="ghost"
+              onClick={sendCode}
+              disabled={isLoading || resendIn > 0}
+              className={ENTRY_QUIET}
+            >
+              {resendIn > 0
+                ? `${t('auth.resendCodeIn') || 'Resend code in'} ${resendIn}s`
+                : (t('auth.resendCode') || 'Resend code')}
+            </Button>
           </div>
-        ) : (
-          <div className="space-y-6">
-            <div className="space-y-2">
-              <label className="text-sm font-medium text-foreground">
-                {t('auth.resetCode') || 'Reset code'}
-              </label>
-              <div className="flex justify-center">
-                <InputOTP maxLength={6} value={code} onChange={setCode} disabled={isLoading}>
-                  <InputOTPGroup className="gap-2">
-                    {[0, 1, 2, 3, 4, 5].map((i) => (
-                      <InputOTPSlot key={i} index={i} className="w-11 h-12 text-lg" />
-                    ))}
-                  </InputOTPGroup>
-                </InputOTP>
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <label className="text-sm font-medium text-foreground">
-                {t('auth.newPin') || 'New PIN'}
-              </label>
-              <div className="flex justify-center">
-                <InputOTP maxLength={4} value={newPin} onChange={setNewPin} disabled={isLoading}>
-                  <InputOTPGroup className="gap-2">
-                    {[0, 1, 2, 3].map((i) => (
-                      <InputOTPSlot key={i} index={i} mask className="w-14 h-14 text-lg" />
-                    ))}
-                  </InputOTPGroup>
-                </InputOTP>
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <label className="text-sm font-medium text-foreground">
-                {t('auth.reEnterPin')}
-              </label>
-              <div className="flex justify-center">
-                <InputOTP
-                  maxLength={4}
-                  value={confirmPin}
-                  onChange={setConfirmPin}
-                  disabled={isLoading}
-                >
-                  <InputOTPGroup className="gap-2">
-                    {[0, 1, 2, 3].map((i) => (
-                      <InputOTPSlot key={i} index={i} mask className="w-14 h-14 text-lg" />
-                    ))}
-                  </InputOTPGroup>
-                </InputOTP>
-              </div>
-            </div>
-
-            <div className="space-y-3">
-              <Button
-                onClick={submitReset}
-                disabled={isLoading || code.length !== 6 || confirmPin.length !== 4}
-                className="w-full h-12 text-base"
-              >
-                {isLoading ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin mr-2" />
-                    {t('auth.settingPin')}
-                  </>
-                ) : (
-                  t('auth.resetPin') || t('auth.setPin')
-                )}
-              </Button>
-
-              <Button
-                variant="ghost"
-                onClick={sendCode}
-                disabled={isLoading || resendIn > 0}
-                className="w-full"
-              >
-                {resendIn > 0
-                  ? `${t('auth.resendCodeIn') || 'Resend code in'} ${resendIn}s`
-                  : (t('auth.resendCode') || 'Resend code')}
-              </Button>
-            </div>
-          </div>
-        )}
-      </Card>
-    </div>
+        </div>
+      )}
+    </EntryFrame>
   );
 }

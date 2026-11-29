@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { ReachEditor } from '@/components/identity/ReachEditor';
@@ -12,6 +11,7 @@ import { useLanguageStore } from '@/stores/languageStore';
 import { accountSessionService } from '@/services/accountSessionService';
 import { accountErrorMessage } from '@/lib/accountErrors';
 import { WORKSPACE_HOME, workspaceRoleOf } from '@/lib/accountRoles';
+import { EntryFrame, ENTRY_INPUT, ENTRY_PRIMARY } from '@/living/EntryFrame';
 
 const NAME_MAX = 80; // same bound as the server (updateAccount)
 
@@ -56,82 +56,76 @@ export default function AccountOnboarding() {
   };
 
   return (
-    <div className="min-h-mobile-screen bg-gradient-to-br from-primary/10 via-background to-accent/10 flex flex-col items-center justify-center p-4">
-      <Card className="w-full max-w-md p-6 space-y-6 shadow-xl">
-        <div className="text-center space-y-2">
-          <p className="text-xs font-semibold text-primary">
-            {t('identity.onboarding.step', { current: step === 'profile' ? 1 : 2, total: 2 })}
-          </p>
-          <h1 className="text-2xl font-bold text-foreground">
-            {step === 'profile' ? t('identity.onboarding.profileTitle') : t('identity.onboarding.reachTitle')}
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            {step === 'profile'
-              ? t('identity.onboarding.profileDescription')
-              : t('identity.onboarding.reachDescription')}
-          </p>
-        </div>
+    <EntryFrame
+      title={step === 'profile' ? t('identity.onboarding.profileTitle') : t('identity.onboarding.reachTitle')}
+      subtitle={step === 'profile'
+        ? t('identity.onboarding.profileDescription')
+        : t('identity.onboarding.reachDescription')}
+      topEnd={(
+        <span className="inline-flex min-h-[32px] items-center rounded-full bg-background px-3 text-sm font-semibold text-primary ring-1 ring-inset ring-border">
+          {t('identity.onboarding.step', { current: step === 'profile' ? 1 : 2, total: 2 })}
+        </span>
+      )}
+    >
+      {error && (
+        <Alert variant="destructive" className="rounded-2xl">
+          <AlertDescription className="text-base">{error}</AlertDescription>
+        </Alert>
+      )}
 
-        {error && (
-          <Alert variant="destructive">
-            <AlertDescription>{error}</AlertDescription>
-          </Alert>
-        )}
-
-        {step === 'profile' ? (
-          <form onSubmit={handleProfile} className="space-y-5">
-            <div className="space-y-2">
-              <label htmlFor="account-display-name" className="text-sm font-semibold text-foreground">
-                {t('identity.onboarding.nameLabel')}
-              </label>
-              <Input
-                id="account-display-name"
-                value={name}
-                onChange={(e) => setName(e.target.value.slice(0, NAME_MAX))}
-                maxLength={NAME_MAX}
-                autoComplete="name"
-                className="h-14 text-lg rounded-2xl"
-                disabled={saving}
-                required
-              />
-              <p className="text-xs text-muted-foreground">{t('identity.onboarding.nameHint')}</p>
-            </div>
-
-            <div className="space-y-2">
-              <label htmlFor="account-language" className="text-sm font-semibold text-foreground">
-                {t('identity.onboarding.languageLabel')}
-              </label>
-              <select
-                id="account-language"
-                value={language}
-                onChange={(e) => setLanguageChoice(e.target.value)}
-                disabled={saving}
-                className="w-full h-14 rounded-2xl border-2 border-input bg-background px-4 text-lg text-foreground"
-              >
-                {availableLanguages.map((lang) => (
-                  <option key={lang.code} value={lang.code}>{lang.nativeName}</option>
-                ))}
-              </select>
-            </div>
-
-            <Button type="submit" disabled={!trimmed || saving} className="w-full h-12 text-base">
-              {saving && <Loader2 className="w-4 h-4 animate-spin mr-2" aria-hidden="true" />}
-              {t('auth.continue')}
-            </Button>
-          </form>
-        ) : (
-          <div className="space-y-4">
-            <ReachEditor
-              role={role}
-              submitLabel={t('identity.onboarding.finish')}
-              onSaved={() => navigate(home, { replace: true })}
+      {step === 'profile' ? (
+        <form onSubmit={handleProfile} className="space-y-6">
+          <div className="space-y-2">
+            <label htmlFor="account-display-name" className="text-base font-semibold text-foreground">
+              {t('identity.onboarding.nameLabel')}
+            </label>
+            <Input
+              id="account-display-name"
+              value={name}
+              onChange={(e) => setName(e.target.value.slice(0, NAME_MAX))}
+              maxLength={NAME_MAX}
+              autoComplete="name"
+              className={ENTRY_INPUT}
+              disabled={saving}
+              required
             />
-            <Button variant="link" className="w-full" onClick={() => navigate(home, { replace: true })}>
-              {t('identity.onboarding.reachLater')}
-            </Button>
+            <p className="text-sm text-muted-foreground">{t('identity.onboarding.nameHint')}</p>
           </div>
-        )}
-      </Card>
-    </div>
+
+          <div className="space-y-2">
+            <label htmlFor="account-language" className="text-base font-semibold text-foreground">
+              {t('identity.onboarding.languageLabel')}
+            </label>
+            <select
+              id="account-language"
+              value={language}
+              onChange={(e) => setLanguageChoice(e.target.value)}
+              disabled={saving}
+              className="w-full h-14 rounded-2xl border-2 border-input bg-background px-4 text-lg text-foreground"
+            >
+              {availableLanguages.map((lang) => (
+                <option key={lang.code} value={lang.code}>{lang.nativeName}</option>
+              ))}
+            </select>
+          </div>
+
+          <Button type="submit" disabled={!trimmed || saving} className={ENTRY_PRIMARY}>
+            {saving && <Loader2 className="w-5 h-5 animate-spin mr-2" aria-hidden="true" />}
+            {t('auth.continue')}
+          </Button>
+        </form>
+      ) : (
+        <div className="space-y-4">
+          <ReachEditor
+            role={role}
+            submitLabel={t('identity.onboarding.finish')}
+            onSaved={() => navigate(home, { replace: true })}
+          />
+          <Button variant="link" className="w-full h-11 text-base" onClick={() => navigate(home, { replace: true })}>
+            {t('identity.onboarding.reachLater')}
+          </Button>
+        </div>
+      )}
+    </EntryFrame>
   );
 }

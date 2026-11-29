@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { MapPin, Loader2, AlertCircle } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { MapPin, Loader2 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { Capacitor } from '@capacitor/core';
 import { Geolocation } from '@capacitor/geolocation';
 import { useReverseGeocoding } from '@/hooks/useReverseGeocoding';
@@ -11,6 +11,7 @@ interface LocationDetectorProps {
 
 export function LocationDetector({ onLocationDetected }: LocationDetectorProps) {
   const { reverseGeocode } = useReverseGeocoding();
+  const { t } = useTranslation();
   const [status, setStatus] = useState<'idle' | 'detecting' | 'success' | 'denied' | 'error'>('idle');
   const [location, setLocation] = useState<{ state: string; district: string } | null>(null);
 
@@ -128,54 +129,47 @@ export function LocationDetector({ onLocationDetected }: LocationDetectorProps) 
     detectLocation();
   }, []);
 
-  return (
-    <AnimatePresence mode="wait">
-      {status === 'detecting' && (
-        <motion.div
-          initial={{ opacity: 0, y: -10 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -10 }}
-          className="flex items-center gap-2 text-xs bg-primary/10 text-primary px-3 py-1.5 rounded-full"
-          role="status"
-          aria-live="polite"
-        >
-          <Loader2 className="w-3 h-3 animate-spin" aria-hidden="true" />
-          <span className="font-medium">Detecting location...</span>
-        </motion.div>
-      )}
-      
-      {status === 'success' && location && location.state !== 'default' && (
-        <motion.div
-          initial={{ opacity: 0, scale: 0.9 }}
-          animate={{ opacity: 1, scale: 1 }}
-          className="flex items-center gap-1.5 text-xs bg-primary/10 text-primary px-3 py-1.5 rounded-full border border-primary/20"
-          role="status"
-          aria-live="polite"
-        >
-          <MapPin className="w-3 h-3" aria-hidden="true" />
-          <span className="font-bold">{location.state}</span>
-          {location.district && (
-            <>
-              <span className="text-muted-foreground">•</span>
-              <span className="font-medium text-muted-foreground">{location.district}</span>
-            </>
-          )}
-        </motion.div>
-      )}
-      
-      {(status === 'denied' || status === 'error') && (
-        <motion.button
-          type="button"
-          onClick={detectLocation}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          className="flex items-center gap-1.5 text-xs text-warning bg-warning/10 px-3 py-1.5 rounded-full hover:bg-warning/20 active:scale-95 transition"
-          aria-label="Retry location detection"
-        >
-          <AlertCircle className="w-3 h-3" aria-hidden="true" />
-          <span className="font-medium">Tap to enable location</span>
-        </motion.button>
-      )}
-    </AnimatePresence>
-  );
+  if (status === 'detecting') {
+    return (
+      <div
+        className="flex min-h-[36px] items-center gap-2 rounded-full bg-background px-3 text-sm font-medium text-primary ring-1 ring-inset ring-border"
+        role="status"
+        aria-live="polite"
+      >
+        <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+        <span>{t('languageSelect.detecting')}</span>
+      </div>
+    );
+  }
+
+  if (status === 'success' && location && location.state !== 'default') {
+    return (
+      <div
+        className="flex min-h-[36px] min-w-0 items-center gap-1.5 rounded-full bg-background px-3 text-sm text-primary ring-1 ring-inset ring-border"
+        role="status"
+        aria-live="polite"
+      >
+        <MapPin className="w-4 h-4 shrink-0" aria-hidden="true" />
+        <span className="truncate font-bold">{location.state}</span>
+        {location.district && (
+          <span className="truncate font-medium text-muted-foreground">• {location.district}</span>
+        )}
+      </div>
+    );
+  }
+
+  if (status === 'denied' || status === 'error') {
+    return (
+      <button
+        type="button"
+        onClick={detectLocation}
+        className="flex min-h-[44px] items-center gap-1.5 rounded-full bg-background px-4 text-sm font-semibold text-foreground ring-1 ring-inset ring-border active:bg-muted"
+      >
+        <MapPin className="w-4 h-4 shrink-0 text-warning" aria-hidden="true" />
+        <span>{t('languageSelect.enableLocation')}</span>
+      </button>
+    );
+  }
+
+  return null;
 }

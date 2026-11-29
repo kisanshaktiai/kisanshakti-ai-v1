@@ -6,8 +6,8 @@ import { RadioGroup } from '@/components/ui/radio-group';
 import { useLanguageStore } from '@/stores/languageStore';
 import { useTenant } from '@/contexts/TenantContext';
 import { useAuthFlowStore } from '@/stores/authFlowStore';
-import { Sparkles } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { Globe } from 'lucide-react';
+import { EntryFrame, ENTRY_PRIMARY } from '@/living/EntryFrame';
 import { AppHeader } from '@/components/language/AppHeader';
 import { LocationDetector } from '@/components/language/LocationDetector';
 import { LanguageCard } from '@/components/language/LanguageCard';
@@ -48,7 +48,7 @@ const stateLanguages: Record<string, string[]> = {
 
 export default function LanguageSelection() {
   const navigate = useNavigate();
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { availableLanguages, setLanguage, fetchLanguages } = useLanguageStore();
   const { refetch: fetchTenant } = useTenant();
   const [selectedLanguage, setSelectedLanguage] = useState<string>('');
@@ -109,61 +109,48 @@ export default function LanguageSelection() {
   };
 
   return (
-    <div className="min-h-mobile-screen bg-gradient-to-br from-primary/5 via-background to-accent/5 flex flex-col">
-      <AppHeader />
-
-      <main className="flex-1 overflow-y-auto px-4 py-6">
-        <div className="max-w-md mx-auto space-y-4">
-          <div className="flex justify-center">
-            <LocationDetector onLocationDetected={handleLocationDetected} />
-          </div>
-
-          <RadioGroup 
-            value={selectedLanguage} 
-            onValueChange={(code) => openConfirm(code)}
-            className="space-y-3"
-            aria-label="Select your preferred language"
-          >
-            {sortedLanguages.map((lang, index) => (
-              <LanguageCard
-                key={lang.code}
-                code={lang.code}
-                nativeName={lang.nativeName}
-                englishName={lang.name}
-                isSelected={selectedLanguage === lang.code}
-                isRecommended={index === 0 && hasDetectedLocation && userState && userState !== 'default'}
-                index={index}
-                onSelect={(code) => openConfirm(code)}
-              />
-            ))}
-          </RadioGroup>
-        </div>
-      </main>
-
-      <footer className="sticky bottom-0 glassmorphism-strong border-t border-border/30 shadow-float">
-        <div className="max-w-md mx-auto p-4">
+    <>
+      <EntryFrame
+        icon={Globe}
+        title={t('languageSelect.title')}
+        subtitle={t('languageSelect.subtitle')}
+        brand={<AppHeader />}
+        note={<div className="flex"><LocationDetector onLocationDetected={handleLocationDetected} /></div>}
+        footer={(
           <Button
             onClick={() => openConfirm()}
             disabled={!selectedLanguage}
-            variant="pill-gradient"
-            size="lg"
-            className="w-full group"
-            aria-label={selectedLanguage ? `Continue with ${sortedLanguages.find(l => l.code === selectedLanguage)?.nativeName}` : 'Select a language to continue'}
+            className={ENTRY_PRIMARY}
           >
-            <span className="text-lg">Continue</span>
+            {t('languageSelect.continue')}
             {selectedLanguage && (
-              <motion.span 
-                className="ml-2 text-sm opacity-90"
-                initial={{ opacity: 0, x: -10 }}
-                animate={{ opacity: 1, x: 0 }}
-              >
+              <span className="ms-2 text-base font-medium opacity-90">
                 ({sortedLanguages.find(l => l.code === selectedLanguage)?.nativeName})
-              </motion.span>
+              </span>
             )}
-            <Sparkles className="w-5 h-5 ml-2 group-hover:rotate-12 transition-transform" aria-hidden="true" />
           </Button>
-        </div>
-      </footer>
+        )}
+      >
+        <RadioGroup
+          value={selectedLanguage}
+          onValueChange={(code) => openConfirm(code)}
+          className="space-y-3"
+          aria-label={t('languageSelect.groupLabel')}
+        >
+          {sortedLanguages.map((lang, index) => (
+            <LanguageCard
+              key={lang.code}
+              code={lang.code}
+              nativeName={lang.nativeName}
+              englishName={lang.name}
+              isSelected={selectedLanguage === lang.code}
+              isRecommended={index === 0 && hasDetectedLocation && userState && userState !== 'default'}
+              index={index}
+              onSelect={(code) => openConfirm(code)}
+            />
+          ))}
+        </RadioGroup>
+      </EntryFrame>
 
       <LanguageConfirmDialog
         open={confirmOpen && !!selectedLanguage}
@@ -173,6 +160,6 @@ export default function LanguageSelection() {
         englishName={sortedLanguages.find(l => l.code === selectedLanguage)?.name || ''}
         onConfirm={handleContinue}
       />
-    </div>
+    </>
   );
 }

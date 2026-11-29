@@ -1,5 +1,5 @@
-import { motion } from 'framer-motion';
-import { CheckCircle2, ArrowRight, Sparkles } from 'lucide-react';
+import { CheckCircle2, ArrowRight } from 'lucide-react';
+import { ENTRY_PRIMARY } from '@/living/EntryFrame';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { VisuallyHidden } from '@radix-ui/react-visually-hidden';
@@ -41,7 +41,7 @@ export function LanguageConfirmDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="max-w-[340px] rounded-3xl border-2 border-primary/20 bg-card p-0 overflow-hidden"
+        className="max-w-[340px] rounded-3xl border-2 border-border bg-background p-0 overflow-hidden"
         aria-describedby={undefined}
       >
         <VisuallyHidden>
@@ -49,47 +49,32 @@ export function LanguageConfirmDialog({
           <DialogDescription>{loc.selected(nativeName)}</DialogDescription>
         </VisuallyHidden>
 
-        <div className="relative bg-gradient-to-br from-primary/15 via-primary/5 to-background px-6 pt-8 pb-6 text-center">
-          <motion.div
-            initial={{ scale: 0, rotate: -45 }}
-            animate={{ scale: 1, rotate: 0 }}
-            transition={{ type: 'spring', stiffness: 400, damping: 18 }}
-            className="mx-auto mb-4 w-16 h-16 rounded-full bg-primary/15 flex items-center justify-center"
-          >
-            <CheckCircle2 className="w-9 h-9 text-primary" aria-hidden="true" />
-          </motion.div>
-
-          <motion.p
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.1 }}
-            className="text-base font-semibold text-foreground"
-          >
+        <div className="lf-sky-band px-6 pt-8 pb-6 text-center">
+          <div className="mx-auto mb-4 grid h-16 w-16 place-items-center rounded-[32%] bg-background text-primary ring-1 ring-inset ring-border">
+            <CheckCircle2 className="w-9 h-9" aria-hidden="true" />
+          </div>
+          <p className="text-lg font-semibold text-foreground">
             {loc.selected(nativeName)}
-          </motion.p>
-          <motion.p
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.18 }}
-            className="mt-1 text-sm text-muted-foreground"
-          >
+          </p>
+          <p className="mt-1 text-sm text-muted-foreground">
             {en.selected(englishName)}
-          </motion.p>
+          </p>
         </div>
 
-        <div className="px-5 pb-5 pt-2">
+        <div className="px-5 pb-5 pt-4">
           <Button
             onClick={onConfirm}
-            variant="pill-gradient"
-            size="lg"
-            className="w-full group"
+            className={ENTRY_PRIMARY}
             aria-label={`${loc.continue} / ${en.continue}`}
           >
-            <span className="text-base font-semibold">{loc.continue}</span>
-            <span className="mx-2 opacity-50">·</span>
-            <span className="text-sm opacity-90">{en.continue}</span>
-            <ArrowRight className="w-5 h-5 ml-2 group-hover:translate-x-0.5 transition-transform" aria-hidden="true" />
-            <Sparkles className="w-4 h-4 ml-1 opacity-70" aria-hidden="true" />
+            <span>{loc.continue}</span>
+            {langCode !== 'en' && (
+              <>
+                <span className="mx-2 opacity-50">·</span>
+                <span className="text-base font-medium opacity-90">{en.continue}</span>
+              </>
+            )}
+            <ArrowRight className="w-5 h-5 ml-2 rtl:rotate-180" aria-hidden="true" />
           </Button>
         </div>
       </DialogContent>

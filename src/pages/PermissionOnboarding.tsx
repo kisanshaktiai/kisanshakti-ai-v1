@@ -8,7 +8,6 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
 import { MapPin, Mic, Camera, Volume2, Settings as SettingsIcon, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
@@ -21,6 +20,7 @@ import { SpeechRecognition } from '@capacitor-community/speech-recognition';
 import { Preferences } from '@capacitor/preferences';
 import { App as CapApp } from '@capacitor/app';
 import { toast } from '@/hooks/use-toast';
+import { EntryFrame, ENTRY_PRIMARY } from '@/living/EntryFrame';
 
 const STORAGE_KEY = 'ks_permissions_onboarded';
 const PREF_KEY = 'ks_permissions_state';
@@ -35,7 +35,8 @@ interface PermItem {
   titleFallback: string;
   bodyKey: string;
   bodyFallback: string;
-  narrations: Record<string, string>;
+  /** What the Listen button reads out, in the farmer's language. */
+  sayKey: string;
 }
 
 const ITEMS: PermItem[] = [
@@ -45,12 +46,8 @@ const ITEMS: PermItem[] = [
     titleKey: 'perm.location.title',
     titleFallback: 'Location',
     bodyKey: 'perm.location.body',
+    sayKey: 'perm.location.say',
     bodyFallback: 'For accurate weather, mandi prices and village-level advice.',
-    narrations: {
-      hi: 'स्थान की अनुमति दें ताकि सही मौसम, मंडी भाव और फसल सलाह मिल सके।',
-      mr: 'स्थान परवानगी द्या जेणेकरून अचूक हवामान, बाजारभाव आणि पीक सल्ला मिळेल।',
-      en: 'Allow location for accurate weather, market prices and village advice.',
-    },
   },
   {
     key: 'microphone',
@@ -58,12 +55,8 @@ const ITEMS: PermItem[] = [
     titleKey: 'perm.mic.title',
     titleFallback: 'Microphone',
     bodyKey: 'perm.mic.body',
+    sayKey: 'perm.mic.say',
     bodyFallback: 'Talk to the app in your own language to ask farming questions.',
-    narrations: {
-      hi: 'माइक की अनुमति दें ताकि आप अपनी भाषा में सवाल पूछ सकें।',
-      mr: 'माइकची परवानगी द्या जेणेकरून आपण आपल्या भाषेत प्रश्न विचारू शकाल।',
-      en: 'Allow microphone so you can speak to the app in your own language.',
-    },
   },
   {
     key: 'camera',
@@ -71,12 +64,8 @@ const ITEMS: PermItem[] = [
     titleKey: 'perm.camera.title',
     titleFallback: 'Camera',
     bodyKey: 'perm.camera.body',
+    sayKey: 'perm.camera.say',
     bodyFallback: 'Snap a crop photo to detect pests and diseases instantly.',
-    narrations: {
-      hi: 'कैमरा की अनुमति दें ताकि फसल की फोटो लेकर कीट-रोग पहचान सकें।',
-      mr: 'कॅमेरा परवानगी द्या जेणेकरून पिकाचा फोटो काढून कीड-रोग ओळखता येतील।',
-      en: 'Allow camera to photograph crops and detect pests and diseases.',
-    },
   },
 ];
 
@@ -293,127 +282,101 @@ export default function PermissionOnboarding() {
   };
 
   return (
-    <div className="min-h-mobile-screen flex flex-col bg-background">
-      <header className="pt-safe px-6 pt-8 pb-2">
-        <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center">
-            <ShieldCheck className="w-6 h-6 text-primary" />
-          </div>
-          <div>
-            <h1 className="text-xl font-bold text-foreground">
-              {t('perm.center.title', 'App Permissions')}
-            </h1>
-            <p className="text-xs text-muted-foreground">
-              {t('perm.center.subtitle', 'Turn on what you need. Change any time in Settings.')}
-            </p>
-          </div>
-        </div>
-      </header>
-
-      <main className="flex-1 px-4 pt-4 pb-2 space-y-3">
-        {ITEMS.map((item, idx) => {
+    <EntryFrame
+      icon={ShieldCheck}
+      title={t('perm.center.title', 'App Permissions')}
+      subtitle={t('perm.center.subtitle', 'Turn on what you need. Change any time in Settings.')}
+      footer={(
+        <Button onClick={finish} className={ENTRY_PRIMARY}>
+          {t('perm.continue', 'Continue')}
+        </Button>
+      )}
+    >
+      <ul className="space-y-3">
+        {ITEMS.map((item) => {
           const Icon = item.icon;
           const state = states[item.key];
           const isOn = state === 'granted';
           const isBlocked = state === 'blocked';
-          const narration = item.narrations[lang] || item.narrations.en;
+          const narration = t(item.sayKey, item.bodyFallback);
 
           return (
-            <motion.div
+            <li
               key={item.key}
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: idx * 0.06 }}
-              className="rounded-2xl border border-border bg-card p-4 shadow-sm"
+              className={`rounded-2xl border-2 p-4 ${isOn ? 'border-primary/40 bg-primary/5' : 'border-border bg-background'}`}
             >
-              <div className="flex items-start gap-3">
-                <div
-                  className={`w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0 ${
-                    isOn ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground'
+              <div className="flex items-center gap-3">
+                <span
+                  className={`grid h-12 w-12 shrink-0 place-items-center rounded-[32%] ${
+                    isOn ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'
                   }`}
                 >
-                  <Icon className="w-6 h-6" />
-                </div>
-
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center justify-between gap-2">
-                    <h2 className="font-semibold text-foreground">
-                      {t(item.titleKey, item.titleFallback)}
-                    </h2>
-                    <Switch
-                      checked={isOn}
-                      disabled={busy === item.key}
-                      onCheckedChange={() => handleToggle(item)}
-                      aria-label={t(item.titleKey, item.titleFallback)}
-                    />
-                  </div>
-                  <p className="text-sm text-muted-foreground mt-1 leading-snug">
-                    {t(item.bodyKey, item.bodyFallback)}
-                  </p>
-
-                  <div className="flex items-center gap-2 mt-3">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => speak(narration)}
-                      className="h-7 px-2 text-xs gap-1"
-                    >
-                      <Volume2 className="w-3.5 h-3.5" />
-                      {t('common.listen', 'Listen')}
-                    </Button>
-
-                    {isBlocked && (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={openNativeSettings}
-                        className="h-7 px-2 text-xs gap-1 text-destructive"
-                      >
-                        <SettingsIcon className="w-3.5 h-3.5" />
-                        {t('perm.openSettings', 'Open Settings')}
-                      </Button>
-                    )}
-
-                    <span
-                      className={`ml-auto text-[11px] px-2 py-0.5 rounded-full ${
-                        isOn
-                          ? 'bg-primary/10 text-primary'
-                          : isBlocked
-                            ? 'bg-destructive/10 text-destructive'
-                            : 'bg-muted text-muted-foreground'
-                      }`}
-                    >
-                      {isOn
-                        ? t('perm.status.on', 'On')
-                        : isBlocked
-                          ? t('perm.status.blocked', 'Blocked')
-                          : t('perm.status.off', 'Off')}
-                    </span>
-                  </div>
-                </div>
+                  <Icon className="w-6 h-6" aria-hidden="true" />
+                </span>
+                <span className="flex-1 min-w-0">
+                  <span className="block text-lg font-semibold text-foreground">
+                    {t(item.titleKey, item.titleFallback)}
+                  </span>
+                  <span
+                    className={`block text-sm font-medium ${
+                      isOn ? 'text-primary' : isBlocked ? 'text-destructive' : 'text-muted-foreground'
+                    }`}
+                  >
+                    {isOn
+                      ? t('perm.status.on', 'On')
+                      : isBlocked
+                        ? t('perm.status.blocked', 'Blocked')
+                        : t('perm.status.off', 'Off')}
+                  </span>
+                </span>
+                {/* The switch keeps its size; the label around it gives the thumb a full-height target. */}
+                <label className="grid min-h-[48px] min-w-[56px] shrink-0 place-items-center">
+                  <Switch
+                    checked={isOn}
+                    disabled={busy === item.key}
+                    onCheckedChange={() => handleToggle(item)}
+                    aria-label={t(item.titleKey, item.titleFallback)}
+                  />
+                </label>
               </div>
-            </motion.div>
+
+              <p className="mt-3 text-base text-muted-foreground leading-snug">
+                {t(item.bodyKey, item.bodyFallback)}
+              </p>
+
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => speak(narration)}
+                  className="h-11 rounded-full px-4 text-base gap-2"
+                >
+                  <Volume2 className="w-5 h-5" aria-hidden="true" />
+                  {t('common.listen', 'Listen')}
+                </Button>
+
+                {isBlocked && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={openNativeSettings}
+                    className="h-11 rounded-full px-4 text-base gap-2 border-destructive/40 text-destructive"
+                  >
+                    <SettingsIcon className="w-5 h-5" aria-hidden="true" />
+                    {t('perm.openSettings', 'Open Settings')}
+                  </Button>
+                )}
+              </div>
+            </li>
           );
         })}
+      </ul>
 
-        <p className="text-[11px] text-center text-muted-foreground pt-2">
-          {Capacitor.isNativePlatform()
-            ? t('perm.nativeNote', 'You can change this any time in phone Settings.')
-            : t('perm.webNote', 'You can change this any time in your browser settings.')}
-        </p>
-      </main>
-
-      <footer className="px-6 pb-safe pb-6 pt-2">
-        <Button
-          onClick={finish}
-          size="lg"
-          className="w-full h-14 text-base font-semibold rounded-2xl"
-        >
-          {t('perm.continue', 'Continue')}
-        </Button>
-      </footer>
-    </div>
+      <p className="text-sm text-center text-muted-foreground">
+        {Capacitor.isNativePlatform()
+          ? t('perm.nativeNote', 'You can change this any time in phone Settings.')
+          : t('perm.webNote', 'You can change this any time in your browser settings.')}
+      </p>
+    </EntryFrame>
   );
 }

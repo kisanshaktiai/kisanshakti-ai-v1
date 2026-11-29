@@ -62,3 +62,26 @@ Farmer-app repo, branch `living-farm-ui`. "Old look" means the page is untouched
 - The old bottom bar (Home, Community, Scan menu, Analytics, Profile) is replaced by the dock. Community, Analytics and Profile are on All.
 - `HindenburgMenu` is still mounted but nothing opens it now; every working destination it listed is on All. Its links to `/app/finance`, `/app/irrigation`, `/app/solar`, `/app/help` and `/app/contact` had no routes.
 - `src/pages/Home.tsx` and `src/components/BottomNavigation.tsx` are left in the repo, unused, until you confirm nothing is missing.
+
+## Entry screens (2026-11-29)
+
+All screens shown before the app opens now share one frame, `src/living/EntryFrame.tsx`: plain ground, a sky band behind the heading, outlined shapes, pill buttons, padding for the notch and the home bar. No logic, service call, route or stored key was changed.
+
+| Screen | Route | What changed (look only) | What was removed |
+|---|---|---|---|
+| Splash | `/` | Still sky band with the tenant mark, button and version at the foot | Looping farm animation, glow, blur, grid background. `FarmingSplashAnimation.tsx` stays in the repo, unused. |
+| Language | `/language-selection` | Frame, large language rows, location chip under the heading | Glass header and footer, pulsing sparkle, per-row entrance animation |
+| Permissions | `/permissions` | Frame, one outlined card per permission with On/Off/Blocked under its name, 44 px Listen and Open Settings buttons | 11 px text, 28 px buttons |
+| Phone number | `/auth`, `/mobile-auth` | Frame, 56 px input and button | Three drifting circles, pulsing icon, spinning sparkle (all endless), glass card, blur |
+| PIN | `/pin`, `/pin-auth`, `/set-pin`, `/forgot-pin` | Frame, four separate 56 px PIN boxes; the six reset-code boxes now fit a 320 px phone | Floating card, shadow |
+| Activation | `/activate` | Frame; sign-out at the foot | Floating card |
+| Roles | `/choose-roles`, `/welcome`, `/roles` | Frame | Floating card, glass header |
+| Install | `/install` | Frame, icon rows | Emoji pictures, gradient button |
+| Not found | `*` | Frame | — |
+
+Text moved from code into the language files (en, hi, mr): the three permission names, descriptions and spoken lines (`perm.location|mic|camera.title|body|say`) and the language screen words (`languageSelect.*`). The Hindi and Marathi spoken lines are the ones that were in the code; the Marathi lines now end with a full stop in place of a danda.
+
+Seen, not changed:
+- `LanguageConfirmDialog.tsx` keeps its in-code table of "You selected …" in 14 languages. It is deliberate (the sentence must appear in the language just picked, before that language's files exist).
+- Forgot PIN shows the resend countdown with a Latin "s" for seconds.
+- `PermissionOnboarding`, `MobileAuth`, `PinAuth`, `SetPin`, `InstallPWA` have older lint errors (`any`) in logic lines that this work did not touch.

@@ -4,9 +4,9 @@ import { useTranslation } from 'react-i18next';
 import { authErrorMessage } from '@/lib/authErrors';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Card } from '@/components/ui/card';
 import { useTenant } from '@/contexts/TenantContext';
-import { Loader2, Phone, ArrowLeft, WifiOff } from 'lucide-react';
+import { Loader2, Phone, WifiOff } from 'lucide-react';
+import { EntryFrame, ENTRY_INPUT, ENTRY_PRIMARY } from '@/living/EntryFrame';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useOfflineStatus } from '@/hooks/useOfflineStatus';
 import { localDB } from '@/services/localDB';
@@ -153,102 +153,81 @@ export default function MobileAuth() {
   // Show loading state while tenant is loading
   if (tenantLoading || !isReady) {
     return (
-      <div className="min-h-mobile-screen bg-gradient-to-br from-primary/10 via-background to-accent/10 flex items-center justify-center">
-        <Card className="p-8">
-          <div className="flex items-center space-x-3">
-            <Loader2 className="w-5 h-5 animate-spin text-primary" />
-            <span className="text-muted-foreground">Loading...</span>
-          </div>
-        </Card>
+      <div className="min-h-mobile-screen bg-background flex items-center justify-center p-4">
+        <div className="flex items-center gap-3" role="status">
+          <Loader2 className="w-5 h-5 animate-spin text-primary" aria-hidden="true" />
+          <span className="text-base text-muted-foreground">{t('toast.loading')}</span>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-mobile-screen bg-gradient-to-br from-primary/10 via-background to-accent/10 flex flex-col items-center justify-center p-4">
-      <Card className="w-full max-w-md p-6 space-y-6">
-        {/* Header */}
-        <div className="space-y-4">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => navigate('/language-selection')}
-            className="mb-2"
-          >
-            <ArrowLeft className="w-4 h-4 mr-2" />
-            Back
-          </Button>
-          
-          <div className="text-center space-y-2">
-            <div className="w-20 h-20 mx-auto bg-primary/10 rounded-full flex items-center justify-center">
-              <Phone className="w-10 h-10 text-primary" />
-            </div>
-            <h1 className="text-2xl font-bold text-foreground">
-              {t('auth.enterPhone')}
-            </h1>
-            <p className="text-sm text-muted-foreground">
-              {t('auth.enterPhoneDescription')}
-            </p>
+    <EntryFrame
+      icon={Phone}
+      title={t('auth.enterPhone')}
+      subtitle={t('auth.enterPhoneDescription')}
+      onBack={() => navigate('/language-selection')}
+      backLabel={t('auth.back')}
+    >
+      {/* Offline indicator */}
+      {!isOnline && (
+        <Alert className="rounded-2xl border-warning/40 bg-warning/10">
+          <WifiOff className="h-5 w-5" aria-hidden="true" />
+          <AlertDescription className="text-base text-foreground">
+            {t('auth.offlineMode')}
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {error && (
+        <Alert variant="destructive" className="rounded-2xl">
+          <AlertDescription className="text-base">{error}</AlertDescription>
+        </Alert>
+      )}
+
+      <form onSubmit={handleSubmit} className="space-y-6">
+        <div className="space-y-2">
+          <label htmlFor="mobile-auth-number" className="text-base font-semibold text-foreground">
+            {t('auth.mobileNumber')}
+          </label>
+          <div className="relative">
+            <span className="absolute start-5 top-1/2 -translate-y-1/2 text-muted-foreground font-bold text-lg z-10">
+              +91
+            </span>
+            <Input
+              id="mobile-auth-number"
+              type="tel"
+              inputMode="numeric"
+              placeholder="9876543210"
+              value={mobile}
+              onChange={(e) => setMobile(e.target.value.replace(/\D/g, '').slice(0, 10))}
+              className={`ps-16 ${ENTRY_INPUT}`}
+              maxLength={10}
+              required
+              disabled={isLoading}
+            />
           </div>
+          <p className="text-sm text-muted-foreground">
+            {t('auth.mobileHint')}
+          </p>
         </div>
 
-        {/* Offline indicator */}
-        {!isOnline && (
-          <Alert className="border-yellow-500 bg-yellow-50">
-            <WifiOff className="h-4 w-4" />
-            <AlertDescription className="text-yellow-800">
-              {t('auth.offlineMode')}
-            </AlertDescription>
-          </Alert>
-        )}
-
-        {error && (
-          <Alert variant="destructive">
-            <AlertDescription>{error}</AlertDescription>
-          </Alert>
-        )}
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="text-sm font-medium text-foreground">
-              {t('auth.mobileNumber')}
-            </label>
-            <div className="mt-2 relative">
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">
-                +91
-              </span>
-              <Input
-                type="tel"
-                placeholder="9876543210"
-                value={mobile}
-                onChange={(e) => setMobile(e.target.value.replace(/\D/g, '').slice(0, 10))}
-                className="pl-12"
-                maxLength={10}
-                required
-                disabled={isLoading}
-              />
-            </div>
-            <p className="text-xs text-muted-foreground mt-1">
-              {t('auth.mobileHint')}
-            </p>
-          </div>
-
-          <Button 
-            type="submit" 
-            className="w-full h-12" 
-            disabled={isLoading || mobile.length < 10}
-          >
-            {isLoading ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin mr-2" />
-                {t('auth.checking')}
-              </>
-            ) : (
-              t('auth.continue')
-            )}
-          </Button>
-        </form>
-      </Card>
-    </div>
+        <Button
+          type="submit"
+          className={ENTRY_PRIMARY}
+          disabled={isLoading || mobile.length < 10}
+        >
+          {isLoading ? (
+            <>
+              <Loader2 className="w-5 h-5 animate-spin mr-2" aria-hidden="true" />
+              {t('auth.checking')}
+            </>
+          ) : (
+            t('auth.continue')
+          )}
+        </Button>
+      </form>
+    </EntryFrame>
   );
 }

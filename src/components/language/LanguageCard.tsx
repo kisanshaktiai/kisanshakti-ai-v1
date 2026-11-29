@@ -1,5 +1,5 @@
-import { motion } from 'framer-motion';
 import { Check, Star } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
 
@@ -19,75 +19,56 @@ export function LanguageCard({
   englishName,
   isSelected,
   isRecommended,
-  index,
   onSelect
 }: LanguageCardProps) {
+  const { t } = useTranslation();
   return (
-    <motion.div
-      initial={{ opacity: 0, x: -20 }}
-      animate={{ opacity: 1, x: 0 }}
-      transition={{ delay: index * 0.05 }}
-      className="relative"
+    <Label
+      htmlFor={`lang-${code}`}
+      onClick={(e) => {
+        e.preventDefault();
+        onSelect(code);
+      }}
+      className={`
+        flex min-h-[72px] items-center gap-3 w-full p-4 rounded-2xl border-2 cursor-pointer transition-colors
+        ${isSelected
+          ? 'border-primary bg-primary/10'
+          : 'border-border bg-background hover:border-primary/40'
+        }
+      `}
     >
-      <Label
-        htmlFor={`lang-${code}`}
+      <RadioGroupItem
+        value={code}
+        id={`lang-${code}`}
+        className="sr-only"
+        aria-label={`${nativeName} - ${englishName}`}
         onClick={(e) => {
           e.preventDefault();
           onSelect(code);
         }}
-        className={`
-          flex items-center justify-between w-full p-4 rounded-2xl border-2 cursor-pointer
-          transition-all duration-300 hover:scale-[1.02] hover:shadow-md
-          ${isSelected 
-            ? 'border-primary bg-primary/10 shadow-glow' 
-            : 'border-border bg-card hover:border-primary/30'
-          }
-        `}
-      >
-        <div className="flex items-center gap-3">
-          <RadioGroupItem 
-            value={code} 
-            id={`lang-${code}`}
-            className="border-2"
-            aria-label={`Select ${nativeName} - ${englishName}`}
-            onClick={(e) => {
-              e.preventDefault();
-              onSelect(code);
-            }}
-          />
-          <div className="flex flex-col">
-            <span className={`text-xl font-bold ${isSelected ? 'text-primary' : 'text-foreground'}`}>
-              {nativeName}
-            </span>
-            <span className="text-sm text-muted-foreground">
-              {englishName}
-            </span>
-          </div>
-        </div>
-        
-        {isSelected && (
-          <motion.div 
-            className="bg-primary text-primary-foreground rounded-full p-2"
-            initial={{ scale: 0, rotate: -180 }}
-            animate={{ scale: 1, rotate: 0 }}
-            transition={{ type: "spring", stiffness: 500, damping: 25 }}
-          >
-            <Check className="w-5 h-5" aria-hidden="true" />
-          </motion.div>
+      />
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className={`text-xl font-bold leading-snug ${isSelected ? 'text-primary' : 'text-foreground'}`}>
+          {nativeName}
+        </span>
+        <span className="text-sm text-muted-foreground">
+          {englishName}
+        </span>
+        {isRecommended && (
+          <span className="mt-1 inline-flex items-center gap-1 self-start rounded-full bg-primary/10 px-2.5 py-0.5 text-sm font-semibold text-primary">
+            <Star className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
+            {t('languageSelect.recommended')}
+          </span>
         )}
-      </Label>
-      
-      {isRecommended && (
-        <motion.div 
-          className="absolute -top-2 -right-2 bg-primary text-primary-foreground px-3 py-1 rounded-full text-xs font-bold shadow-lg flex items-center gap-1"
-          initial={{ scale: 0, rotate: -10 }}
-          animate={{ scale: 1, rotate: 0 }}
-          transition={{ delay: 0.3, type: "spring" }}
-        >
-          <Star className="w-3 h-3 fill-current" aria-hidden="true" />
-          <span>Recommended</span>
-        </motion.div>
-      )}
-    </motion.div>
+      </span>
+      <span
+        className={`grid h-7 w-7 shrink-0 place-items-center rounded-full border-2 ${
+          isSelected ? 'border-primary bg-primary text-primary-foreground' : 'border-border'
+        }`}
+        aria-hidden="true"
+      >
+        {isSelected && <Check className="w-4 h-4" />}
+      </span>
+    </Label>
   );
 }

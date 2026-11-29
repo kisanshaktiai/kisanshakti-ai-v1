@@ -2,11 +2,11 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { supabase, getSessionToken } from '@/integrations/supabase/client';
 import { useAuthStore } from '@/stores/authStore';
 import { useAuthFlowStore } from '@/stores/authFlowStore';
-import { Loader2, Lock, ArrowLeft, WifiOff } from 'lucide-react';
+import { Loader2, Lock, WifiOff } from 'lucide-react';
+import { EntryFrame, ENTRY_PIN_GROUP, ENTRY_PIN_SLOT } from '@/living/EntryFrame';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/components/ui/input-otp';
 import { useTenant } from '@/contexts/TenantContext';
@@ -275,102 +275,79 @@ export default function PinAuth() {
   };
 
   return (
-    <div className="min-h-mobile-screen bg-gradient-to-br from-primary/10 via-background to-accent/10 flex flex-col items-center justify-center p-4">
-      <Card className="w-full max-w-md p-6 space-y-6 shadow-xl">
-        {/* Header */}
-        <div className="space-y-4">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => navigate('/auth')}
-            className="mb-2"
+    <EntryFrame
+      icon={Lock}
+      title={t('auth.enterPin')}
+      subtitle={<>{t('auth.enterPinDescription')} +91 {maskedMobile}</>}
+      onBack={() => navigate('/auth')}
+      backLabel={t('auth.back')}
+    >
+      {error && (
+        <Alert variant="destructive" className="rounded-2xl">
+          <AlertDescription className="text-base">{error}</AlertDescription>
+        </Alert>
+      )}
+
+      {!isOnline && (
+        <Alert className="rounded-2xl">
+          <WifiOff className="h-5 w-5" aria-hidden="true" />
+          <AlertDescription className="text-base">
+            {t('auth.usingCachedCredentials')}
+          </AlertDescription>
+        </Alert>
+      )}
+
+      <div className="space-y-4">
+        <div className="flex justify-center">
+          <InputOTP
+            maxLength={4}
+            value={pin}
+            onChange={(value) => {
+              setPin(value);
+              if (value.length === 4) {
+                handlePinComplete(value);
+              }
+            }}
+            disabled={isLoading || isLocked}
+            autoFocus
           >
-            <ArrowLeft className="w-4 h-4 mr-2" />
-            {t('auth.back')}
+            <InputOTPGroup className={ENTRY_PIN_GROUP}>
+              <InputOTPSlot index={0} mask className={ENTRY_PIN_SLOT} />
+              <InputOTPSlot index={1} mask className={ENTRY_PIN_SLOT} />
+              <InputOTPSlot index={2} mask className={ENTRY_PIN_SLOT} />
+              <InputOTPSlot index={3} mask className={ENTRY_PIN_SLOT} />
+            </InputOTPGroup>
+          </InputOTP>
+        </div>
+
+        {isLoading && (
+          <div className="flex items-center justify-center gap-2 text-muted-foreground" role="status">
+            <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
+            <span className="text-base">{t('auth.verifying')}</span>
+          </div>
+        )}
+
+        <div className="text-center space-y-2">
+          <Button
+            variant="link"
+            onClick={() => navigate('/forgot-pin')}
+            className="h-11 px-4 text-base"
+            disabled={isLocked}
+          >
+            {t('auth.forgotPin')}
           </Button>
-          
-          <div className="text-center space-y-3">
-            <div className="w-20 h-20 mx-auto bg-primary/10 rounded-full flex items-center justify-center animate-scale-in">
-              <Lock className="w-10 h-10 text-primary" />
-            </div>
-            <div className="space-y-2">
-              <h1 className="text-2xl font-bold text-foreground">
-                {t('auth.enterPin')}
-              </h1>
-              <p className="text-sm text-muted-foreground">
-                {t('auth.enterPinDescription')} +91 {maskedMobile}
-              </p>
-            </div>
-          </div>
-        </div>
 
-        {error && (
-          <Alert variant="destructive">
-            <AlertDescription>{error}</AlertDescription>
-          </Alert>
-        )}
-
-        {!isOnline && (
-          <Alert>
-            <WifiOff className="h-4 w-4" />
-            <AlertDescription>
-              {t('auth.usingCachedCredentials')}
-            </AlertDescription>
-          </Alert>
-        )}
-
-        <div className="space-y-4">
-          <div className="flex justify-center">
-            <InputOTP
-              maxLength={4}
-              value={pin}
-              onChange={(value) => {
-                setPin(value);
-                if (value.length === 4) {
-                  handlePinComplete(value);
-                }
-              }}
-              disabled={isLoading || isLocked}
-              autoFocus
-            >
-              <InputOTPGroup>
-                <InputOTPSlot index={0} mask />
-                <InputOTPSlot index={1} mask />
-                <InputOTPSlot index={2} mask />
-                <InputOTPSlot index={3} mask />
-              </InputOTPGroup>
-            </InputOTP>
-          </div>
-
-          {isLoading && (
-            <div className="flex items-center justify-center space-x-2 text-muted-foreground">
-              <Loader2 className="w-4 h-4 animate-spin" />
-              <span className="text-sm">{t('auth.verifying')}</span>
-            </div>
+          {isLocked ? (
+            <p className="text-base font-medium text-destructive" role="status" aria-live="polite">
+              {t('auth.pinLockedCountdown', { time: lockText, defaultValue: 'Try again in {{time}}' })}
+            </p>
+          ) : attempts > 0 && attempts < MAX_ATTEMPTS && (
+            <p className="text-sm text-muted-foreground">
+              {t('auth.attemptsRemaining', { count: MAX_ATTEMPTS - attempts })}
+            </p>
           )}
-
-          <div className="text-center space-y-2">
-            <Button
-              variant="link"
-              onClick={() => navigate('/forgot-pin')}
-              className="text-sm"
-              disabled={isLocked}
-            >
-              {t('auth.forgotPin')}
-            </Button>
-            
-            {isLocked ? (
-              <p className="text-sm font-medium text-destructive" role="status" aria-live="polite">
-                {t('auth.pinLockedCountdown', { time: lockText, defaultValue: 'Try again in {{time}}' })}
-              </p>
-            ) : attempts > 0 && attempts < MAX_ATTEMPTS && (
-              <p className="text-xs text-muted-foreground">
-                {t('auth.attemptsRemaining', { count: MAX_ATTEMPTS - attempts })}
-              </p>
-            )}
-          </div>
         </div>
-      </Card>
-    </div>
+      </div>
+    </EntryFrame>
   );
 }

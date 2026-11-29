@@ -3,10 +3,10 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { authErrorMessage } from '@/lib/authErrors';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuthStore } from '@/stores/authStore';
-import { Loader2, Shield, ArrowLeft } from 'lucide-react';
+import { Loader2, Shield } from 'lucide-react';
+import { EntryFrame, ENTRY_PIN_GROUP, ENTRY_PIN_SLOT, ENTRY_PRIMARY } from '@/living/EntryFrame';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/components/ui/input-otp';
 import { farmerAuthService } from '@/services/farmerAuthService';
@@ -165,136 +165,110 @@ export default function SetPin() {
   };
 
   return (
-    <div className="min-h-mobile-screen bg-gradient-to-br from-primary/10 via-background to-accent/10 flex flex-col items-center justify-center p-4">
-      <Card className="w-full max-w-md p-6 space-y-6 shadow-xl">
-        {/* Header */}
-        <div className="space-y-4">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={handleBack}
-            className="mb-2"
-          >
-            <ArrowLeft className="w-4 h-4 mr-2" />
-            {t('auth.back')}
-          </Button>
-          
-          <div className="text-center space-y-3">
-            <div className="w-20 h-20 mx-auto bg-primary/10 rounded-full flex items-center justify-center animate-fade-in">
-              <Shield className="w-10 h-10 text-primary" />
-            </div>
-            <h1 className="text-2xl font-bold text-foreground">
-              {isNewRegistration 
-                ? (step === 'set' ? t('auth.createPin') : t('auth.confirmPin'))
-                : (step === 'set' ? t('auth.setPin') : t('auth.confirmPin'))}
-            </h1>
-            <p className="text-sm text-muted-foreground">
-              {step === 'set' 
-                ? t('auth.createPinDescription')
-                : t('auth.confirmPinDescription')}
-            </p>
-            <p className="text-xs text-muted-foreground">
-              {t('auth.mobile')}: +91 {mobile}
-            </p>
-          </div>
-        </div>
+    <EntryFrame
+      icon={Shield}
+      title={isNewRegistration
+        ? (step === 'set' ? t('auth.createPin') : t('auth.confirmPin'))
+        : (step === 'set' ? t('auth.setPin') : t('auth.confirmPin'))}
+      subtitle={step === 'set'
+        ? t('auth.createPinDescription')
+        : t('auth.confirmPinDescription')}
+      note={<>{t('auth.mobile')}: +91 {mobile}</>}
+      onBack={handleBack}
+      backLabel={t('auth.back')}
+    >
+      {error && (
+        <Alert variant="destructive" className="rounded-2xl">
+          <AlertDescription className="text-base">{error}</AlertDescription>
+        </Alert>
+      )}
 
-        {error && (
-          <Alert variant="destructive">
-            <AlertDescription>{error}</AlertDescription>
-          </Alert>
-        )}
-
-        <div className="space-y-6">
-          {/* Current PIN — required to replace an existing PIN */}
-          {requiresCurrentPin && step === 'set' && (
-            <div className="space-y-2">
-              <label className="text-sm font-medium text-foreground">
-                {t('auth.currentPin') || 'Current PIN'}
-              </label>
-              <div className="flex justify-center">
-                <InputOTP maxLength={4} value={currentPin} onChange={setCurrentPin} disabled={isLoading}>
-                  <InputOTPGroup className="gap-2">
-                    <InputOTPSlot index={0} mask className="w-14 h-14 text-lg" />
-                    <InputOTPSlot index={1} mask className="w-14 h-14 text-lg" />
-                    <InputOTPSlot index={2} mask className="w-14 h-14 text-lg" />
-                    <InputOTPSlot index={3} mask className="w-14 h-14 text-lg" />
-                  </InputOTPGroup>
-                </InputOTP>
-              </div>
-            </div>
-          )}
-
-          {/* PIN Input */}
+      <div className="space-y-6">
+        {/* Current PIN — required to replace an existing PIN */}
+        {requiresCurrentPin && step === 'set' && (
           <div className="space-y-2">
-            <label className="text-sm font-medium text-foreground">
-              {step === 'set' ? t('auth.enterPin') : t('auth.reEnterPin')}
-            </label>
+            <p className="text-base font-semibold text-foreground">
+              {t('auth.currentPin') || 'Current PIN'}
+            </p>
             <div className="flex justify-center">
-              <InputOTP
-                maxLength={4}
-                value={step === 'set' ? pin : confirmPin}
-                onChange={(value) => {
-                  if (step === 'set') {
-                    setPin(value);
-                  } else {
-                    setConfirmPin(value);
-                  }
-                }}
-                disabled={isLoading}
-              >
-                <InputOTPGroup className="gap-2">
-                  <InputOTPSlot index={0} mask className="w-14 h-14 text-lg" />
-                  <InputOTPSlot index={1} mask className="w-14 h-14 text-lg" />
-                  <InputOTPSlot index={2} mask className="w-14 h-14 text-lg" />
-                  <InputOTPSlot index={3} mask className="w-14 h-14 text-lg" />
+              <InputOTP maxLength={4} value={currentPin} onChange={setCurrentPin} disabled={isLoading}>
+                <InputOTPGroup className={ENTRY_PIN_GROUP}>
+                  <InputOTPSlot index={0} mask className={ENTRY_PIN_SLOT} />
+                  <InputOTPSlot index={1} mask className={ENTRY_PIN_SLOT} />
+                  <InputOTPSlot index={2} mask className={ENTRY_PIN_SLOT} />
+                  <InputOTPSlot index={3} mask className={ENTRY_PIN_SLOT} />
                 </InputOTPGroup>
               </InputOTP>
             </div>
           </div>
+        )}
 
-          {/* Action Buttons */}
-          <div className="space-y-3">
-            {step === 'set' ? (
-              <Button 
-                onClick={handlePinComplete}
-                disabled={pin.length !== 4 || isLoading}
-                className="w-full h-12 text-base"
-              >
-                {t('auth.continue')}
-              </Button>
-            ) : (
-              <Button 
-                onClick={handlePinComplete}
-                disabled={confirmPin.length !== 4 || isLoading}
-                className="w-full h-12 text-base"
-                variant={isNewRegistration ? "default" : "default"}
-              >
-                {isLoading ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin mr-2" />
-                    {isNewRegistration ? t('auth.registering') : t('auth.settingPin')}
-                  </>
-                ) : (
-                  isNewRegistration ? t('auth.register') : t('auth.setPin')
-                )}
-              </Button>
-            )}
-          </div>
-
-          {/* Helper Text */}
-          <div className="text-center space-y-2">
-            <p className="text-xs text-muted-foreground">
-              {t('auth.pinHelperText')}
-            </p>
-            {isNewRegistration && (
-              <p className="text-xs text-muted-foreground font-medium">
-                {t('auth.registeringFor') || 'Registering for'}: {mobile}
-              </p>
-            )}
+        {/* PIN Input */}
+        <div className="space-y-2">
+          <p className="text-base font-semibold text-foreground">
+            {step === 'set' ? t('auth.enterPin') : t('auth.reEnterPin')}
+          </p>
+          <div className="flex justify-center">
+            <InputOTP
+              maxLength={4}
+              value={step === 'set' ? pin : confirmPin}
+              onChange={(value) => {
+                if (step === 'set') {
+                  setPin(value);
+                } else {
+                  setConfirmPin(value);
+                }
+              }}
+              disabled={isLoading}
+            >
+              <InputOTPGroup className={ENTRY_PIN_GROUP}>
+                <InputOTPSlot index={0} mask className={ENTRY_PIN_SLOT} />
+                <InputOTPSlot index={1} mask className={ENTRY_PIN_SLOT} />
+                <InputOTPSlot index={2} mask className={ENTRY_PIN_SLOT} />
+                <InputOTPSlot index={3} mask className={ENTRY_PIN_SLOT} />
+              </InputOTPGroup>
+            </InputOTP>
           </div>
         </div>
-      </Card>
-    </div>
+
+        {/* Action Buttons */}
+        {step === 'set' ? (
+          <Button
+            onClick={handlePinComplete}
+            disabled={pin.length !== 4 || isLoading}
+            className={ENTRY_PRIMARY}
+          >
+            {t('auth.continue')}
+          </Button>
+        ) : (
+          <Button
+            onClick={handlePinComplete}
+            disabled={confirmPin.length !== 4 || isLoading}
+            className={ENTRY_PRIMARY}
+          >
+            {isLoading ? (
+              <>
+                <Loader2 className="w-5 h-5 animate-spin mr-2" aria-hidden="true" />
+                {isNewRegistration ? t('auth.registering') : t('auth.settingPin')}
+              </>
+            ) : (
+              isNewRegistration ? t('auth.register') : t('auth.setPin')
+            )}
+          </Button>
+        )}
+
+        {/* Helper Text */}
+        <div className="text-center space-y-2">
+          <p className="text-sm text-muted-foreground">
+            {t('auth.pinHelperText')}
+          </p>
+          {isNewRegistration && (
+            <p className="text-sm text-muted-foreground font-medium">
+              {t('auth.registeringFor') || 'Registering for'}: {mobile}
+            </p>
+          )}
+        </div>
+      </div>
+    </EntryFrame>
   );
 }

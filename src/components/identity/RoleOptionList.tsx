@@ -51,14 +51,14 @@ export function RoleOptionList({ selected, onToggle, locked = [], disabled }: Ro
             disabled={disabled || isLocked}
             onClick={() => onToggle(role)}
             className={cn(
-              'w-full min-h-[72px] flex items-center gap-4 rounded-2xl border-2 p-4 text-left transition-colors',
-              isOn ? 'border-primary bg-primary/10' : 'border-border bg-card hover:border-primary/40',
+              'w-full min-h-[72px] flex items-center gap-4 rounded-2xl border-2 p-4 text-start transition-colors',
+              isOn ? 'border-primary bg-primary/10' : 'border-border bg-background hover:border-primary/40',
               (disabled || isLocked) && 'opacity-80',
             )}
           >
             <span
               className={cn(
-                'flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl',
+                'flex h-12 w-12 shrink-0 items-center justify-center rounded-[32%]',
                 isOn ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground',
               )}
             >

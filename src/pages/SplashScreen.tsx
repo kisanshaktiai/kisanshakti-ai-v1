@@ -6,9 +6,9 @@ import { useAuthFlowStore } from '@/stores/authFlowStore';
 import { ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useTranslation } from 'react-i18next';
-import { motion } from 'framer-motion';
 import { versionService } from '@/services/versionService';
-import { FarmingSplashAnimation } from '@/components/splash/FarmingSplashAnimation';
+import { ENTRY_PRIMARY } from '@/living/EntryFrame';
+import '@/living/living.css';
 
 export default function SplashScreen() {
   const navigate = useNavigate();
@@ -152,7 +152,7 @@ export default function SplashScreen() {
   // Get branding from TenantProvider - colors are already applied to DOM via CSS variables
   const logoUrl = branding?.logo_url;
   const companyName = branding?.company_name || tenant?.name || 'KisanShakti';
-  const tagline = (branding?.tagline && branding.tagline.trim()) || 'Empowering Farmers with Technology';
+  const tagline = (branding?.tagline && branding.tagline.trim()) || t('app.tagline');
   
   // Use tenant background color if available, otherwise use CSS variable
   const backgroundColor = branding?.background_color 
@@ -162,158 +162,99 @@ export default function SplashScreen() {
     : undefined;
   
   return (
-    <div 
-      className="min-h-mobile-screen flex flex-col items-center justify-center p-4 relative overflow-hidden"
-      style={{ 
+    <div
+      className="min-h-mobile-screen flex flex-col text-foreground"
+      style={{
         backgroundColor: backgroundColor || undefined,
         background: !backgroundColor ? 'hsl(var(--background))' : undefined
       }}
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
     >
-      {/* Subtle Grid Background */}
-      <div className="absolute inset-0 bg-[linear-gradient(to_right,hsl(var(--border))_1px,transparent_1px),linear-gradient(to_bottom,hsl(var(--border))_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_80%_50%_at_50%_50%,black_40%,transparent_100%)] opacity-10" />
-
-      {/* Farming-themed ambient animation */}
-      <FarmingSplashAnimation />
-      
-      {/* Main Content */}
-      <div className="flex flex-col items-center justify-center z-10 max-w-md mx-auto space-y-10">
-        {/* App Logo - Minimal padding, logo fills container */}
-        <motion.div 
-          initial={{ opacity: 0, scale: 0.8, y: 20 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          transition={{ 
-            type: "spring", 
-            stiffness: 200, 
-            damping: 20,
-            duration: 0.6
-          }}
-          className="relative"
-        >
-          {/* Glow Effect */}
-          <div 
-            className="absolute inset-0 rounded-3xl blur-2xl opacity-20"
-            style={{ 
-              background: `hsl(var(--primary))`,
-              transform: 'scale(1.1)'
-            }}
-          />
-          
-          {/* Logo Container - Minimal padding, logo edge-to-edge */}
-          <div className="relative w-24 h-24 rounded-3xl bg-white shadow-2xl flex items-center justify-center border border-border/30 overflow-hidden p-1">
-            {logoUrl ? (
-              <img 
-                src={logoUrl} 
-                alt={companyName} 
-                className="w-full h-full object-contain"
+      {/* Sky band with the tenant's mark — still, no glow, no blur */}
+      <div
+        className="lf-sky-band flex flex-1 flex-col items-center justify-center px-[var(--lf-gut)] pb-8 text-center"
+        style={{ paddingTop: 'calc(var(--safe-top) + 2rem)' }}
+      >
+        <div className="grid h-24 w-24 place-items-center overflow-hidden rounded-[28%] bg-card p-1 ring-1 ring-inset ring-border">
+          {logoUrl ? (
+            <img
+              src={logoUrl}
+              alt={companyName}
+              className="w-full h-full object-contain"
+            />
+          ) : (
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              className="w-full h-full p-2"
+              aria-hidden="true"
+            >
+              <path
+                d="M12 2L2 7v10c0 5.5 3.8 10.7 10 12 6.2-1.3 10-6.5 10-12V7l-10-5z"
+                fill="hsl(var(--primary))"
+                opacity="0.1"
               />
-            ) : (
-              <svg 
-                viewBox="0 0 24 24" 
-                fill="none" 
-                className="w-full h-full p-2"
-              >
-                <path 
-                  d="M12 2L2 7v10c0 5.5 3.8 10.7 10 12 6.2-1.3 10-6.5 10-12V7l-10-5z" 
-                  fill="hsl(var(--primary))"
-                  opacity="0.1"
-                />
-                <path 
-                  d="M12 2L2 7v10c0 5.5 3.8 10.7 10 12 6.2-1.3 10-6.5 10-12V7l-10-5z" 
-                  stroke="hsl(var(--primary))"
-                  strokeWidth="2"
-                  fill="none"
-                />
-                <path 
-                  d="M8 12l3 3 5-6" 
-                  stroke="hsl(var(--primary))"
-                  strokeWidth="2.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            )}
-          </div>
-        </motion.div>
+              <path
+                d="M12 2L2 7v10c0 5.5 3.8 10.7 10 12 6.2-1.3 10-6.5 10-12V7l-10-5z"
+                stroke="hsl(var(--primary))"
+                strokeWidth="2"
+                fill="none"
+              />
+              <path
+                d="M8 12l3 3 5-6"
+                stroke="hsl(var(--primary))"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          )}
+        </div>
 
-        {/* App Name & Tagline */}
-        <motion.div 
-          className="text-center space-y-2"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2, duration: 0.6 }}
-        >
-          <h1 className="text-3xl font-bold text-foreground tracking-tight">
-            {companyName}
-          </h1>
-          <p className="text-muted-foreground text-sm font-medium max-w-xs mx-auto">
-            {tagline}
-          </p>
-        </motion.div>
+        <h1 className="mt-6 text-3xl font-bold tracking-tight text-foreground">
+          {companyName}
+        </h1>
+        <p className="mt-2 max-w-xs text-base font-medium text-muted-foreground">
+          {tagline}
+        </p>
+      </div>
 
-        {/* Loading or Ready State */}
-        <motion.div
-          className="w-full"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.4 }}
-        >
+      {/* Loading or Ready State */}
+      <div
+        className="px-[var(--lf-gut)] pt-6"
+        style={{ paddingBottom: 'calc(var(--safe-bottom) + 1rem)' }}
+      >
+        <div className="mx-auto w-full max-w-md space-y-3">
           {error ? (
-            <div className="text-warning-foreground text-sm text-center px-4 py-3 bg-warning/10 border border-warning/20 rounded-xl backdrop-blur-sm">
-              {error.message || 'Loading error'}
+            <div className="rounded-2xl border border-warning/40 bg-warning/10 px-4 py-3 text-center text-base text-foreground" role="alert">
+              {error.message || t('chat.errorOccurred')}
             </div>
           ) : !isReady ? (
-            <div className="flex items-center justify-center space-x-3 text-muted-foreground px-4 py-3 bg-muted/50 rounded-xl backdrop-blur-sm border border-border/50">
-              <div className="w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-              <span className="font-medium text-sm">
+            <div className="flex min-h-[56px] items-center justify-center gap-3 text-muted-foreground" role="status">
+              <div className="w-5 h-5 border-2 border-primary border-t-transparent rounded-full animate-spin" aria-hidden="true" />
+              <span className="font-medium text-base">
                 {t('common.loading', 'Initializing...')}
               </span>
             </div>
           ) : (
-            <div className="space-y-4">
-              <motion.div
-                initial={{ scale: 0.95, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                transition={{ delay: 0.6, type: "spring", stiffness: 200 }}
-              >
-                <Button
-                  onClick={handleContinue}
-                  size="lg"
-                  className="w-full bg-primary hover:bg-primary-hover text-primary-foreground shadow-lg hover:shadow-xl transition-all duration-300 group rounded-xl h-12 text-sm font-semibold"
-                >
-                  {t('common.getStarted', 'Get Started')}
-                  <ArrowRight className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" />
-                </Button>
-              </motion.div>
-              
-              <motion.p 
-                className="text-muted-foreground text-xs text-center font-medium"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: 0.8 }}
-              >
-                {t('common.swipeLeft', 'Swipe left to continue')} →
-              </motion.p>
-            </div>
+            <>
+              <Button onClick={handleContinue} className={ENTRY_PRIMARY}>
+                {t('common.getStarted', 'Get Started')}
+                <ArrowRight className="w-5 h-5 ml-2 rtl:rotate-180" aria-hidden="true" />
+              </Button>
+              <p className="text-center text-sm font-medium text-muted-foreground">
+                {t('common.swipeLeft', 'Swipe left to continue')}
+              </p>
+            </>
           )}
-        </motion.div>
 
-        {/* Version Badge - Fixed position at bottom */}
-        {appVersion && (
-          <motion.div 
-            className="fixed bottom-4 left-1/2 -translate-x-1/2"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 1 }}
-          >
-            <div className="px-3 py-1.5 bg-muted/50 backdrop-blur-sm border border-border/50 rounded-full">
-              <span className="text-[10px] font-medium text-muted-foreground tracking-wider uppercase">
-                v{appVersion}
-              </span>
-            </div>
-          </motion.div>
-        )}
+          {appVersion && (
+            <p className="text-center text-xs font-medium tracking-wider text-muted-foreground">
+              v{appVersion}
+            </p>
+          )}
+        </div>
       </div>
     </div>
   );

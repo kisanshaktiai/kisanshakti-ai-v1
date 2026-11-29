@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Loader2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
+import { EntryFrame } from '@/living/EntryFrame';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { cn } from '@/lib/utils';
@@ -63,30 +64,20 @@ export default function RolesPage() {
   };
 
   return (
-    <div className="min-h-mobile-screen bg-background">
-      <header className="glass-header sticky top-0 z-40 h-14 flex items-center gap-2 px-3 pt-safe">
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label={t('auth.back')}
-          onClick={() => navigate(current ? WORKSPACE_HOME[current] : '/', { replace: true })}
-        >
-          <ArrowLeft className="w-5 h-5" aria-hidden="true" />
-        </Button>
-        <h1 className="text-lg font-bold text-foreground">{t('identity.rolesPage.title')}</h1>
-      </header>
-
-      <div className="px-4 py-4 space-y-4 max-w-md mx-auto">
-        <p className="text-sm text-muted-foreground">{t('identity.rolesPage.description')}</p>
-
+    <EntryFrame
+      title={t('identity.rolesPage.title')}
+      subtitle={t('identity.rolesPage.description')}
+      onBack={() => navigate(current ? WORKSPACE_HOME[current] : '/', { replace: true })}
+      backLabel={t('auth.back')}
+    >
         {error && (
-          <Alert variant="destructive">
-            <AlertDescription>{error}</AlertDescription>
+          <Alert variant="destructive" className="rounded-2xl">
+            <AlertDescription className="text-base">{error}</AlertDescription>
           </Alert>
         )}
         {notice && (
-          <Alert>
-            <AlertDescription>{notice}</AlertDescription>
+          <Alert className="rounded-2xl">
+            <AlertDescription className="text-base">{notice}</AlertDescription>
           </Alert>
         )}
 
@@ -100,11 +91,11 @@ export default function RolesPage() {
                 key={role}
                 className={cn(
                   'rounded-2xl border-2 p-4 space-y-3',
-                  status === 'ACTIVE' ? 'border-primary/40 bg-primary/5' : 'border-border bg-card',
+                  status === 'ACTIVE' ? 'border-primary/40 bg-primary/5' : 'border-border bg-background',
                 )}
               >
                 <div className="flex items-center gap-3">
-                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary/15 text-primary">
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[32%] bg-primary/15 text-primary">
                     <Icon className="h-6 w-6" aria-hidden="true" />
                   </span>
                   <div className="flex-1 min-w-0">
@@ -116,7 +107,7 @@ export default function RolesPage() {
                 {status === null && (
                   <Button
                     variant="outline"
-                    className="w-full h-12 text-base"
+                    className="w-full h-12 rounded-full border-2 text-base font-semibold"
                     disabled={!!busy}
                     onClick={() => run(role, 'add')}
                   >
@@ -128,7 +119,7 @@ export default function RolesPage() {
                   <p className="text-sm font-semibold text-primary">{t('identity.switcher.current')}</p>
                 )}
                 {status === 'ACTIVE' && !isCurrent && (
-                  <Button className="w-full h-12 text-base" disabled={!!busy} onClick={() => run(role, 'open')}>
+                  <Button className="w-full h-12 rounded-full text-base font-semibold" disabled={!!busy} onClick={() => run(role, 'open')}>
                     {busy === role && <Loader2 className="w-4 h-4 animate-spin mr-2" aria-hidden="true" />}
                     {t('identity.rolesPage.open')}
                   </Button>
@@ -140,7 +131,6 @@ export default function RolesPage() {
             );
           })}
         </ul>
-      </div>
-    </div>
+    </EntryFrame>
   );
 }

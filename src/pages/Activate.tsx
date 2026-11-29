@@ -16,7 +16,6 @@ import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 import { Camera, CheckCircle2, KeyRound, Loader2, LogOut, QrCode, WifiOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useAuthStore } from '@/stores/authStore';
@@ -36,6 +35,7 @@ import { createQrReader, type QrReader } from '@/lib/qrReader';
 import { canUseLiveCamera } from '@/components/Photo/LiveCameraViewfinder';
 import ActivationQrScanner from '@/components/activation/ActivationQrScanner';
 import { WorkspaceSwitcher } from '@/components/identity/WorkspaceSwitcher';
+import { EntryFrame, ENTRY_INPUT, ENTRY_PRIMARY } from '@/living/EntryFrame';
 
 const APP_HOME = '/app';
 
@@ -164,29 +164,21 @@ export default function Activate() {
     const tenantName = done.tenant?.name?.trim();
     const validUntil = done.subscriptionEnd ? new Date(done.subscriptionEnd) : null;
     return (
-      <div className="min-h-mobile-screen bg-gradient-to-br from-primary/10 via-background to-accent/10 flex flex-col items-center justify-center p-4">
-        <Card className="w-full max-w-md p-6 space-y-6 shadow-xl text-center">
-          <div className="w-20 h-20 mx-auto bg-primary/10 rounded-full flex items-center justify-center animate-fade-in">
-            <CheckCircle2 className="w-10 h-10 text-primary" aria-hidden="true" />
-          </div>
-          <div className="space-y-2" role="status" aria-live="polite">
-            <h1 className="text-2xl font-bold text-foreground">{tr('success.title')}</h1>
-            <p className="text-base text-muted-foreground">
-              {tenantName ? tr('success.withTenant', { tenant: tenantName }) : tr('success.generic')}
-            </p>
-            {validUntil && !Number.isNaN(validUntil.getTime()) && (
-              <p className="text-sm text-muted-foreground">
-                {tr('success.validUntil', {
-                  date: validUntil.toLocaleDateString(i18n.language, { day: 'numeric', month: 'long', year: 'numeric' }),
-                })}
-              </p>
-            )}
-          </div>
-          <Button className="w-full h-12 text-base" onClick={() => navigate(APP_HOME, { replace: true })}>
+      <EntryFrame
+        icon={CheckCircle2}
+        title={<span role="status" aria-live="polite">{tr('success.title')}</span>}
+        subtitle={tenantName ? tr('success.withTenant', { tenant: tenantName }) : tr('success.generic')}
+        note={validUntil && !Number.isNaN(validUntil.getTime())
+          ? tr('success.validUntil', {
+              date: validUntil.toLocaleDateString(i18n.language, { day: 'numeric', month: 'long', year: 'numeric' }),
+            })
+          : undefined}
+        footer={(
+          <Button className={ENTRY_PRIMARY} onClick={() => navigate(APP_HOME, { replace: true })}>
             {tr('success.continue')}
           </Button>
-        </Card>
-      </div>
+        )}
+      />
     );
   }
 
@@ -195,33 +187,34 @@ export default function Activate() {
   const busy = submitting || checking;
 
   return (
-    <div className="min-h-mobile-screen bg-gradient-to-br from-primary/10 via-background to-accent/10 flex flex-col items-center justify-center p-4">
-      <Card className="w-full max-w-md p-6 space-y-6 shadow-xl">
-        {holdsOtherRole && (
-          <div className="flex justify-end">
-            <WorkspaceSwitcher variant="header" />
+    <>
+      <EntryFrame
+        icon={KeyRound}
+        title={tr('title')}
+        subtitle={tr('description')}
+        note={mobile ? tr('mobile', { mobile }) : undefined}
+        topEnd={holdsOtherRole ? <WorkspaceSwitcher variant="header" /> : undefined}
+        footer={(
+          <div className="space-y-2 text-center">
+            <p className="text-sm text-muted-foreground">{tr('noCode')}</p>
+            <Button type="button" variant="ghost" className="h-11 rounded-full px-5 text-base" onClick={handleSignOut} disabled={submitting}>
+              <LogOut className="w-5 h-5 mr-2" aria-hidden="true" />
+              {tr('signOut')}
+            </Button>
           </div>
         )}
-
-        <div className="text-center space-y-3">
-          <div className="w-20 h-20 mx-auto bg-primary/10 rounded-full flex items-center justify-center animate-fade-in">
-            <KeyRound className="w-10 h-10 text-primary" aria-hidden="true" />
-          </div>
-          <h1 className="text-2xl font-bold text-foreground">{tr('title')}</h1>
-          <p className="text-sm text-muted-foreground">{tr('description')}</p>
-          {mobile && <p className="text-xs text-muted-foreground">{tr('mobile', { mobile })}</p>}
-        </div>
+      >
 
         {!isOnline && (
-          <Alert>
-            <WifiOff className="h-4 w-4" aria-hidden="true" />
-            <AlertDescription>{tr('offline')}</AlertDescription>
+          <Alert className="rounded-2xl">
+            <WifiOff className="h-5 w-5" aria-hidden="true" />
+            <AlertDescription className="text-base">{tr('offline')}</AlertDescription>
           </Alert>
         )}
 
         {error && (
-          <Alert variant="destructive">
-            <AlertDescription>{error}</AlertDescription>
+          <Alert variant="destructive" className="rounded-2xl">
+            <AlertDescription className="text-base">{error}</AlertDescription>
           </Alert>
         )}
 
@@ -230,7 +223,7 @@ export default function Activate() {
             {liveCamera ? (
               <Button
                 type="button"
-                className="w-full h-14 text-base"
+                className={ENTRY_PRIMARY}
                 disabled={busy}
                 onClick={() => { setError(null); setScanning(true); }}
               >
@@ -240,7 +233,7 @@ export default function Activate() {
             ) : (
               <Button
                 type="button"
-                className="w-full h-14 text-base"
+                className={ENTRY_PRIMARY}
                 disabled={busy}
                 onClick={() => photoInputRef.current?.click()}
               >
@@ -262,7 +255,7 @@ export default function Activate() {
             />
             <div className="flex items-center gap-3" aria-hidden="true">
               <span className="h-px flex-1 bg-border" />
-              <span className="text-xs text-muted-foreground">{tr('or')}</span>
+              <span className="text-sm text-muted-foreground">{tr('or')}</span>
               <span className="h-px flex-1 bg-border" />
             </div>
           </div>
@@ -276,7 +269,7 @@ export default function Activate() {
           }}
         >
           <div className="space-y-2">
-            <label htmlFor="activation-code" className="text-sm font-medium text-foreground">
+            <label htmlFor="activation-code" className="text-base font-semibold text-foreground">
               {tr('codeLabel')}
             </label>
             <Input
@@ -292,25 +285,25 @@ export default function Activate() {
               maxLength={24}
               disabled={submitting}
               aria-describedby="activation-code-hint"
-              className="h-14 text-center font-mono text-xl tracking-widest uppercase"
+              className={`${ENTRY_INPUT} text-center font-mono text-xl tracking-widest uppercase`}
             />
-            <p id="activation-code-hint" className="text-xs text-muted-foreground">{tr('codeHint')}</p>
+            <p id="activation-code-hint" className="text-sm text-muted-foreground">{tr('codeHint')}</p>
           </div>
 
           <Button
             type="submit"
             variant={reader ? 'outline' : 'default'}
-            className="w-full h-12 text-base"
+            className={ENTRY_PRIMARY}
             disabled={!isCompleteActivationCode(symbols) || busy}
           >
             {submitting ? (
               <>
-                <Loader2 className="w-4 h-4 animate-spin mr-2" aria-hidden="true" />
+                <Loader2 className="w-5 h-5 animate-spin mr-2" aria-hidden="true" />
                 {tr('submitting')}
               </>
             ) : checking ? (
               <>
-                <Loader2 className="w-4 h-4 animate-spin mr-2" aria-hidden="true" />
+                <Loader2 className="w-5 h-5 animate-spin mr-2" aria-hidden="true" />
                 {tr('checking')}
               </>
             ) : (
@@ -318,15 +311,7 @@ export default function Activate() {
             )}
           </Button>
         </form>
-
-        <div className="space-y-3 text-center">
-          <p className="text-xs text-muted-foreground">{tr('noCode')}</p>
-          <Button type="button" variant="ghost" size="sm" onClick={handleSignOut} disabled={submitting}>
-            <LogOut className="w-4 h-4 mr-2" aria-hidden="true" />
-            {tr('signOut')}
-          </Button>
-        </div>
-      </Card>
+      </EntryFrame>
 
       {scanning && reader && (
         <ActivationQrScanner
@@ -340,6 +325,6 @@ export default function Activate() {
           }}
         />
       )}
-    </div>
+    </>
   );
 }
