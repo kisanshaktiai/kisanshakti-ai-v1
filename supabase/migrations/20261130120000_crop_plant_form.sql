@@ -1,8 +1,10 @@
 -- ═══════════════════════════════════════════════════════════════════════════
--- STAGED_20261130120000_crop_plant_form.sql
+-- 20261130120000_crop_plant_form.sql
 -- REPO: kisanshaktiai/kisanshakti-ai-v1  (farmer app)
--- STATUS: NOT APPLIED. Waiting for the product owner's approval. When it is
--- applied, rename the file without the STAGED_ prefix and write the date here.
+-- STATUS: APPLIED to the shared database on 2026-11-30 after the product
+-- owner's approval. 108 rows updated. Verified after: 108 active crops carry
+-- plant_form with their other metadata keys kept, dragon_fruit has none, and
+-- crop_code_registry still shows sugarcane active.
 --
 -- What it does: writes one key, plant_form, into crops.metadata for 108 of
 -- the 109 active crops. The key says how that kind of plant is BUILT, so the
