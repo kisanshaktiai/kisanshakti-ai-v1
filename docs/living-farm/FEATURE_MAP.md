@@ -194,3 +194,4 @@ Two links corrected (2026-11-30):
 - A "Back to all groups" pill is always shown inside a group (the Schedule and intercrop screens had no way back before).
 - Removed from the picker: the "Hot" badge, which was set from four crop names written in code, and the raw season word under two crops.
 - `onSelect(cropId, cropName, localizedName, englishName)` is unchanged.
+- Space on the crop step (2026-11-30, after a phone check): while the crop is being chosen on the Schedule screen, the form covers the app header and the bottom bar and uses the whole screen; the land strip with its back button stays. After a crop is chosen the header and bottom bar are back as before. Inside the picker the back button and the search share one row, and the group name scrolls away with the list.

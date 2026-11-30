@@ -454,7 +454,14 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-40 bg-background pt-14 pb-nav-safe overflow-hidden">
+    <div
+      className={cn(
+        'fixed inset-0 bg-background overflow-hidden',
+        // Choosing the crop uses the whole screen (over the app header and bottom bar); the land strip keeps the back button.
+        cropName ? 'z-40 pt-14 pb-nav-safe' : 'z-[60]'
+      )}
+      style={cropName ? undefined : { paddingTop: 'var(--safe-top)', paddingBottom: 'var(--safe-bottom)' }}
+    >
       {/* Full Screen Container */}
       <motion.div
         initial={{ opacity: 0, y: 20 }}

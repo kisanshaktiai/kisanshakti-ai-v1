@@ -195,7 +195,7 @@ export function CentralizedCropSelector({
             onClick={() => setSelectedGroup(group)}
           >
             {renderGroupPhoto(group)}
-            <span className="flex min-h-[3.25rem] flex-1 items-center justify-center gap-1.5 px-2 py-1.5">
+            <span className="flex min-h-[2.75rem] flex-1 flex-wrap items-center justify-center gap-x-1.5 px-1.5 py-1">
               <span className="lf-lab min-w-0 break-words text-foreground">{displayGroupName(group)}</span>
               <span className="lf-cap shrink-0 rounded-full bg-muted px-1.5 text-muted-foreground tabular-nums">{count}</span>
             </span>
@@ -225,7 +225,7 @@ export function CentralizedCropSelector({
               fallbackIcon={crop.icon}
               className="aspect-square w-full rounded-none text-3xl"
             />
-            <span className="flex min-h-[3.25rem] flex-1 flex-col items-center justify-center px-1.5 py-1.5">
+            <span className="flex min-h-[2.75rem] flex-1 flex-col items-center justify-center px-1.5 py-1">
               <span className={cn('lf-lab w-full break-words', isSelected ? 'text-primary' : 'text-foreground')}>
                 {name}
               </span>
@@ -265,9 +265,19 @@ export function CentralizedCropSelector({
 
   return (
     <div className={containerClass}>
-      <div className="shrink-0 space-y-2 border-b border-border px-[var(--lf-gut)] py-2">
+      <div className="flex shrink-0 items-center gap-2 px-[var(--lf-gut)] py-1.5">
+        {selectedGroup && !query && (
+          <button
+            type="button"
+            onClick={handleBack}
+            aria-label={t('schedule.crop_selector.all_groups')}
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-border bg-card text-foreground"
+          >
+            <ChevronLeft className="h-5 w-5" aria-hidden />
+          </button>
+        )}
         {showSearch && (
-          <div className="relative">
+          <div className="relative min-w-0 flex-1">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" aria-hidden />
             <input
               type="search"
@@ -277,45 +287,35 @@ export function CentralizedCropSelector({
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={t('schedule.crop_selector.search_placeholder')}
               aria-label={t('schedule.crop_selector.search_placeholder')}
-              className="h-12 w-full rounded-full border border-border bg-card pl-11 pr-11 text-base text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+              className="h-11 w-full rounded-full border border-border bg-card pl-11 pr-11 text-base text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none [&::-webkit-search-cancel-button]:hidden"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
                 aria-label={t('schedule.crop_selector.clear_search')}
-                className="absolute right-1 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full text-muted-foreground"
+                className="absolute right-0.5 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full text-muted-foreground"
               >
                 <X className="h-5 w-5" aria-hidden />
               </button>
             )}
           </div>
         )}
+      </div>
 
-        {selectedGroup && !query && (
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={handleBack}
-              aria-label={t('schedule.crop_selector.all_groups')}
-              className="lf-pill shrink-0 border border-border bg-card text-foreground"
-            >
-              <ChevronLeft className="h-4 w-4" aria-hidden />
-              {t('schedule.crop_selector.all_groups')}
-            </button>
-            <span className="lf-head min-w-0 flex-1 truncate text-foreground">{displayGroupName(selectedGroup)}</span>
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-[var(--lf-gut)] pb-3 pt-1">
+        {selectedGroup && !query && !loading && (
+          <div className="flex items-center gap-2 pb-2">
+            <span className="lf-head min-w-0 truncate text-foreground">{displayGroupName(selectedGroup)}</span>
             <span className="lf-cap shrink-0 rounded-full bg-muted px-2 text-muted-foreground tabular-nums">{shownCrops.length}</span>
           </div>
         )}
-      </div>
-
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-[var(--lf-gut)] py-3">
         {loading ? (
           <div className="lf-grid3" aria-busy="true">
             {Array.from({ length: 6 }).map((_, i) => (
               <span key={i} className="block rounded-[var(--lf-r)] border border-border bg-muted">
                 <span className="block aspect-square w-full" />
-                <span className="block h-[3.25rem]" />
+                <span className="block h-[2.75rem]" />
               </span>
             ))}
           </div>
