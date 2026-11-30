@@ -70,7 +70,19 @@ interface Shape { height: number; leaves: number; green: number; grown: number }
 const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
 const seeded = (n: number) => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
 
-export function CropStage3D({ sky, plantForm, cropName, landName, className }: { sky: FieldSky; plantForm?: string | null; cropName?: string; landName?: string; className?: string }) {
+interface CropStage3DProps { sky: FieldSky; plantForm?: string | null; cropName?: string; landName?: string; className?: string }
+
+/**
+ * Nothing is shown until the engine has resolved a stage. The drawing itself lives in CropStage3DView so
+ * that its canvas is on the page from its very first render: the on-screen check (useInView) looks at the
+ * canvas only once, when the view mounts, so a view that mounted before its canvas existed never drew.
+ */
+export function CropStage3D(props: CropStage3DProps) {
+  if (props.sky.stage.index == null) return null;
+  return <CropStage3DView {...props} />;
+}
+
+function CropStage3DView({ sky, plantForm, cropName, landName, className }: CropStage3DProps) {
   const { t } = useTranslation();
   const reduce = useReducedMotion();
   const st = sky.stage;

@@ -44,6 +44,14 @@ describe('CropStage3D', () => {
     expect(container.firstChild).toBeNull();
   });
 
+  it('draws the plant when the stage arrives after the first render (the page loads the stage later)', async () => {
+    const lane = [step(0), step(1), step(2)];
+    const { rerender } = render(<CropStage3D sky={skyWith(lane, null)} />);
+    rerender(<CropStage3D sky={skyWith(lane, 1)} />);
+    await act(async () => { await new Promise((r) => setTimeout(r, 200)); });
+    expect(calls).toBeGreaterThan(50);
+  });
+
   it('draws the plant and says the height is missing when the lane has no heights', async () => {
     render(<CropStage3D sky={skyWith([step(0), step(1), step(2)], 2)} plantForm="tall_cane" cropName="Crop" />);
     await act(async () => { await new Promise((r) => setTimeout(r, 200)); });
