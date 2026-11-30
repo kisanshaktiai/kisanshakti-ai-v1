@@ -85,7 +85,7 @@ export function VideoHelpDialog({
             <ScrollArea className="h-full">
               <div className="p-6 space-y-6">
                 {/* Video Player */}
-                <div className="relative aspect-video rounded-lg overflow-hidden shadow-lg bg-black">
+                <div className="relative aspect-video rounded-lg overflow-hidden border border-border bg-black">
                   <iframe
                     src={selectedVideo.video_url}
                     className="w-full h-full"

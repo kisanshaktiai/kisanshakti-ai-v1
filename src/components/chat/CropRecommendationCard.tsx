@@ -332,7 +332,7 @@ export function CropRecommendationCard({ result, language, onTakeSoilPhoto }: Cr
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <div className="p-2 rounded-lg bg-gradient-to-br from-success/20 to-success/10">
+          <div className="p-2 rounded-lg bg-success/20">
             <Leaf className="h-5 w-5 text-success" />
           </div>
           <h3 className="font-semibold text-foreground">{labels.cropRecommendation}</h3>

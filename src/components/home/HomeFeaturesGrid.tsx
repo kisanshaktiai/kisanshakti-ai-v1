@@ -38,8 +38,8 @@ function HomeFeaturesGridImpl({ features, variant, reduceMotion }: Props) {
   const isMain = variant === 'main';
   const containerDelay = isMain ? 0.2 : 0.3;
   const cardClass = isMain
-    ? 'group hover:shadow-[0_10px_40px_-10px_rgba(var(--primary-rgb),0.2)] transition-all duration-300 overflow-hidden h-full border-border/50 backdrop-blur-sm'
-    : 'group hover:shadow-lg transition-all duration-300 overflow-hidden h-full bg-card/50 backdrop-blur-sm border-border/40';
+    ? 'group hover:shadow-[0_10px_40px_-10px_rgba(var(--primary-rgb),0.2)] transition-all duration-300 overflow-hidden h-full border-border/50'
+    : 'group transition-all duration-300 overflow-hidden h-full bg-card border-border/40';
 
   return (
     <motion.div
@@ -90,7 +90,7 @@ function HomeFeaturesGridImpl({ features, variant, reduceMotion }: Props) {
             >
               <Card className={cn(cardClass, isLocked && 'relative opacity-70 grayscale')}>
                 {isLocked && (
-                  <div className="absolute top-2 right-2 z-10 w-6 h-6 rounded-full bg-background/90 border border-border shadow-sm flex items-center justify-center">
+                  <div className="absolute top-2 right-2 z-10 w-6 h-6 rounded-full bg-background/90 border border-border flex items-center justify-center">
                     <Lock className="w-3 h-3 text-muted-foreground" />
                   </div>
                 )}
@@ -138,7 +138,7 @@ function HomeFeaturesGridImpl({ features, variant, reduceMotion }: Props) {
                     {isLocked ? (
                       <Badge
                         variant="outline"
-                        className="text-[10px] gap-1 border-primary/30 text-primary bg-primary/5"
+                        className="text-xs gap-1 border-primary/30 text-primary bg-primary/5"
                       >
                         <Lock className="w-2.5 h-2.5" />
                         Upgrade

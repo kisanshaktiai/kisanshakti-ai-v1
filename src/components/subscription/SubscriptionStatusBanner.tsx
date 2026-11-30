@@ -81,7 +81,7 @@ export function SubscriptionStatusBanner() {
       <Button
         size="sm"
         variant="default"
-        className="h-7 text-[11px] px-2.5"
+        className="h-7 text-xs px-2.5"
         onClick={() => navigate('/app/subscription')}
       >
         Renew

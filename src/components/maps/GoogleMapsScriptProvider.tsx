@@ -186,7 +186,7 @@ export function GoogleMapsScriptProvider({
             <div className="h-20 w-20 mx-auto rounded-full bg-primary/10 flex items-center justify-center">
               <MapPin className="h-10 w-10 text-primary animate-pulse" />
             </div>
-            <div className={`absolute -top-1 -right-1 p-1.5 rounded-full ${isOnline ? 'bg-green-500' : 'bg-amber-500'}`}>
+            <div className={`absolute -top-1 -right-1 p-1.5 rounded-full ${isOnline ? 'bg-success' : 'bg-warning'}`}>
               {isOnline ? (
                 <Wifi className="h-3 w-3 text-white" />
               ) : (

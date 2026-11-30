@@ -95,7 +95,7 @@ export function StatusPill() {
     : tier === 'pro'
     ? 'bg-warning text-warning-foreground'
     : tier === 'shakti'
-    ? 'bg-gradient-to-r from-primary to-accent text-primary-foreground'
+    ? 'bg-primary text-primary-foreground'
     : 'bg-success text-success-foreground';
 
   const dotColor = syncing || syncInProgress
@@ -122,8 +122,8 @@ export function StatusPill() {
           }`}
           className={cn(
             'relative shrink-0 inline-flex items-center gap-1 h-7 px-2 rounded-full',
-            'font-semibold text-[10px] leading-none transition-all',
-            'shadow-sm active:scale-95 hover:brightness-105',
+            'font-semibold text-xs leading-none transition-all',
+            'active:scale-95 hover:brightness-105',
             innerTone
           )}
         >
@@ -138,19 +138,18 @@ export function StatusPill() {
           )}
           <span className="whitespace-nowrap">{planLabel}</span>
 
-          {/* Live status dot — pulses when online & idle */}
+          {/* Live status dot */}
           <span className="relative flex h-2 w-2 ml-0.5">
             <span
               className={cn(
-                'absolute inline-flex h-full w-full rounded-full opacity-75',
+                'absolute inline-flex h-full w-full rounded-full opacity-0',
                 dotColor,
-                isOnline && !syncing && !syncInProgress && 'motion-safe:animate-ping'
               )}
             />
             <span className={cn('relative inline-flex h-2 w-2 rounded-full', dotColor)} />
           </span>
           {pendingChanges > 0 && !syncing && (
-            <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 bg-card text-foreground border border-border text-[9px] font-bold rounded-full flex items-center justify-center">
+            <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 bg-card text-foreground border border-border text-xs font-bold rounded-full flex items-center justify-center">
               {pendingChanges > 9 ? '9+' : pendingChanges}
             </span>
           )}
@@ -169,7 +168,7 @@ export function StatusPill() {
           <PlanIcon className="w-5 h-5 shrink-0" />
           <div className="flex-1 min-w-0">
             <div className="text-sm font-bold leading-tight">{planLabel}</div>
-            <div className="text-[11px] opacity-90">
+            <div className="text-xs opacity-90">
               {isExpired
                 ? t('common.subscription.expired_tap_renew', 'Tap to renew')
                 : showDays
@@ -194,7 +193,7 @@ export function StatusPill() {
             </div>
             <span
               className={cn(
-                'font-medium px-2 py-0.5 rounded-full text-[11px]',
+                'font-medium px-2 py-0.5 rounded-full text-xs',
                 isOnline ? 'bg-success/15 text-success' : 'bg-muted text-muted-foreground'
               )}
             >

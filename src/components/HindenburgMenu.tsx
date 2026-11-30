@@ -148,7 +148,7 @@ export function HindenburgMenu({ isOpen, onClose }: HindenburgMenuProps) {
       {/* Backdrop */}
       <div 
         className={cn(
-          "fixed inset-0 bg-background/60 backdrop-blur-sm z-[60] transition-opacity duration-300",
+          "fixed inset-0 bg-background z-[60] transition-opacity duration-300",
           isOpen ? "opacity-100" : "opacity-0 pointer-events-none"
         )}
         onClick={onClose}
@@ -172,7 +172,7 @@ export function HindenburgMenu({ isOpen, onClose }: HindenburgMenuProps) {
         {/* Header */}
         <div className="sticky top-0 z-10 glassmorphism-subtle border-b border-border/10 px-4 pb-3">
           <div className="flex items-center justify-between mb-3">
-            <h2 className="text-xl font-bold bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
+            <h2 className="text-xl font-bold text-primary">
               {t('menu.allFeatures')}
             </h2>
             <button
@@ -201,7 +201,7 @@ export function HindenburgMenu({ isOpen, onClose }: HindenburgMenuProps) {
                 className={cn(
                   "px-4 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all",
                   activeCategory === cat.id
-                    ? "bg-primary text-primary-foreground shadow-lg shadow-primary/20"
+                    ? "bg-primary text-primary-foreground border border-border"
                     : "glassmorphism-subtle text-muted-foreground hover:bg-muted/50"
                 )}
               >
@@ -234,22 +234,22 @@ export function HindenburgMenu({ isOpen, onClose }: HindenburgMenuProps) {
                 >
                   {/* Badge */}
                   {item.isNew && !item.comingSoon && !locked && (
-                    <span className="absolute -top-1 -right-1 px-1.5 py-0.5 text-[8px] font-bold bg-accent text-white rounded-full animate-pulse">
+                    <span className="absolute -top-1 -right-1 px-1.5 py-0.5 text-xs font-bold bg-accent text-accent-foreground rounded-full">
                       NEW
                     </span>
                   )}
                   {item.isPremium && !locked && (
-                    <span className="absolute -top-1 -right-1 px-1.5 py-0.5 text-[8px] font-bold bg-gradient-to-r from-primary to-accent text-white rounded-full">
+                    <span className="absolute -top-1 -right-1 px-1.5 py-0.5 text-xs font-bold bg-primary text-primary-foreground rounded-full">
                       PRO
                     </span>
                   )}
                   {item.comingSoon && (
-                    <span className="absolute -top-1 -right-1 px-1.5 py-0.5 text-[8px] font-bold bg-muted text-muted-foreground rounded-full">
+                    <span className="absolute -top-1 -right-1 px-1.5 py-0.5 text-xs font-bold bg-muted text-muted-foreground rounded-full">
                       SOON
                     </span>
                   )}
                   {locked && (
-                    <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-background border border-border flex items-center justify-center shadow-sm">
+                    <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-background border border-border flex items-center justify-center">
                       <Lock className="w-2.5 h-2.5 text-muted-foreground" />
                     </span>
                   )}
@@ -257,7 +257,7 @@ export function HindenburgMenu({ isOpen, onClose }: HindenburgMenuProps) {
                   {/* Icon Container */}
                   <div className={cn(
                     "w-12 h-12 rounded-xl flex items-center justify-center",
-                    "bg-gradient-to-br from-primary/10 to-accent/10",
+                    "bg-primary/10",
                     "group-hover:from-primary/20 group-hover:to-accent/20",
                     "transition-all duration-300",
                     item.comingSoon && "from-muted/20 to-muted/10 group-hover:from-muted/20 group-hover:to-muted/10",
@@ -272,7 +272,7 @@ export function HindenburgMenu({ isOpen, onClose }: HindenburgMenuProps) {
 
                   {/* Label */}
                   <span className={cn(
-                    "text-[10px] mt-2 font-medium text-center transition-colors line-clamp-2",
+                    "text-xs mt-2 font-medium text-center transition-colors line-clamp-2",
                     item.comingSoon ? "text-muted-foreground" : "text-foreground/70 group-hover:text-foreground"
                   )}>
                     {t(item.labelKey)}
@@ -291,7 +291,7 @@ export function HindenburgMenu({ isOpen, onClose }: HindenburgMenuProps) {
 
         {/* Footer */}
         <div className="px-4 py-3 border-t border-border/10 glassmorphism-subtle">
-          <p className="text-[10px] text-center text-muted-foreground/50">
+          <p className="text-xs text-center text-muted-foreground/50">
             {(tenant?.branding?.tagline && tenant.branding.tagline.trim()) || t('app.tagline')}
           </p>
         </div>

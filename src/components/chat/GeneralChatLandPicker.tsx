@@ -84,7 +84,7 @@ export default function GeneralChatLandPicker({ open, lands, onPick, onClose }: 
               <div className="flex items-center gap-3">
                 <div className="relative">
                   <div className="absolute inset-0 rounded-2xl bg-primary/20 blur-md" />
-                  <div className="relative h-11 w-11 rounded-2xl bg-gradient-to-br from-primary to-primary/70 grid place-items-center shadow-lg">
+                  <div className="relative h-11 w-11 rounded-2xl bg-primary grid place-items-center border border-border">
                     <Sprout className="h-5 w-5 text-primary-foreground" />
                   </div>
                 </div>
@@ -92,7 +92,7 @@ export default function GeneralChatLandPicker({ open, lands, onPick, onClose }: 
                   <SheetTitle className="text-base font-semibold leading-tight">
                     {t('general.pick_land_title', 'Pick a land for context')}
                   </SheetTitle>
-                  <SheetDescription className="text-[11px] text-muted-foreground mt-0.5">
+                  <SheetDescription className="text-xs text-muted-foreground mt-0.5">
                     {t(
                       'general.pick_land_subtitle',
                       'Attach a land so the agronomist tailors advice to your crop & stage.',
@@ -120,7 +120,7 @@ export default function GeneralChatLandPicker({ open, lands, onPick, onClose }: 
             onClick={() => onPick(null)}
             className={cn(
               'group relative w-full overflow-hidden rounded-2xl border border-border/60 bg-card',
-              'p-4 text-left shadow-sm hover:border-primary/50 hover:shadow-md transition-all',
+              'p-4 text-left hover:border-primary/50 transition-all',
             )}
           >
             <div
@@ -135,7 +135,7 @@ export default function GeneralChatLandPicker({ open, lands, onPick, onClose }: 
                 <div className="text-sm font-semibold text-foreground">
                   {t('general.no_specific_land', 'No specific land — general question')}
                 </div>
-                <div className="text-[11px] text-muted-foreground mt-0.5">
+                <div className="text-xs text-muted-foreground mt-0.5">
                   {t(
                     'general.no_specific_land_hint',
                     'Best for season planning, scheme info, market trends.',
@@ -151,7 +151,7 @@ export default function GeneralChatLandPicker({ open, lands, onPick, onClose }: 
         {sortedLands.length > 0 && (
           <div className="px-5 pb-2 flex items-center gap-3">
             <div className="h-px flex-1 bg-border/60" />
-            <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">
+            <span className="text-xs uppercase tracking-wider text-muted-foreground font-medium">
               {t('general.or_pick_land', 'Or pick a land')}
             </span>
             <div className="h-px flex-1 bg-border/60" />
@@ -175,13 +175,13 @@ export default function GeneralChatLandPicker({ open, lands, onPick, onClose }: 
                     className={cn(
                       'group relative w-full overflow-hidden rounded-2xl border border-border/60 bg-card',
                       'p-3.5 text-left transition-all',
-                      'hover:border-primary/60 hover:shadow-md active:bg-muted/30',
+                      'hover:border-primary/60 active:bg-muted/30',
                     )}
                   >
                     {/* Left accent bar */}
                     <div
                       aria-hidden
-                      className="absolute left-0 top-3 bottom-3 w-1 rounded-r-full bg-gradient-to-b from-primary to-primary/40"
+                      className="absolute left-0 top-3 bottom-3 w-1 rounded-r-full bg-primary"
                     />
 
                     <div className="pl-2 flex items-start gap-3">
@@ -195,13 +195,13 @@ export default function GeneralChatLandPicker({ open, lands, onPick, onClose }: 
                             {l.name}
                           </span>
                           {l.growth_stage && (
-                            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-success/15 text-success border border-success/20">
+                            <span className="text-xs px-1.5 py-0.5 rounded-full bg-success/15 text-success border border-success/20">
                               {l.growth_stage}
                             </span>
                           )}
                         </div>
 
-                        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+                        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                           {crop && (
                             <span className="inline-flex items-center gap-1">
                               <Wheat className="h-3 w-3 text-primary/70" />

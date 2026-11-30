@@ -354,7 +354,7 @@ export function EnhancedSpeakerButton({
             exit={{ opacity: 0, y: -10 }}
             className="absolute -top-8 left-0 z-10 whitespace-nowrap"
           >
-            <Badge variant="secondary" className="text-xs py-0.5 px-2 shadow-sm">
+            <Badge variant="secondary" className="text-xs py-0.5 px-2">
               {t('chat.tts.voiceUnavailable', 'Voice not installed on this device')}
             </Badge>
           </motion.div>
@@ -371,7 +371,7 @@ export function EnhancedSpeakerButton({
             transition={{ duration: 0.3 }}
             className="absolute -top-8 left-0 z-10 whitespace-nowrap"
           >
-            <Badge variant="secondary" className="text-xs py-0.5 px-2 shadow-sm">
+            <Badge variant="secondary" className="text-xs py-0.5 px-2">
               {getSpokenLanguageLabel(fallbackLanguage)}
             </Badge>
           </motion.div>

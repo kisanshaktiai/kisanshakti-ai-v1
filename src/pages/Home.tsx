@@ -328,7 +328,7 @@ export default function Home() {
         }}
       >
         <motion.div
-          className="backdrop-blur-3xl bg-gradient-to-br from-primary/5 via-card/95 to-accent/5 border border-border/30 shadow-[0_8px_32px_0_rgba(0,0,0,0.12)] rounded-3xl overflow-hidden cursor-pointer relative"
+          className="bg-primary/5 border border-border/30 shadow-[0_8px_32px_0_rgba(0,0,0,0.12)] rounded-3xl overflow-hidden cursor-pointer relative"
           onClick={() => setIsWeatherExpanded(!isWeatherExpanded)}
           whileHover={reduceMotion ? undefined : { scale: 1.01 }}
           whileTap={reduceMotion ? undefined : { scale: 0.99 }}
@@ -342,7 +342,7 @@ export default function Home() {
             whileHover={reduceMotion ? undefined : { scale: 1.3 }}
             whileTap={reduceMotion ? undefined : { scale: 0.8 }}
           >
-            <div className="w-12 h-1.5 bg-gradient-to-r from-transparent via-primary/40 to-transparent rounded-full shadow-lg backdrop-blur-xl" />
+            <div className="w-12 h-1.5 bg-gradient-to-r from-transparent via-primary/40 to-transparent rounded-full border border-border" />
           </motion.div>
 
           {/* Weather Background Animations — skipped on low-end / reduced-motion */}
@@ -397,12 +397,12 @@ export default function Home() {
                 <div className="flex items-center justify-between w-full gap-3">
                   {/* Farmer Name with Namaste - 2 lines */}
                   <motion.div
-                    className="flex flex-col gap-0.5 bg-primary/10 backdrop-blur-sm rounded-xl px-2.5 py-1.5 flex-1"
+                    className="flex flex-col gap-0.5 bg-primary/10 rounded-xl px-2.5 py-1.5 flex-1"
                     initial={{ scale: 0.8 }}
                     animate={{ scale: 1 }}
                   >
                     <div className="flex items-center gap-1.5">
-                      <div className="w-1.5 h-1.5 bg-primary rounded-full animate-pulse" />
+                      <div className="w-1.5 h-1.5 bg-primary rounded-full" />
                       <span className="text-xs font-semibold text-foreground">
                         {t('home.namaste', { name: farmerName })}
                       </span>
@@ -420,7 +420,7 @@ export default function Home() {
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -10 }}
                       transition={{ duration: 0.3 }}
-                      className="flex items-center gap-1.5 bg-background/60 backdrop-blur-sm rounded-xl px-3 py-2"
+                      className="flex items-center gap-1.5 bg-background rounded-xl px-3 py-2"
                     >
                       {currentMetricIndex === 0 && (
                         <>
@@ -490,7 +490,7 @@ export default function Home() {
                 >
                   <div className="flex flex-col bg-primary/10 rounded-xl px-2.5 py-1">
                     <div className="flex items-center gap-1.5">
-                      <div className="w-1.5 h-1.5 bg-primary rounded-full animate-pulse" />
+                      <div className="w-1.5 h-1.5 bg-primary rounded-full" />
                       <span className="text-xs font-semibold text-primary">
                         {t('home.namaste', { name: farmerName })}
                       </span>
@@ -560,7 +560,7 @@ export default function Home() {
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         transition={{ delay: 0.2 }}
-                        className="text-[10px] text-muted-foreground flex items-center gap-1"
+                        className="text-xs text-muted-foreground flex items-center gap-1"
                       >
                         <Thermometer className="w-2.5 h-2.5" />
                         {currentWeather?.feels_like != null ? Math.round(currentWeather.feels_like) : '--'}°
@@ -651,7 +651,7 @@ export default function Home() {
                   transition={{ delay: 0.35 }}
                 >
                   <motion.div
-                    className="flex items-center gap-2 bg-gradient-to-br from-primary/5 to-primary/10 rounded-xl px-2 py-1.5 border border-primary/20"
+                    className="flex items-center gap-2 bg-primary/5 rounded-xl px-2 py-1.5 border border-primary/20"
                     whileHover={reduceMotion ? undefined : { scale: 1.03, x: 2 }}
                   >
                     <div className="w-7 h-7 rounded-lg bg-primary/20 flex items-center justify-center">
@@ -663,7 +663,7 @@ export default function Home() {
                     </div>
                   </motion.div>
                   <motion.div
-                    className="flex items-center gap-2 bg-gradient-to-br from-primary/5 to-primary/10 rounded-xl px-2 py-1.5 border border-primary/20"
+                    className="flex items-center gap-2 bg-primary/5 rounded-xl px-2 py-1.5 border border-primary/20"
                     whileHover={reduceMotion ? undefined : { scale: 1.03, x: 2 }}
                   >
                     <div className="w-7 h-7 rounded-lg bg-primary/20 flex items-center justify-center">

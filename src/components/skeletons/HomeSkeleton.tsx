@@ -11,7 +11,7 @@ export const HomeSkeleton = () => {
         animate={{ opacity: 1, y: 0 }}
         className="fixed top-16 left-4 right-4 z-30 mx-auto max-w-lg"
       >
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary/20 via-primary/10 to-background border border-border/50 backdrop-blur-xl shadow-elegant">
+        <div className="relative overflow-hidden rounded-3xl bg-primary/20 border border-border/50 shadow-elegant">
           {/* Drag Handle */}
           <div className="flex justify-center pt-2 pb-1">
             <Skeleton className="h-1 w-12 rounded-full bg-muted/50" />
@@ -50,7 +50,7 @@ export const HomeSkeleton = () => {
               {[1, 2, 3].map((i) => (
                 <div 
                   key={i} 
-                  className="bg-card/60 backdrop-blur-sm rounded-xl p-3 border border-border/30"
+                  className="bg-card rounded-xl p-3 border border-border/30"
                 >
                   <div className="flex items-center gap-2 mb-2">
                     <Skeleton className="h-4 w-4 rounded" />
@@ -66,7 +66,7 @@ export const HomeSkeleton = () => {
               {[1, 2].map((i) => (
                 <div 
                   key={i} 
-                  className="bg-card/60 backdrop-blur-sm rounded-xl p-3 border border-border/30"
+                  className="bg-card rounded-xl p-3 border border-border/30"
                 >
                   <div className="flex items-center justify-between mb-2">
                     <Skeleton className="h-4 w-4 rounded" />
@@ -88,7 +88,7 @@ export const HomeSkeleton = () => {
           {[1, 2, 3, 4].map((i) => (
             <Card 
               key={i} 
-              className="overflow-hidden border-border/50 bg-card/80 backdrop-blur-sm"
+              className="overflow-hidden border-border/50 bg-card"
             >
               <div className="h-1 w-full">
                 <Skeleton className="h-full w-full rounded-none" />
@@ -123,7 +123,7 @@ export const HomeSkeleton = () => {
             {[1, 2, 3, 4, 5].map((i) => (
               <Card 
                 key={i} 
-                className="border-border/50 bg-card/80 backdrop-blur-sm"
+                className="border-border/50 bg-card"
               >
                 <CardContent className="p-3">
                   <div className="flex items-center gap-3 mb-2">
@@ -154,7 +154,7 @@ export const HomeSkeleton = () => {
             {[1, 2, 3].map((i) => (
               <div 
                 key={i}
-                className="flex-shrink-0 w-64 bg-card/80 backdrop-blur-sm rounded-xl p-4 border border-border/50"
+                className="flex-shrink-0 w-64 bg-card rounded-xl p-4 border border-border/50"
               >
                 <div className="flex items-center gap-3 mb-3">
                   <Skeleton className="h-3 w-3 rounded-full" />
@@ -172,7 +172,7 @@ export const HomeSkeleton = () => {
         </div>
 
         {/* Video Help Card Skeleton */}
-        <Card className="overflow-hidden border-border/50 bg-card/80 backdrop-blur-sm">
+        <Card className="overflow-hidden border-border/50 bg-card">
           <CardContent className="p-4">
             <div className="flex items-center gap-4">
               <Skeleton className="h-20 w-32 rounded-xl flex-shrink-0" />

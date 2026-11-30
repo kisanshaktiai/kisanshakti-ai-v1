@@ -46,7 +46,7 @@ export const CommentsSheet: React.FC<CommentsSheetProps> = ({ postId, isOpen, on
           ) : (
             comments.map((c) => (
               <div key={c.id} className="flex gap-3">
-                <div className="w-9 h-9 rounded-full bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center text-lg flex-shrink-0">
+                <div className="w-9 h-9 rounded-full bg-primary/20 flex items-center justify-center text-lg flex-shrink-0">
                   👨‍🌾
                 </div>
                 <div className="flex-1 bg-muted/40 rounded-2xl px-3 py-2">

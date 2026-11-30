@@ -491,7 +491,7 @@ export function ModernChatUI({ message, onCopy, onLike, onShare, onPlay, onSugge
                   })}
                 </span>
                 {message.traceId && (
-                  <span className="font-mono text-[10px] text-muted-foreground/50">
+                  <span className="font-mono text-xs text-muted-foreground/50">
                     {message.traceId.slice(-8)}
                   </span>
                 )}
@@ -517,7 +517,7 @@ export function ModernChatUI({ message, onCopy, onLike, onShare, onPlay, onSugge
                   })}
                 </span>
                 {message.traceId && (
-                  <span className="font-mono text-[10px] text-muted-foreground/50">
+                  <span className="font-mono text-xs text-muted-foreground/50">
                     {message.traceId.slice(-8)}
                   </span>
                 )}
@@ -671,7 +671,7 @@ export function ModernChatUI({ message, onCopy, onLike, onShare, onPlay, onSugge
             <>
               {displayImageUrl && (
                 <div className="p-1">
-                  <div className="relative rounded-xl overflow-hidden shadow-sm border-2 border-white/20">
+                  <div className="relative rounded-xl overflow-hidden border-2 border-white/20">
                     <img 
                       src={displayImageUrl} 
                       alt="Uploaded"
@@ -708,7 +708,7 @@ export function ModernChatUI({ message, onCopy, onLike, onShare, onPlay, onSugge
                   isUser ? "p-1 pb-2" : "px-3 pt-3"
                 )}>
                   <div className={cn(
-                    "relative rounded-xl overflow-hidden shadow-sm",
+                    "relative rounded-xl overflow-hidden",
                     isUser ? "border-2 border-white/20" : "border border-border/30"
                   )}>
                     <img 
@@ -811,7 +811,7 @@ export function ModernChatUI({ message, onCopy, onLike, onShare, onPlay, onSugge
                       className="flex items-center gap-1 text-muted-foreground/60 hover:text-primary/70 transition-colors cursor-pointer"
                       title={`Copy trace ID: ${message.traceId}`}
                     >
-                      <span className="font-mono text-[10px]">{message.traceId.substring(0, 16)}...</span>
+                      <span className="font-mono text-xs">{message.traceId.substring(0, 16)}...</span>
                       <Copy className="h-2.5 w-2.5" />
                     </button>
                   )}

@@ -653,7 +653,7 @@ export function GoogleMapBoundaryDrawer({
           </p>
           <p className="text-xs text-muted-foreground">{t('lands.map.loading.hint')}</p>
           {!isOnline && (
-            <div className="flex items-center justify-center gap-2 mt-2 text-amber-600">
+            <div className="flex items-center justify-center gap-2 mt-2 text-warning">
               <WifiOff className="h-4 w-4" />
               <span className="text-sm">You're offline</span>
             </div>

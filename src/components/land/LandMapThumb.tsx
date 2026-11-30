@@ -43,7 +43,7 @@ export function LandMapThumb({ boundary, size = 72, onClick, className }: Props)
       onClick={onClick}
       className={cn(
         'relative shrink-0 rounded-2xl overflow-hidden border border-border',
-        'bg-gradient-to-br from-emerald-700 via-emerald-600 to-lime-600',
+        'bg-success',
         'active:scale-95 transition-transform',
         className,
       )}

@@ -302,7 +302,7 @@ export const SimpleVoiceMicButton: React.FC<SimpleVoiceMicButtonProps> = ({
         exit={{ scale: 0, opacity: 0 }}
         transition={{ duration: 0.2 }}
         onClick={onClose}
-        className="fixed top-6 right-6 z-50 w-10 h-10 rounded-full bg-background/80 backdrop-blur-sm border border-border/20 shadow-lg flex items-center justify-center hover:bg-muted/80 transition-colors"
+        className="fixed top-6 right-6 z-50 w-10 h-10 rounded-full bg-background border border-border/20 flex items-center justify-center hover:bg-muted/80 transition-colors"
         aria-label="Close voice navigation"
       >
         <X className="w-5 h-5 text-muted-foreground" />
@@ -328,7 +328,7 @@ export const SimpleVoiceMicButton: React.FC<SimpleVoiceMicButtonProps> = ({
             >
               <div className="relative">
                 {/* Glassmorphic bubble */}
-                <div className="bg-gradient-to-r from-primary/95 to-primary/80 backdrop-blur-xl px-5 py-3 rounded-2xl shadow-2xl border border-white/20">
+                <div className="bg-primary/95 px-5 py-3 rounded-2xl border border-white/20">
                   <p className="text-sm font-semibold text-white flex items-center gap-2">
                     <motion.span
                       animate={{ scale: [1, 1.2, 1] }}
@@ -355,7 +355,7 @@ export const SimpleVoiceMicButton: React.FC<SimpleVoiceMicButtonProps> = ({
               exit={{ opacity: 0, scale: 0.8 }}
               className="absolute -top-16 left-1/2 -translate-x-1/2"
             >
-              <div className="bg-background/95 backdrop-blur-xl px-4 py-2 rounded-full border border-primary/30 shadow-lg flex items-center gap-2">
+              <div className="bg-background px-4 py-2 rounded-full border border-primary/30 flex items-center gap-2">
                 <motion.div
                   animate={{ scale: [1, 1.3, 1] }}
                   transition={{ duration: 0.8, repeat: Infinity }}
@@ -442,8 +442,8 @@ export const SimpleVoiceMicButton: React.FC<SimpleVoiceMicButtonProps> = ({
               !isReady || !isSupported
                 ? "bg-muted/50 opacity-50 cursor-not-allowed"
                 : showPanel
-                  ? "bg-gradient-to-br from-primary via-primary to-primary/80 scale-110" 
-                  : "bg-gradient-to-br from-primary to-primary/70 hover:scale-105 active:scale-95",
+                  ? "bg-primary scale-110" 
+                  : "bg-primary hover:scale-105 active:scale-95",
               "shadow-[0_8px_32px_rgba(var(--primary),0.4)]"
             )}
             aria-label={!isReady ? "Voice service loading..." : "Press and hold for voice navigation"}
@@ -471,7 +471,7 @@ export const SimpleVoiceMicButton: React.FC<SimpleVoiceMicButtonProps> = ({
           <motion.p
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            className="text-xs text-muted-foreground text-center font-medium bg-background/80 backdrop-blur-sm px-3 py-1.5 rounded-full shadow-sm"
+            className="text-xs text-muted-foreground text-center font-medium bg-background px-3 py-1.5 rounded-full"
           >
             {showPanel ? getListeningText() : getHoldToSpeakText()}
           </motion.p>
@@ -489,7 +489,7 @@ export const SimpleVoiceMicButton: React.FC<SimpleVoiceMicButtonProps> = ({
             transition={{ type: "spring", damping: 25, stiffness: 300 }}
             className="fixed inset-x-0 bottom-28 z-40 px-4"
           >
-            <div className="bg-background/98 backdrop-blur-2xl border border-border/30 rounded-3xl shadow-2xl overflow-hidden">
+            <div className="bg-background border border-border/30 rounded-3xl overflow-hidden">
               {/* Modern Header */}
               <div className="px-5 py-4 bg-gradient-to-r from-primary/10 to-transparent border-b border-border/20">
                 <div className="flex items-center gap-3">
@@ -546,7 +546,7 @@ export const SimpleVoiceMicButton: React.FC<SimpleVoiceMicButtonProps> = ({
             transition={{ duration: 0.2 }}
             className="fixed bottom-44 right-4 max-w-xs z-50"
           >
-            <div className="bg-background/95 backdrop-blur-xl border-2 border-primary rounded-2xl shadow-2xl p-4">
+            <div className="bg-background border-2 border-primary rounded-2xl p-4">
               <div className="flex items-center gap-2 mb-2">
                 <motion.div
                   animate={{ scale: [1, 1.3, 1] }}
@@ -573,7 +573,7 @@ export const SimpleVoiceMicButton: React.FC<SimpleVoiceMicButtonProps> = ({
             exit={{ opacity: 0, y: 20 }}
             className="fixed bottom-44 right-4 max-w-xs z-50"
           >
-            <div className="px-4 py-3 rounded-2xl shadow-xl backdrop-blur-xl border-2 bg-destructive/10 border-destructive/30 text-destructive">
+            <div className="px-4 py-3 rounded-2xl border-2 bg-destructive/10 border-destructive/30 text-destructive">
               <p className="text-sm font-medium">{error}</p>
             </div>
           </motion.div>

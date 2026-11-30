@@ -176,7 +176,7 @@ export default function MultiIntercropSelector({
               exit={{ opacity: 0, scale: 0.9, y: -10 }}
               transition={{ type: 'spring', stiffness: 400, damping: 25 }}
               className={cn(
-                "flex items-center gap-3 p-3 rounded-xl border backdrop-blur-sm",
+                "flex items-center gap-3 p-3 rounded-xl border",
                 colors.bg,
                 colors.border
               )}
@@ -195,7 +195,7 @@ export default function MultiIntercropSelector({
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2">
                   <span className={cn(
-                    "text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded-md",
+                    "text-xs font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded-md",
                     colors.bg, colors.text
                   )}>
                     {t.intercrop} {index + 1}
@@ -281,7 +281,7 @@ export default function MultiIntercropSelector({
                   <h3 className="text-sm font-semibold text-foreground leading-tight truncate">
                     {t.intercropTitle}
                   </h3>
-                  <p className="text-[11px] text-muted-foreground leading-tight truncate">
+                  <p className="text-xs text-muted-foreground leading-tight truncate">
                     {t.intercropDescription}
                   </p>
                 </div>
@@ -340,7 +340,7 @@ export default function MultiIntercropSelector({
                     </div>
                   </div>
 
-                  <p className="text-[11px] text-muted-foreground text-center">
+                  <p className="text-xs text-muted-foreground text-center">
                     {remainingArea}% {t.remaining}
                   </p>
                 </motion.div>

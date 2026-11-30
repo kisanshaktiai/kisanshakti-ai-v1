@@ -124,7 +124,7 @@ export default function WeatherScheduleAlerts({ className, maxAlerts = 3 }: Weat
           <CloudRain className="h-4 w-4 text-primary" />
           {lang === 'hi' ? 'मौसम अलर्ट' : lang === 'mr' ? 'हवामान अलर्ट' : 'Weather Alerts'}
         </h3>
-        <Badge variant="outline" className="text-[10px] bg-warning/10 text-warning border-warning/30">
+        <Badge variant="outline" className="text-xs bg-warning/10 text-warning border-warning/30">
           {alerts.length} {lang === 'hi' ? 'नए' : lang === 'mr' ? 'नवीन' : 'new'}
         </Badge>
       </div>
@@ -145,7 +145,7 @@ export default function WeatherScheduleAlerts({ className, maxAlerts = 3 }: Weat
               {/* Priority indicator */}
               <div className={cn(
                 "absolute left-0 top-0 bottom-0 w-1.5",
-                alert.priority === 'high' ? "bg-gradient-to-b from-destructive to-warning" : "bg-gradient-to-b from-warning to-warning"
+                alert.priority === 'high' ? "bg-destructive" : "bg-warning"
               )} />
 
               <div className="p-3 pl-4 space-y-2">
@@ -159,7 +159,7 @@ export default function WeatherScheduleAlerts({ className, maxAlerts = 3 }: Weat
                   </div>
                   <Badge 
                     variant="outline" 
-                    className="text-[9px] px-1.5 py-0 bg-info/10 text-info border-info/30 shrink-0"
+                    className="text-xs px-1.5 py-0 bg-info/10 text-info border-info/30 shrink-0"
                   >
                     {getConditionLabel(alert.data?.weather_condition)}
                   </Badge>
@@ -176,7 +176,7 @@ export default function WeatherScheduleAlerts({ className, maxAlerts = 3 }: Weat
                     <span className="text-primary font-medium">
                       {formatDate(alert.data.new_date)}
                     </span>
-                    <span className="text-[10px] text-warning">
+                    <span className="text-xs text-warning">
                       ({lang === 'hi' ? 'पुनर्निर्धारित' : lang === 'mr' ? 'पुन्हा निश्चित' : 'rescheduled'})
                     </span>
                   </div>
@@ -184,7 +184,7 @@ export default function WeatherScheduleAlerts({ className, maxAlerts = 3 }: Weat
 
                 {/* Weather data */}
                 {alert.data?.weather_data && (
-                  <div className="flex items-center gap-3 text-[10px] text-muted-foreground">
+                  <div className="flex items-center gap-3 text-xs text-muted-foreground">
                     {alert.data.weather_data.rain_mm && alert.data.weather_data.rain_mm > 0 && (
                       <span>🌧️ {alert.data.weather_data.rain_mm}mm</span>
                     )}

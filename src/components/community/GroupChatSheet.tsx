@@ -159,7 +159,7 @@ export const GroupChatSheet: React.FC<GroupChatSheetProps> = ({
           <motion.div 
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="flex items-center gap-3 px-4 py-3 border-b border-border/50 bg-background/80 backdrop-blur-xl"
+            className="flex items-center gap-3 px-4 py-3 border-b border-border/50 bg-background"
           >
             <Button 
               variant="ghost" 
@@ -171,7 +171,7 @@ export const GroupChatSheet: React.FC<GroupChatSheetProps> = ({
             </Button>
             
             <div className="flex items-center gap-3 flex-1">
-              <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center text-2xl">
+              <div className="w-11 h-11 rounded-2xl bg-primary/20 flex items-center justify-center text-2xl">
                 {group.icon}
               </div>
               <div>
@@ -249,7 +249,7 @@ export const GroupChatSheet: React.FC<GroupChatSheetProps> = ({
           <motion.div 
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="p-4 border-t border-border/50 bg-background/80 backdrop-blur-xl"
+            className="p-4 border-t border-border/50 bg-background"
           >
             <div className="flex items-center gap-2">
               <Input

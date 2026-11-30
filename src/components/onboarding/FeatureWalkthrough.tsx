@@ -214,7 +214,7 @@ function ProgressBar({ current, total }: { current: number; total: number }) {
       {Array.from({ length: total }).map((_, i) => (
         <div key={i} className="flex-1 h-1 rounded-full bg-white/15 overflow-hidden">
           <motion.div
-            className="h-full bg-gradient-to-r from-primary to-accent"
+            className="h-full bg-primary"
             initial={false}
             animate={{ width: i < current ? '100%' : i === current ? '50%' : '0%' }}
             transition={{ duration: 0.45, ease: 'easeOut' }}
@@ -463,13 +463,13 @@ export function FeatureWalkthrough() {
         {/* Top progress bar + skip */}
         <div className="absolute top-0 left-0 right-0 pt-safe pointer-events-none">
           <div className="flex items-center gap-2 px-3 pt-3 pointer-events-auto">
-            <span className="text-[10px] font-bold tracking-wider text-white/80 shrink-0">
+            <span className="text-xs font-bold tracking-wider text-white/80 shrink-0">
               {index + 1}/{STEPS.length}
             </span>
             <ProgressBar current={index} total={STEPS.length} />
             <button
               onClick={handleSkip}
-              className="shrink-0 flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/10 border border-white/20 text-white text-[11px] font-medium active:scale-95 transition"
+              className="shrink-0 flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/10 border border-white/20 text-white text-xs font-medium active:scale-95 transition"
               aria-label="Skip tour"
             >
               {t('tour.skip', 'Skip')}
@@ -497,7 +497,7 @@ export function FeatureWalkthrough() {
           }}
         >
           {/* Accent strip */}
-          <div className={cn('h-1 w-full bg-gradient-to-r', step.accent)} />
+          <div className={cn('h-1 w-full', step.accent)} />
 
           <div className="p-3.5">
             {/* Header: icon + title + mute */}
@@ -507,15 +507,15 @@ export function FeatureWalkthrough() {
                 animate={{ scale: 1, opacity: 1 }}
                 transition={{ type: 'spring', stiffness: 320, damping: 18 }}
                 className={cn(
-                  'w-9 h-9 rounded-xl flex items-center justify-center shrink-0 shadow-sm',
-                  'bg-gradient-to-br',
+                  'w-9 h-9 rounded-xl flex items-center justify-center shrink-0',
+                  '',
                   step.accent
                 )}
               >
                 <Icon className="w-5 h-5 text-white" strokeWidth={2.4} />
               </motion.div>
               <div className="flex-1 min-w-0">
-                <div className="text-[9px] font-semibold uppercase tracking-wider text-muted-foreground leading-tight">
+                <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground leading-tight">
                   {t('tour.guide', 'KisanShakti Guide')}
                 </div>
                 <div className="text-[15px] font-bold text-foreground leading-tight truncate">
@@ -547,7 +547,7 @@ export function FeatureWalkthrough() {
             <div className="flex items-center gap-2">
               <button
                 onClick={handleSpeakAgain}
-                className="flex items-center gap-1.5 px-2.5 h-9 rounded-full bg-primary/10 hover:bg-primary/15 text-primary text-[11px] font-semibold active:scale-95 transition"
+                className="flex items-center gap-1.5 px-2.5 h-9 rounded-full bg-primary/10 hover:bg-primary/15 text-primary text-xs font-semibold active:scale-95 transition"
                 aria-label="Listen again"
               >
                 <SpeakingDots active={isSpeaking} />
@@ -574,7 +574,7 @@ export function FeatureWalkthrough() {
                 onClick={handleNext}
                 className={cn(
                   'h-9 px-4 rounded-full flex items-center gap-1 text-white text-[13px] font-semibold active:scale-95 transition',
-                  'bg-gradient-to-r shadow-md',
+                  'border border-border',
                   step.accent
                 )}
                 aria-label={isLast ? 'Finish tour' : 'Next step'}

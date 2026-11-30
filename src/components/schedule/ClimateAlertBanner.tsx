@@ -60,19 +60,19 @@ const ClimateAlertBanner: React.FC<ClimateAlertBannerProps> = ({ data }) => {
     <div className="px-4 space-y-2">
       {/* Current derived climate state */}
       {hasAnyMeasurement && (
-        <Alert className="bg-gradient-to-r from-info to-success dark:from-info/20 dark:to-success/20 border-primary/30">
+        <Alert className="bg-info border-primary/30">
           <div className="flex items-start gap-3">
             <div className="flex items-center gap-3 flex-1 flex-wrap">
               {hasRain && (
                 <div className="flex items-center gap-2 text-xs">
-                  <CloudRain className={`h-4 w-4 ${hasHighRainfall ? 'text-info animate-pulse' : 'text-info'}`} />
+                  <CloudRain className={`h-4 w-4 ${hasHighRainfall ? 'text-info' : 'text-info'}`} />
                   <span className="font-semibold">{data.total_rainfall_mm}mm</span>
                 </div>
               )}
 
               {hasTemp && (
                 <div className="flex items-center gap-2 text-xs">
-                  <ThermometerSun className={`h-4 w-4 ${hasHighTemp ? 'text-destructive animate-pulse' : 'text-warning'}`} />
+                  <ThermometerSun className={`h-4 w-4 ${hasHighTemp ? 'text-destructive' : 'text-warning'}`} />
                   <span className="font-semibold">{data.temperature_c}°C</span>
                 </div>
               )}
@@ -92,7 +92,7 @@ const ClimateAlertBanner: React.FC<ClimateAlertBannerProps> = ({ data }) => {
               )}
             </div>
 
-            <Badge variant="secondary" className="text-[10px]">
+            <Badge variant="secondary" className="text-xs">
               <TrendingUp className="h-3 w-3 mr-1" />
               {t('schedule.climate.ai_active')}
             </Badge>
@@ -125,7 +125,7 @@ const ClimateAlertBanner: React.FC<ClimateAlertBannerProps> = ({ data }) => {
           <AlertDescription className="flex items-center gap-2">
             <span>{t('schedule.climate.irrigation_needed', 'Irrigation needed')}</span>
             {data.water_deficit_mm != null && (
-              <Badge variant="secondary" className="text-[10px]">
+              <Badge variant="secondary" className="text-xs">
                 {data.water_deficit_mm}mm
               </Badge>
             )}

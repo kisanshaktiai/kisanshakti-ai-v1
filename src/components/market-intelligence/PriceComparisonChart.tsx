@@ -110,7 +110,7 @@ export function PriceComparisonChart({
             className={cn(
               'h-10 rounded-md px-2 text-xs font-semibold transition-colors',
               activePeriod === p
-                ? 'bg-card text-foreground shadow-sm'
+                ? 'bg-card text-foreground'
                 : 'text-muted-foreground',
             )}
           >

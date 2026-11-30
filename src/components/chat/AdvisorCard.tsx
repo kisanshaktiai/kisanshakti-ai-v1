@@ -76,7 +76,7 @@ export function AdvisorCard({ data }: { data: AdvisorCardData }) {
   const isBlock = data.kind === 'DO_NOT';
 
   return (
-    <article className="overflow-hidden rounded-[var(--lf-r)] border border-border bg-card text-card-foreground shadow-sm">
+    <article className="overflow-hidden rounded-[var(--lf-r)] border border-border bg-card text-card-foreground">
       {/* 1. greeting + context strip */}
       <header className="px-4 pt-4 pb-3">
         <p className="lf-lab text-foreground">{data.greeting}</p>

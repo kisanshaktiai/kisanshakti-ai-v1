@@ -172,7 +172,7 @@ export function SpeakPageButton() {
       }
       className={cn(
         'shrink-0 h-9 w-9 rounded-full flex items-center justify-center',
-        'bg-card/80 border border-border/60 shadow-sm',
+        'bg-card/80 border border-border/60',
         'hover:bg-accent/50 active:scale-95 transition-all',
         active && 'bg-primary/10 border-primary/40 text-primary'
       )}

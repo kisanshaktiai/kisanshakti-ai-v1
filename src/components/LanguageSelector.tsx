@@ -23,7 +23,7 @@ export function LanguageSelector() {
       <DropdownMenuTrigger asChild>
         <button
           aria-label={`Current language: ${currentLang?.nativeName || currentLanguage}`}
-          className="shrink-0 h-9 w-9 sm:w-auto sm:px-3 rounded-full flex items-center justify-center gap-1.5 bg-card/80 border border-border/60 shadow-sm hover:bg-accent/50 active:scale-95 transition-all"
+          className="shrink-0 h-9 w-9 sm:w-auto sm:px-3 rounded-full flex items-center justify-center gap-1.5 bg-card/80 border border-border/60 hover:bg-accent/50 active:scale-95 transition-all"
         >
           <Languages className="w-4 h-4 text-primary" aria-hidden="true" />
           <span className="hidden sm:inline text-xs font-semibold text-foreground">
@@ -33,7 +33,7 @@ export function LanguageSelector() {
       </DropdownMenuTrigger>
       <DropdownMenuContent 
         align="end" 
-        className="min-w-[200px] border-border/50 shadow-lg"
+        className="min-w-[200px] border-border/50"
       >
         {availableLanguages.map((lang) => (
           <DropdownMenuItem

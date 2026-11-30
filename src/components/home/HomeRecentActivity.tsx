@@ -37,7 +37,7 @@ function HomeRecentActivityImpl({
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.4 }}
     >
-      <Card className="mb-4 border-border/40 backdrop-blur-sm p-3">
+      <Card className="mb-4 border-border/40 p-3">
         <div className="flex items-center gap-2 mb-2">
           <Activity className="w-4 h-4 text-primary" />
           <span className="text-sm font-semibold">{t('home.recent_activity')}</span>
@@ -51,10 +51,10 @@ function HomeRecentActivityImpl({
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: -50 }}
                 transition={{ duration: 0.5, ease: 'easeInOut' }}
-                className="flex items-center justify-between p-2.5 bg-gradient-to-r from-muted/50 to-muted/30 rounded-2xl"
+                className="flex items-center justify-between p-2.5 bg-muted/50 rounded-2xl"
               >
                 <div className="flex items-center gap-3">
-                  <div className="w-2.5 h-2.5 rounded-full bg-primary animate-pulse" />
+                  <div className="w-2.5 h-2.5 rounded-full bg-primary" />
                   <div>
                     <p className="text-sm font-medium">
                       {(lands[currentActivityIndex] as any)?.name || t('home.unnamed_land')}
@@ -76,7 +76,7 @@ function HomeRecentActivityImpl({
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: -50 }}
                 transition={{ duration: 0.5, ease: 'easeInOut' }}
-                className="flex items-center justify-between p-2.5 bg-gradient-to-r from-muted/50 to-muted/30 rounded-2xl"
+                className="flex items-center justify-between p-2.5 bg-muted/50 rounded-2xl"
               >
                 <div className="flex items-center gap-3">
                   <div className="w-2.5 h-2.5 rounded-full bg-primary" />

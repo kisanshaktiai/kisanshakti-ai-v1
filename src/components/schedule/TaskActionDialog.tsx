@@ -36,7 +36,7 @@ const TaskActionDialog: React.FC<TaskActionDialogProps> = ({ task, isOpen, onClo
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-md mx-auto bg-background/95 backdrop-blur-xl border-border/50">
+      <DialogContent className="max-w-md mx-auto bg-background border-border/50">
         <DialogHeader>
           <DialogTitle className="text-xl font-bold flex items-center gap-3"><div className={`p-3 rounded-xl ${config.bg}`}><Icon className={`h-6 w-6 ${config.color}`} /></div><span className="text-foreground">{t('schedule.taskDetails')}</span></DialogTitle>
           <DialogDescription className="text-muted-foreground">{t('schedule.dialog.update_status')}</DialogDescription>

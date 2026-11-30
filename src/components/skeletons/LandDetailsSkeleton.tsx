@@ -49,7 +49,7 @@ export const LandDetailsSkeleton = () => {
         {/* Action Cards Skeleton */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {[1, 2, 3].map((i) => (
-            <Card key={i} className="cursor-pointer hover:shadow-lg transition-all">
+            <Card key={i} className="cursor-pointer transition-all">
               <CardContent className="p-6">
                 <div className="flex flex-col items-center text-center gap-3">
                   <Skeleton className="h-12 w-12 rounded-xl" />

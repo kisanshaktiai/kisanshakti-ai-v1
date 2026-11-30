@@ -175,8 +175,8 @@ function RecommendationCard({ category, language }: { category: RecommendationCa
       transition={{ duration: 0.3 }}
     >
       <Card className={cn(
-        "overflow-hidden border-0 shadow-lg",
-        `bg-gradient-to-br ${style.gradient}`
+        "overflow-hidden border-0",
+        `${style.gradient}`
       )}>
         <CardHeader className={cn("pb-2", style.bgColor)}>
           <div className="flex items-center justify-between">

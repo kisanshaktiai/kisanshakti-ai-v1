@@ -195,3 +195,11 @@ Two links corrected (2026-11-30):
 - Removed from the picker: the "Hot" badge, which was set from four crop names written in code, and the raw season word under two crops.
 - `onSelect(cropId, cropName, localizedName, englishName)` is unchanged.
 - Space on the crop step (2026-11-30, after a phone check): while the crop is being chosen on the Schedule screen, the form covers the app header and the bottom bar and uses the whole screen; the land strip with its back button stays. After a crop is chosen the header and bottom bar are back as before. Inside the picker the back button and the search share one row, and the group name scrolls away with the list.
+
+**Second flat-look pass over every reachable file (2026-12-01).**
+- Scope: all 302 component and page files that the app can actually reach from `main.tsx` (found by following imports), except `components/ui`, `living`, and the video and reels viewers. The first sweep had skipped chat, voice, identity and service folders.
+- 69 files: blur removed, decorative gradients made flat, drop shadows removed (a border added where there was none), 9–11 px text raised to 12 px. Fades over photos and maps were left.
+- Decorative endless animation removed: menu badge, suggestion dot, recent-activity dot, climate alert icons, empty-schedule calendar, two dots on the old Home page, the online status dot, and the three spinning rings on the schedule loading screen (now one still icon tile, the step text, step dots and the small spinner).
+- Kept on purpose: loading placeholders and spinners, listening and speaking indicators, the walkthrough highlight, and the crop-stage figures that already stop for reduced motion.
+- Fixed palette colours (yellow, green, amber, emerald) and 8 px text in 9 files changed to theme tokens.
+- Old-style files that nothing imports any more were not touched: `BottomNavigation`, `FloatingActionButton`, `WeatherWidget`, `WeatherHeroCard`, `ModernScheduleCard`, `ModernTaskCard`, `NDVIMapView`, `NDVITrendChart`, `NDVIAlertBanner`, `LandSpecificChatTab`, `VarietyDetailCard`, `LandFormDialog`, `WeatherMap`, `SyncButton`, `AppLoadingProgress`, `ConnectionStatusIcon`, `SatelliteWaterLayerPanel`.

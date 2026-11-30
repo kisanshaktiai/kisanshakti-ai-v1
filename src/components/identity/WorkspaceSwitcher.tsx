@@ -111,8 +111,8 @@ export function WorkspaceSwitcher({ variant }: WorkspaceSwitcherProps) {
           type="button"
           aria-label={t('identity.switcher.open', { role: t(`identity.roles.${current}.name`) })}
           className={cn(
-            'relative flex shrink-0 items-center justify-center rounded-full border border-primary/30 bg-card shadow-sm transition-transform active:scale-95',
-            variant === 'header' ? 'h-11 w-11' : 'fixed left-4 bottom-[calc(var(--lf-dock-h)+var(--safe-bottom)+0.75rem)] z-40 h-12 w-12 shadow-lg',
+            'relative flex shrink-0 items-center justify-center rounded-full border border-primary/30 bg-card transition-transform active:scale-95',
+            variant === 'header' ? 'h-11 w-11' : 'fixed left-4 bottom-[calc(var(--lf-dock-h)+var(--safe-bottom)+0.75rem)] z-40 h-12 w-12 border border-border',
           )}
         >
           <RolePicture role={current} className={variant === 'floating' ? 'h-9 w-9' : undefined} />
@@ -127,7 +127,7 @@ export function WorkspaceSwitcher({ variant }: WorkspaceSwitcherProps) {
         align="start"
         sideOffset={-BUTTON_PX[variant]}
         collisionPadding={8}
-        className="w-auto max-w-[calc(100vw-1rem)] rounded-3xl border-border p-2 shadow-xl"
+        className="w-auto max-w-[calc(100vw-1rem)] rounded-3xl border-border p-2"
       >
         <div role="radiogroup" aria-label={t('identity.switcher.title')} aria-busy={!!switchingTo} className="flex items-stretch gap-1">
           {held.map((role) => {

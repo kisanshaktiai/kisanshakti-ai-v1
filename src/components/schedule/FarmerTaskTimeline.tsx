@@ -247,7 +247,7 @@ export default function FarmerTaskTimeline({ tasks, onTaskComplete, onTaskUpdate
                           aria-label={completed ? t('schedule.completion.unmark', 'Mark as not done') : t('schedule.completion.mark_complete', 'Mark complete')}
                           onClick={(event) => { event.stopPropagation(); if (expired) { openForConfirmation(task.id); return; } void complete(task.id, !completed).catch(() => undefined); }}
                           className={cn('absolute right-2 top-2 z-10 flex size-10 items-center justify-center rounded-full border-2 transition-all duration-300 active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                            completed ? 'border-success bg-success text-success-foreground shadow-md' : 'border-primary/40 bg-background text-primary hover:border-primary hover:bg-primary/10')}
+                            completed ? 'border-success bg-success text-success-foreground' : 'border-primary/40 bg-background text-primary hover:border-primary hover:bg-primary/10')}
                         >
                           <motion.span key={String(completed)} initial={reduceMotion ? false : { scale: 0.4, rotate: -30 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 400, damping: 18 }}>
                             <Check className="size-5" strokeWidth={3} />

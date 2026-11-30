@@ -44,7 +44,7 @@ export default function CropStageTimeline({ savedStages, landStage, onCropPhoto,
 
   return (
     <section className="min-w-0 space-y-2" aria-label={t('schedule.graphical.title')}>
-      <div className="rounded-2xl border border-border/60 bg-card/80 p-2 shadow-sm">
+      <div className="rounded-2xl border border-border/60 bg-card/80 p-2">
         <div className="flex items-center gap-1">
           <motion.div key={selectedId} initial={reduceMotion ? false : { scale: 0.85, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 260, damping: 20 }}
             className="shrink-0 rounded-2xl border border-border/40 bg-gradient-to-b from-primary/10 to-transparent" title={t('schedule.graphical.growth')}>

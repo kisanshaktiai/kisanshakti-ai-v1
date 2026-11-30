@@ -79,7 +79,7 @@ export const VoiceHUD: React.FC<VoiceHUDProps> = ({
             exit={{ opacity: 0, y: -20 }}
             className="w-full max-w-md"
           >
-            <Card className="bg-background/95 backdrop-blur-sm border-primary/20 p-4">
+            <Card className="bg-background border-primary/20 p-4">
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-sm text-muted-foreground">
@@ -102,7 +102,7 @@ export const VoiceHUD: React.FC<VoiceHUDProps> = ({
             exit={{ opacity: 0, y: -20 }}
             className="w-full max-w-md"
           >
-            <Card className="bg-background/95 backdrop-blur-sm border-primary/20 p-4">
+            <Card className="bg-background border-primary/20 p-4">
               <p className="text-sm text-muted-foreground mb-2">Try saying:</p>
               <div className="space-y-1">
                 {examples.slice(0, 3).map((example, idx) => (
@@ -137,7 +137,7 @@ export const VoiceHUD: React.FC<VoiceHUDProps> = ({
           onClick={isListening ? onStopListening : onStartListening}
           disabled={isSpeaking}
           className={cn(
-            "relative h-16 w-16 rounded-full shadow-lg transition-all",
+            "relative h-16 w-16 rounded-full border border-border transition-all",
             isListening ? "bg-destructive hover:bg-destructive/90" : "bg-primary hover:bg-primary/90",
             isSpeaking && "opacity-50 cursor-not-allowed"
           )}
@@ -170,7 +170,7 @@ export const VoiceHUD: React.FC<VoiceHUDProps> = ({
             size="sm"
             variant="secondary"
             onClick={onChangeLanguage}
-            className="h-8 w-8 p-0 rounded-full shadow-sm"
+            className="h-8 w-8 p-0 rounded-full"
             aria-label="Change language"
           >
             <Languages className="h-4 w-4" />

@@ -233,7 +233,7 @@ function CausesList({
             initial={{ opacity: 0, x: -10 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ delay: 0.2 + index * 0.1 }}
-            className="bg-card border border-border/50 rounded-xl p-3 shadow-sm"
+            className="bg-card border border-border/50 rounded-xl p-3"
           >
             <div className="flex items-start gap-2">
               <span className="text-lg">{getIcon(index)}</span>
@@ -295,7 +295,7 @@ function SequentialQuestionCard({
       initial={{ opacity: 0, scale: 0.95 }}
       animate={{ opacity: 1, scale: 1 }}
       transition={{ delay: 0.3 }}
-      className="bg-gradient-to-br from-primary/5 to-primary/10 border-2 border-primary/30 rounded-2xl p-4"
+      className="bg-primary/5 border-2 border-primary/30 rounded-2xl p-4"
     >
       <div className="flex items-center gap-2 mb-3">
         <div className="p-1.5 rounded-full bg-primary/20">
@@ -347,7 +347,7 @@ function PhotoRequestCard({
       initial={{ opacity: 0, scale: 0.95 }}
       animate={{ opacity: 1, scale: 1 }}
       transition={{ delay: 0.3 }}
-      className="bg-gradient-to-br from-info/10 to-info/10 border-2 border-info/30 rounded-2xl p-4"
+      className="bg-info/10 border-2 border-info/30 rounded-2xl p-4"
     >
       <div className="flex items-center gap-2 mb-3">
         <div className="p-2 rounded-full bg-info/20">
@@ -372,7 +372,7 @@ function PhotoRequestCard({
       <Button
         onClick={onTakePhoto}
         size="lg"
-        className="w-full h-14 text-lg font-semibold bg-gradient-to-r from-info to-info hover:from-info hover:to-info text-white rounded-xl shadow-lg"
+        className="w-full h-14 text-lg font-semibold bg-info text-white rounded-xl border border-border"
       >
         <Camera className="h-5 w-5 mr-2" />
         {labels.takePhoto}

@@ -92,7 +92,7 @@ export const VoiceTranscriptOverlay: React.FC<VoiceTranscriptOverlayProps> = ({
             className
           )}
         >
-          <Card className="bg-background/95 backdrop-blur-md border shadow-2xl">
+          <Card className="bg-background border">
             <div className="p-4 space-y-3 max-h-[300px] overflow-y-auto">
               {/* Previous messages */}
               {displayMessages.map((message, index) => (
@@ -138,7 +138,7 @@ export const VoiceTranscriptOverlay: React.FC<VoiceTranscriptOverlayProps> = ({
                       {message.success !== undefined && (
                         <div className="flex-shrink-0">
                           {message.success ? (
-                            <CheckCircle2 className="w-4 h-4 text-green-500" />
+                            <CheckCircle2 className="w-4 h-4 text-success" />
                           ) : (
                             <AlertCircle className="w-4 h-4 text-destructive" />
                           )}
@@ -156,8 +156,8 @@ export const VoiceTranscriptOverlay: React.FC<VoiceTranscriptOverlayProps> = ({
                             transition={{ duration: 0.3 }}
                             className={cn(
                               'h-full rounded-full',
-                              message.confidence > 0.7 ? 'bg-green-500' :
-                              message.confidence > 0.5 ? 'bg-yellow-500' :
+                              message.confidence > 0.7 ? 'bg-success' :
+                              message.confidence > 0.5 ? 'bg-warning' :
                               'bg-destructive'
                             )}
                           />

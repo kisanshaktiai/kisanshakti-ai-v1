@@ -56,7 +56,7 @@ const suggestionOptions: {
     type: 'organic', 
     icon: <Leaf className="h-5 w-5" />, 
     gradient: 'from-success/20 via-success/10 to-transparent',
-    iconBg: 'bg-gradient-to-br from-success to-success',
+    iconBg: 'bg-success',
     borderColor: 'border-success/30 hover:border-success/60',
     shadowColor: 'shadow-success/30/20'
   },
@@ -64,7 +64,7 @@ const suggestionOptions: {
     type: 'fertilizer', 
     icon: <Beaker className="h-5 w-5" />, 
     gradient: 'from-warning/20 via-warning/10 to-transparent',
-    iconBg: 'bg-gradient-to-br from-warning to-warning',
+    iconBg: 'bg-warning',
     borderColor: 'border-warning/30 hover:border-warning/60',
     shadowColor: 'shadow-warning/30/20'
   },
@@ -72,7 +72,7 @@ const suggestionOptions: {
     type: 'pesticide', 
     icon: <Bug className="h-5 w-5" />, 
     gradient: 'from-destructive/20 via-destructive/10 to-transparent',
-    iconBg: 'bg-gradient-to-br from-destructive to-destructive',
+    iconBg: 'bg-destructive',
     borderColor: 'border-destructive/30 hover:border-destructive/60',
     shadowColor: 'shadow-destructive/30/20'
   },
@@ -80,7 +80,7 @@ const suggestionOptions: {
     type: 'hybrid', 
     icon: <Sparkles className="h-5 w-5" />, 
     gradient: 'from-primary/20 via-primary/10 to-transparent',
-    iconBg: 'bg-gradient-to-br from-primary to-primary',
+    iconBg: 'bg-primary',
     borderColor: 'border-primary/30 hover:border-primary/60',
     shadowColor: 'shadow-primary/30/20'
   }
@@ -97,15 +97,15 @@ export function SuggestionTypeSelector({ onSelect, isLoading, language = 'en' }:
       className="w-full"
     >
       {/* Modern Glass Card Container */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-background/95 via-background/90 to-muted/50 backdrop-blur-xl border border-border/50 shadow-xl">
+      <div className="relative overflow-hidden rounded-2xl bg-background/95 border border-border/50">
         {/* Decorative gradient orb */}
-        <div className="absolute -top-20 -right-20 w-40 h-40 bg-gradient-to-br from-primary/20 to-secondary/20 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-10 -left-10 w-32 h-32 bg-gradient-to-br from-success/10 to-warning/10 rounded-full blur-2xl pointer-events-none" />
+        <div className="absolute -top-20 -right-20 w-40 h-40 bg-primary/20 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-10 -left-10 w-32 h-32 bg-success/10 rounded-full blur-2xl pointer-events-none" />
         
         {/* Header */}
         <div className="relative px-4 pt-4 pb-3">
           <div className="flex items-center gap-2">
-            <div className="h-1 w-1 rounded-full bg-primary animate-pulse" />
+            <div className="h-1 w-1 rounded-full bg-primary" />
             <p className="font-semibold text-foreground text-sm md:text-base">
               {labels.title}
             </p>
@@ -133,17 +133,17 @@ export function SuggestionTypeSelector({ onSelect, isLoading, language = 'en' }:
               disabled={isLoading}
               className={cn(
                 "relative group flex flex-col items-start p-3.5 rounded-xl",
-                "bg-gradient-to-br", option.gradient,
+                "", option.gradient,
                 "border-2 transition-all duration-300",
                 option.borderColor,
-                "hover:shadow-lg",
+                "",
                 option.shadowColor,
                 isLoading && "opacity-50 cursor-not-allowed pointer-events-none"
               )}
             >
               {/* Icon Circle */}
               <div className={cn(
-                "p-2.5 rounded-xl text-white shadow-lg mb-2.5",
+                "p-2.5 rounded-xl text-white border border-border mb-2.5",
                 "transform transition-transform duration-300 group-hover:scale-110",
                 option.iconBg
               )}>
@@ -162,7 +162,7 @@ export function SuggestionTypeSelector({ onSelect, isLoading, language = 'en' }:
                     "group-hover:translate-x-0.5 group-hover:text-foreground/70"
                   )} />
                 </div>
-                <p className="text-[11px] text-muted-foreground mt-0.5 leading-tight line-clamp-2">
+                <p className="text-xs text-muted-foreground mt-0.5 leading-tight line-clamp-2">
                   {labels[`${option.type}Desc` as keyof typeof labels]}
                 </p>
               </div>

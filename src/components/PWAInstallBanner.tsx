@@ -361,7 +361,7 @@ export const PWAInstallBanner: React.FC = () => {
             transition={{ type: 'spring', damping: 25, stiffness: 200 }}
             className="fixed top-4 left-4 right-4 z-[70] md:left-auto md:right-6 md:top-6 md:w-96"
           >
-            <Card className="border-2 border-primary/30 bg-card/95 backdrop-blur-xl shadow-2xl">
+            <Card className="border-2 border-primary/30 bg-card">
               <button
                 onClick={handleDismiss}
                 className="absolute top-2 right-2 p-1 rounded-full hover:bg-muted/50 transition-colors"
@@ -372,7 +372,7 @@ export const PWAInstallBanner: React.FC = () => {
 
               <div className="p-4">
                 <div className="flex items-start gap-3 mb-3">
-                  <div className="p-2.5 rounded-xl bg-gradient-to-br from-primary to-primary/80 shadow-lg">
+                  <div className="p-2.5 rounded-xl bg-primary border border-border">
                     <Download className="w-5 h-5 text-primary-foreground" />
                   </div>
                   <div className="flex-1 pr-6">
@@ -389,7 +389,7 @@ export const PWAInstallBanner: React.FC = () => {
                   {/* PHASE 2 CRITICAL FIX: onClick directly calls handleInstall (user gesture preserved) */}
                   <Button
                     onClick={handleInstall}
-                    className="flex-1 bg-gradient-to-r from-primary to-primary/90 hover:opacity-90 shadow-md"
+                    className="flex-1 bg-primary hover:opacity-90 border border-border"
                     size="sm"
                   >
                     <Download className="w-4 h-4 mr-2" />
@@ -406,7 +406,7 @@ export const PWAInstallBanner: React.FC = () => {
                 </div>
               </div>
 
-              <div className="h-1 bg-gradient-to-r from-primary via-primary/80 to-primary" />
+              <div className="h-1 bg-primary" />
             </Card>
           </motion.div>
         )}
@@ -420,7 +420,7 @@ export const PWAInstallBanner: React.FC = () => {
             transition={{ type: 'spring', damping: 25, stiffness: 200 }}
             className="fixed top-4 left-4 right-4 z-[70] md:left-auto md:right-6 md:top-6 md:w-96"
           >
-            <Card className="border-2 border-primary/30 bg-card/95 backdrop-blur-xl shadow-2xl">
+            <Card className="border-2 border-primary/30 bg-card">
               <button
                 onClick={handleDismiss}
                 className="absolute top-2 right-2 p-1 rounded-full hover:bg-muted/50 transition-colors"
@@ -431,7 +431,7 @@ export const PWAInstallBanner: React.FC = () => {
 
               <div className="p-4">
                 <div className="flex items-start gap-3 mb-3">
-                  <div className="p-2.5 rounded-xl bg-gradient-to-br from-primary to-primary/80 shadow-lg">
+                  <div className="p-2.5 rounded-xl bg-primary border border-border">
                     <Smartphone className="w-5 h-5 text-primary-foreground" />
                   </div>
                   <div className="flex-1 pr-6">
@@ -447,7 +447,7 @@ export const PWAInstallBanner: React.FC = () => {
                 <div className="flex gap-2">
                   <Button
                     onClick={handleIOSInstructions}
-                    className="flex-1 bg-gradient-to-r from-primary to-primary/90 hover:opacity-90 shadow-md"
+                    className="flex-1 bg-primary hover:opacity-90 border border-border"
                     size="sm"
                   >
                     {t('pwa.banner.show_steps')}
@@ -463,7 +463,7 @@ export const PWAInstallBanner: React.FC = () => {
                 </div>
               </div>
 
-              <div className="h-1 bg-gradient-to-r from-primary via-primary/80 to-primary" />
+              <div className="h-1 bg-primary" />
             </Card>
           </motion.div>
         )}
@@ -474,7 +474,7 @@ export const PWAInstallBanner: React.FC = () => {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[80] flex items-end md:items-center justify-center p-4"
+            className="fixed inset-0 bg-black/60 z-[80] flex items-end md:items-center justify-center p-4"
             onClick={handleDismiss}
           >
             <motion.div
@@ -485,7 +485,7 @@ export const PWAInstallBanner: React.FC = () => {
               className="w-full max-w-md"
               onClick={(e) => e.stopPropagation()}
             >
-              <Card className="bg-card border-border shadow-2xl">
+              <Card className="bg-card border-border">
                 <div className="p-6">
                   <div className="flex items-center justify-between mb-4">
                     <h2 className="text-xl font-bold text-foreground">{t('pwa.install_title', { appName })}</h2>
@@ -545,7 +545,7 @@ export const PWAInstallBanner: React.FC = () => {
                   <div className="flex gap-2">
                     <Button
                       onClick={handleDismiss}
-                      className="flex-1 bg-gradient-to-r from-primary to-primary/90"
+                      className="flex-1 bg-primary"
                     >
                       {t('pwa.banner.got_it')}
                     </Button>

@@ -75,7 +75,7 @@ export const VoiceOnboarding: React.FC<VoiceOnboardingProps> = ({
   const Icon = currentStep.icon;
 
   return (
-    <div className="fixed inset-0 z-50 bg-background/95 backdrop-blur-sm flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-50 bg-background flex items-center justify-center p-4">
       <Card className="w-full max-w-md p-6 relative">
         <Button
           variant="ghost"

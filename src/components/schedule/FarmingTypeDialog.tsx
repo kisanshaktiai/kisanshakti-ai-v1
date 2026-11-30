@@ -56,7 +56,7 @@ export default function FarmingTypeDialog({ open, onOpenChange, onSelect, cropNa
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-sm w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] p-0 gap-0 rounded-2xl overflow-hidden border-0 shadow-2xl flex flex-col">
+      <DialogContent className="max-w-sm w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] p-0 gap-0 rounded-2xl overflow-hidden border-0 flex flex-col">
         <DialogHeader className="px-5 pt-5 pb-3 shrink-0 bg-background">
           <DialogTitle className="text-base font-semibold text-foreground">
             {t('schedule.method.title')}
@@ -84,7 +84,7 @@ export default function FarmingTypeDialog({ open, onOpenChange, onSelect, cropNa
               <div
                 className={cn(
                   'shrink-0 w-10 h-10 rounded-xl flex items-center justify-center',
-                  'bg-card shadow-sm border',
+                  'bg-card border',
                   option.borderColor,
                   option.color,
                 )}
@@ -99,7 +99,7 @@ export default function FarmingTypeDialog({ open, onOpenChange, onSelect, cropNa
                 <p className="text-xs text-muted-foreground mt-0.5">
                   {t(`schedule.method.${option.mode}_subtitle`)}
                 </p>
-                <p className="text-[11px] text-muted-foreground/80 mt-0.5">
+                <p className="text-xs text-muted-foreground/80 mt-0.5">
                   {t(`schedule.method.${option.mode}_tradeoff`)}
                 </p>
               </div>
@@ -107,7 +107,7 @@ export default function FarmingTypeDialog({ open, onOpenChange, onSelect, cropNa
               <div
                 className={cn(
                   'shrink-0 w-6 h-6 rounded-full flex items-center justify-center',
-                  'bg-card border shadow-sm',
+                  'bg-card border',
                   option.borderColor,
                 )}
               >

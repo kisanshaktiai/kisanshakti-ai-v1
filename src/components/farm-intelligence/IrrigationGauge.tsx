@@ -75,7 +75,7 @@ export function IrrigationGauge({ depletionMm, rawMm, tawMm, etcMm, irrigationNe
           className="absolute left-0 w-full border-t-2 border-dashed border-foreground/40"
           style={{ bottom: `${triggerPct}%` }}
         >
-          <span className="absolute -top-4 right-1 text-[10px] font-medium text-foreground/70">
+          <span className="absolute -top-4 right-1 text-xs font-medium text-foreground/70">
             {t('farmIntel.irrigation.trigger')}
           </span>
         </div>
@@ -99,7 +99,7 @@ export function IrrigationGauge({ depletionMm, rawMm, tawMm, etcMm, irrigationNe
 function Metric({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-lg bg-muted/50 py-2">
-      <p className="text-[11px] text-muted-foreground">{label}</p>
+      <p className="text-xs text-muted-foreground">{label}</p>
       <p className="text-sm font-semibold text-foreground">{value}</p>
     </div>
   );

@@ -3,9 +3,9 @@ import { Card, CardContent, CardHeader } from '@/components/ui/card';
 
 export const WeatherSkeleton = () => {
   return (
-    <div className="min-h-full bg-gradient-to-br from-background to-primary/5 animate-fade-in overflow-hidden">
+    <div className="min-h-full bg-background animate-fade-in overflow-hidden">
       {/* Hero Section Skeleton - Matches WeatherHeroCard */}
-      <div className="relative overflow-hidden bg-gradient-to-br from-primary/20 to-background rounded-b-3xl p-4 pb-6">
+      <div className="relative overflow-hidden bg-primary/20 rounded-b-3xl p-4 pb-6">
         <div className="relative z-10">
           {/* Location and date row */}
           <div className="flex justify-between items-start mb-4">
@@ -52,7 +52,7 @@ export const WeatherSkeleton = () => {
       <div className="px-3 py-2">
         <div className="grid grid-cols-3 gap-2">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="bg-card/90 backdrop-blur-xl rounded-2xl p-3 border border-border/50">
+            <div key={i} className="bg-card rounded-2xl p-3 border border-border/50">
               <div className="flex flex-col items-center gap-1">
                 <Skeleton className="h-5 w-5 rounded" />
                 <Skeleton className="h-6 w-10" />
@@ -65,7 +65,7 @@ export const WeatherSkeleton = () => {
         {/* 4 column secondary row */}
         <div className="grid grid-cols-4 gap-2 mt-2">
           {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="bg-card/90 backdrop-blur-xl rounded-2xl p-2 border border-border/50">
+            <div key={i} className="bg-card rounded-2xl p-2 border border-border/50">
               <div className="flex flex-col items-center gap-0.5">
                 <Skeleton className="h-4 w-4 rounded" />
                 <Skeleton className="h-5 w-8" />
@@ -143,7 +143,7 @@ export const WeatherSkeleton = () => {
         </div>
         <div className="space-y-2">
           {[1, 2, 3, 4, 5, 6, 7].map((i) => (
-            <div key={i} className="bg-card/90 backdrop-blur-xl rounded-xl p-3 border border-border/50">
+            <div key={i} className="bg-card rounded-xl p-3 border border-border/50">
               <div className="flex items-center gap-3">
                 {/* Day label */}
                 <div className="w-12 flex-shrink-0 space-y-1">

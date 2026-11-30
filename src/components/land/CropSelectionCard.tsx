@@ -430,7 +430,7 @@ export function CropSelectionCard({
                         
                         {/* Badges */}
                         {crop.is_popular && (
-                          <Badge variant="secondary" className="text-xs px-1.5 py-0 bg-yellow-500/20 text-yellow-700 dark:text-yellow-400 border-yellow-500/30">
+                          <Badge variant="secondary" className="text-xs px-1.5 py-0 bg-warning/20 text-warning border-warning/30">
                             <Sparkles className="w-2 h-2 mr-0.5" />
                             {t('lands.wizard.popular')}
                           </Badge>

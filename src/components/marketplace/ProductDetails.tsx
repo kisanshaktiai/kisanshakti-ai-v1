@@ -183,7 +183,7 @@ export function ProductDetails({
                         {product.seller.seller_rating && product.seller.seller_rating > 0 && (
                           <div className="flex items-center gap-2 mt-1">
                             <div className="flex items-center">
-                              <Star className="w-4 h-4 fill-yellow-500 text-yellow-500" />
+                              <Star className="w-4 h-4 fill-warning text-warning" />
                               <span className="ml-1">{product.seller.seller_rating.toFixed(1)}</span>
                             </div>
                             {product.seller.seller_verified && (
@@ -219,7 +219,7 @@ export function ProductDetails({
                                 className={cn(
                                   "w-3 h-3",
                                   i < review.rating
-                                    ? "fill-yellow-500 text-yellow-500"
+                                    ? "fill-warning text-warning"
                                     : "text-muted-foreground"
                                 )}
                               />

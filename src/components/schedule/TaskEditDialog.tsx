@@ -87,7 +87,7 @@ const TaskEditDialog: React.FC<TaskEditDialogProps> = ({ task, open, onOpenChang
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md mx-auto max-h-[85vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="text-lg font-bold bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
+          <DialogTitle className="text-lg font-bold text-primary">
             {t('schedule.dialog.edit_task') || 'Edit Task'}
           </DialogTitle>
         </DialogHeader>
@@ -193,7 +193,7 @@ const TaskEditDialog: React.FC<TaskEditDialogProps> = ({ task, open, onOpenChang
           <Button
             onClick={handleSave}
             disabled={isLoading || !taskName.trim()}
-            className="bg-gradient-to-r from-primary to-accent text-primary-foreground"
+            className="bg-primary text-primary-foreground"
           >
             {isLoading ? (
               <Loader2 className="h-4 w-4 mr-2 animate-spin" />

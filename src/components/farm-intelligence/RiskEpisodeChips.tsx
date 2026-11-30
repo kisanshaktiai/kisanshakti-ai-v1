@@ -65,7 +65,7 @@ export function RiskEpisodeChips({ landId, episodes }: RiskEpisodeChipsProps) {
         ))}
       </div>
 
-      <p className="text-[11px] text-muted-foreground">{t('farmIntel.risk.tap_hint')}</p>
+      <p className="text-xs text-muted-foreground">{t('farmIntel.risk.tap_hint')}</p>
 
       <Sheet open={!!selected} onOpenChange={(o) => !o && setSelected(null)}>
         <SheetContent side="bottom" className="max-h-[85vh] overflow-y-auto bg-background">
@@ -162,7 +162,7 @@ function LineageTree({ node, depth }: { node: LineageNode; depth: number }) {
         </span>
       </div>
       {node.method && (
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           {node.method.label}
           {node.method.authoritative_source ? ` · ${node.method.authoritative_source}` : ''}
         </p>
@@ -177,7 +177,7 @@ function LineageTree({ node, depth }: { node: LineageNode; depth: number }) {
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-lg bg-muted/50 py-2">
-      <p className="text-[11px] text-muted-foreground">{label}</p>
+      <p className="text-xs text-muted-foreground">{label}</p>
       <p className="text-sm font-semibold text-foreground">{value}</p>
     </div>
   );

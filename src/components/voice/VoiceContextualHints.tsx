@@ -124,7 +124,7 @@ export const VoiceContextualHints: React.FC<VoiceContextualHintsProps> = ({
         className
       )}
     >
-      <Card className="bg-background/95 backdrop-blur-md border shadow-xl">
+      <Card className="bg-background border">
         {/* Header */}
         <div
           className="flex items-center justify-between p-3 border-b cursor-pointer"

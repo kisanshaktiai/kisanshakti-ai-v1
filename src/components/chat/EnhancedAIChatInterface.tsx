@@ -2409,7 +2409,7 @@ export function EnhancedAIChatInterface() {
                 aria-label={t('chat.input.send_aria')}
                 onClick={() => sendMessage()}
                 disabled={isLoading}
-                className="grid shrink-0 place-items-center rounded-full bg-primary text-primary-foreground shadow-lg disabled:opacity-60"
+                className="grid shrink-0 place-items-center rounded-full bg-primary text-primary-foreground border border-border disabled:opacity-60"
                 style={{ width: 'calc(var(--lf-tap) + 8px)', height: 'calc(var(--lf-tap) + 8px)' }}
               >
                 {isLoading ? <Loader2 className="h-6 w-6 animate-spin" aria-hidden /> : <Send className="h-6 w-6" aria-hidden />}
@@ -2421,7 +2421,7 @@ export function EnhancedAIChatInterface() {
                 aria-label={t(isListening ? 'living.stop' : 'chat.input.voice_aria')}
                 onClick={isListening ? stopListening : startListening}
                 className={cn(
-                  'grid shrink-0 place-items-center rounded-full shadow-lg',
+                  'grid shrink-0 place-items-center rounded-full border border-border',
                   isListening ? 'bg-destructive text-destructive-foreground ring-4 ring-destructive/25' : 'bg-primary text-primary-foreground',
                 )}
                 style={{ width: 'calc(var(--lf-tap) + 8px)', height: 'calc(var(--lf-tap) + 8px)' }}

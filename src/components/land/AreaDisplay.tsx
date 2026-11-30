@@ -26,7 +26,7 @@ interface AreaDisplayProps {
  */
 export function AreaDisplay({ area, pointsCount, title, onBack, mapType, onToggleMapType }: AreaDisplayProps) {
   const { t } = useTranslation();
-  const round = 'h-11 w-11 shrink-0 rounded-full bg-background/95 backdrop-blur-md shadow-lg border-border/60';
+  const round = 'h-11 w-11 shrink-0 rounded-full bg-background border-border/60';
 
   return (
     <div
@@ -38,7 +38,7 @@ export function AreaDisplay({ area, pointsCount, title, onBack, mapType, onToggl
           <ArrowLeft className="h-5 w-5" />
         </Button>
 
-        <Card className="flex h-11 min-w-0 flex-1 items-center justify-center rounded-full border border-border/60 bg-background/95 px-3 shadow-lg backdrop-blur-md">
+        <Card className="flex h-11 min-w-0 flex-1 items-center justify-center rounded-full border border-border/60 bg-background px-3">
           <div className="flex min-w-0 items-center gap-2 text-sm font-medium">
             {pointsCount === 0 && title ? (
               <span className="truncate text-foreground">{title}</span>
@@ -76,7 +76,7 @@ export function AreaDisplay({ area, pointsCount, title, onBack, mapType, onToggl
       </div>
 
       {pointsCount >= 3 && (
-        <Card className="pointer-events-auto w-full max-w-md rounded-2xl border border-border/60 bg-background/95 p-2 shadow-lg backdrop-blur-md">
+        <Card className="pointer-events-auto w-full max-w-md rounded-2xl border border-border/60 bg-background p-2">
           <div className="grid grid-cols-3 gap-1.5 text-center">
             {[
               { value: area.sqft.toLocaleString(), unit: t('lands.map.area.sqft') },

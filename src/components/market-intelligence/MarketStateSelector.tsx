@@ -35,7 +35,7 @@ export function MarketStateSelector({
           <SelectItem key={state} value={state}>
             <div className="flex items-center gap-2">
               {state === farmerState && (
-                <Star className="w-3.5 h-3.5 text-yellow-500 fill-yellow-500" />
+                <Star className="w-3.5 h-3.5 text-warning fill-warning" />
               )}
               <span>{state}</span>
               {state === farmerState && (

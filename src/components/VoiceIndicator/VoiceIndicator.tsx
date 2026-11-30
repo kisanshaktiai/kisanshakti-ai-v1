@@ -18,7 +18,7 @@ export const VoiceIndicator: React.FC = () => {
       
       {/* Visual indicator */}
       <div 
-        className="fixed bottom-20 right-4 z-50 flex items-center gap-2 px-3 py-2 rounded-lg text-white text-sm font-medium shadow-lg animate-in slide-in-from-bottom-2"
+        className="fixed bottom-20 right-4 z-50 flex items-center gap-2 px-3 py-2 rounded-lg text-white text-sm font-medium border border-border animate-in slide-in-from-bottom-2"
         style={{ 
           backgroundColor: isListening ? 'hsl(var(--destructive))' : 'hsl(var(--primary))'
         }}

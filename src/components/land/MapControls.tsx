@@ -62,12 +62,12 @@ export function MapControls({
         className="absolute left-0 right-0 bottom-0 z-30 pointer-events-none"
         style={{ paddingBottom: 'max(var(--safe-bottom), 8px)' }}
       >
-        <div className="pointer-events-auto mx-3 mb-2 rounded-3xl bg-background/92 backdrop-blur-xl shadow-2xl border border-border/60 p-3 space-y-2.5">
+        <div className="pointer-events-auto mx-3 mb-2 rounded-3xl bg-background border border-border/60 p-3 space-y-2.5">
           {/* Segmented mode switcher */}
           <div className="relative grid grid-cols-2 bg-muted/60 rounded-2xl p-1">
             <span
               className={cn(
-                'absolute top-1 bottom-1 w-[calc(50%-4px)] rounded-xl bg-background shadow-md transition-transform duration-300 ease-out',
+                'absolute top-1 bottom-1 w-[calc(50%-4px)] rounded-xl bg-background border border-border transition-transform duration-300 ease-out',
                 mode === 'walk' ? 'translate-x-[calc(100%+4px)]' : 'translate-x-0'
               )}
               style={{ left: 4 }}
@@ -167,7 +167,7 @@ export function MapControls({
               }}
               disabled={!saveEnabled}
               className={cn(
-                'flex-1 h-12 rounded-2xl text-base font-semibold bg-primary text-primary-foreground shadow-lg',
+                'flex-1 h-12 rounded-2xl text-base font-semibold bg-primary text-primary-foreground border border-border',
                 saveEnabled && 'ring-2 ring-primary/30'
               )}
             >

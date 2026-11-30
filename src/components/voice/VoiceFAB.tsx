@@ -91,7 +91,7 @@ export const VoiceFAB: React.FC<VoiceFABProps> = ({
                   }}
                   className={cn(
                     'absolute inset-0 rounded-full',
-                    'bg-gradient-to-br from-success to-success',
+                    'bg-success',
                   )}
                 />
               ))}
@@ -105,8 +105,8 @@ export const VoiceFAB: React.FC<VoiceFABProps> = ({
           whileHover={{ scale: 1.05 }}
           onClick={onToggle}
           className={cn(
-            'relative w-16 h-16 rounded-full shadow-2xl',
-            'bg-gradient-to-br',
+            'relative w-16 h-16 rounded-full border border-border',
+            '',
             getStatusColor(),
             'flex items-center justify-center',
             'focus:outline-none focus:ring-4 focus:ring-primary/30',
@@ -186,7 +186,7 @@ export const VoiceFAB: React.FC<VoiceFABProps> = ({
               exit={{ opacity: 0, y: 10 }}
               className="absolute -top-10 left-1/2 -translate-x-1/2 whitespace-nowrap"
             >
-              <div className="bg-background/90 backdrop-blur-sm rounded-full px-3 py-1 shadow-lg border border-border">
+              <div className="bg-background rounded-full px-3 py-1 border border-border">
                 <span className="text-xs font-medium">
                   {Math.round(confidence * 100)}%
                 </span>

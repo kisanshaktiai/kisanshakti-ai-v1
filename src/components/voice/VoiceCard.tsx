@@ -48,7 +48,7 @@ export const VoiceCard = React.forwardRef<HTMLDivElement, VoiceCardProps>(
         tabIndex={onClick ? 0 : undefined}
         aria-label={voiceLabel}
         className={cn(
-          onClick && 'cursor-pointer hover:shadow-lg transition-shadow',
+          onClick && 'cursor-pointer transition-shadow',
           className
         )}
         {...props}

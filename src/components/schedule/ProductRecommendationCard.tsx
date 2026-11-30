@@ -303,15 +303,15 @@ export default function ProductRecommendationCard({
               )}
             >
               {/* Type indicator bar */}
-              <div className={cn("absolute left-0 top-0 bottom-0 w-1.5 bg-gradient-to-b", config.gradient)} />
+              <div className={cn("absolute left-0 top-0 bottom-0 w-1.5", config.gradient)} />
               
               <div className="p-4 pl-5 space-y-3">
                 {/* Header */}
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-start gap-3">
                     <div className={cn(
-                      "p-2 rounded-xl text-white shadow-md",
-                      `bg-gradient-to-br ${config.gradient}`
+                      "p-2 rounded-xl text-white border border-border",
+                      `${config.gradient}`
                     )}>
                       <ProductIcon className="h-4 w-4" />
                     </div>
@@ -491,7 +491,7 @@ export default function ProductRecommendationCard({
           <div className="p-3 space-y-2">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <div className="p-2 rounded-xl bg-gradient-to-br from-primary to-primary text-white shadow-md">
+                <div className="p-2 rounded-xl bg-primary text-white border border-border">
                   <Users className="h-4 w-4" />
                 </div>
                 <div>
@@ -550,7 +550,7 @@ export default function ProductRecommendationCard({
         <Card className="border-2 border-primary/40 bg-primary/5">
           <div className="p-3 flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <div className="p-2 rounded-xl bg-gradient-to-br from-primary to-primary/70 text-white shadow-md">
+              <div className="p-2 rounded-xl bg-primary text-white border border-border">
                 <IndianRupee className="h-4 w-4" />
               </div>
               <div>

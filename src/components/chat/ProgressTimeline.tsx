@@ -70,7 +70,7 @@ export function ProgressTimeline({ stages, className }: ProgressTimelineProps) {
                   {stage.label}
                 </p>
                 {stage.date && (
-                  <p className="text-[10px] text-muted-foreground mt-1">
+                  <p className="text-xs text-muted-foreground mt-1">
                     {stage.date}
                   </p>
                 )}

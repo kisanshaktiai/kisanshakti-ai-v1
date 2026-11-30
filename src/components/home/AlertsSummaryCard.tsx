@@ -111,7 +111,7 @@ export function AlertsSummaryCard() {
                 {t('alerts.recent_alerts', 'Recent Alerts')}
               </span>
               {totalUnread > 0 && (
-                <Badge variant="destructive" className="text-[10px] px-1.5 py-0 h-4">
+                <Badge variant="destructive" className="text-xs px-1.5 py-0 h-4">
                   {totalUnread}
                 </Badge>
               )}
@@ -140,13 +140,13 @@ export function AlertsSummaryCard() {
                       {getTitle(alert)}
                     </p>
                     {alert.land_name && (
-                      <p className="text-[10px] text-muted-foreground flex items-center gap-0.5">
+                      <p className="text-xs text-muted-foreground flex items-center gap-0.5">
                         <MapPin className="h-2.5 w-2.5" />
                         {alert.land_name}
                       </p>
                     )}
                   </div>
-                  <Badge variant="outline" className={cn("text-[9px] px-1 py-0", config.color)}>
+                  <Badge variant="outline" className={cn("text-xs px-1 py-0", config.color)}>
                     {t(`proactive.priority.${alert.priority.toLowerCase()}`, alert.priority)}
                   </Badge>
                 </Link>

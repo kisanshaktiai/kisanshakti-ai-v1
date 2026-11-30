@@ -158,7 +158,7 @@ export function TaskStatisticsWidget({ scheduleId, className, refreshKey }: Task
   }
 
   return (
-    <Card className={cn("overflow-hidden border-border/50 bg-card/50 backdrop-blur-sm", className)}>
+    <Card className={cn("overflow-hidden border-border/50 bg-card", className)}>
       <Collapsible open={isExpanded} onOpenChange={setIsExpanded}>
         <CollapsibleTrigger asChild>
           <button className="w-full p-3 flex items-center justify-between hover:bg-accent/5 transition-colors">

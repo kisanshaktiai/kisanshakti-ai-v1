@@ -61,7 +61,7 @@ export function SprayWindowStrip({ window: windowData, score }: SprayWindowStrip
         {slots.map((s, i) => (
           <div key={i} className="flex min-w-[28px] flex-col items-center gap-1">
             <div className={`h-8 w-full rounded-sm ${CLASS_MAP[s]}`} aria-label={t(`farmIntel.spray.${s}`)} />
-            <span className="text-[10px] text-muted-foreground">{(startHour + i) % 24}</span>
+            <span className="text-xs text-muted-foreground">{(startHour + i) % 24}</span>
           </div>
         ))}
       </div>
@@ -72,7 +72,7 @@ export function SprayWindowStrip({ window: windowData, score }: SprayWindowStrip
           : t('farmIntel.spray.no_window')}
       </p>
 
-      <div className="flex flex-wrap items-center gap-3 text-[11px] text-muted-foreground">
+      <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
         {(['good', 'caution', 'avoid'] as Suitability[]).map((s) => (
           <span key={s} className="flex items-center gap-1">
             <span className={`h-2 w-2 rounded-full ${CLASS_MAP[s]}`} />

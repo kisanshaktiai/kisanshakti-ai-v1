@@ -313,9 +313,9 @@ export function DiagnosticEscalationUI({
                   size="lg"
                   className={cn(
                     "w-full h-16 text-lg font-semibold rounded-2xl gap-3",
-                    "bg-gradient-to-r from-primary to-primary/80",
+                    "bg-primary",
                     "hover:from-primary/90 hover:to-primary/70",
-                    "shadow-lg shadow-primary/30",
+                    "border border-border",
                     "disabled:opacity-50"
                   )}
                 >

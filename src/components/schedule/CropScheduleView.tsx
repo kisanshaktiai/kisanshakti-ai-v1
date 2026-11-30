@@ -479,7 +479,7 @@ const CropScheduleView: React.FC<CropScheduleViewProps> = ({ landId, landName, c
         <div className="flex flex-col items-center justify-center min-h-[60vh] px-4">
           <div className="text-center space-y-4 max-w-sm">
             <div className="relative">
-              <Calendar className="h-20 w-20 text-primary/60 mx-auto animate-pulse" />
+              <Calendar className="h-20 w-20 text-primary/60 mx-auto" />
               <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent" />
             </div>
             <h3 className="text-xl font-bold text-foreground">{t('schedule.schedule_view.no_schedule_available')}</h3>

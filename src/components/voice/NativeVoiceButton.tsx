@@ -94,7 +94,7 @@ export function NativeVoiceButton({
             initial={{ opacity: 0, y: 20, scale: 0.95 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.95 }}
-            className="absolute bottom-20 right-0 w-72 bg-card border border-border rounded-2xl shadow-xl overflow-hidden"
+            className="absolute bottom-20 right-0 w-72 bg-card border border-border rounded-2xl overflow-hidden"
           >
             {/* Header */}
             <div className="flex items-center justify-between px-4 py-3 bg-muted/50 border-b border-border">
@@ -202,7 +202,7 @@ export function NativeVoiceButton({
         disabled={isProcessing}
         className={cn(
           'relative rounded-full flex items-center justify-center',
-          'transition-all duration-200 shadow-lg',
+          'transition-all duration-200 border border-border',
           sizeClasses[size],
           isListening && 'bg-destructive text-destructive-foreground',
           isProcessing && 'bg-primary text-primary-foreground',

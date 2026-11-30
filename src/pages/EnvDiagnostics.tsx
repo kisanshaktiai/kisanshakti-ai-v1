@@ -362,7 +362,7 @@ function GddSparkline({ series }: { series: any[] }) {
           vectorEffect="non-scaling-stroke"
         />
       </svg>
-      <p className="text-[10px] text-muted-foreground">
+      <p className="text-xs text-muted-foreground">
         max {max.toFixed(1)} °Cd/day · {values.length} days
       </p>
     </div>

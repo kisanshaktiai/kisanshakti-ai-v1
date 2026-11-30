@@ -34,9 +34,9 @@ export function OfflineIndicator() {
   return (
     <div className={cn(
       "fixed top-0 left-0 right-0 z-50",
-      "bg-warning/90 backdrop-blur-sm text-warning-foreground px-4 py-2",
+      "bg-warning/90 text-warning-foreground px-4 py-2",
       "flex items-center justify-between gap-2",
-      "animate-in slide-in-from-top duration-300 shadow-lg"
+      "animate-in slide-in-from-top duration-300 border border-border"
     )}>
       <div className="flex items-center gap-2">
         <WifiOff className="h-4 w-4 animate-pulse" />

@@ -156,7 +156,7 @@ export function MarketCropDetailSheet({
             <div className="grid grid-cols-3 gap-1 p-1 rounded-lg bg-muted mb-3">
               {(Object.keys(PERIOD_LABEL) as Period[]).map((p) => (
                 <Button variant="quiet" key={p} type="button" onClick={() => setPeriod(p)} aria-pressed={period === p}
-                  className={cn('h-10 rounded-md px-2 text-xs font-semibold', period === p ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground')}>
+                  className={cn('h-10 rounded-md px-2 text-xs font-semibold', period === p ? 'bg-card text-foreground' : 'text-muted-foreground')}>
                   {t(PERIOD_LABEL[p])}
                 </Button>
               ))}

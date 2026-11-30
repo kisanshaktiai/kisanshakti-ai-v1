@@ -77,8 +77,8 @@ export function ColorCodedCard({
         className={cn(
           "w-full px-3 py-2.5 relative",
           "border-l-4 rounded-lg",
-          "bg-gradient-to-r from-card/80 to-card/50",
-          "hover:shadow-sm transition-shadow duration-200"
+          "bg-card/80",
+          "transition-shadow duration-200"
         )} 
         style={{
           borderLeftColor: card.color

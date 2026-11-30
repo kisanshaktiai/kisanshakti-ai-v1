@@ -106,7 +106,7 @@ export function EtoRainMiniTimeline({ series, isLoading }: EtoRainMiniTimelinePr
         </div>
       )}
 
-      <div className="flex items-center gap-4 text-[11px] text-muted-foreground">
+      <div className="flex items-center gap-4 text-xs text-muted-foreground">
         <span className="flex items-center gap-1">
           <span className="h-2 w-2 rounded-sm bg-primary" />
           {t('farmIntel.timeline.rain')}

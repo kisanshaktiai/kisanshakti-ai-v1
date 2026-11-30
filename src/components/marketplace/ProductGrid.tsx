@@ -152,7 +152,7 @@ export function ProductGrid({
                 </p>
                 {product.seller.seller_rating && product.seller.seller_rating > 0 && (
                   <div className="flex items-center gap-1">
-                    <Star className="w-3 h-3 fill-yellow-500 text-yellow-500" />
+                    <Star className="w-3 h-3 fill-warning text-warning" />
                     <span className="text-xs">{product.seller.seller_rating.toFixed(1)}</span>
                     {product.seller.seller_verified && (
                       <Badge variant="secondary" className="text-xs h-4 px-1">

@@ -224,7 +224,7 @@ export const CanonicalAdvisoryCard: React.FC<CanonicalAdvisoryCardProps> = ({ ad
               <h3 className="font-bold text-sm text-foreground">{diagnosis.problem}</h3>
             </div>
             {diagnosis.risk_level && (
-              <Badge variant="outline" className={cn('text-[10px] shrink-0',
+              <Badge variant="outline" className={cn('text-xs shrink-0',
                 diagnosis.risk_level === 'HIGH' || diagnosis.risk_level === 'CRITICAL' ? 'border-destructive/50 text-destructive' : 'border-muted-foreground/30'
               )}>
                 {diagnosis.risk_level}
@@ -320,7 +320,7 @@ export const CanonicalAdvisoryCard: React.FC<CanonicalAdvisoryCardProps> = ({ ad
             )}
             {safety.phi_days != null && (
               <div className="flex items-center gap-2 text-xs">
-                <Badge variant="outline" className="text-[10px] border-destructive/30 text-destructive">
+                <Badge variant="outline" className="text-xs border-destructive/30 text-destructive">
                   PHI: {safety.phi_days} days
                 </Badge>
                 {safety.phi_instruction && <span className="text-muted-foreground">{safety.phi_instruction}</span>}
@@ -434,7 +434,7 @@ export const CanonicalAdvisoryCard: React.FC<CanonicalAdvisoryCardProps> = ({ ad
       <div className="border-t border-border/30 pt-1">
         <button 
           onClick={() => setShowTrace(!showTrace)}
-          className="flex items-center gap-1.5 text-[10px] text-muted-foreground/40 hover:text-muted-foreground/60 transition-colors w-full"
+          className="flex items-center gap-1.5 text-xs text-muted-foreground/40 hover:text-muted-foreground/60 transition-colors w-full"
         >
           <Microscope className="h-3 w-3" />
            <span>Traceability</span>
@@ -448,7 +448,7 @@ export const CanonicalAdvisoryCard: React.FC<CanonicalAdvisoryCardProps> = ({ ad
               exit={{ height: 0, opacity: 0 }}
               className="overflow-hidden"
             >
-              <div className="pt-1.5 space-y-0.5 text-[10px] text-muted-foreground/40">
+              <div className="pt-1.5 space-y-0.5 text-xs text-muted-foreground/40">
                 <p>🔗 Rule: {trace.rule_id}</p>
                 <p>📊 Confidence: {Math.min(Math.round(trace.confidence_score * 100), 100)}%</p>
                 {trace.scientific_source && <p>📚 Source: {trace.scientific_source}</p>}

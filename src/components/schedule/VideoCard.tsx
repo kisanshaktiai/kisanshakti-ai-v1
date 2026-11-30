@@ -12,12 +12,12 @@ interface VideoCardProps {
 export function VideoCard({ video, onClick }: VideoCardProps) {
   return (
     <Card 
-      className="cursor-pointer overflow-hidden hover:shadow-lg transition-all duration-300 hover:scale-[1.02] group"
+      className="cursor-pointer overflow-hidden transition-all duration-300 hover:scale-[1.02] group"
       onClick={onClick}
     >
       <CardContent className="p-0">
         {/* Thumbnail */}
-        <div className="relative aspect-video bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center overflow-hidden">
+        <div className="relative aspect-video bg-primary/20 flex items-center justify-center overflow-hidden">
           {video.thumbnail_url ? (
             <img 
               src={video.thumbnail_url} 
@@ -34,7 +34,7 @@ export function VideoCard({ video, onClick }: VideoCardProps) {
           {/* Play Overlay */}
           <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-all duration-300 flex items-center justify-center">
             <div className="opacity-0 group-hover:opacity-100 transition-opacity">
-              <div className="w-16 h-16 rounded-full bg-white/90 flex items-center justify-center shadow-lg">
+              <div className="w-16 h-16 rounded-full bg-white/90 flex items-center justify-center border border-border">
                 <PlayCircle className="h-8 w-8 text-primary" />
               </div>
             </div>
@@ -84,7 +84,7 @@ export function VideoCard({ video, onClick }: VideoCardProps) {
                 <Badge 
                   key={idx} 
                   variant="secondary" 
-                  className="text-[10px] h-5"
+                  className="text-xs h-5"
                 >
                   {tag}
                 </Badge>

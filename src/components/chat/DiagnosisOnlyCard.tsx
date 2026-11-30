@@ -64,7 +64,7 @@ export function DiagnosisOnlyCard({ analysis, imageUrl, language = 'en' }: Diagn
             }}
           />
           <div className="absolute top-2 right-2">
-            <Badge className="bg-success text-white shadow-lg">
+            <Badge className="bg-success text-white border border-border">
               <CheckCircle className="h-3 w-3 mr-1" />
               {labels.analyzed}
             </Badge>

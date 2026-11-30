@@ -196,7 +196,7 @@ function SingleChoiceOption({ option, index, isSelected, onSelect, isDiagnostic 
         isPhotoOption && isDiagnostic
           ? "border-info/40 bg-info/5 hover:border-info/60 hover:bg-info/10"
           : isSelected
-            ? "border-primary bg-primary/10 shadow-md ring-2 ring-primary/20"
+            ? "border-primary bg-primary/10 ring-2 ring-primary/20"
             : "border-border bg-card hover:border-primary/40 hover:bg-accent/50",
         
         // Diagnostic mode - larger touch target
@@ -280,7 +280,7 @@ function MultiChoiceOption({ option, index, isSelected, onToggle, isDiagnostic }
         "focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
         isDiagnostic ? "min-h-[68px]" : "min-h-[56px]",
         isSelected
-          ? "border-primary bg-primary/10 shadow-md ring-2 ring-primary/20"
+          ? "border-primary bg-primary/10 ring-2 ring-primary/20"
           : "border-border bg-card hover:border-primary/40 hover:bg-accent/50"
       )}
     >
@@ -507,7 +507,7 @@ export function ClarificationOptionsUI({
             className={cn(
               "w-full h-12 font-semibold rounded-xl",
               "bg-primary hover:bg-primary/90",
-              "shadow-md shadow-primary/20",
+              "border border-border",
               "disabled:opacity-50"
             )}
           >
