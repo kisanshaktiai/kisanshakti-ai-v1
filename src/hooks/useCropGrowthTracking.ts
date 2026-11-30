@@ -63,6 +63,23 @@ interface CropGrowthAlert {
   created_at: string;
 }
 
+/**
+ * One photo check of this land, as the central photo tool stored it (crop_photo_diagnosis).
+ * `perception` is what the vision model saw — crop check, visible stage, signs — and nothing else:
+ * advice comes from the Decision Brain, not from this row.
+ */
+export interface CropPhotoEvidence {
+  id: string;
+  status: string;
+  purpose: string;
+  created_at: string;
+  perception: {
+    crop_check?: { status?: 'match' | 'mismatch' | 'uncertain'; seen_crop_code?: string | null; confidence?: number } | null;
+    stage_observation?: { stage_code?: string | null; confidence?: number } | null;
+    observations?: Array<{ observation_code: string; confidence: number }> | null;
+  } | null;
+}
+
 export function useCropGrowthTracking(landId?: string, farmerId?: string, tenantId?: string) {
   const { i18n } = useTranslation();
   const queryClient = useQueryClient();
@@ -104,6 +121,27 @@ export function useCropGrowthTracking(landId?: string, farmerId?: string, tenant
 
       if (error) throw error;
       return data as CropGrowthAnalysis | null;
+    },
+    enabled: !!landId
+  });
+
+  // Newest photo check of this land from the central photo tool (CropPhotoCapture -> crop_photo_diagnosis).
+  // The page's "Take photo" button writes here; crop_growth_analysis above is the older store.
+  const { data: latestEvidence, isLoading: evidenceLoading, refetch: refetchEvidence } = useQuery({
+    queryKey: ['crop-photo-evidence', landId],
+    queryFn: async () => {
+      if (!landId) return null;
+
+      const { data, error } = await supabase
+        .from('crop_photo_diagnosis')
+        .select('id, status, purpose, created_at, perception')
+        .eq('land_id', landId)
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (error) throw error;
+      return data as unknown as CropPhotoEvidence | null;
     },
     enabled: !!landId
   });
@@ -244,6 +282,8 @@ export function useCropGrowthTracking(landId?: string, farmerId?: string, tenant
     uploadsLoading,
     latestAnalysis,
     analysisLoading,
+    latestEvidence,
+    evidenceLoading,
     analysisHistory,
     alerts,
     isAnalyzing,
@@ -253,6 +293,7 @@ export function useCropGrowthTracking(landId?: string, farmerId?: string, tenant
     refetch: () => {
       refetchUploads();
       refetchAnalysis();
+      refetchEvidence();
       refetchAlerts();
     }
   };

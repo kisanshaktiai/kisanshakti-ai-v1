@@ -227,6 +227,40 @@
         "generic": "Photo is not clear. Please take again."
       },
       "maxPhotos": "You can send up to {{count}} photos together."
+    },
+    "stage3d": {
+      "title": "How your crop should look now",
+      "play": "Play the season so far",
+      "canvas_label": "{{crop}} at the {{stage}} stage, drawn from the crop stage table",
+      "turn_hint": "Slide your finger to turn the plant",
+      "no_height": "The expected height for this crop is not in the stage table yet, so the plant is drawn without a height scale."
+    },
+    "ask": {
+      "title": "Now show us your real crop",
+      "body": "The drawing is only an estimate. Your photo shows what is really in the field.",
+      "shot_plant": "Whole plant, with a stick beside it",
+      "shot_leaf": "One leaf, from close",
+      "shot_rows": "The rows, from the field edge"
+    },
+    "evidence": {
+      "title": "Expected and seen",
+      "expected": "Expected",
+      "seen": "Seen in photo",
+      "row_crop": "Crop",
+      "row_stage": "Stage",
+      "row_signs": "Signs seen",
+      "crop_match": "Same crop",
+      "crop_mismatch": "Looks like another crop",
+      "crop_uncertain": "Not clear",
+      "stage_same": "Same as expected",
+      "stage_earlier": "Earlier than expected",
+      "stage_later": "Later than expected",
+      "signs_none": "None",
+      "signs_count": "{{count}} seen",
+      "sure": "{{pct}}% sure",
+      "not_seen": "Could not tell",
+      "not_readable": "The last photo could not be read. Please take it again in daylight.",
+      "note": "The left side is an estimate from the crop stage table. The right side is what was seen in your photo."
     }
   }
 }

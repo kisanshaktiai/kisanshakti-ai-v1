@@ -9,6 +9,10 @@ import { useCropNames } from '@/hooks/useCropNames';
 import { useAuthStore } from '@/stores/authStore';
 import { useTenant } from '@/contexts/TenantContext';
 import { useCropGrowthTracking } from '@/hooks/useCropGrowthTracking';
+import { useFieldSky } from '@/hooks/useFieldSky';
+import { resolveCrop } from '@/lib/cropNames';
+import { CropStage3D } from '@/components/crop-growth/CropStage3D';
+import { CropPhotoEvidenceCard } from '@/components/crop-growth/CropPhotoEvidenceCard';
 import { CropPhotoCapture } from '@/components/Photo/CropPhotoCapture';
 import { CropGrowthAnalysisCard } from '@/components/crop-growth/CropGrowthAnalysisCard';
 import { CropGrowthAlerts } from '@/components/crop-growth/CropGrowthAlerts';
@@ -49,6 +53,7 @@ export default function CropGrowthTracking() {
     uploadsLoading,
     latestAnalysis,
     analysisLoading,
+    latestEvidence,
     analysisHistory,
     alerts,
     isAnalyzing,
@@ -59,6 +64,13 @@ export default function CropGrowthTracking() {
   } = useCropGrowthTracking(selectedLandId || undefined, user?.id, tenant?.id);
 
   const selectedLand = lands?.find(l => l.id === selectedLandId);
+
+  // The crop's stage for this land (phenology engine) and its lane in the stage table — the same model the land page uses.
+  const sky = useFieldSky(selectedLandId);
+  const selectedCropId = (selectedLand as { current_crop_id?: string | null } | undefined)?.current_crop_id;
+  const selectedCropName = selectedLand?.current_crop ? cropNameOf(selectedLand.current_crop, selectedCropId) : undefined;
+  // How this kind of plant is built, when the crops row says so (metadata.plant_form); otherwise the default form is drawn.
+  const plantForm = (resolveCrop(selectedLand?.current_crop, selectedCropId)?.metadata as { plant_form?: string } | null | undefined)?.plant_form ?? null;
 
   return (
     <div className="min-h-full bg-background">
@@ -130,10 +142,25 @@ export default function CropGrowthTracking() {
 
         {selectedLandId && (
           <>
-            {/* Upload Section */}
-            <Button className="w-full min-h-12 whitespace-normal" onClick={() => setCaptureOpen(true)} disabled={!selectedLand || !user?.tenantId}>
-              <Camera className="h-5 w-5 mr-2 shrink-0" />{t('cropGrowth.takePhoto')}
-            </Button>
+            {/* What the stage table expects now, as a plant the farmer can turn */}
+            <CropStage3D sky={sky} plantForm={plantForm} cropName={selectedCropName} landName={selectedLand?.name} />
+
+            {/* Upload Section: the drawing is an estimate; the farmer's photo is the evidence */}
+            <div className="rounded-xl border border-primary bg-primary/5 p-4">
+              <p className="lf-head">{t('cropGrowth.ask.title', 'Now show us your real crop')}</p>
+              <p className="lf-cap text-muted-foreground mt-1">{t('cropGrowth.ask.body', 'The drawing is only an estimate. Your photo shows what is really in the field.')}</p>
+              <ol className="lf-grid3 mt-3">
+                {(['plant', 'leaf', 'rows'] as const).map((shot, i) => (
+                  <li key={shot} className="rounded-xl bg-card border border-border p-2 text-center">
+                    <span className="lf-cap mx-auto grid h-7 w-7 place-items-center rounded-full bg-primary text-primary-foreground font-bold tabular-nums">{i + 1}</span>
+                    <span className="lf-cap block mt-1.5" style={{ overflowWrap: 'anywhere' }}>{t(`cropGrowth.ask.shot_${shot}`)}</span>
+                  </li>
+                ))}
+              </ol>
+              <Button className="w-full min-h-12 whitespace-normal mt-3" onClick={() => setCaptureOpen(true)} disabled={!selectedLand || !user?.tenantId}>
+                <Camera className="h-5 w-5 mr-2 shrink-0" />{t('cropGrowth.takePhoto')}
+              </Button>
+            </div>
             {selectedLand && user?.tenantId && (
               <CropPhotoCapture
                 isOpen={captureOpen}
@@ -144,6 +171,11 @@ export default function CropGrowthTracking() {
                 landId={selectedLand.id}
                 onAnswer={() => refetch()}
               />
+            )}
+
+            {/* The newest photo check of this land beside what the stage table expects */}
+            {latestEvidence && (
+              <CropPhotoEvidenceCard sky={sky} evidence={latestEvidence} cropName={selectedCropName} landName={selectedLand?.name} />
             )}
 
             {/* Alerts */}
