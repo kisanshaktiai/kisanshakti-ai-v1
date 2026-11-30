@@ -436,7 +436,10 @@
       "failed_load_crops": "Failed to load crops",
       "search_placeholder": "Search crops...",
       "hot": "Hot",
-      "retry": "Retry"
+      "retry": "Retry",
+      "all_groups": "All groups",
+      "clear_search": "Clear search",
+      "no_results": "No crop found. Try another name."
     },
     "sowing": "Sowing",
     "harvest": "Harvest",

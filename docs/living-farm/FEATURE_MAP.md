@@ -184,3 +184,13 @@ Two links corrected (2026-11-30):
 - Check screen, "Water in the root zone" band: opened the weather page; now opens that land's satellite page (`/app/lands/:id/ndvi`). The sky band above it still opens weather.
 - Work screen, "Full schedule": opened the list of all lands' schedules; now opens the chosen land's schedule directly (`/app/schedule?landId=<land>`; `Schedule.tsx` reads the land once and shows its schedule). "Make a schedule", shown when the land has none, still opens the schedule page as before.
 - Work screen, "Make a schedule" (shown when the chosen land has none): now opens that land's crop form directly (`/app/schedule?landId=<land>&new=1`), the same step as picking the land from the list.
+
+**Crop photos and crop picker (2026-11-30).**
+- Photos: 112 crop photos (256 px WebP, 1.3 MB in all) are shipped with the app in `public/crop-icons/v1/{crop id}.webp`, one per row of `crops`, named by the crop's id. `CropImage` shows the shipped photo first, then the same path in the `crop-icons` storage bucket (for crops added after a release; the bucket does not exist yet), then the stored emoji.
+- Crop picker (`CentralizedCropSelector`, used by Schedule crop step, Add-land confirm card, and both intercrop pickers): rebuilt in the Living Farm look. Group tiles show a four-photo tile made from that group's own crops and the number of crops. Crop tiles are a large photo with the name in the app language and the English name under it. The chosen crop has a primary border, tint and tick.
+- Search now looks across all groups and matches the English, Hindi and Marathi names.
+- Groups and active crops are read once when the picker opens (same tables and filters as before; one crops query instead of one per group).
+- Groups with no active crop are not shown (14 of 20 groups on 2026-11-30); they appear on their own when a crop is added to them.
+- A "Back to all groups" pill is always shown inside a group (the Schedule and intercrop screens had no way back before).
+- Removed from the picker: the "Hot" badge, which was set from four crop names written in code, and the raw season word under two crops.
+- `onSelect(cropId, cropName, localizedName, englishName)` is unchanged.

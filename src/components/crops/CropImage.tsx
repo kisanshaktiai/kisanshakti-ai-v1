@@ -16,20 +16,29 @@ export interface CropImageProps {
   size?: number;
 }
 
-/** Deterministic, UUID-keyed crop photo (crop-icons/v1/{id}.webp) with emoji fallback. */
+/**
+ * Deterministic, UUID-keyed crop photo with emoji fallback.
+ * Sources, in order: the photo shipped with the app (crop-icons/v1/{id}.webp, works offline),
+ * then the same path in the crop-icons storage bucket (for crops added after a release).
+ */
 export const CropImage: React.FC<CropImageProps> = ({ cropId, cropName, fallbackIcon, className, size }) => {
-  const [failed, setFailed] = useState(false);
+  const [sourceIndex, setSourceIndex] = useState(0);
   const [loaded, setLoaded] = useState(false);
 
-  useEffect(() => { setFailed(false); setLoaded(false); }, [cropId]);
+  useEffect(() => { setSourceIndex(0); setLoaded(false); }, [cropId]);
 
-  const src = useMemo(() => {
-    if (!cropId || !UUID_RE.test(cropId)) return null;
-    return supabase.storage.from('crop-icons').getPublicUrl(`v1/${cropId}.webp`).data.publicUrl;
+  const sources = useMemo(() => {
+    if (!cropId || !UUID_RE.test(cropId)) return [];
+    const path = `v1/${cropId.toLowerCase()}.webp`;
+    return [
+      `${import.meta.env.BASE_URL}crop-icons/${path}`,
+      supabase.storage.from('crop-icons').getPublicUrl(path).data.publicUrl,
+    ];
   }, [cropId]);
 
   const style = size ? { width: size, height: size } : undefined;
-  const showImage = !!src && !failed;
+  const src = sources[sourceIndex];
+  const showImage = !!src;
 
   return (
     <span
@@ -43,13 +52,14 @@ export const CropImage: React.FC<CropImageProps> = ({ cropId, cropName, fallback
       )}
       {showImage && (
         <img
+          key={src}
           src={src}
           alt={cropName}
           loading="lazy"
           decoding="async"
           onLoad={() => setLoaded(true)}
-          onError={() => setFailed(true)}
-          className={cn('absolute inset-0 h-full w-full object-contain p-0.5', loaded ? 'opacity-100' : 'opacity-0')}
+          onError={() => { setLoaded(false); setSourceIndex((i) => i + 1); }}
+          className={cn('absolute inset-0 h-full w-full object-cover', loaded ? 'opacity-100' : 'opacity-0')}
         />
       )}
     </span>
