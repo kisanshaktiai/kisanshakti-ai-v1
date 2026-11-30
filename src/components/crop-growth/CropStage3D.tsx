@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Droplets, Flame, Play, Rotate3d } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { stageKey, type FieldSky, type StageStep } from '@/hooks/useFieldSky';
+import '@/living/living.css';
 
 /**
  * "How your crop should look now" — the crop of this land as a plant the farmer can turn with a finger.
@@ -18,7 +19,8 @@ import { stageKey, type FieldSky, type StageStep } from '@/hooks/useFieldSky';
  *   - leaves                 expected_leaf_count when the stage row has it
  *   - greenness              the stage's expected NDVI band relative to the lane's greenest stage
  *   - shape                  a plant FORM (how a kind of plant is built: one upright stem, a clump of
- *                            shoots, tall canes, a branching bush). The form is read from the crops row
+ *                            shoots, tall canes, a branching bush, leaves from the ground, a vine along
+ *                            the ground, a tree on a trunk). The form is read from the crops row
  *                            (metadata.plant_form); a crop without one is drawn in the default form.
  *                            Forms are drawing instructions only; no crop is named in this file
  * It is a drawing of what the stage table expects, not the farmer's field. The note under it says so, and
@@ -46,13 +48,24 @@ interface PlantForm {
   leaves: number;
   /** leaf width as a share of its length */
   leafWidth: number;
+  /** share of a shoot that carries leaves, from its base (default 0.68) */
+  leafZone?: number;
+  /** share of the plant's height that is one woody trunk before the shoots branch off */
+  trunk?: number;
+  /** shoots run along the ground instead of rising */
+  trail?: boolean;
 }
 const PLANT_FORMS: Record<string, PlantForm> = {
   upright_single: { shoots: 1, splay: 0, bareStem: 0.1, leafLength: 0.42, droop: 0.75, leaves: 8, leafWidth: 0.11 },
   clump_grass: { shoots: 7, splay: 0.16, bareStem: 0.05, leafLength: 0.55, droop: 0.7, leaves: 5, leafWidth: 0.045 },
   tall_cane: { shoots: 6, splay: 0.1, bareStem: 0.6, leafLength: 0.42, droop: 0.9, leaves: 8, leafWidth: 0.05 },
   bushy_broadleaf: { shoots: 5, splay: 0.3, bareStem: 0.15, leafLength: 0.28, droop: 0.45, leaves: 7, leafWidth: 0.3 },
+  rosette: { shoots: 1, splay: 0, bareStem: 0, leafLength: 0.95, droop: 0.35, leaves: 7, leafWidth: 0.08, leafZone: 0.1 },
+  trailing_vine: { shoots: 4, splay: 0, bareStem: 0, leafLength: 0.22, droop: 0.5, leaves: 8, leafWidth: 0.7, leafZone: 0.95, trail: true },
+  tree: { shoots: 7, splay: 0.6, bareStem: 0, leafLength: 0.2, droop: 0.4, leaves: 9, leafWidth: 0.4, leafZone: 0.95, trunk: 0.4 },
 };
+/** the forms a crops row may name in metadata.plant_form */
+export const PLANT_FORM_KEYS = Object.keys(PLANT_FORMS);
 const DEFAULT_FORM = 'upright_single';
 
 /** UI timings and sizes only — nothing agronomic. */
@@ -146,6 +159,8 @@ function CropStage3DView({ sky, plantForm, cropName, landName, className }: Crop
     const wrapStyle = getComputedStyle(wrap);
     const font = `${wrapStyle.fontSize} ${wrapStyle.fontFamily}`;
     const hasHeights = geo.hasHeights;
+    // the upright cm scale is drawn only for a plant that stands up and whose lane carries heights
+    const showScale = hasHeights && !form.trail;
 
     let width = wrap.clientWidth;
     const size = () => {
@@ -167,9 +182,11 @@ function CropStage3DView({ sky, plantForm, cropName, landName, className }: Crop
       cur.height += (to.height - cur.height) * ease; cur.leaves += (to.leaves - cur.leaves) * ease;
       cur.green += (to.green - cur.green) * ease; cur.grown += (to.grown - cur.grown) * ease;
 
-      const W = width, H = CANVAS_H, groundY = H - 40, cx = W / 2 + (hasHeights ? 6 : 0);
+      const W = width, H = CANVAS_H, groundY = H - 40, cx = W / 2 + (showScale ? 6 : 0);
       // the view always fits the plant; with a height scale it grows from knee-high to the full crop
-      const viewCm = hasHeights ? Math.max(cur.height * 1.25, 60) : 125;
+      const viewCm = showScale ? Math.max(cur.height * 1.25, 60) : 125;
+      // without the scale the plant is drawn to fit the view, by how far grown it is
+      const plantH = showScale || !hasHeights ? cur.height : cur.grown * 100;
       const s = (H - 76) / viewCm;
       const cosT = Math.cos(turn), sinT = Math.sin(turn);
       const project = (x: number, y: number, z: number): [number, number, number] => {
@@ -185,12 +202,15 @@ function CropStage3DView({ sky, plantForm, cropName, landName, className }: Crop
       ctx.strokeStyle = token('--border'); ctx.lineWidth = 14; ctx.lineCap = 'round';
       ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
 
-      if (hasHeights) {
+      if (showScale) {
         // a person for scale, and the cm scale with the height this stage expects
         const personH = SCALE_PERSON_CM * s, px = W - 28;
-        ctx.fillStyle = token('--foreground', 0.1);
-        ctx.beginPath(); ctx.arc(px, groundY - personH + 11 * s, 11 * s, 0, Math.PI * 2); ctx.fill();
-        ctx.fillRect(px - 17 * s, groundY - personH + 25 * s, 34 * s, personH - 25 * s);
+        // the person is drawn only when all of him fits; beside a small plant the scale alone is clearer
+        if (personH <= groundY - 8) {
+          ctx.fillStyle = token('--foreground', 0.1);
+          ctx.beginPath(); ctx.arc(px, groundY - personH + 11 * s, 11 * s, 0, Math.PI * 2); ctx.fill();
+          ctx.fillRect(px - 17 * s, groundY - personH + 25 * s, 34 * s, personH - 25 * s);
+        }
         const step = [10, 20, 25, 50, 100].find((v) => v >= viewCm / 5) ?? 100;
         ctx.strokeStyle = token('--muted-foreground', 0.7); ctx.fillStyle = token('--muted-foreground'); ctx.lineWidth = 1.5; ctx.lineCap = 'butt';
         ctx.font = font; ctx.textAlign = 'left';
@@ -217,17 +237,32 @@ function CropStage3DView({ sky, plantForm, cropName, landName, className }: Crop
         }
         ctx.globalAlpha = 1;
       };
+      const shade = (d: number) => clamp(0.1 + d / (viewCm * 1.6), 0, 0.3);
+      const trunkH = plantH * (form.trunk ?? 0);
+      const zone = form.leafZone ?? 0.68;
+      if (trunkH > 0) {
+        // one woody trunk; the shoots branch from its top
+        const foot = project(0, 0, 0), crown = project(0, trunkH, 0);
+        items.push({ depth: 0, paint: () => {
+          ctx.lineCap = 'round'; ctx.lineWidth = clamp(plantH * s * 0.05, 4, 14);
+          ctx.beginPath(); ctx.moveTo(foot[0], foot[1]); ctx.lineTo(crown[0], crown[1]);
+          ctx.strokeStyle = token('--warning'); ctx.stroke();
+          ctx.strokeStyle = token('--foreground', 0.4); ctx.stroke();
+        } });
+      }
       for (let i = 0; i < form.shoots; i++) {
         const present = clamp(shoots - i, 0, 1);
         if (present <= 0) continue;
         const angle = i * GOLDEN_ANGLE;
-        const spread = i ? (8 + seeded(i) * 14) * (0.4 + cur.grown * 0.6) * (hasHeights ? 1 : 0.6) : 0;
+        const spread = i && trunkH === 0 ? (8 + seeded(i) * 14) * (0.4 + cur.grown * 0.6) * (showScale ? 1 : 0.6) : 0;
         const bx = Math.cos(angle) * spread, bz = Math.sin(angle) * spread;
-        const h = cur.height * (0.8 + 0.2 * seeded(i + 20)) * present;
-        const leanX = i ? Math.cos(angle) * form.splay : 0, leanZ = i ? Math.sin(angle) * form.splay : 0;
-        const at = (y: number) => project(bx + leanX * y, y, bz + leanZ * y);
-        const base = at(0), top = at(h * 0.68), bareTop = at(h * bare);
-        const shade = (d: number) => clamp(0.1 + d / (viewCm * 1.6), 0, 0.3);
+        // h is the length of this shoot; a shoot rises (leaning outward), or runs along the ground
+        const h = (plantH - trunkH) * (0.8 + 0.2 * seeded(i + 20)) * present;
+        const ax = form.trail ? Math.cos(angle) * 0.75 : i ? Math.cos(angle) * form.splay : 0;
+        const az = form.trail ? Math.sin(angle) * 0.75 : i ? Math.sin(angle) * form.splay : 0;
+        const ay = form.trail ? 0.08 : 1;
+        const at = (y: number) => project(bx + ax * y, trunkH + ay * y, bz + az * y);
+        const base = at(0), top = at(h * zone), bareTop = at(h * bare);
 
         items.push({ depth: base[2], paint: () => {
           ctx.lineCap = 'round';
@@ -250,15 +285,15 @@ function CropStage3DView({ sky, plantForm, cropName, landName, className }: Crop
           if (leafPresent <= 0) continue;
           const up = leafCount > 1 ? clamp(j / (leafCount - 1), 0, 1) : 1;
           const low = bare > 0.1 ? h * bare * 0.85 : h * 0.06;
-          const y0 = low + (h * 0.68 - low) * up;
-          const len = (h * form.leafLength + (hasHeights ? 8 : 6)) * leafPresent * (0.75 + 0.25 * seeded(i * 13 + j));
+          const y0 = low + (h * zone - low) * up;
+          const len = (h * form.leafLength + (showScale ? 8 : 6)) * leafPresent * (0.75 + 0.25 * seeded(i * 13 + j));
           const dir = angle + j * GOLDEN_ANGLE;
           const droop = form.droop * (0.6 + 0.65 * (1 - up)), rise = 1.2 - 0.3 * (1 - up);
           const pts: Array<[number, number, number]> = [];
           let depth = 0;
           for (let u = 0; u <= 6; u++) {
-            const v = u / 6, out = len * 0.8 * v, y = Math.max(0.5, y0 + len * (rise * v - droop * v * v));
-            const p = project(bx + leanX * y0 + Math.cos(dir) * out, y, bz + leanZ * y0 + Math.sin(dir) * out);
+            const v = u / 6, out = len * 0.8 * v, y = Math.max(0.5, trunkH + ay * y0 + len * (rise * v - droop * v * v));
+            const p = project(bx + ax * y0 + Math.cos(dir) * out, y, bz + az * y0 + Math.sin(dir) * out);
             pts.push(p); depth += p[2] / 7;
           }
           items.push({ depth: depth + 0.01, paint: () => {
@@ -311,7 +346,8 @@ function CropStage3DView({ sky, plantForm, cropName, landName, className }: Crop
     const onMove = (e: PointerEvent) => { if (drag) { turn = drag.turn + (e.clientX - drag.x) * 0.012; start(); } };
     const onUp = () => { drag = null; };
     const onVisible = () => { if (document.hidden) { running = false; if (raf) cancelAnimationFrame(raf); raf = 0; } else start(); };
-    const resize = new ResizeObserver(() => { size(); start(); });
+    // resizing a canvas wipes it, so it is redrawn in the same step and never shows blank
+    const resize = new ResizeObserver(() => { size(); draw(); start(); });
     resize.observe(wrap);
     canvas.addEventListener('pointerdown', onDown); canvas.addEventListener('pointermove', onMove);
     canvas.addEventListener('pointerup', onUp); canvas.addEventListener('pointerleave', onUp); canvas.addEventListener('pointercancel', onUp);
