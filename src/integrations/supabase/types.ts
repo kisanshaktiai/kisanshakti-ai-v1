@@ -1009,7 +1009,7 @@ export type Database = {
           created_at?: string | null
           email: string
           full_name?: string | null
-          id?: string
+          id: string
           is_active?: boolean
           role?: string
           updated_at?: string | null
@@ -1023,7 +1023,15 @@ export type Database = {
           role?: string
           updated_at?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "admin_users_role_fk"
+            columns: ["role"]
+            isOneToOne: false
+            referencedRelation: "platform_roles"
+            referencedColumns: ["role_key"]
+          },
+        ]
       }
       advisory_audit_log: {
         Row: {
@@ -26117,6 +26125,68 @@ export type Database = {
           },
         ]
       }
+      platform_role_modules: {
+        Row: {
+          can_edit: boolean
+          created_at: string
+          module_key: string
+          role_key: string
+        }
+        Insert: {
+          can_edit?: boolean
+          created_at?: string
+          module_key: string
+          role_key: string
+        }
+        Update: {
+          can_edit?: boolean
+          created_at?: string
+          module_key?: string
+          role_key?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "platform_role_modules_role_key_fkey"
+            columns: ["role_key"]
+            isOneToOne: false
+            referencedRelation: "platform_roles"
+            referencedColumns: ["role_key"]
+          },
+        ]
+      }
+      platform_roles: {
+        Row: {
+          created_at: string
+          description: string
+          display_name: string
+          is_assignable: boolean
+          is_owner: boolean
+          role_key: string
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description: string
+          display_name: string
+          is_assignable?: boolean
+          is_owner?: boolean
+          role_key: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          display_name?: string
+          is_assignable?: boolean
+          is_owner?: boolean
+          role_key?: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       poll_votes: {
         Row: {
           farmer_id: string
@@ -47242,6 +47312,8 @@ export type Database = {
         Args: { p_fields: Json; p_rule_id: string }
         Returns: Json
       }
+      has_platform_module: { Args: { p_module: string }; Returns: boolean }
+      has_platform_module_edit: { Args: { p_module: string }; Returns: boolean }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
