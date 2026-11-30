@@ -458,7 +458,19 @@
         "choose_date": "दूसरी तारीख चुनें",
         "days_ago_note": "{{days}} दिन पहले",
         "today_note": "आज बोया"
-      }
+      },
+      "intercrop_area_chip": "{{max}} में से {{count}} · {{percent}}% क्षेत्र",
+      "crop_cycle_label": "फसल चक्र",
+      "crop_cycle_required": "फसल चक्र चुनें",
+      "cultivation_method_title": "आप यह फसल कैसे लगा रहे हैं?",
+      "cultivation_method_required": "शेड्यूल बनाने से पहले पूरी फसल कैलेंडर वाली लगाने की विधि चुनें।",
+      "cultivation_loading": "लगाने की विधियाँ लोड हो रही हैं…",
+      "cultivation_load_failed": "फसल लगाने की विधियाँ लोड नहीं हो सकीं। कृपया फसल दोबारा चुनें।",
+      "choose_cycle_first": "पहले फसल चक्र चुनें।",
+      "calendar_unverified": "इस विधि के लिए पूरे मौसम का फसल कैलेंडर अभी सत्यापित नहीं है।",
+      "no_planting_methods": "इस फसल के लिए कोई स्वीकृत लगाने की विधि का कैलेंडर उपलब्ध नहीं है।",
+      "next": "आगे",
+      "variety_optional_hint": "किस्म नहीं पता? आप इसके बिना आगे बढ़ सकते हैं।"
     },
     "section_pending": {
       "title": "कुछ भाग अभी तैयार किए जा रहे हैं",
@@ -692,7 +704,11 @@
       "invalid_actual_litres": "लीटर में सही मापा पानी लिखें, या पता न हो तो खाली छोड़ें।"
     },
     "noTasks": "कोई काम नहीं",
-    "refreshSchedule": "शेड्यूल रिफ्रेश करें"
+    "refreshSchedule": "शेड्यूल रिफ्रेश करें",
+    "method_consent": {
+      "badge_recommended": "इस किस्म के लिए अनुशंसित",
+      "badge_not_recommended": "इस किस्म के लिए अनुशंसित नहीं"
+    }
   },
   "common": {
     "cancel": "रद्द करें",

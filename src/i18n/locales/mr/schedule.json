@@ -458,7 +458,19 @@
         "choose_date": "दुसरी तारीख निवडा",
         "days_ago_note": "{{days}} दिवसांपूर्वी",
         "today_note": "आज पेरले"
-      }
+      },
+      "intercrop_area_chip": "{{max}} पैकी {{count}} · {{percent}}% क्षेत्र",
+      "crop_cycle_label": "पीक चक्र",
+      "crop_cycle_required": "पीक चक्र निवडा",
+      "cultivation_method_title": "हे पीक तुम्ही कसे लावत आहात?",
+      "cultivation_method_required": "वेळापत्रक तयार करण्यापूर्वी पूर्ण पीक दिनदर्शिका असलेली लागवड पद्धत निवडा.",
+      "cultivation_loading": "लागवड पद्धती लोड होत आहेत…",
+      "cultivation_load_failed": "पीक लागवड पद्धती लोड झाल्या नाहीत. कृपया पीक पुन्हा निवडा.",
+      "choose_cycle_first": "आधी पीक चक्र निवडा.",
+      "calendar_unverified": "या पद्धतीसाठी पूर्ण हंगामाची पीक दिनदर्शिका अजून तपासलेली नाही.",
+      "no_planting_methods": "या पिकासाठी मंजूर लागवड पद्धतीची दिनदर्शिका उपलब्ध नाही.",
+      "next": "पुढे",
+      "variety_optional_hint": "वाण माहीत नाही? त्याशिवाय पुढे जाऊ शकता."
     },
     "section_pending": {
       "title": "काही भाग अजून तयार होत आहेत",
@@ -692,7 +704,11 @@
       "invalid_actual_litres": "लिटरमध्ये योग्य मोजलेले पाणी लिहा, किंवा माहीत नसल्यास रिकामे ठेवा."
     },
     "noTasks": "कोणतीही कामे नाहीत",
-    "refreshSchedule": "वेळापत्रक रिफ्रेश करा"
+    "refreshSchedule": "वेळापत्रक रिफ्रेश करा",
+    "method_consent": {
+      "badge_recommended": "या वाणासाठी शिफारस केलेली",
+      "badge_not_recommended": "या वाणासाठी शिफारस नाही"
+    }
   },
   "common": {
     "cancel": "रद्द करा",

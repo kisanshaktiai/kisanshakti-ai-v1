@@ -31,6 +31,7 @@ import { useToast } from '@/hooks/use-toast';
 import { CentralizedCropSelector } from '@/components/crops/CentralizedCropSelector';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
+import { CropImage } from '@/components/crops/CropImage';
 import FarmingTypeDialog, { FarmingMode, FARMING_OPTIONS } from './FarmingTypeDialog';
 import BackdatedConsentDialog from './BackdatedConsentDialog';
 import MultiIntercropSelector, { IntercropData } from './MultiIntercropSelector';
@@ -470,41 +471,41 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
       >
         {/* Compact land strip — one row: back + land identity + real attribute chips.
             Opaque (no backdrop-blur) for mobile FPS. */}
-        <div className="px-3 py-2 bg-background border-b border-border/50 shrink-0">
+        <div className="px-[var(--lf-gut)] py-2 bg-background border-b border-border shrink-0">
           <div className="flex items-center gap-2">
             <Button
               variant="ghost"
               size="icon"
               onClick={onBack}
-              className="h-9 w-9 shrink-0 rounded-xl bg-muted/60 hover:bg-primary/10"
+              className="h-11 w-11 shrink-0 rounded-full border border-border bg-card"
             >
               <ChevronLeft className="h-4 w-4" />
             </Button>
 
             <div className="min-w-0 shrink-0 max-w-[42%]">
-              <h3 className="text-sm font-semibold text-foreground leading-tight truncate">
+              <h3 className="lf-lab text-foreground truncate">
                 {land.name}
               </h3>
-              <p className="text-xs text-muted-foreground leading-tight truncate">
+              <p className="lf-cap text-muted-foreground leading-tight truncate">
                 {[land.village, land.district].filter(Boolean).join(', ')}
               </p>
             </div>
 
             {/* Attribute chips — DB values only, horizontally scrollable */}
             <div className="flex-1 min-w-0 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-              <span className="shrink-0 inline-flex items-center gap-1 h-7 px-2.5 rounded-full bg-primary/10 border border-primary/20 text-xs font-medium text-primary whitespace-nowrap">
+              <span className="shrink-0 inline-flex items-center gap-1 h-7 px-2.5 rounded-full bg-primary/10 border border-primary/20 lf-cap font-medium text-primary whitespace-nowrap">
                 <Wheat className="h-3 w-3" />
                 {land.area_acres}
                 {land.area_guntas ? ` • ${land.area_guntas}g` : ''}
               </span>
               {land.soil_type && (
-                <span className="shrink-0 inline-flex items-center gap-1 h-7 px-2.5 rounded-full bg-muted border border-border/60 text-xs font-medium text-foreground whitespace-nowrap">
+                <span className="shrink-0 inline-flex items-center gap-1 h-7 px-2.5 rounded-full bg-muted border border-border/60 lf-cap font-medium text-foreground whitespace-nowrap">
                   <Mountain className="h-3 w-3 text-muted-foreground" />
                   {localizeLandValue(t, 'soil_types', land.soil_type)}
                 </span>
               )}
               {land.water_source && (
-                <span className="shrink-0 inline-flex items-center gap-1 h-7 px-2.5 rounded-full bg-info/10 border border-info/20 text-xs font-medium text-foreground whitespace-nowrap">
+                <span className="shrink-0 inline-flex items-center gap-1 h-7 px-2.5 rounded-full bg-info/10 border border-info/20 lf-cap font-medium text-foreground whitespace-nowrap">
                   <Droplets className="h-3 w-3 text-info" />
                   {localizeLandValue(t, 'water_sources', land.water_source)}
                 </span>
@@ -544,47 +545,49 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
               className="flex-1 min-h-0 flex flex-col bg-background"
             >
               {/* One compact selection strip — crop, chosen details and change action. */}
-              <div className="px-3 py-2 bg-primary/5 border-b border-primary/15 shrink-0">
+              <div className="px-[var(--lf-gut)] py-2.5 border-b border-border shrink-0">
                 <div className="flex items-center gap-3">
-                  <div className="h-8 w-8 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center shrink-0">
-                    <Sprout className="h-4 w-4 text-primary" />
-                  </div>
+                  <CropImage cropId={cropId} cropName={localizedCropName || cropName} className="h-14 w-14 rounded-2xl border border-border text-2xl" />
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-semibold text-foreground truncate leading-tight">
+                    <p className="lf-head text-foreground truncate">
                       {localizedCropName || cropName}
                     </p>
                     {localizedCropName && cropName && localizedCropName !== cropName && (
-                      <p className="text-xs text-muted-foreground truncate leading-tight">{cropName}</p>
+                      <p className="lf-cap text-muted-foreground truncate">{cropName}</p>
                     )}
-                    <p className="text-xs text-muted-foreground truncate leading-tight">
+                    <p className="lf-cap text-muted-foreground truncate">
                       {[cropVariety, sowingDate && wizardStep === 'planting' ? formatFarmerDate(sowingDate, appLang) : null].filter(Boolean).join(' • ')}
                     </p>
                   </div>
                   <Button
                     type="button"
                     variant="outline"
-                    size="sm"
                     onClick={handleChangeCrop}
-                    className="h-8 rounded-full px-3 text-xs shrink-0 border-primary/30 text-primary hover:bg-primary/10"
+                    className="lf-pill h-11 shrink-0 border-border text-primary"
                   >
                     {t('common.change', 'Change')}
                   </Button>
+                </div>
+                {/* Two steps: variety, then planting details. */}
+                <div className="mt-2.5 flex gap-1.5" aria-hidden>
+                  <span className="h-1.5 flex-1 rounded-full bg-primary" />
+                  <span className={cn('h-1.5 flex-1 rounded-full', wizardStep === 'planting' ? 'bg-primary' : 'bg-muted')} />
                 </div>
               </div>
 
               {/* Scrollable content — variety first (most critical decision) */}
               <div className="flex-1 min-h-0 overflow-y-auto mobile-scroll-container">
-                <div className="p-3 pb-5 space-y-4">
+                <div className="px-[var(--lf-gut)] py-3 pb-5 space-y-5">
                   {wizardStep === 'variety' && (
                   /* Variety — tap-a-card picker from master_products (SSOT), free-text fallback */
                   <div className="space-y-2">
 
                     {varietiesLoading && varieties.length === 0 ? (
                       <div className="space-y-2">
-                        <Label className="text-xs font-medium text-muted-foreground">
+                        <Label className="lf-lab text-foreground">
                           {t('schedule.crop_input.variety_label')}
                         </Label>
-                        <p className="text-xs text-muted-foreground italic">
+                        <p className="lf-cap text-muted-foreground">
                           {t('schedule.crop_input.variety_loading', 'Loading varieties…')}
                         </p>
                       </div>
@@ -606,12 +609,12 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
                       />
                     ) : (
                       <>
-                        <Label htmlFor="variety" className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
-                          <Sprout className="h-3.5 w-3.5 text-primary" />
+                        <Label htmlFor="variety" className="lf-lab text-foreground flex items-center gap-1.5">
+                          <Sprout className="h-4 w-4 text-primary" />
                           {t('schedule.crop_input.variety_label')}
                         </Label>
-                        <div className="rounded-xl border border-dashed border-border bg-muted/30 p-3 space-y-2">
-                          <p className="text-xs leading-snug text-muted-foreground">
+                        <div className="rounded-[var(--lf-r)] border border-border bg-card p-3 space-y-2">
+                          <p className="lf-cap text-muted-foreground">
                             {t(
                               'schedule.variety.none_for_crop',
                               'No seed varieties are listed for this crop yet. You can type the variety name you sowed.'
@@ -622,7 +625,7 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
                             placeholder={t('schedule.crop_input.variety_placeholder')}
                             value={cropVariety}
                             onChange={(e) => setCropVariety(e.target.value)}
-                            className="h-12 bg-card border-border focus:border-primary/50 transition-all rounded-xl"
+                            className="h-12 bg-background border-border focus:border-primary rounded-full px-4 text-base"
                           />
                         </div>
                       </>
@@ -637,7 +640,7 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
                   {/* Explicit choice only when the stage graph defines several crop cycles. */}
                   {cropCycleOptions.length > 1 && (
                     <div className="space-y-2">
-                      <Label htmlFor="crop-cycle" className="text-sm font-medium">
+                      <Label htmlFor="crop-cycle" className="lf-lab text-foreground">
                         {t('schedule.crop_input.crop_cycle_label', 'Crop cycle')}
                       </Label>
                       <select id="crop-cycle" value={cropCycle}
@@ -649,7 +652,7 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
                           setTransplantDate(undefined);
                           setNotTransplantedYet(false);
                         }}
-                        className="h-12 w-full rounded-xl border border-border bg-background px-3 text-sm text-foreground" required>
+                        className="h-12 w-full rounded-full border border-border bg-card px-4 text-base text-foreground" required>
                         <option value="">{t('schedule.crop_input.crop_cycle_required', 'Choose crop cycle')}</option>
                         {cropCycleOptions.map(code => <option key={code} value={code}>{code.replace(/_/g, ' ')}</option>)}
                       </select>
@@ -657,22 +660,22 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
                   )}
                   {/* Crop establishment controls phenology; organic/chemical farming is separate. */}
                   <div className="space-y-2">
-                    <Label className="text-sm font-medium">
+                    <Label className="lf-lab text-foreground">
                       {t('schedule.crop_input.cultivation_method_title', 'How are you establishing this crop?')}
                     </Label>
                     {cultivationLoading || cycleOptionsLoading ? (
-                      <p className="text-xs text-muted-foreground">
+                      <p className="lf-cap text-muted-foreground">
                         {t('schedule.crop_input.cultivation_loading', 'Loading planting methods…')}
                       </p>
                     ) : cultivationError || cycleOptionsError ? (
                       <div role="alert" className="rounded-xl border border-destructive/40 bg-destructive/5 p-3">
-                        <p className="text-sm text-destructive">
+                        <p className="lf-lab text-destructive">
                           {t('schedule.crop_input.cultivation_load_failed',
                             'Could not load crop planting methods. Please retry by reselecting the crop.')}
                         </p>
                       </div>
                     ) : cropCycleOptions.length > 1 && !cropCycle ? (
-                      <p className="text-xs text-muted-foreground">
+                      <p className="lf-cap text-muted-foreground">
                         {t('schedule.crop_input.choose_cycle_first', 'Choose the crop cycle first.')}
                       </p>
                     ) : cultivationOptions.length ? (
@@ -694,23 +697,23 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
                                 applyMethod(option.code, option.requiresNursery);
                               }}
                               className={cn(
-                                'min-h-[58px] w-full rounded-xl border-2 p-3 text-left',
+                                'min-h-[58px] w-full rounded-[var(--lf-r)] border p-3 text-left transition-transform active:scale-[0.99] motion-reduce:transition-none',
                                 active ? 'border-primary bg-primary/10' : 'border-border bg-card',
                                 disabled && 'opacity-60 cursor-not-allowed'
                               )}>
                               <span className="flex items-center gap-2">
-                                <span className="flex-1 text-sm font-semibold text-foreground">{label || option.nameEn}</span>
-                                {active && <Check className="h-4 w-4 text-primary" />}
+                                <span className="lf-lab flex-1 text-foreground">{label || option.nameEn}</span>
+                                {active && <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground"><Check className="h-4 w-4" /></span>}
                               </span>
-                              {label && <span className="block text-xs text-muted-foreground">{option.nameEn}</span>}
-                              {suit.state === 'recommended' && <span className="mt-1 inline-block rounded-full bg-success/15 px-2 py-0.5 text-xs font-medium text-success">
+                              {label && <span className="lf-cap block text-muted-foreground">{option.nameEn}</span>}
+                              {suit.state === 'recommended' && <span className="mt-1 inline-block rounded-full bg-success/15 px-2 py-0.5 lf-cap font-medium text-success">
                                 {t('schedule.method_consent.badge_recommended', 'Recommended for this variety')}
                               </span>}
-                              {suit.state === 'not_recommended' && <span className="mt-1 block text-xs font-medium text-warning">
+                              {suit.state === 'not_recommended' && <span className="mt-1 block lf-cap font-medium text-warning">
                                 {t('schedule.method_consent.badge_not_recommended', 'Not recommended for this variety')}
                                 {suit.unsuitable[0]?.limiting_factor && suit.unsuitable[0].limiting_factor !== 'none' ? ` — ${suit.unsuitable[0].limiting_factor}` : ''}
                               </span>}
-                              {disabled && <span className="block text-xs text-warning mt-1">
+                              {disabled && <span className="block lf-cap text-warning mt-1">
                                 {t('schedule.crop_input.calendar_unverified', 'Full-season crop calendar not verified for this method/cycle yet.')}
                               </span>}
                             </button>
@@ -718,7 +721,7 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
                         })}
                       </div>
                     ) : (
-                      <p className="text-xs text-warning">
+                      <p className="lf-cap text-warning">
                         {t('schedule.crop_input.no_planting_methods', 'No approved planting-method calendar is available for this crop.')}
                       </p>
                     )}
@@ -728,13 +731,13 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
 
                     <div className="flex items-center gap-2">
                       <CalendarIcon className="h-4 w-4 text-primary" />
-                      <span className="text-sm font-medium">
+                      <span className="lf-lab text-foreground">
                         {isReadyMadePlant ? t('schedule.crop_input.planting_date') : t('schedule.crop_input.sowing_date')}
                       </span>
                       {backdatedInfo.isBackdated && (
-                        <span className="flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-warning/10 border border-warning/30 text-warning dark:text-warning">
+                        <span className="flex items-center gap-1 lf-cap px-2 py-0.5 rounded-full bg-warning/10 border border-warning/30 text-warning dark:text-warning">
                           <AlertTriangle className="h-3 w-3" />
-                          {backdatedInfo.daysAgo}d ago
+                          {t('schedule.crop_input.quick_date.days_ago_note', { days: backdatedInfo.daysAgo })}
                         </span>
                       )}
                     </div>
@@ -756,7 +759,7 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
                             type="button"
                             onClick={(e) => { e.stopPropagation(); setSowingDate(chipDate); if (isReadyMadePlant) syncTransplantFromAge(chipDate, nurseryDays); }}
                             className={cn(
-                               'min-h-[44px] rounded-xl border px-2 text-xs font-medium transition-colors active:scale-[0.98]',
+                               'lf-cap min-h-[44px] rounded-full border px-2 font-semibold transition-colors active:scale-[0.98]',
                               active
                                 ? 'bg-primary text-primary-foreground border-primary'
                                 : 'bg-card border-border text-foreground',
@@ -773,8 +776,8 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
                         <Button
                           variant="outline"
                           className={cn(
-                            "w-full justify-start text-left font-normal h-12 rounded-xl",
-                            "bg-card border-border hover:border-primary/50",
+                            "w-full justify-start text-left font-normal h-12 rounded-full px-4 text-base",
+                            "bg-card border-border",
                             backdatedInfo.isBackdated && "border-warning/50",
                             !sowingDate && "text-muted-foreground"
                           )}
@@ -803,7 +806,7 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
                     </Popover>
 
                     {sowingDate && (
-                      <p className="text-xs text-muted-foreground">
+                      <p className="lf-cap text-muted-foreground">
                         {backdatedInfo.isBackdated
                           ? t('schedule.crop_input.quick_date.days_ago_note', { days: backdatedInfo.daysAgo })
                           : t('schedule.crop_input.quick_date.today_note')}
@@ -812,7 +815,7 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
 
                     {/* Backdated Warning Hint */}
                     {backdatedInfo.isBackdated && (
-                      <p className="text-xs text-warning dark:text-warning flex items-center gap-1">
+                      <p className="lf-cap text-warning dark:text-warning flex items-center gap-1">
                         <AlertTriangle className="h-3 w-3" />
                         {t('schedule.crop_input.backdated_warning', 'Past date selected. You\'ll need to confirm consent for backdated schedule.')}
                       </p>
@@ -821,7 +824,7 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
 
                   {/* Ready-made Plant Checkbox */}
                   <div className="space-y-3">
-                    <div className="flex items-start gap-3 p-3 bg-accent/20 rounded-xl border border-border/50">
+                    <div className="flex items-start gap-3 p-3 bg-card rounded-[var(--lf-r)] border border-border">
                       <input
                         type="checkbox"
                         id="ready-made-plant"
@@ -836,13 +839,13 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
                           }
                         }}
 
-                        className="mt-1 h-5 w-5 rounded border-border accent-primary"
+                        className="mt-0.5 h-6 w-6 rounded border-border accent-primary"
                       />
                       <div className="flex-1">
-                        <Label htmlFor="ready-made-plant" className="text-sm font-medium cursor-pointer">
+                        <Label htmlFor="ready-made-plant" className="lf-lab text-foreground cursor-pointer">
                           {t('schedule.crop_input.ready_made_plant')}
                         </Label>
-                        <p className="text-xs text-muted-foreground mt-0.5">
+                        <p className="lf-cap text-muted-foreground mt-0.5">
                           {t('schedule.crop_input.ready_made_description')}
                         </p>
                       </div>
@@ -850,8 +853,8 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
 
                     {/* Nursery Days Input - Only shown when ready-made plant is selected */}
                     {isReadyMadePlant && (
-                      <div className="p-3 bg-primary/10 rounded-xl border border-primary/30 space-y-2">
-                        <Label htmlFor="nursery-days" className="text-xs font-medium text-primary">
+                      <div className="p-3 bg-card rounded-[var(--lf-r)] border border-primary/40 space-y-2">
+                        <Label htmlFor="nursery-days" className="lf-lab text-primary">
                           {t('schedule.crop_input.nursery_days_label', 'Plant age (days from seed sowing)')}
                         </Label>
                         <Input
@@ -862,9 +865,9 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
                           placeholder={t('schedule.crop_input.nursery_days_placeholder', 'e.g., 25, 30, 45 days')}
                           value={nurseryDays || ''}
                           onChange={(e) => { const v = parseInt(e.target.value) || 0; setNurseryDays(v); if (isReadyMadePlant) syncTransplantFromAge(sowingDate, v); }}
-                          className="h-12 bg-card border-primary/30 focus:border-primary/50 transition-all rounded-xl"
+                          className="h-12 bg-background border-border focus:border-primary rounded-full px-4 text-base"
                         />
-                        <p className="text-xs text-muted-foreground">
+                        <p className="lf-cap text-muted-foreground">
                           {t('schedule.crop_input.nursery_days_help', 'Enter how many days old the nursery plant is. Schedule will start from transplanting.')}
                         </p>
                       </div>
@@ -872,8 +875,8 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
 
                     {/* Transplanting Date - biological anchor for transplanted crops */}
                     {isReadyMadePlant && (
-                      <div className="p-3 bg-accent/10 rounded-xl border border-accent/30 space-y-2">
-                        <Label className="text-xs font-medium text-foreground flex items-center gap-1.5">
+                      <div className="p-3 bg-card rounded-[var(--lf-r)] border border-border space-y-2">
+                        <Label className="lf-lab text-foreground flex items-center gap-1.5">
                           <CalendarIcon className="h-3.5 w-3.5" />
                           {t('schedule.crop_input.transplant_date_label', 'Transplanting date')}
                         </Label>
@@ -883,8 +886,8 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
                               variant="outline"
                               disabled={notTransplantedYet}
                               className={cn(
-                                'w-full justify-start text-left font-normal h-12 rounded-xl',
-                                'bg-card border-accent/30',
+                                'w-full justify-start text-left font-normal h-12 rounded-full px-4 text-base',
+                                'bg-background border-border',
                                 !transplantDate && 'text-muted-foreground'
                               )}
                             >
@@ -919,13 +922,13 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
                               setNotTransplantedYet(e.target.checked);
                               if (e.target.checked) setTransplantDate(undefined);
                             }}
-                            className="h-4 w-4 rounded border-border accent-primary"
+                            className="h-6 w-6 rounded border-border accent-primary"
                           />
-                          <Label htmlFor="not-transplanted-yet" className="text-xs cursor-pointer">
+                          <Label htmlFor="not-transplanted-yet" className="lf-cap cursor-pointer">
                             {t('schedule.crop_input.not_transplanted_yet', 'Not transplanted yet')}
                           </Label>
                         </div>
-                        <p className="text-xs text-muted-foreground">
+                        <p className="lf-cap text-muted-foreground">
                           {t(
                             'schedule.crop_input.transplant_date_help',
                             'Used to time stage advice for transplanted crops.'
@@ -937,11 +940,11 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
 
                   {/* Farming method — chosen inline (it decides which inputs the schedule uses) */}
                   <div className="space-y-2">
-                    <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
-                      <Sprout className="h-3.5 w-3.5 text-primary" />
+                    <Label className="lf-lab text-foreground flex items-center gap-1.5">
+                      <Sprout className="h-4 w-4 text-primary" />
                       {t('schedule.method.title')}
                     </Label>
-                    <p className="text-xs text-muted-foreground -mt-1">
+                    <p className="lf-cap text-muted-foreground -mt-1">
                       {t('schedule.method.subtitle')}
                     </p>
                     <div className="space-y-2">
@@ -953,7 +956,7 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
                             type="button"
                             onClick={(e) => { e.stopPropagation(); setSelectedFarmingType(option.mode); }}
                             className={cn(
-                              'w-full flex items-center gap-3 p-3 rounded-2xl border-2 text-left min-h-[64px] transition-colors active:scale-[0.99]',
+                              'w-full flex items-center gap-3 p-3 rounded-[var(--lf-r)] border text-left min-h-[64px] transition-colors active:scale-[0.99]',
                               active ? option.borderColor : 'border-border',
                               active ? option.bgColor : 'bg-card',
                             )}
@@ -962,13 +965,13 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
                               {option.icon}
                             </span>
                             <span className="flex-1 min-w-0">
-                              <span className={cn('block font-semibold text-sm', active ? option.color : 'text-foreground')}>
+                              <span className={cn('lf-lab block', active ? option.color : 'text-foreground')}>
                                 {t(`schedule.method.${option.mode}_title`)}
                               </span>
-                              <span className="block text-xs text-muted-foreground mt-0.5">
+                              <span className="lf-cap block text-muted-foreground">
                                 {t(`schedule.method.${option.mode}_subtitle`)}
                               </span>
-                              <span className="block text-xs text-muted-foreground/80 mt-0.5">
+                              <span className="lf-cap block text-muted-foreground">
                                 {t(`schedule.method.${option.mode}_tradeoff`)}
                               </span>
                             </span>
@@ -982,13 +985,13 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
                   {/* Multi-Intercrop Selector - optional, last */}
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
-                      <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
-                        <Wheat className="h-3.5 w-3.5" />
+                      <Label className="lf-lab text-foreground flex items-center gap-1.5">
+                        <Wheat className="h-4 w-4 text-primary" />
                         {t('schedule.crop_input.intercrop_label', 'Intercrops (Optional)')}
                       </Label>
                       {intercrops.length > 0 && (
-                        <span className="text-xs font-semibold text-success dark:text-success bg-success/10 px-2 py-0.5 rounded-full">
-                          {intercrops.length}/3 • {totalIntercropArea}% area
+                        <span className="lf-cap font-semibold text-success bg-success/10 px-2 py-0.5 rounded-full">
+                          {t('schedule.crop_input.intercrop_area_chip', { count: intercrops.length, max: 3, percent: totalIntercropArea })}
                         </span>
                       )}
                     </div>
@@ -1002,9 +1005,9 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
 
                   {/* Selected-variety confirmation strip (scroll anchor reassurance) */}
                   {varietyId && cropVariety && (
-                    <div className="flex items-center gap-2 rounded-xl bg-success/10 border border-success/25 px-3 py-2.5">
+                    <div className="flex items-center gap-2 rounded-full bg-success/10 border border-success/25 px-4 py-2.5">
                       <Check className="h-4 w-4 text-success shrink-0" />
-                      <p className="text-xs font-medium text-success truncate">{cropVariety}</p>
+                      <p className="lf-cap font-semibold text-success truncate">{cropVariety}</p>
                     </div>
                   )}
                   </>
@@ -1014,19 +1017,19 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
               </div>
 
               {/* Mobile decision footer — one primary decision per step */}
-              <div className="p-4 pt-3 border-t border-border/40 bg-background shrink-0">
+              <div className="px-[var(--lf-gut)] py-3 border-t border-border bg-background shrink-0">
                 {wizardStep === 'variety' ? (
                   <div className="space-y-2">
                     <Button
                       type="button"
                       disabled={loading}
                       onClick={() => setWizardStep('planting')}
-                      className="w-full h-14 rounded-2xl text-base font-semibold"
+                      className="w-full h-14 rounded-full text-base font-bold"
                     >
                       {t('schedule.crop_input.next', 'Next')}
                     </Button>
                     {!cropVariety && (
-                      <p className="text-xs text-center text-muted-foreground">
+                      <p className="lf-cap text-center text-muted-foreground">
                         {t('schedule.crop_input.variety_optional_hint', "Don't know the variety? You can continue without it.")}
                       </p>
                     )}
@@ -1037,14 +1040,14 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
                       type="button"
                       variant="outline"
                       onClick={() => setWizardStep('variety')}
-                      className="h-14 rounded-2xl px-4 shrink-0"
+                      className="h-14 w-14 rounded-full p-0 shrink-0"
                     >
                       <ChevronLeft className="h-5 w-5" />
                     </Button>
                     <Button
                       onClick={handleSubmit}
                       disabled={!cropName || !sowingDate || loading || cycleOptionsLoading || cycleOptionsError || (cropCycleOptions.length > 1 && !cropCycle) || !cultivationReady}
-                      className="flex-1 h-14 rounded-2xl text-base font-semibold"
+                      className="flex-1 h-14 rounded-full text-base font-bold"
                     >
                       {loading ? <><Sparkles className="mr-2 h-5 w-5 animate-spin" />{t('schedule.crop_input.generating')}</> : <>{t('schedule.crop_input.generate_ai_schedule')}<Sparkles className="ml-2 h-5 w-5" /></>}
                     </Button>

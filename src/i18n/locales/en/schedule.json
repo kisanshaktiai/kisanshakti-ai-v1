@@ -202,7 +202,19 @@
         "choose_date": "Choose another date",
         "days_ago_note": "{{days}} days ago",
         "today_note": "Sown today"
-      }
+      },
+      "intercrop_area_chip": "{{count}} of {{max}} · {{percent}}% of area",
+      "crop_cycle_label": "Crop cycle",
+      "crop_cycle_required": "Choose crop cycle",
+      "cultivation_method_title": "How are you establishing this crop?",
+      "cultivation_method_required": "Choose the planting method that has a complete crop calendar before making the schedule.",
+      "cultivation_loading": "Loading planting methods…",
+      "cultivation_load_failed": "Could not load crop planting methods. Please choose the crop again.",
+      "choose_cycle_first": "Choose the crop cycle first.",
+      "calendar_unverified": "Full-season crop calendar is not verified for this method yet.",
+      "no_planting_methods": "No approved planting-method calendar is available for this crop.",
+      "next": "Next",
+      "variety_optional_hint": "Don't know the variety? You can continue without it."
     },
     "schedule_view": {
       "no_active_schedule": "No Active Schedule",
@@ -692,7 +704,11 @@
       "invalid_actual_litres": "Enter the measured water in litres, or leave it empty if you do not know."
     },
     "noTasks": "No tasks",
-    "refreshSchedule": "Refresh schedule"
+    "refreshSchedule": "Refresh schedule",
+    "method_consent": {
+      "badge_recommended": "Recommended for this variety",
+      "badge_not_recommended": "Not recommended for this variety"
+    }
   },
   "common": {
     "cancel": "Cancel",
