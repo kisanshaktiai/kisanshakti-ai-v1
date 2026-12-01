@@ -176,6 +176,7 @@ export function CentralizedCropSelector({
             cropId={crop.id}
             cropName=""
             fallbackIcon={group.group_icon}
+            thumbOnly
             className="h-full w-full rounded-none"
           />
         ))}

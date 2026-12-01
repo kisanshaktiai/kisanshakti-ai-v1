@@ -119,6 +119,7 @@ export default function MultiIntercropSelector({
                 cropId={photoIds[intercrop.cropName]}
                 cropName={intercrop.localizedCropName || intercrop.cropName}
                 className="h-12 w-12 rounded-2xl border border-border text-xl"
+                thumbOnly
               />
 
               {/* Content */}
@@ -227,7 +228,8 @@ export default function MultiIntercropSelector({
                   className="shrink-0 px-[var(--lf-gut)] py-3 border-t border-border space-y-3 bg-background overflow-hidden"
                 >
                   <div className="flex items-center gap-3">
-                    <CropImage cropId={selectedCropId} cropName={selectedLocalizedName || selectedCropName} className="h-12 w-12 rounded-2xl border border-border text-xl" />
+                    <CropImage cropId={selectedCropId} cropName={selectedLocalizedName || selectedCropName} className="h-12 w-12 rounded-2xl border border-border text-xl"
+                thumbOnly />
                     <span className="lf-lab flex-1 text-foreground truncate">
                       {selectedLocalizedName || selectedCropName}
                     </span>

@@ -155,7 +155,7 @@ export function CropSelectionButton({
             {displayName ? (
               <>
                 {resolvedCropId ? (
-                  <CropImage cropId={resolvedCropId} cropName={displayName} fallbackIcon={cropIcon} className="h-6 w-6 rounded-md text-xs" />
+                  <CropImage thumbOnly cropId={resolvedCropId} cropName={displayName} fallbackIcon={cropIcon} className="h-6 w-6 rounded-md text-xs" />
                 ) : (
                   <Sprout className="h-4 w-4 flex-shrink-0" />
                 )}

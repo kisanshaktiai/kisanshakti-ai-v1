@@ -2066,7 +2066,7 @@ export function EnhancedAIChatInterface() {
             <span className="relative shrink-0">
               <span className="grid h-11 w-11 place-items-center overflow-hidden rounded-[32%] bg-background text-primary ring-1 ring-inset ring-border">
                 {currentLand ? (
-                  <CropImage
+                  <CropImage thumbOnly
                     cropId={currentLand.current_crop_id}
                     cropName={typeof currentLand.current_crop === 'string' ? currentLand.current_crop : (currentLand.name || '')}
                     fallbackIcon={currentLand.current_crop?.icon || '🌾'}
@@ -2192,7 +2192,7 @@ export function EnhancedAIChatInterface() {
                   )}
                   style={{ minHeight: 44 }}
                 >
-                  <CropImage cropId={land.current_crop_id} cropName={typeof land.current_crop === 'string' ? land.current_crop : (land.name || '')} fallbackIcon={cropEmoji} className="h-7 w-7 shrink-0 rounded-full object-cover" />
+                  <CropImage thumbOnly cropId={land.current_crop_id} cropName={typeof land.current_crop === 'string' ? land.current_crop : (land.name || '')} fallbackIcon={cropEmoji} className="h-7 w-7 shrink-0 rounded-full object-cover" />
                   <span className="max-w-[10rem] truncate">{land.name || t('home.unnamed_land')}</span>
                 </button>
               );

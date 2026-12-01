@@ -118,7 +118,7 @@ export function SmartCropInput({
         >
           <div className="flex items-center gap-2 flex-1 text-left">
             {cropRecordId ? (
-              <CropImage cropId={cropRecordId} cropName={cropName} fallbackIcon={cropIcon} className="h-6 w-6 rounded-md text-xs" />
+              <CropImage thumbOnly cropId={cropRecordId} cropName={cropName} fallbackIcon={cropIcon} className="h-6 w-6 rounded-md text-xs" />
             ) : (
               <Wheat className="h-4 w-4" />
             )}

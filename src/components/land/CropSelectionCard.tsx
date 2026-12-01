@@ -412,7 +412,7 @@ export function CropSelectionCard({
                           </motion.div>
                         )}
                         
-                        <CropImage cropId={crop.id} cropName={crop.label} fallbackIcon={crop.icon} className="h-11 w-11 sm:h-14 sm:w-14 text-lg sm:text-xl border border-border/60" />
+                        <CropImage thumbOnly cropId={crop.id} cropName={crop.label} fallbackIcon={crop.icon} className="h-11 w-11 sm:h-14 sm:w-14 text-lg sm:text-xl border border-border/60" />
                         
                         <div className="text-center space-y-0.5">
                           <p className={cn(

@@ -91,7 +91,7 @@ export function CropInput({
           <div className="flex items-center gap-2 w-full">
             {cropName ? (
               <>
-                <CropImage cropId={value} cropName={cropName} fallbackIcon={cropIcon} className="h-6 w-6 rounded-md text-xs" />
+                <CropImage thumbOnly cropId={value} cropName={cropName} fallbackIcon={cropIcon} className="h-6 w-6 rounded-md text-xs" />
                 <span className="truncate">{cropName}</span>
               </>
             ) : (

@@ -540,7 +540,7 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
                   <Button variant="ghost" size="icon" onClick={onBack} className="h-11 w-11 shrink-0 rounded-full border border-border bg-card">
                     <ChevronLeft className="h-4 w-4" />
                   </Button>
-                  <CropImage cropId={cropId} cropName={localizedCropName || cropName} className="h-11 w-11 rounded-xl border border-border text-xl" />
+                  <CropImage cropId={cropId} cropName={localizedCropName || cropName} className="h-11 w-11 rounded-xl border border-border text-xl" thumbOnly />
                   <div className="flex-1 min-w-0">
                     <p className="lf-lab text-foreground truncate">
                       {localizedCropName || cropName}

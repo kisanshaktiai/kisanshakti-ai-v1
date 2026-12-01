@@ -188,7 +188,7 @@ export function SimpleCropSelector({
               >
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
-                    <CropImage cropId={crop.id} cropName={crop.label} fallbackIcon={crop.icon} className="h-11 w-11 text-base border border-border/60" />
+                    <CropImage thumbOnly cropId={crop.id} cropName={crop.label} fallbackIcon={crop.icon} className="h-11 w-11 text-base border border-border/60" />
                     <div>
                       <p className="font-medium">{crop.label}</p>
                       {crop.label_local && (
