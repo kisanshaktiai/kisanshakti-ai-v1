@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { cn } from '@/lib/utils';
 
@@ -22,10 +22,10 @@ export interface CropImageProps {
  * then the same path in the crop-icons storage bucket (for crops added after a release).
  */
 export const CropImage: React.FC<CropImageProps> = ({ cropId, cropName, fallbackIcon, className, size }) => {
-  const [sourceIndex, setSourceIndex] = useState(0);
-  const [loaded, setLoaded] = useState(false);
-
-  useEffect(() => { setSourceIndex(0); setLoaded(false); }, [cropId]);
+  // State is keyed by the photo address itself. A reset in an effect could run after a cached photo
+  // had already loaded, leaving the emoji on screen for good.
+  const [failed, setFailed] = useState<string[]>([]);
+  const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
 
   const sources = useMemo(() => {
     if (!cropId || !UUID_RE.test(cropId)) return [];
@@ -37,7 +37,8 @@ export const CropImage: React.FC<CropImageProps> = ({ cropId, cropName, fallback
   }, [cropId]);
 
   const style = size ? { width: size, height: size } : undefined;
-  const src = sources[sourceIndex];
+  const src = sources.find((candidate) => !failed.includes(candidate));
+  const loaded = !!src && loadedSrc === src;
   const showImage = !!src;
 
   return (
@@ -57,8 +58,8 @@ export const CropImage: React.FC<CropImageProps> = ({ cropId, cropName, fallback
           alt={cropName}
           loading="lazy"
           decoding="async"
-          onLoad={() => setLoaded(true)}
-          onError={() => { setLoaded(false); setSourceIndex((i) => i + 1); }}
+          onLoad={() => setLoadedSrc(src)}
+          onError={() => setFailed((prev) => (prev.includes(src) ? prev : [...prev, src]))}
           className={cn('absolute inset-0 h-full w-full object-cover', loaded ? 'opacity-100' : 'opacity-0')}
         />
       )}

@@ -567,7 +567,7 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
 
               {/* Scrollable content — variety first (most critical decision) */}
               <div className="flex-1 min-h-0 overflow-y-auto mobile-scroll-container">
-                <div className="px-[var(--lf-gut)] py-3 pb-5 space-y-5">
+                <div className="px-[var(--lf-gut)] pt-2 pb-5 space-y-5">
                   {wizardStep === 'variety' && (
                   /* Variety — tap-a-card picker from master_products (SSOT), free-text fallback */
                   <div className="space-y-2">

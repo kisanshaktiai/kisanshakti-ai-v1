@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Loader2, Search, Sparkles, X, Sprout, Plus, Check, ChevronRight, Clock, TrendingUp, MapPin, SlidersHorizontal, ShieldCheck } from 'lucide-react';
+import { Loader2, Search, Sparkles, X, Plus, Check, ChevronRight, Clock, TrendingUp, MapPin, SlidersHorizontal, ShieldCheck } from 'lucide-react';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
 import { useCropVarieties, useVarietyResistanceSummary, type CropVariety } from '@/hooks/useCropVarieties';
@@ -146,26 +146,10 @@ export function VarietySelector({
   );
 
   return (
-    <div className="space-y-3">
-      {/* Header */}
-      <div className="flex items-center justify-between gap-2">
-        <label className="lf-lab flex min-w-0 items-center gap-1.5 text-foreground">
-          <Sprout className="h-4 w-4 shrink-0 text-primary" />
-          <span className="truncate">{resolvedLabel}</span>
-          {!loading && varieties.length > 0 && (
-            <span className="lf-cap shrink-0 rounded-full bg-muted px-2 text-muted-foreground tabular-nums">{sorted.length}</span>
-          )}
-        </label>
-        {selected && (
-          <button type="button" className="lf-pill shrink-0 border border-border bg-card text-foreground" onClick={() => onChange(null)}>
-            <X className="h-4 w-4" aria-hidden /> {t('common.clear', 'Clear')}
-          </button>
-        )}
-      </div>
-
-      {/* Search */}
-      {varieties.length > 4 && (
-        <div className="relative">
+    <div className="space-y-2" role="group" aria-label={resolvedLabel}>
+      {/* One row: search and the filter button. The step header above already names the crop. */}
+      <div className="flex items-center gap-2">
+        <div className="relative min-w-0 flex-1">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" aria-hidden />
           <input
             type="search"
@@ -183,10 +167,19 @@ export function VarietySelector({
             </button>
           )}
         </div>
-      )}
+        {varieties.length > 1 && (
+          <button type="button" aria-label={t('schedule.variety.filters')} onClick={() => setFilterOpen(true)}
+            className={cn('relative grid h-11 w-11 shrink-0 place-items-center rounded-full border bg-card', activeFilters > 0 ? 'border-primary text-primary' : 'border-border text-foreground')}>
+            <SlidersHorizontal className="h-5 w-5" aria-hidden />
+            {activeFilters > 0 && (
+              <span className="lf-cap absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1 font-semibold text-primary-foreground tabular-nums">{activeFilters}</span>
+            )}
+          </button>
+        )}
+      </div>
 
-      {/* Region comes only from master_products.state_suitability. Everything else sits behind one button to keep the list tall. */}
-      {varieties.length > 1 && (
+      {/* Region comes only from master_products.state_suitability. */}
+      {(regional.length > 0 || selected) && (
         <div className="flex flex-wrap items-center gap-2">
           {regional.length > 0 && (
             <>
@@ -201,13 +194,11 @@ export function VarietySelector({
               </button>
             </>
           )}
-          <button type="button" className={cn(pill(false), 'ml-auto', activeFilters > 0 && 'border-primary text-primary')} onClick={() => setFilterOpen(true)}>
-            <SlidersHorizontal className="h-4 w-4" aria-hidden />
-            {t('schedule.variety.filters')}
-            {activeFilters > 0 && (
-              <span className="grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1 text-primary-foreground tabular-nums">{activeFilters}</span>
-            )}
-          </button>
+          {selected && (
+            <button type="button" className={cn(pill(false), 'ml-auto')} onClick={() => onChange(null)}>
+              <X className="h-4 w-4" aria-hidden /> {t('common.clear', 'Clear')}
+            </button>
+          )}
         </div>
       )}
 
