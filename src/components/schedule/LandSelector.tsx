@@ -2,30 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useCropNames } from '@/hooks/useCropNames';
-import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { 
-  MapPin, 
-  Droplets, 
-  Mountain, 
-  Sprout, 
-  Trees, 
-  MoreVertical,
-  Plus,
-  Wheat,
-  TreePine,
-  ChevronRight,
-  Waves,
-  Grid3x3,
-  Sparkles,
-  CalendarCheck,
-  Calendar,
-  Zap,
-  Edit,
-  Trash2
-} from 'lucide-react';
-import { motion } from 'framer-motion';
+import { Plus, Trees, ChevronRight, CalendarCheck, Calendar, Edit, Trash2 } from 'lucide-react';
+import { CropImage } from '@/components/crops/CropImage';
 import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/stores/authStore';
 import {
@@ -73,22 +52,6 @@ interface LandScheduleStatus {
   scheduleId?: string;
 }
 
-const getSoilIcon = (soilType?: string) => {
-  if (!soilType) return Mountain;
-  const type = soilType.toLowerCase();
-  if (type.includes('clay')) return Mountain;
-  if (type.includes('loam')) return TreePine;
-  return Mountain;
-};
-
-const getWaterIcon = (waterSource?: string) => {
-  if (!waterSource) return Droplets;
-  const source = waterSource.toLowerCase();
-  if (source.includes('well')) return Droplets;
-  if (source.includes('river') || source.includes('canal')) return Waves;
-  return Droplets;
-};
-
 /**
  * Localize a raw DB enum value (e.g. lands.soil_type = 'black', 'Well') through the
  * EXISTING land-wizard value keys. Fails open: unknown values render raw, never blank.
@@ -103,13 +66,6 @@ const localizeLandValue = (
   return t(`lands.wizard.${group}.${slug}`, { defaultValue: raw });
 };
 
-const getCropIcon = (crop?: string) => {
-  if (!crop) return Sprout;
-  const cropName = crop.toLowerCase();
-  if (cropName.includes('wheat') || cropName.includes('rice')) return Wheat;
-  if (cropName.includes('tree') || cropName.includes('fruit')) return Trees;
-  return Sprout;
-};
 
 export default function LandSelector({ lands, onSelectLand, onViewSchedule, onEditSchedule }: LandSelectorProps) {
   const navigate = useNavigate();
@@ -172,28 +128,6 @@ export default function LandSelector({ lands, onSelectLand, onViewSchedule, onEd
     }
   };
 
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: {
-        staggerChildren: 0.1
-      }
-    }
-  };
-
-  const itemVariants = {
-    hidden: { y: 20, opacity: 0 },
-    visible: {
-      y: 0,
-      opacity: 1,
-      transition: {
-        type: "spring" as const,
-        stiffness: 100
-      }
-    }
-  };
-
   const handleDeleteSchedule = async (landId: string) => {
     setScheduleToDelete(landId);
     setDeleteDialogOpen(true);
@@ -243,292 +177,125 @@ export default function LandSelector({ lands, onSelectLand, onViewSchedule, onEd
   };
 
   return (
-    <div className="relative px-4 py-4">
-      <motion.div 
-        className="grid gap-4 sm:grid-cols-1 lg:grid-cols-2 xl:grid-cols-3"
-        variants={containerVariants}
-        initial="hidden"
-        animate="visible"
-      >
+    <div className="relative px-[var(--lf-gut)] py-3 lf-pb-dock">
+      <ul className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
         {lands.map((land) => {
-          const SoilIcon = getSoilIcon(land.soil_type);
-          const WaterIcon = getWaterIcon(land.water_source);
-          const CropIcon = getCropIcon(land.current_crop);
           const status = scheduleStatuses.find(s => s.landId === land.id);
           const hasSchedule = status?.hasSchedule || false;
-          
+          const landCrop = land.current_crop ? cropNameOf(land.current_crop, land.current_crop_id) : null;
+          const place = [land.village, land.district].filter(Boolean).join(', ');
+          const area = `${land.area_acres} ${t('schedule.land_selector.acres')}` +
+            (land.area_guntas && land.area_guntas > 0 ? ` • ${land.area_guntas} ${t('schedule.land_selector.guntas')}` : '');
+          const traits = [
+            land.soil_type ? localizeLandValue(t, 'soil_types', land.soil_type) : null,
+            land.water_source ? localizeLandValue(t, 'water_sources', land.water_source) : null,
+            land.irrigation_type ? localizeLandValue(t, 'irrigation_types', land.irrigation_type) : null,
+            land.survey_number ? t('schedule.land_selector.survey', { number: land.survey_number }) : null,
+          ].filter(Boolean).join(' · ');
+
           return (
-            <motion.div key={land.id} variants={itemVariants}>
-              <Card 
-                className={cn(
-                  "group relative overflow-hidden cursor-pointer",
-                  "bg-card/80",
-                  "border",
-                  hasSchedule 
-                    ? "border-primary/70 bg-primary/5" 
-                    : "border-border/50",
-                  "hover:border-primary/70",
-                  "border border-border",
-                  "transition-all duration-300 ease-out",
-                  "hover:scale-[1.02]"
-                )}
+            <li key={land.id} className="min-w-0">
+              <div
+                role="button"
+                tabIndex={0}
                 onClick={() => handleLandClick(land)}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleLandClick(land); } }}
+                className={cn(
+                  'rounded-[var(--lf-r)] border bg-card p-3 transition-transform duration-150 active:scale-[0.99] motion-reduce:transition-none motion-reduce:active:scale-100',
+                  hasSchedule ? 'border-primary/50' : 'border-border'
+                )}
               >
-                {/* Gradient overlay on hover */}
-                <div className={cn(
-                  "absolute inset-0 transition-opacity duration-300",
-                  hasSchedule 
-                    ? "bg-primary/10 opacity-50 group-hover:opacity-70"
-                    : "bg-gradient-to-br from-primary/5 via-transparent to-accent/5 opacity-0 group-hover:opacity-100"
-                )} />
-                
-                {/* AI Generated Badge */}
-                {hasSchedule && (
-                  <motion.div
-                    initial={{ scale: 0, opacity: 0 }}
-                    animate={{ scale: 1, opacity: 1 }}
-                    transition={{ type: "spring", stiffness: 200, damping: 15 }}
-                    className="absolute top-2 right-2 z-10"
-                  >
-                    <Badge className="bg-primary text-primary-foreground border-0 flex items-center gap-1.5 px-2.5 py-1">
-                      <Sparkles className="h-3 w-3" />
-                      <span className="text-xs font-semibold">{t('schedule.land_selector.ai_schedule_ready')}</span>
-                    </Badge>
-                  </motion.div>
-                )}
-                
-                {/* Pending Generation Badge */}
-                {!hasSchedule && (
-                  <div className="absolute top-2 right-2 z-10">
-                    <Badge variant="outline" className="bg-background/80 border-muted-foreground/30 flex items-center gap-1.5 px-2.5 py-1">
-                      <Calendar className="h-3 w-3 text-muted-foreground" />
-                      <span className="text-xs font-medium text-muted-foreground">{t('schedule.land_selector.generate_schedule')}</span>
-                    </Badge>
-                  </div>
-                )}
-                
-                {/* Content — starts below the status badge, so a long land name is never covered by it */}
-                <div className="relative p-4 pt-11 space-y-3">
-                  {/* Header */}
-                  <div className="flex items-start justify-between">
-                    <div className="space-y-0.5 flex-1">
-                      <h3 className={cn(
-                        "text-lg font-bold transition-colors",
-                        hasSchedule 
-                          ? "text-foreground group-hover:text-primary" 
-                          : "text-foreground group-hover:text-primary"
-                      )}>
-                        {land.name}
-                      </h3>
-                      <div className="flex items-center gap-2">
-                        {land.survey_number && (
-                          <p className="text-xs text-muted-foreground flex items-center gap-1">
-                            <Grid3x3 className="h-3 w-3" />
-                            {t('schedule.land_selector.survey', { number: land.survey_number })}
-                          </p>
-                        )}
-                        {hasSchedule && status?.cropName && (
-                          <Badge variant="secondary" className="text-xs px-2 py-0.5">
-                            <Wheat className="h-2.5 w-2.5 mr-1" />
-                            {cropNameOf(status.cropName)}
-                          </Badge>
-                        )}
-                      </div>
-                    </div>
-                    <div className="flex flex-col items-end gap-1">
-                      {hasSchedule ? (
-                        <div className="flex items-center gap-1 text-primary">
-                          <CalendarCheck className="h-4 w-4" />
-                          <ChevronRight className="h-4 w-4 group-hover:translate-x-1 transition-transform duration-300" />
-                        </div>
-                      ) : (
-                        <div className="flex items-center gap-1 text-muted-foreground group-hover:text-primary transition-colors">
-                          <Zap className="h-4 w-4" />
-                          <ChevronRight className="h-4 w-4 group-hover:translate-x-1 transition-transform duration-300" />
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Area Display with Status */}
-                  <div className={cn(
-                    "rounded-lg p-3",
-                    hasSchedule 
-                      ? "bg-primary/15 border border-primary/20" 
-                      : "bg-primary/10"
-                  )}>
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <div className={cn(
-                          "p-1.5 rounded-md",
-                          hasSchedule ? "bg-primary/20" : "bg-background/80"
-                        )}>
-                          <Trees className={cn(
-                            "h-4 w-4",
-                            hasSchedule ? "text-primary" : "text-primary"
-                          )} />
-                        </div>
-                        <div>
-                          <p className="text-xl font-bold text-foreground">
-                            {land.area_acres} <span className="text-sm font-medium text-muted-foreground">{t('schedule.land_selector.acres')}</span>
-                          </p>
-                          {land.area_guntas && land.area_guntas > 0 && (
-                            <p className="text-xs text-muted-foreground">
-                              {land.area_guntas} {t('schedule.land_selector.guntas')}
-                            </p>
-                          )}
-                        </div>
-                      </div>
-                      
-                      {hasSchedule && (
-                        <div className="text-right">
-                          <p className="text-xs text-primary font-semibold">{t('schedule.land_selector.active')}</p>
-                          <p className="lf-cap text-muted-foreground">{t('schedule.land_selector.click_to_view')}</p>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Location */}
-                  {(land.village || land.district) && (
-                    <div className="flex items-start gap-2">
-                      <MapPin className="h-4 w-4 text-muted-foreground mt-0.5" />
-                      <div className="text-sm text-muted-foreground">
-                        {land.village && <span>{land.village}</span>}
-                        {land.village && land.district && ', '}
-                        {land.district && <span>{land.district}</span>}
-                        {land.state && (
-                          <>
-                            {(land.village || land.district) && ', '}
-                            <span>{land.state}</span>
-                          </>
-                        )}
-                      </div>
-                    </div>
+                {/* Who the land is: its crop photo, name, size and place, one glance. */}
+                <div className="flex items-center gap-3">
+                  {land.current_crop_id ? (
+                    <CropImage thumbOnly cropId={land.current_crop_id} cropName={landCrop || land.name}
+                      className="h-14 w-14 rounded-2xl border border-border text-2xl" />
+                  ) : (
+                    <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl border border-border bg-muted text-muted-foreground">
+                      <Trees className="h-6 w-6" aria-hidden />
+                    </span>
                   )}
+                  <div className="min-w-0 flex-1">
+                    <p className="lf-lab break-words text-foreground">{land.name}</p>
+                    <p className="lf-cap break-words text-muted-foreground">
+                      {[landCrop, area].filter(Boolean).join(' · ')}
+                    </p>
+                    {(place || traits) && (
+                      <p className="lf-cap break-words text-muted-foreground">
+                        {[place, traits].filter(Boolean).join(' · ')}
+                      </p>
+                    )}
+                  </div>
+                  <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
+                </div>
 
-                  {/* Pills for attributes */}
-                  <div className="flex flex-wrap gap-2">
-                    {land.soil_type && (
-                      <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-secondary/10 border border-secondary/20">
-                        <SoilIcon className="h-3.5 w-3.5 text-secondary" />
-                        <span className="text-xs font-medium text-foreground">
-                          {localizeLandValue(t, 'soil_types', land.soil_type)}
-                        </span>
-                      </div>
-                    )}
-                    
-                    {land.water_source && (
-                      <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-info/10 border border-info/20">
-                        <WaterIcon className="h-3.5 w-3.5 text-info" />
-                        <span className="text-xs font-medium text-foreground">
-                          {localizeLandValue(t, 'water_sources', land.water_source)}
-                        </span>
-                      </div>
-                    )}
-                    
-                    {land.irrigation_type && (
-                      <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-accent/10 border border-accent/20">
-                        <Droplets className="h-3.5 w-3.5 text-accent" />
-                        <span className="text-xs font-medium text-foreground">
-                          {localizeLandValue(t, 'irrigation_types', land.irrigation_type)}
-                        </span>
-                      </div>
-                    )}
-                    
-                    {land.current_crop && (
-                      <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-success/10 border border-success/20">
-                        <CropIcon className="h-3.5 w-3.5 text-success" />
-                        <span className="text-xs font-medium text-foreground">
-                          {cropNameOf(land.current_crop, land.current_crop_id)}
-                        </span>
-                      </div>
-                    )}
-                   </div>
-
-                   {/* Schedule Actions */}
-                   {hasSchedule && (
-                     <div className="flex gap-2 mt-3 pt-3 border-t border-border/50">
-                       <Button
-                         variant="outline"
-                         size="sm"
-                         className="flex-1 gap-2"
-                         onClick={(e) => {
-                           e.stopPropagation();
-                           onViewSchedule?.(land.id);
-                         }}
-                        >
-                          <Calendar className="h-3.5 w-3.5" />
-                          {t('schedule.land_selector.view')}
-                        </Button>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          className="flex-1 gap-2"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleEditSchedule(land.id);
-                          }}
-                        >
-                          <Edit className="h-3.5 w-3.5" />
-                          {t('schedule.land_selector.edit')}
-                        </Button>
-                       <Button
-                         variant="outline"
-                         size="sm"
-                         className="gap-2 text-destructive hover:text-destructive hover:bg-destructive/10"
-                         onClick={(e) => {
-                           e.stopPropagation();
-                           handleDeleteSchedule(land.id);
-                         }}
-                       >
-                         <Trash2 className="h-3.5 w-3.5" />
-                       </Button>
-                     </div>
-                   )}
-
-                    {!hasSchedule && (
+                {/* What the farmer can do on this land now. */}
+                {hasSchedule ? (
+                  <div className="mt-3 space-y-2">
+                    <p className="lf-cap flex items-start gap-1.5 font-semibold text-primary">
+                      <CalendarCheck className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+                      <span className="min-w-0 break-words">
+                        {[t('schedule.land_selector.ai_schedule_ready'), status?.cropName ? cropNameOf(status.cropName) : null].filter(Boolean).join(' · ')}
+                      </span>
+                    </p>
+                    <div className="flex items-center gap-2">
                       <Button
-                        variant="outline"
-                        size="sm"
-                        className="w-full mt-3 gap-2"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleCreateSchedule(land);
-                        }}
+                        type="button"
+                        className="h-11 min-w-0 flex-1 rounded-full font-semibold"
+                        onClick={(e) => { e.stopPropagation(); onViewSchedule?.(land.id); }}
                       >
-                        <Plus className="h-3.5 w-3.5" />
-                        {t('schedule.land_selector.create_schedule')}
+                        <Calendar className="h-4 w-4" aria-hidden />
+                        {t('schedule.land_selector.view')}
                       </Button>
-                    )}
-                 </div>
-               </Card>
-             </motion.div>
-           );
-         })}
-       </motion.div>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        aria-label={t('schedule.land_selector.edit')}
+                        className="h-11 w-11 shrink-0 rounded-full border-border p-0"
+                        onClick={(e) => { e.stopPropagation(); handleEditSchedule(land.id); }}
+                      >
+                        <Edit className="h-4 w-4" aria-hidden />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        aria-label={t('schedule.land_selector.delete')}
+                        className="h-11 w-11 shrink-0 rounded-full border-border p-0 text-destructive"
+                        onClick={(e) => { e.stopPropagation(); handleDeleteSchedule(land.id); }}
+                      >
+                        <Trash2 className="h-4 w-4" aria-hidden />
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="mt-3 h-11 w-full rounded-full border-primary/50 font-semibold text-primary"
+                    onClick={(e) => { e.stopPropagation(); handleCreateSchedule(land); }}
+                  >
+                    <Plus className="h-4 w-4" aria-hidden />
+                    {t('schedule.land_selector.create_schedule')}
+                  </Button>
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
 
-      {/* Add Land Button - Centered Below Last Card */}
-      <motion.div
-        initial={{ scale: 0, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        transition={{ 
-          delay: (lands.length * 0.1) + 0.2,
-          type: "spring",
-          stiffness: 200,
-          damping: 15
-        }}
-        className="flex justify-center mt-6 mb-4"
-      >
+      {/* Add land */}
+      <div className="mt-4 flex justify-center">
         <Button
+          type="button"
+          variant="outline"
           onClick={() => navigate('/app/lands/add')}
-          className="bg-primary hover:bg-primary/90 text-primary-foreground border border-border rounded-full px-8 py-6 flex items-center gap-3"
-          size="lg"
+          className="h-12 rounded-full border-dashed border-primary/50 px-6 text-base font-semibold text-primary"
         >
-          <Plus className="h-5 w-5" />
-          <span className="font-medium">{t('schedule.land_selector.add_land_btn')}</span>
+          <Plus className="h-5 w-5" aria-hidden />
+          {t('schedule.land_selector.add_land_btn')}
         </Button>
-      </motion.div>
+      </div>
 
       {/* Delete Confirmation Dialog */}
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>

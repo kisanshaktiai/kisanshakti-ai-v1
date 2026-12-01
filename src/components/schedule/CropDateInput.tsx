@@ -129,6 +129,22 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
     setMethodConsent(null);
   };
   useEffect(() => { setMethodConsent(null); }, [varietyId]);
+  // When this crop and cycle leave exactly one planting method with a full calendar, there is nothing to choose,
+  // so it is selected as a tap would select it. Data-driven for every crop: nothing is selected when there are
+  // several or none, while the cycle is still open, for a method marked not recommended for the variety (that
+  // needs the farmer's own tap and consent), or in a saved draft (it keeps the method it was saved with).
+  const selectableMethods = cultivationOptions.filter(option => option.hasCompleteCalendar);
+  const onlyMethod = selectableMethods.length === 1 ? selectableMethods[0] : null;
+  const onlyMethodBlocked = !!onlyMethod && methodSuitabilityFor(onlyMethod, suitabilityRows).state === 'not_recommended';
+  useEffect(() => {
+    if (initialDraft || !onlyMethod || onlyMethodBlocked || selectedCultivationMethod) return;
+    if (cultivationLoading || cultivationError || cycleOptionsLoading) return;
+    if (cropCycleOptions.length > 1 && !cropCycle) return;
+    applyMethod(onlyMethod.code, onlyMethod.requiresNursery);
+    // applyMethod is recreated each render; the inputs that decide the pick are listed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [onlyMethod?.code, onlyMethodBlocked, selectedCultivationMethod, cultivationLoading, cultivationError,
+    cycleOptionsLoading, cropCycleOptions.length, cropCycle, initialDraft]);
   const cultivationReady = !cultivationLoading && !cultivationError && !!selectedMethodInfo;
   const [notTransplantedYet, setNotTransplantedYet] = useState(false);
   const [showFarmingTypeDialog, setShowFarmingTypeDialog] = useState(false);
@@ -573,7 +589,7 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
                     <p className="lf-lab text-foreground truncate">
                       {localizedCropName || cropName}
                     </p>
-                    <p className="lf-cap text-muted-foreground break-words">
+                    <p className="lf-cap text-muted-foreground truncate">
                       {[land.name, cropVariety, anchorDate && wizardStep === 'planting' ? formatFarmerDate(anchorDate, appLang) : null].filter(Boolean).join(' • ')}
                     </p>
                   </div>
