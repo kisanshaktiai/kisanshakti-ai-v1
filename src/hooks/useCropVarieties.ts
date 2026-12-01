@@ -7,6 +7,7 @@ export interface CropVariety {
   variety_code: string | null;
   brand: string | null;
   season: string | null;
+  variety_class: string | null;
   maturity_days_min: number | null;
   maturity_days_max: number | null;
   yield_potential_qtl_per_acre: number | null;
@@ -71,7 +72,7 @@ async function fetchVarieties(cropId: string): Promise<CropVariety[]> {
     const { data, error } = await supabase
       .from('master_products')
       .select(
-        'id,name,variety_code,brand,season,maturity_days_min,maturity_days_max,yield_potential_qtl_per_acre,released_by,is_featured,label_hi,label_mr,parentage,seed_rate_kg_per_acre,spacing,state_suitability,agro_ecological_suitability,data_confidence_score,variety_completeness_score,disease_resistance,pest_tolerance,description'
+        'id,name,variety_code,brand,season,variety_class,maturity_days_min,maturity_days_max,yield_potential_qtl_per_acre,released_by,is_featured,label_hi,label_mr,parentage,seed_rate_kg_per_acre,spacing,state_suitability,agro_ecological_suitability,data_confidence_score,variety_completeness_score,disease_resistance,pest_tolerance,description'
       )
       .eq('product_type', 'seed')
       .eq('status', 'active')
@@ -270,4 +271,39 @@ export function useVarietyOfferings(varietyId?: string | null) {
     return () => { alive = false; };
   }, [varietyId]);
   return { offerings, loading };
+}
+/** How many threats of each kind a variety resists (levels R, HR, MR in variety_resistance). */
+export interface VarietyResistanceSummary { disease: number; pest: number; abiotic: number }
+
+const POSITIVE_RESISTANCE = ['R', 'HR', 'MR'];
+const resistanceSummaryCache = new Map<string, Map<string, VarietyResistanceSummary>>();
+
+/** One read for the whole list, so the picker can filter by resistance without a call per variety. */
+export function useVarietyResistanceSummary(varietyIds: string[]) {
+  const key = varietyIds.join(',');
+  const [summary, setSummary] = useState<Map<string, VarietyResistanceSummary>>(new Map());
+  useEffect(() => {
+    let alive = true;
+    if (!key) { setSummary(new Map()); return; }
+    const cached = resistanceSummaryCache.get(key);
+    if (cached) { setSummary(cached); return; }
+    (async () => {
+      const { data, error } = await supabase
+        .from('variety_resistance')
+        .select('variety_id, threat_type, resistance_level')
+        .in('variety_id', key.split(','))
+        .in('resistance_level', POSITIVE_RESISTANCE);
+      if (error) { console.error('[useCropVarieties] resistance summary error', error); return; }
+      const map = new Map<string, VarietyResistanceSummary>();
+      for (const row of (data ?? []) as Array<{ variety_id: string; threat_type: string | null }>) {
+        const entry = map.get(row.variety_id) ?? { disease: 0, pest: 0, abiotic: 0 };
+        if (row.threat_type === 'disease' || row.threat_type === 'pest' || row.threat_type === 'abiotic') entry[row.threat_type] += 1;
+        map.set(row.variety_id, entry);
+      }
+      resistanceSummaryCache.set(key, map);
+      if (alive) setSummary(map);
+    })();
+    return () => { alive = false; };
+  }, [key]);
+  return summary;
 }

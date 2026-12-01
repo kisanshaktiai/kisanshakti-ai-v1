@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
-import { Loader2, Search, Sparkles, X, Sprout, Plus, Check, ChevronRight, Clock, TrendingUp, MapPin } from 'lucide-react';
+import { Loader2, Search, Sparkles, X, Sprout, Plus, Check, ChevronRight, Clock, TrendingUp, MapPin, SlidersHorizontal, ShieldCheck } from 'lucide-react';
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
-import { useCropVarieties, type CropVariety } from '@/hooks/useCropVarieties';
+import { useCropVarieties, useVarietyResistanceSummary, type CropVariety } from '@/hooks/useCropVarieties';
 import VarietyDetailSheet from '@/components/crops/VarietyDetailSheet';
 import VarietySubmitDialog from '@/components/crops/VarietySubmitDialog';
 import { useTranslation } from 'react-i18next';
@@ -41,6 +42,13 @@ export function VarietySelector({
   const [submitOpen, setSubmitOpen] = useState(false);
   const [showAllRegions, setShowAllRegions] = useState(false);
   const [sortBy, setSortBy] = useState<'suggested' | 'short' | 'yield'>('suggested');
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [seasonFilter, setSeasonFilter] = useState<string | null>(null);
+  const [classFilter, setClassFilter] = useState<string | null>(null);
+  const [strengthFilter, setStrengthFilter] = useState<Array<'disease' | 'pest' | 'abiotic'>>([]);
+  const [recommendedOnly, setRecommendedOnly] = useState(false);
+  const varietyIds = useMemo(() => varieties.map((v) => v.id), [varieties]);
+  const resistance = useVarietyResistanceSummary(varietyIds);
 
   const lang = (i18n.language || 'en').split('-')[0];
 
@@ -64,6 +72,23 @@ export function VarietySelector({
         .some((s) => String(s).toLowerCase().includes(q))
     );
   }, [baseVarieties, search]);
+
+  // A filter is offered only when this crop's own list has that value, so no choice leads to an empty list by design.
+  const seasonOptions = useMemo(() => Array.from(new Set(varieties.map((v) => v.season).filter(Boolean) as string[])), [varieties]);
+  const classOptions = useMemo(() => Array.from(new Set(varieties.map((v) => v.variety_class).filter(Boolean) as string[])), [varieties]);
+  const strengthOptions = useMemo(() => (['disease', 'pest', 'abiotic'] as const).filter((kind) =>
+    varieties.some((v) => (resistance.get(v.id)?.[kind] ?? 0) > 0)), [varieties, resistance]);
+  const hasRecommended = useMemo(() => varieties.some((v) => v.is_featured), [varieties]);
+
+  const refined = useMemo(() => filtered.filter((v) =>
+    (!seasonFilter || v.season === seasonFilter) &&
+    (!classFilter || v.variety_class === classFilter) &&
+    (!recommendedOnly || !!v.is_featured) &&
+    strengthFilter.every((kind) => (resistance.get(v.id)?.[kind] ?? 0) > 0)
+  ), [filtered, seasonFilter, classFilter, recommendedOnly, strengthFilter, resistance]);
+
+  const activeFilters = (seasonFilter ? 1 : 0) + (classFilter ? 1 : 0) + (recommendedOnly ? 1 : 0) + strengthFilter.length + (sortBy !== 'suggested' ? 1 : 0);
+  const resetFilters = () => { setSeasonFilter(null); setClassFilter(null); setStrengthFilter([]); setRecommendedOnly(false); setSortBy('suggested'); };
 
   const previewVariety = useMemo(
     () => varieties.find((v) => v.id === previewId) ?? null,
@@ -108,7 +133,7 @@ export function VarietySelector({
 
   const suitsRegion = (v: CropVariety) => regional.some((r) => r.id === v.id);
 
-  const sorted = sortBy === 'suggested' ? filtered : [...filtered].sort((a, b) => {
+  const sorted = sortBy === 'suggested' ? refined : [...refined].sort((a, b) => {
     if (sortBy === 'short') {
       return (a.maturity_days_min ?? a.maturity_days_max ?? Infinity) - (b.maturity_days_min ?? b.maturity_days_max ?? Infinity);
     }
@@ -160,9 +185,9 @@ export function VarietySelector({
         </div>
       )}
 
-      {/* Region comes only from master_products.state_suitability; sorting only reorders what is shown. */}
+      {/* Region comes only from master_products.state_suitability. Everything else sits behind one button to keep the list tall. */}
       {varieties.length > 1 && (
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {regional.length > 0 && (
             <>
               <button type="button" aria-pressed={!showAllRegions} className={pill(!showAllRegions)} onClick={() => setShowAllRegions(false)}>
@@ -176,13 +201,13 @@ export function VarietySelector({
               </button>
             </>
           )}
-          {(['suggested', 'short', 'yield'] as const).map((key) => (
-            <button key={key} type="button" aria-pressed={sortBy === key} className={pill(sortBy === key)} onClick={() => setSortBy(key)}>
-              {key === 'short' && <Clock className="h-4 w-4" aria-hidden />}
-              {key === 'yield' && <TrendingUp className="h-4 w-4" aria-hidden />}
-              {t(`schedule.variety.sort_${key}`)}
-            </button>
-          ))}
+          <button type="button" className={cn(pill(false), 'ml-auto', activeFilters > 0 && 'border-primary text-primary')} onClick={() => setFilterOpen(true)}>
+            <SlidersHorizontal className="h-4 w-4" aria-hidden />
+            {t('schedule.variety.filters')}
+            {activeFilters > 0 && (
+              <span className="grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1 text-primary-foreground tabular-nums">{activeFilters}</span>
+            )}
+          </button>
         </div>
       )}
 
@@ -195,7 +220,9 @@ export function VarietySelector({
         <p className="lf-cap py-4 text-center text-muted-foreground">
           {varieties.length === 0
             ? t('schedule.variety.none_for_crop', 'No varieties catalogued yet — add yours')
-            : t('schedule.variety.no_match', 'No varieties match your search.')}
+            : filtered.length > 0
+              ? t('schedule.variety.no_filter_match')
+              : t('schedule.variety.no_match', 'No varieties match your search.')}
         </p>
       ) : (
         <div className="space-y-2">
@@ -231,7 +258,7 @@ export function VarietySelector({
                       {[localName !== english ? english : null, v.released_by].filter(Boolean).join(' · ')}
                     </span>
                   )}
-                  {(duration || v.yield_potential_qtl_per_acre != null || suitsRegion(v)) && (
+                  {(duration || v.yield_potential_qtl_per_acre != null || suitsRegion(v) || v.variety_class || resistance.has(v.id)) && (
                     <span className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1">
                       {duration && (
                         <span className="lf-cap inline-flex items-center gap-1 font-semibold text-foreground">
@@ -242,6 +269,17 @@ export function VarietySelector({
                         <span className="lf-cap inline-flex items-center gap-1 font-semibold text-foreground">
                           <TrendingUp className="h-4 w-4 text-muted-foreground" aria-hidden />
                           {t('schedule.variety.yield_value', { value: Math.round(v.yield_potential_qtl_per_acre) })}
+                        </span>
+                      )}
+                      {v.variety_class && (
+                        <span className="lf-cap inline-flex items-center font-semibold text-foreground">
+                          {t(`schedule.variety.class_short_${v.variety_class}`, { defaultValue: v.variety_class })}
+                        </span>
+                      )}
+                      {((resistance.get(v.id)?.disease ?? 0) + (resistance.get(v.id)?.pest ?? 0)) > 0 && (
+                        <span className="lf-cap inline-flex items-center gap-1 font-semibold text-foreground">
+                          <ShieldCheck className="h-4 w-4 text-muted-foreground" aria-hidden />
+                          {t((resistance.get(v.id)?.disease ?? 0) > 0 ? 'schedule.variety.resists_disease' : 'schedule.variety.resists_pest')}
                         </span>
                       )}
                       {suitsRegion(v) && (
@@ -274,6 +312,89 @@ export function VarietySelector({
         <Plus className="h-4 w-4" aria-hidden />
         {t('schedule.variety.add_missing', "My variety isn't listed — add it")}
       </button>
+
+      {/* Filter and sort — one sheet, options drawn from this crop's own varieties */}
+      <Sheet open={filterOpen} onOpenChange={setFilterOpen}>
+        <SheetContent side="bottom" className="max-h-[88dvh] p-0 rounded-t-3xl bg-background flex flex-col">
+          <div className="pt-2 pb-1 flex justify-center shrink-0"><div className="h-1.5 w-12 rounded-full bg-muted" /></div>
+          <SheetHeader className="px-[var(--lf-gut)] pb-2 shrink-0 text-left">
+            <SheetTitle className="lf-head text-foreground">{t('schedule.variety.filter_title')}</SheetTitle>
+          </SheetHeader>
+          <div className="min-h-0 flex-1 overflow-y-auto px-[var(--lf-gut)] pb-3 space-y-4">
+            <section className="space-y-2">
+              <p className="lf-cap text-muted-foreground">{t('schedule.variety.sort_label')}</p>
+              <div className="flex flex-wrap gap-2">
+                {(['suggested', 'short', 'yield'] as const).map((key) => (
+                  <button key={key} type="button" aria-pressed={sortBy === key} className={pill(sortBy === key)} onClick={() => setSortBy(key)}>
+                    {key === 'short' && <Clock className="h-4 w-4" aria-hidden />}
+                    {key === 'yield' && <TrendingUp className="h-4 w-4" aria-hidden />}
+                    {t(`schedule.variety.sort_${key}`)}
+                  </button>
+                ))}
+              </div>
+            </section>
+            {seasonOptions.length > 0 && (
+              <section className="space-y-2">
+                <p className="lf-cap text-muted-foreground">{t('schedule.variety.filter_season')}</p>
+                <div className="flex flex-wrap gap-2">
+                  {seasonOptions.map((season) => (
+                    <button key={season} type="button" aria-pressed={seasonFilter === season} className={pill(seasonFilter === season)}
+                      onClick={() => setSeasonFilter(seasonFilter === season ? null : season)}>
+                      {t(`schedule.variety.season_${season}`, { defaultValue: season })}
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
+            {classOptions.length > 0 && (
+              <section className="space-y-2">
+                <p className="lf-cap text-muted-foreground">{t('schedule.variety.filter_type')}</p>
+                <div className="flex flex-wrap gap-2">
+                  {classOptions.map((kind) => (
+                    <button key={kind} type="button" aria-pressed={classFilter === kind} className={cn(pill(classFilter === kind), 'h-auto min-h-[40px] whitespace-normal text-left')}
+                      onClick={() => setClassFilter(classFilter === kind ? null : kind)}>
+                      {t(`schedule.variety.class_${kind}`, { defaultValue: kind })}
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
+            {(strengthOptions.length > 0 || hasRecommended) && (
+              <section className="space-y-2">
+                <p className="lf-cap text-muted-foreground">{t('schedule.variety.filter_strength')}</p>
+                <div className="flex flex-wrap gap-2">
+                  {strengthOptions.map((kind) => {
+                    const on = strengthFilter.includes(kind);
+                    return (
+                      <button key={kind} type="button" aria-pressed={on} className={cn(pill(on), 'h-auto min-h-[40px] whitespace-normal text-left')}
+                        onClick={() => setStrengthFilter(on ? strengthFilter.filter((k) => k !== kind) : [...strengthFilter, kind])}>
+                        <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden />
+                        {t(kind === 'disease' ? 'schedule.variety.resists_disease' : kind === 'pest' ? 'schedule.variety.resists_pest' : 'schedule.variety.tolerates_stress')}
+                      </button>
+                    );
+                  })}
+                  {hasRecommended && (
+                    <button type="button" aria-pressed={recommendedOnly} className={pill(recommendedOnly)} onClick={() => setRecommendedOnly(!recommendedOnly)}>
+                      <Sparkles className="h-4 w-4" aria-hidden />
+                      {t('schedule.variety.only_recommended')}
+                    </button>
+                  )}
+                </div>
+              </section>
+            )}
+          </div>
+          <div className="flex shrink-0 items-center gap-2 border-t border-border px-[var(--lf-gut)] py-3" style={{ paddingBottom: 'calc(0.75rem + var(--safe-bottom))' }}>
+            {activeFilters > 0 && (
+              <button type="button" className="lf-pill h-14 shrink-0 border border-border bg-card px-4 text-foreground" onClick={resetFilters}>
+                {t('schedule.variety.reset_filters')}
+              </button>
+            )}
+            <button type="button" className="lf-pill h-14 flex-1 justify-center bg-primary text-base font-bold text-primary-foreground" onClick={() => setFilterOpen(false)}>
+              {t('schedule.variety.show_results', { count: sorted.length })}
+            </button>
+          </div>
+        </SheetContent>
+      </Sheet>
 
       {/* Detail Sheet */}
       <VarietyDetailSheet

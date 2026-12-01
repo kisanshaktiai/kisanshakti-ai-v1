@@ -2,6 +2,7 @@ import { useVarietyMethodSuitability, type VarietyMethodConsent } from '@/hooks/
 import { VarietyMethodConsentDialog } from '@/components/schedule/VarietyMethodConsentDialog';
 import { methodSuitabilityFor } from '@/lib/schedule/cultivationMethod';
 import React, { useState, useMemo, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -454,14 +455,12 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
     setNotTransplantedYet(false);
   };
 
-  return (
+  return createPortal(
     <div
-      className={cn(
-        'fixed inset-0 bg-background overflow-hidden',
-        // Choosing the crop uses the whole screen (over the app header and bottom bar); the land strip keeps the back button.
-        cropName ? 'z-40 pt-14 pb-nav-safe' : 'z-[60]'
-      )}
-      style={cropName ? undefined : { paddingTop: 'var(--safe-top)', paddingBottom: 'var(--safe-bottom)' }}
+      // The whole form uses the full screen. It is mounted on <body> at the overlays' own level, so it covers the app
+      // header and bottom bar while its sheets, dialogs and calendars (mounted later) still open above it.
+      className="fixed inset-0 z-50 bg-background overflow-hidden"
+      style={{ paddingTop: 'var(--safe-top)', paddingBottom: 'var(--safe-bottom)' }}
     >
       {/* Full Screen Container */}
       <motion.div
@@ -469,6 +468,7 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
         animate={{ opacity: 1, y: 0 }}
         className="h-full flex flex-col"
       >
+        {!cropName && (<>
         {/* Compact land strip — one row: back + land identity + real attribute chips.
             Opaque (no backdrop-blur) for mobile FPS. */}
         <div className="px-[var(--lf-gut)] py-2 bg-background border-b border-border shrink-0">
@@ -502,6 +502,7 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
             </div>
           </div>
         </div>
+        </>)}
 
         <AnimatePresence mode="wait">
           {!cropName ? (
@@ -534,18 +535,18 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
               className="flex-1 min-h-0 flex flex-col bg-background"
             >
               {/* One compact selection strip — crop, chosen details and change action. */}
-              <div className="px-[var(--lf-gut)] py-2 border-b border-border shrink-0">
-                <div className="flex items-center gap-3">
+              <div className="px-[var(--lf-gut)] pt-1.5 pb-2 border-b border-border shrink-0">
+                <div className="flex items-center gap-2">
+                  <Button variant="ghost" size="icon" onClick={onBack} className="h-11 w-11 shrink-0 rounded-full border border-border bg-card">
+                    <ChevronLeft className="h-4 w-4" />
+                  </Button>
                   <CropImage cropId={cropId} cropName={localizedCropName || cropName} className="h-11 w-11 rounded-xl border border-border text-xl" />
                   <div className="flex-1 min-w-0">
-                    <p className="lf-head text-foreground truncate">
+                    <p className="lf-lab text-foreground truncate">
                       {localizedCropName || cropName}
                     </p>
-                    {localizedCropName && cropName && localizedCropName !== cropName && (
-                      <p className="lf-cap text-muted-foreground truncate">{cropName}</p>
-                    )}
-                    <p className="lf-cap text-muted-foreground truncate">
-                      {[cropVariety, sowingDate && wizardStep === 'planting' ? formatFarmerDate(sowingDate, appLang) : null].filter(Boolean).join(' • ')}
+                    <p className="lf-cap text-muted-foreground break-words">
+                      {[land.name, cropVariety, sowingDate && wizardStep === 'planting' ? formatFarmerDate(sowingDate, appLang) : null].filter(Boolean).join(' • ')}
                     </p>
                   </div>
                   <Button
@@ -559,8 +560,8 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
                 </div>
                 {/* Two steps: variety, then planting details. */}
                 <div className="mt-2 flex gap-1.5" aria-hidden>
-                  <span className="h-1.5 flex-1 rounded-full bg-primary" />
-                  <span className={cn('h-1.5 flex-1 rounded-full', wizardStep === 'planting' ? 'bg-primary' : 'bg-muted')} />
+                  <span className="h-1 flex-1 rounded-full bg-primary" />
+                  <span className={cn('h-1 flex-1 rounded-full', wizardStep === 'planting' ? 'bg-primary' : 'bg-muted')} />
                 </div>
               </div>
 
@@ -1084,7 +1085,8 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
         daysAgo={backdatedInfo.daysAgo}
         cropName={localizedCropName || cropName}
       />
-    </div>
+    </div>,
+    document.body
   );
 };
 
