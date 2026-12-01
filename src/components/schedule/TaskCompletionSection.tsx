@@ -1,10 +1,7 @@
 import React from 'react';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Flag, Check, Clock, RotateCcw, Loader2 } from 'lucide-react';
+import { Flag, CheckCircle2, Clock, RotateCcw, Loader2 } from 'lucide-react';
 import { format } from 'date-fns';
-import { cn } from '@/lib/utils';
-import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 
 interface TaskCompletionSectionProps {
@@ -13,6 +10,7 @@ interface TaskCompletionSectionProps {
   completedAt?: string;
   onComplete: (taskId: string, workDate?: string) => void;
   onUnmark?: (taskId: string) => void;
+  /** Kept for callers; the extra "done" badge it hid is no longer drawn. */
   isCompacting?: boolean;
   /** Past card the farmer has not confirmed yet: ask the day he did the work (yyyy-MM-dd). */
   askWorkDate?: boolean;
@@ -26,7 +24,6 @@ export function TaskCompletionSection({
   completedAt,
   onComplete,
   onUnmark,
-  isCompacting = false,
   askWorkDate = false,
   plannedDate,
 }: TaskCompletionSectionProps) {
@@ -38,7 +35,7 @@ export function TaskCompletionSection({
   // Only the day is known for confirmed past work, so show the day in the farmer's language, never a time.
   const completedDay = (() => {
     if (!completedAt) return t('schedule.completion.just_now');
-    try { return new Intl.DateTimeFormat(`${i18n.language || 'en'}-IN`, { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(completedAt)); }
+    try { return new Intl.DateTimeFormat(`${i18n.language || 'en'}-IN`, { day: '2-digit', month: 'short', year: 'numeric', numberingSystem: 'latn' }).format(new Date(completedAt)); }
     catch { return format(new Date(completedAt), 'dd MMM yyyy'); }
   })();
   const isCompleted = optimisticStatus === 'completed';
@@ -95,85 +92,56 @@ export function TaskCompletionSection({
   };
 
   return (
-    <motion.div
-      id={`task-completion-${taskId}`}
-      initial={{ opacity: 0, height: 0 }}
-      animate={{ opacity: 1, height: 'auto' }}
-      exit={{ opacity: 0, height: 0 }}
-      transition={{ duration: 0.3 }}
-      className="mt-4 border-t-2 border-border pt-4"
-    >
-      <div className="space-y-3">
-        {/* Status Line */}
-        <motion.div 
-          className="flex items-center gap-2"
-          animate={isCompleted ? { scale: [1, 1.05, 1] } : {}}
-          transition={{ duration: 0.3 }}
+    <div id={`task-completion-${taskId}`} className="space-y-3 border-t border-border pt-4">
+      {/* Status Line */}
+      <p className="flex items-center gap-2">
+        {isPending ? (
+          <>
+            <Clock className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
+            <span className="lf-lab text-foreground">
+              {askWorkDate ? t('schedule.completion.confirm_past') : t('schedule.completion.mark_when_finished')}
+            </span>
+          </>
+        ) : isCompleted ? (
+          <>
+            <CheckCircle2 className="h-5 w-5 shrink-0 text-success" aria-hidden />
+            <span className="lf-lab text-success">
+              {t('schedule.completion.completed_on', { date: completedDay })}
+            </span>
+          </>
+        ) : (
+          <span className="lf-cap text-muted-foreground">
+            {t('schedule.completion.status', { status: optimisticStatus })}
+          </span>
+        )}
+      </p>
+
+      {/* Action Section */}
+      {isCompleted ? (
+        <Button
+          type="button"
+          variant="outline"
+          onClick={handleUnmark}
+          disabled={isCompleting || !onUnmark}
+          className="pointer-events-auto h-12 w-full gap-2 rounded-full border-border lf-lab"
         >
-          {isPending ? (
+          {isCompleting ? (
             <>
-              <Clock className="h-4 w-4 text-foreground" />
-              <span className="text-sm font-bold text-foreground">
-                {askWorkDate ? t('schedule.completion.confirm_past') : t('schedule.completion.mark_when_finished')}
-              </span>
-            </>
-          ) : isCompleted ? (
-            <>
-              <motion.div
-                initial={{ scale: 0 }}
-                animate={{ scale: 1 }}
-                transition={{ type: "spring", stiffness: 300 }}
-              >
-                <Check className="h-4 w-4 text-success" />
-              </motion.div>
-              <span className="text-sm font-medium text-success">
-                {t('schedule.completion.completed_on', { date: completedDay })}
-              </span>
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+              {t('schedule.completion.undoing')}
             </>
           ) : (
-            <span className="text-sm font-medium text-muted-foreground">
-              {t('schedule.completion.status', { status: optimisticStatus })}
-            </span>
+            <>
+              <RotateCcw className="h-4 w-4" aria-hidden />
+              {t('schedule.completion.unmark')}
+            </>
           )}
-        </motion.div>
-
-        {/* Action Section */}
-        {isCompleted ? (
-          <div className="space-y-2">
-            {/* Completed Badge */}
-            <Badge className="w-fit gap-2 border-success bg-success px-3 py-2 font-medium text-success-foreground">
-              <Flag className="h-4 w-4 fill-current" />
-               <span className="text-sm">{t('schedule.completion.completed')}</span>
-            </Badge>
-            
-            {/* Unmark Button - Full width and prominent */}
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={handleUnmark}
-              disabled={isCompleting || !onUnmark}
-              className="min-h-12 w-full gap-2 border-2 border-border bg-card text-card-foreground pointer-events-auto"
-            >
-              {isCompleting ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  <span className="text-sm font-bold">{t('schedule.completion.undoing')}</span>
-                </>
-              ) : (
-                <>
-                  <RotateCcw className="h-4 w-4" />
-                  <span className="text-sm font-bold">{t('schedule.completion.unmark')}</span>
-                </>
-              )}
-            </Button>
-          </div>
-        ) : isExpired ? null : (
-          /* Mark Done Button */
-          <div className="space-y-2">
+        </Button>
+      ) : isExpired ? null : (
+        <div className="space-y-3">
           {askWorkDate && (
-            <div className="space-y-1">
-              <label className="block text-sm font-bold text-foreground" htmlFor={`work-date-${taskId}`}>
+            <div className="space-y-1.5">
+              <label className="lf-lab block text-foreground" htmlFor={`work-date-${taskId}`}>
                 {t('schedule.completion.work_date_label')}
               </label>
               <input
@@ -182,52 +150,31 @@ export function TaskCompletionSection({
                 max={today}
                 value={workDate}
                 onChange={(event) => setWorkDate(event.target.value && event.target.value <= today ? event.target.value : today)}
-                className="h-12 w-full rounded-md border-2 border-input bg-background px-3 text-base font-semibold text-foreground"
+                className="h-12 w-full rounded-full border border-input bg-background px-4 text-base font-semibold text-foreground"
               />
             </div>
           )}
-          <motion.div
-            whileTap={{ scale: 0.95 }}
-            transition={{ duration: 0.4 }}
+          <Button
+            type="button"
+            variant="default"
+            onClick={handleComplete}
+            disabled={isCompleting}
+            className="pointer-events-auto h-14 w-full gap-2 rounded-full lf-lab font-bold active:scale-[0.98] motion-reduce:active:scale-100"
           >
-            <Button
-              type="button"
-              variant="default"
-              onClick={handleComplete}
-              disabled={isCompleting}
-              className="min-h-14 w-full gap-2 border-2 border-primary bg-primary text-base font-extrabold text-primary-foreground pointer-events-auto"
-            >
-              {isCompleting ? (
-                <>
-                  <motion.div
-                    animate={{ rotate: 360 }}
-                    transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
-                  >
-                    <Clock className="h-4 w-4" />
-                  </motion.div>
-                   <span className="text-sm font-bold">{t('schedule.completion.syncing')}</span>
-                </>
-              ) : (
-                <>
-                  <Flag className="h-4 w-4" />
-                   <span className="text-base font-extrabold">{t('schedule.completion.mark_done')}</span>
-                </>
-              )}
-            </Button>
-          </motion.div>
-          </div>
-        )}
-      </div>
-
-      {/* Additional Status Badge */}
-      {isCompleted && !isCompacting && (
-        <div className="mt-3 flex items-center gap-2">
-          <Badge className="border-success bg-success font-medium text-success-foreground">
-            <Check className="h-3 w-3 mr-1" />
-            <span className="text-xs">{t('schedule.completion.task_completed')}</span>
-          </Badge>
+            {isCompleting ? (
+              <>
+                <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
+                {t('schedule.completion.syncing')}
+              </>
+            ) : (
+              <>
+                <Flag className="h-5 w-5" aria-hidden />
+                {t('schedule.completion.mark_done')}
+              </>
+            )}
+          </Button>
         </div>
       )}
-    </motion.div>
+    </div>
   );
 }

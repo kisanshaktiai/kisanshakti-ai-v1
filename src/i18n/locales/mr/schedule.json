@@ -166,7 +166,8 @@
         "completed": "पूर्ण",
         "skipped": "वगळले",
         "overdue": "मुदत संपली"
-      }
+      },
+      "critical": "अत्यंत महत्त्वाचे"
     },
     "stages": {
       "land_prep": "जमीन तयारी",
@@ -285,7 +286,8 @@
       "photo": "फोटो",
       "install_voice": "इंस्टॉल करा",
       "install_voice_hint": "या भाषेचा आवाज फोनमध्ये इंस्टॉल करा",
-      "voice_not_installed": "या फोनमध्ये आवाज इंस्टॉल नाही"
+      "voice_not_installed": "या फोनमध्ये आवाज इंस्टॉल नाही",
+      "watch_video": "व्हिडिओ पहा"
     },
     "schedule_card": {
       "variety": "विविधता",
@@ -377,7 +379,13 @@
       "irrigation_needed": "पाणी देण्याची गरज आहे",
       "low_crop_health": "पीक आरोग्य कमी (NDVI). खत वापर प्राधान्य दिले जाऊ शकते.",
       "schedule_optimized": "हवामान परिस्थितीनुसार वेळापत्रक स्वयंचलितपणे अनुकूलित",
-      "tasks_auto_adjusted": "कामे स्वयं समायोजित"
+      "tasks_auto_adjusted": "कामे स्वयं समायोजित",
+      "levels": {
+        "high": "जास्त",
+        "critical": "गंभीर",
+        "severe": "खूप जास्त"
+      },
+      "temperature": "तापमान"
     },
     "crop_selector": {
       "failed_load_categories": "पीक श्रेण्या लोड करण्यात अयशस्वी",
@@ -789,6 +797,29 @@
       "remaining": "{{remaining}}% शिल्लक",
       "area_of_field": "{{percent}}% क्षेत्र",
       "max_reached": "जास्तीत जास्त {{max}} आंतरपिके झाली"
+    },
+    "products": {
+      "approx": "अंदाजे",
+      "active_ingredient": "सक्रिय घटक:",
+      "organic_alternative": "सेंद्रिय पर्याय:",
+      "dose": "डोस:",
+      "method": "पद्धत:",
+      "timing": "वेळ:",
+      "weather": "हवामान:",
+      "phi_warning": "कापणीच्या {{days}} दिवस आधी वापर थांबवा",
+      "regulatory": {
+        "approved": "मान्यताप्राप्त",
+        "restricted": "मर्यादित वापर",
+        "banned": "बंदी",
+        "organic": "सेंद्रिय"
+      },
+      "labor_cost": "मजुरी खर्च",
+      "labor_basis": "MGNREGA दर आधारित",
+      "labor_breakdown": "{{workers}} मजूर × {{days}} दिवस = {{laborDays}} मजूर-दिवस",
+      "labor_rate": "{{laborDays}} मजूर-दिवस @ ₹{{wage}}/दिवस = ₹{{cost}}",
+      "labor_estimate": "अंदाजे मजुरी @ ₹{{wage}}/दिवस",
+      "total_cost": "एकूण अंदाजे खर्च",
+      "total_split": "उत्पादन: ₹{{products}} + मजुरी: ₹{{labor}}"
     }
   },
   "common": {

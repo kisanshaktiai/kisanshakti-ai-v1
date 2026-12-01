@@ -1,6 +1,7 @@
 import { motion, useReducedMotion } from 'framer-motion';
 
-/** Illustration only: growth fraction = selected stage position in the saved stage order. */
+/** Illustration only: growth fraction = selected stage position in the saved stage order.
+ *  Leaves grow in once when the stage changes; there is no looping sway (low-RAM phones). */
 export default function StageGrowthTree({ progress }: { progress: number }) {
   const reduce = useReducedMotion();
   const p = Math.max(0, Math.min(1, progress));
@@ -27,8 +28,8 @@ export default function StageGrowthTree({ progress }: { progress: number }) {
         const f = (i + 1) / (leaves + 1); const y = ground - stemH * f; const s = i % 2 ? 1 : -1; const len = 8 + 8 * (1 - Math.abs(f - 0.4));
         return (
           <motion.path key={i} d={`M32 ${y} q ${s * len * 0.6} ${-len * 0.5} ${s * len} ${-len * 0.2} q ${-s * len * 0.4} ${len * 0.4} ${-s * len} ${len * 0.2}z`}
-            fill={ripe ? 'hsl(var(--warning))' : 'hsl(var(--success))'} initial={reduce ? false : { scale: 0, opacity: 0 }} animate={{ scale: 1, opacity: 0.9, rotate: reduce ? 0 : [0, s * 4, 0] }}
-            transition={{ duration: 0.4, delay: reduce ? 0 : i * 0.05, rotate: { duration: 3, repeat: Infinity, ease: 'easeInOut' } }}
+            fill={ripe ? 'hsl(var(--warning))' : 'hsl(var(--success))'} initial={reduce ? false : { scale: 0, opacity: 0 }} animate={{ scale: 1, opacity: 0.9 }}
+            transition={{ duration: 0.4, delay: reduce ? 0 : i * 0.05 }}
             style={{ originX: '32px', originY: `${y}px` }} />
         );
       })}

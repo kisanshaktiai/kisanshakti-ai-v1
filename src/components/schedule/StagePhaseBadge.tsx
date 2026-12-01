@@ -1,6 +1,5 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import type { StagePhase } from '@/hooks/useLandStage';
 
@@ -14,18 +13,15 @@ const StagePhaseBadge: React.FC<Props> = ({ phase, className }) => {
   if (!phase || phase === 'unknown') return null;
 
   const styles: Record<Exclude<StagePhase, 'unknown'>, string> = {
-    now: 'bg-primary text-primary-foreground border-primary',
-    past: 'bg-muted text-foreground border-border',
-    upcoming: 'bg-info text-info-foreground border-info',
+    now: 'border-primary/40 bg-primary/10 text-primary',
+    past: 'border-border bg-muted text-muted-foreground',
+    upcoming: 'border-info/40 bg-info/10 text-info',
   };
 
   return (
-    <Badge
-      variant="outline"
-      className={cn('border-2 px-2 py-0.5 text-xs font-bold', styles[phase], className)}
-    >
+    <span className={cn('inline-flex items-center rounded-full border px-2.5 py-0.5 lf-cap font-semibold', styles[phase], className)}>
       {t(`schedule.stage_phase.${phase}`)}
-    </Badge>
+    </span>
   );
 };
 

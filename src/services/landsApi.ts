@@ -29,6 +29,8 @@ interface LandData {
   // Crop cycle (current + previous) — REQUIRED for downstream pipelines
   current_crop?: string;
   current_crop_id?: string;
+  /** Resolved crop stage (crop_stage_master id); returned by lands-api select('*'). */
+  stage_uuid?: string | null;
   crop_stage?: string;
   planting_date?: string;
   cultivation_date?: string;

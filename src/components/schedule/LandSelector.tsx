@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useCropNames } from '@/hooks/useCropNames';
+import { useLandCropIds } from '@/hooks/useLandCropIcons';
+import { resolveCrop } from '@/lib/cropNames';
 import { Button } from '@/components/ui/button';
 import { Plus, Trees, ChevronRight, CalendarCheck, Calendar, Edit, Trash2 } from 'lucide-react';
 import { CropImage } from '@/components/crops/CropImage';
@@ -34,6 +36,7 @@ interface Land {
   irrigation_type?: string;
   current_crop?: string;
   current_crop_id?: string | null;
+  stage_uuid?: string | null;
   soil_ph?: number;
   organic_carbon_percent?: number;
 }
@@ -73,6 +76,9 @@ export default function LandSelector({ lands, onSelectLand, onViewSchedule, onEd
   const { user } = useAuthStore();
   const { t } = useTranslation();
   const cropNameOf = useCropNames();
+  // Crop per land for the photo: current_crop_id, else the crop of the land's resolved stage,
+  // else the stored crop text matched in the crops master (same lookup the crop names use).
+  const landCropIds = useLandCropIds(lands);
   const [scheduleStatuses, setScheduleStatuses] = useState<LandScheduleStatus[]>([]);
   const [loading, setLoading] = useState(true);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -182,7 +188,8 @@ export default function LandSelector({ lands, onSelectLand, onViewSchedule, onEd
         {lands.map((land) => {
           const status = scheduleStatuses.find(s => s.landId === land.id);
           const hasSchedule = status?.hasSchedule || false;
-          const landCrop = land.current_crop ? cropNameOf(land.current_crop, land.current_crop_id) : null;
+          const cropId = landCropIds[land.id] ?? resolveCrop(land.current_crop)?.id ?? null;
+          const landCrop = land.current_crop ? cropNameOf(land.current_crop, cropId) : cropId ? cropNameOf(null, cropId) : null;
           const place = [land.village, land.district].filter(Boolean).join(', ');
           const area = `${land.area_acres} ${t('schedule.land_selector.acres')}` +
             (land.area_guntas && land.area_guntas > 0 ? ` • ${land.area_guntas} ${t('schedule.land_selector.guntas')}` : '');
@@ -207,8 +214,8 @@ export default function LandSelector({ lands, onSelectLand, onViewSchedule, onEd
               >
                 {/* Who the land is: its crop photo, name, size and place, one glance. */}
                 <div className="flex items-center gap-3">
-                  {land.current_crop_id ? (
-                    <CropImage thumbOnly cropId={land.current_crop_id} cropName={landCrop || land.name}
+                  {cropId ? (
+                    <CropImage thumbOnly cropId={cropId} cropName={landCrop || land.name}
                       className="h-14 w-14 rounded-2xl border border-border text-2xl" />
                   ) : (
                     <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl border border-border bg-muted text-muted-foreground">

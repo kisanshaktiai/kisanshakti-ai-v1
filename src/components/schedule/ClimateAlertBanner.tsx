@@ -1,7 +1,5 @@
 import React from 'react';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { CloudRain, Droplets, ThermometerSun, TrendingUp, Wind } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
+import { CloudRain, Droplets, ShieldAlert, ThermometerSun, Wind } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 /**
@@ -35,6 +33,8 @@ interface ClimateAlertBannerProps {
 const isHigh = (level: string | null | undefined) =>
   !!level && ['high', 'critical', 'severe'].includes(level.toLowerCase());
 
+const alertRow = 'flex items-start gap-2.5 rounded-2xl border px-3 py-2.5 lf-cap font-medium text-foreground';
+
 const ClimateAlertBanner: React.FC<ClimateAlertBannerProps> = ({ data }) => {
   const { t } = useTranslation();
 
@@ -44,113 +44,83 @@ const ClimateAlertBanner: React.FC<ClimateAlertBannerProps> = ({ data }) => {
   const hasTemp = data.temperature_c != null;
   const hasRain = data.total_rainfall_mm != null;
   const hasEt0 = data.et0_mm != null;
-  const hasAnyMeasurement = hasTemp || hasRain || hasEt0 || data.humidity_percent != null;
+  const hasHumidity = data.humidity_percent != null;
+  const hasAnyMeasurement = hasTemp || hasRain || hasEt0 || hasHumidity;
 
   const hasHighRainfall = (data.total_rainfall_mm ?? 0) > 50;
   const hasHighTemp = (data.temperature_c ?? 0) > 35;
   const needsIrrigation = data.irrigation_needed === true || isHigh(data.irrigation_urgency);
   const diseaseRisk = isHigh(data.disease_risk_level);
   const cropStress = isHigh(data.crop_stress_level);
+  // The stored level word (high / critical / severe) is translated for display only.
+  const levelText = (level: string | null) => level ? t(`schedule.climate.levels.${level.toLowerCase()}`, level) : '';
 
   if (!hasAnyMeasurement && !needsIrrigation && !diseaseRisk && !cropStress) {
     return null;
   }
 
   return (
-    <div className="px-4 space-y-2">
-      {/* Current derived climate state */}
+    <section className="space-y-2 rounded-[var(--lf-r)] border border-border bg-card p-3">
+      {/* Current derived climate state: value first, its name under it */}
       {hasAnyMeasurement && (
-        <Alert className="bg-info border-primary/30">
-          <div className="flex items-start gap-3">
-            <div className="flex items-center gap-3 flex-1 flex-wrap">
-              {hasRain && (
-                <div className="flex items-center gap-2 text-xs">
-                  <CloudRain className={`h-4 w-4 ${hasHighRainfall ? 'text-info' : 'text-info'}`} />
-                  <span className="font-semibold">{data.total_rainfall_mm}mm</span>
-                </div>
-              )}
-
-              {hasTemp && (
-                <div className="flex items-center gap-2 text-xs">
-                  <ThermometerSun className={`h-4 w-4 ${hasHighTemp ? 'text-destructive' : 'text-warning'}`} />
-                  <span className="font-semibold">{data.temperature_c}°C</span>
-                </div>
-              )}
-
-              {hasEt0 && (
-                <div className="flex items-center gap-2 text-xs">
-                  <Droplets className="h-4 w-4 text-info" />
-                  <span className="font-semibold">ET₀ {data.et0_mm}mm</span>
-                </div>
-              )}
-
-              {data.vpd_kpa != null && (
-                <div className="flex items-center gap-2 text-xs">
-                  <Wind className="h-4 w-4 text-muted-foreground" />
-                  <span className="font-semibold">VPD {data.vpd_kpa}kPa</span>
-                </div>
-              )}
-            </div>
-
-            <Badge variant="secondary" className="text-xs">
-              <TrendingUp className="h-3 w-3 mr-1" />
-              {t('schedule.climate.ai_active')}
-            </Badge>
-          </div>
-        </Alert>
+        <div className="grid grid-cols-6 gap-2">
+          {[
+            hasRain && { span: 'col-span-2', icon: <CloudRain className="h-4 w-4 text-info" aria-hidden />, value: `${data.total_rainfall_mm} mm`, label: t('weather.hourly.rain') },
+            hasTemp && { span: 'col-span-2', icon: <ThermometerSun className={`h-4 w-4 ${hasHighTemp ? 'text-destructive' : 'text-warning'}`} aria-hidden />, value: `${data.temperature_c}°C`, label: t('schedule.climate.temperature') },
+            hasHumidity && { span: 'col-span-2', icon: <Droplets className="h-4 w-4 text-info" aria-hidden />, value: `${data.humidity_percent}%`, label: t('weather.stats.humidity') },
+            hasEt0 && { span: 'col-span-3', icon: <Droplets className="h-4 w-4 text-muted-foreground" aria-hidden />, value: `${data.et0_mm} mm`, label: t('weather.field.et0') },
+            data.vpd_kpa != null && { span: 'col-span-3', icon: <Wind className="h-4 w-4 text-muted-foreground" aria-hidden />, value: `${data.vpd_kpa} kPa`, label: t('weather.field.vpd') },
+          ].filter(Boolean).map((m) => {
+            const item = m as { span: string; icon: React.ReactNode; value: string; label: string };
+            return (
+              <div key={item.label} className={`${item.span} min-w-0 rounded-2xl bg-muted/50 px-2.5 py-2`}>
+                <p className="flex items-center gap-1.5 lf-lab text-foreground">{item.icon}{item.value}</p>
+                <p className="lf-cap break-words text-muted-foreground">{item.label}</p>
+              </div>
+            );
+          })}
+        </div>
       )}
 
       {/* Warning Messages */}
       {hasHighRainfall && (
-        <Alert variant="default" className="bg-info-soft dark:bg-info/20 border-info/50 text-xs py-2">
-          <CloudRain className="h-3 w-3" />
-          <AlertDescription>
-            {t('schedule.climate.heavy_rainfall')}
-          </AlertDescription>
-        </Alert>
+        <p className={`${alertRow} border-info/40 bg-info/10`}>
+          <CloudRain className="mt-0.5 h-4 w-4 shrink-0 text-info" aria-hidden />
+          <span>{t('schedule.climate.heavy_rainfall')}</span>
+        </p>
       )}
 
       {hasHighTemp && (
-        <Alert variant="default" className="bg-destructive-soft dark:bg-destructive/20 border-destructive/50 text-xs py-2">
-          <ThermometerSun className="h-3 w-3" />
-          <AlertDescription>
-            {t('schedule.climate.high_temperature')}
-          </AlertDescription>
-        </Alert>
+        <p className={`${alertRow} border-destructive/40 bg-destructive/10`}>
+          <ThermometerSun className="mt-0.5 h-4 w-4 shrink-0 text-destructive" aria-hidden />
+          <span>{t('schedule.climate.high_temperature')}</span>
+        </p>
       )}
 
       {needsIrrigation && (
-        <Alert variant="default" className="bg-info-soft dark:bg-info/20 border-info/50 text-xs py-2">
-          <Droplets className="h-3 w-3" />
-          <AlertDescription className="flex items-center gap-2">
-            <span>{t('schedule.climate.irrigation_needed', 'Irrigation needed')}</span>
-            {data.water_deficit_mm != null && (
-              <Badge variant="secondary" className="text-xs">
-                {data.water_deficit_mm}mm
-              </Badge>
-            )}
-          </AlertDescription>
-        </Alert>
+        <p className={`${alertRow} border-info/40 bg-info/10`}>
+          <Droplets className="mt-0.5 h-4 w-4 shrink-0 text-info" aria-hidden />
+          <span>
+            {t('schedule.climate.irrigation_needed', 'Irrigation needed')}
+            {data.water_deficit_mm != null && <span className="font-semibold"> · {data.water_deficit_mm} mm</span>}
+          </span>
+        </p>
       )}
 
       {diseaseRisk && (
-        <Alert variant="default" className="bg-warning-soft dark:bg-warning/20 border-warning/50 text-xs py-2">
-          <ThermometerSun className="h-3 w-3" />
-          <AlertDescription>
-            {t('schedule.climate.disease_risk', 'Elevated disease risk')} — {data.disease_risk_level}
-          </AlertDescription>
-        </Alert>
+        <p className={`${alertRow} border-warning/50 bg-warning/10`}>
+          <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden />
+          <span>{t('schedule.climate.disease_risk', 'Elevated disease risk')} — {levelText(data.disease_risk_level)}</span>
+        </p>
       )}
 
       {cropStress && (
-        <Alert variant="default" className="bg-warning-soft dark:bg-warning/20 border-warning/50 text-xs py-2">
-          <ThermometerSun className="h-3 w-3" />
-          <AlertDescription>
-            {t('schedule.climate.crop_stress', 'Crop stress detected')} — {data.crop_stress_level}
-          </AlertDescription>
-        </Alert>
+        <p className={`${alertRow} border-warning/50 bg-warning/10`}>
+          <ThermometerSun className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden />
+          <span>{t('schedule.climate.crop_stress', 'Crop stress detected')} — {levelText(data.crop_stress_level)}</span>
+        </p>
       )}
-    </div>
+    </section>
   );
 };
 

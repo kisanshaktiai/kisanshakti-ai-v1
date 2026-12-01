@@ -1,6 +1,4 @@
 import React from 'react';
-import { Card } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { 
   Leaf, 
   FlaskConical, 
@@ -16,6 +14,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useLanguageStore } from '@/stores/languageStore';
+import { useTranslation } from 'react-i18next';
 
 interface ProductRecommendation {
   product_name: string;
@@ -183,69 +182,28 @@ function translateProductName(name: string, lang: string): string {
 
 const productTypeConfig: Record<string, {
   icon: typeof Leaf;
-  color: string;
-  bgColor: string;
-  borderColor: string;
-  gradient: string;
+  tile: string;
+  chip: string;
   label: Record<string, string>;
 }> = {
-  organic: {
-    icon: Leaf,
-    color: 'text-success',
-    bgColor: 'bg-success/10',
-    borderColor: 'border-success/30',
-    gradient: 'from-success to-success',
-    label: PRODUCT_TYPE_TRANSLATIONS.organic,
-  },
-  growth_promoter: {
-    icon: Sparkles,
-    color: 'text-info',
-    bgColor: 'bg-info/10',
-    borderColor: 'border-info/30',
-    gradient: 'from-info to-info',
-    label: PRODUCT_TYPE_TRANSLATIONS.growth_promoter,
-  },
-  fertilizer: {
-    icon: FlaskConical,
-    color: 'text-warning',
-    bgColor: 'bg-warning/10',
-    borderColor: 'border-warning/30',
-    gradient: 'from-warning to-warning',
-    label: PRODUCT_TYPE_TRANSLATIONS.fertilizer,
-  },
-  pesticide: {
-    icon: Bug,
-    color: 'text-destructive',
-    bgColor: 'bg-destructive/10',
-    borderColor: 'border-destructive/30',
-    gradient: 'from-destructive to-warning',
-    label: PRODUCT_TYPE_TRANSLATIONS.pesticide,
-  },
-  fungicide: {
-    icon: Shield,
-    color: 'text-primary',
-    bgColor: 'bg-primary/10',
-    borderColor: 'border-primary/30',
-    gradient: 'from-primary to-primary',
-    label: PRODUCT_TYPE_TRANSLATIONS.fungicide,
-  },
-  bio_fertilizer: {
-    icon: Leaf,
-    color: 'text-success',
-    bgColor: 'bg-success/10',
-    borderColor: 'border-success/30',
-    gradient: 'from-success to-success',
-    label: PRODUCT_TYPE_TRANSLATIONS.bio_fertilizer,
-  },
-  seed_treatment: {
-    icon: Sparkles,
-    color: 'text-info',
-    bgColor: 'bg-info/10',
-    borderColor: 'border-info/30',
-    gradient: 'from-info to-info',
-    label: PRODUCT_TYPE_TRANSLATIONS.seed_treatment,
-  },
+  organic: { icon: Leaf, tile: 'bg-success/15 text-success', chip: 'border-success/40 bg-success/10 text-success', label: PRODUCT_TYPE_TRANSLATIONS.organic },
+  growth_promoter: { icon: Sparkles, tile: 'bg-info/15 text-info', chip: 'border-info/40 bg-info/10 text-info', label: PRODUCT_TYPE_TRANSLATIONS.growth_promoter },
+  fertilizer: { icon: FlaskConical, tile: 'bg-warning/15 text-warning', chip: 'border-warning/50 bg-warning/10 text-foreground', label: PRODUCT_TYPE_TRANSLATIONS.fertilizer },
+  pesticide: { icon: Bug, tile: 'bg-destructive/10 text-destructive', chip: 'border-destructive/40 bg-destructive/10 text-destructive', label: PRODUCT_TYPE_TRANSLATIONS.pesticide },
+  fungicide: { icon: Shield, tile: 'bg-primary/10 text-primary', chip: 'border-primary/40 bg-primary/10 text-primary', label: PRODUCT_TYPE_TRANSLATIONS.fungicide },
+  bio_fertilizer: { icon: Leaf, tile: 'bg-success/15 text-success', chip: 'border-success/40 bg-success/10 text-success', label: PRODUCT_TYPE_TRANSLATIONS.bio_fertilizer },
+  seed_treatment: { icon: Sparkles, tile: 'bg-info/15 text-info', chip: 'border-info/40 bg-info/10 text-info', label: PRODUCT_TYPE_TRANSLATIONS.seed_treatment },
 };
+
+const regulatoryChip: Record<string, string> = {
+  approved: 'border-success/40 bg-success/10 text-success',
+  restricted: 'border-warning/50 bg-warning/10 text-foreground',
+  banned: 'border-destructive/40 bg-destructive/10 text-destructive',
+  organic: 'border-success/40 bg-success/10 text-success',
+};
+
+const chipBase = 'inline-flex items-center rounded-full border px-2.5 py-0.5 lf-cap font-semibold';
+const rupees = (value: number) => `₹${value.toLocaleString('en-IN')}`;
 
 export default function ProductRecommendationCard({ 
   products, 
@@ -257,6 +215,7 @@ export default function ProductRecommendationCard({
   laborDailyWage = 350,
   laborDescription = ''
 }: ProductRecommendationCardProps) {
+  const { t } = useTranslation();
   const { currentLanguage } = useLanguageStore();
   const lang = currentLanguage || 'en';
 
@@ -278,301 +237,156 @@ export default function ProductRecommendationCard({
   const totalProductCost = products.reduce((sum, p) => sum + (p.price_estimate || 0), 0);
   const totalCost = totalProductCost + laborCost;
 
+  const detail = (Icon: typeof Leaf, iconClass: string, label: string, value: React.ReactNode) => (
+    <p className="flex items-start gap-2 lf-cap text-muted-foreground">
+      <Icon className={cn('mt-0.5 h-4 w-4 shrink-0', iconClass)} aria-hidden />
+      <span className="min-w-0 break-words"><span className="font-semibold text-foreground">{label}</span> {value}</span>
+    </p>
+  );
+
   return (
     <div className="space-y-3">
       {hasProducts && (
         <>
-          <h4 className="text-sm font-semibold flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-primary" />
-            {lang === 'hi' ? 'सुझाए गए उत्पाद' : lang === 'mr' ? 'शिफारस केलेली उत्पादने' : 'Recommended Products'}
+          <h4 className="lf-lab flex items-center gap-2 text-foreground">
+            <Sparkles className="h-4 w-4 text-primary" aria-hidden />
+            {t('schedule.task_card.recommended_products')}
           </h4>
-      
+
           <div className="grid gap-3">
             {products.map((product, index) => {
-          const config = productTypeConfig[product.product_type] || productTypeConfig.organic;
-          const ProductIcon = config.icon;
-          // price_estimate already includes land area calculation from backend
-          const totalPrice = product.price_estimate || 0;
+              const config = productTypeConfig[product.product_type] || productTypeConfig.organic;
+              const ProductIcon = config.icon;
+              // price_estimate already includes land area calculation from backend
+              const totalPrice = product.price_estimate || 0;
 
-          return (
-            <Card
-              key={index}
-              className={cn(
-                "relative overflow-hidden border-2 transition-all",
-                config.borderColor
-              )}
-            >
-              {/* Type indicator bar */}
-              <div className={cn("absolute left-0 top-0 bottom-0 w-1.5", config.gradient)} />
-              
-              <div className="p-4 pl-5 space-y-3">
-                {/* Header */}
-                <div className="flex items-start justify-between gap-3">
+              return (
+                <div key={index} className="space-y-2.5 rounded-2xl border border-border bg-card p-3">
+                  {/* Header */}
                   <div className="flex items-start gap-3">
-                    <div className={cn(
-                      "p-2 rounded-xl text-white border border-border",
-                      `${config.gradient}`
-                    )}>
-                      <ProductIcon className="h-4 w-4" />
+                    <span className={cn('grid h-10 w-10 shrink-0 place-items-center rounded-2xl', config.tile)}>
+                      <ProductIcon className="h-5 w-5" aria-hidden />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <h5 className="lf-lab break-words text-foreground">{getLocalizedProductName(product.product_name)}</h5>
+                      <span className={cn(chipBase, 'mt-1', config.chip)}>{getLabel(config.label)}</span>
                     </div>
-                    <div className="flex-1 min-w-0">
-                      <h5 className="font-semibold text-sm leading-tight">{getLocalizedProductName(product.product_name)}</h5>
-                      <Badge
-                        variant="outline" 
-                        className={cn("mt-1 lf-fs-cap px-2 py-0", config.bgColor, config.borderColor, config.color)}
-                      >
-                        {getLabel(config.label)}
-                      </Badge>
-                    </div>
-                  </div>
-                  
-                  {totalPrice > 0 && (
-                    <div className="text-right shrink-0">
-                      <div className="flex items-center gap-1 text-primary font-bold">
-                        <IndianRupee className="h-3.5 w-3.5" />
-                        <span>₹{totalPrice.toLocaleString('en-IN')}</span>
+                    {totalPrice > 0 && (
+                      <div className="shrink-0 text-right">
+                        <p className="lf-lab text-primary">{rupees(totalPrice)}</p>
+                        <p className="lf-cap text-muted-foreground">{t('schedule.products.approx')}</p>
                       </div>
-                      <span className="lf-fs-cap text-muted-foreground">
-                        {lang === 'hi' ? 'अंदाजे' : lang === 'mr' ? 'अंदाजे' : 'approx'}
-                      </span>
-                    </div>
-                  )}
-                </div>
-
-                {/* Active Ingredient with Chemical Details */}
-                {product.active_ingredient && (
-                  <div className="space-y-2 p-2.5 rounded-lg bg-muted/30 border border-border/50">
-                    <div className="flex items-start gap-2 text-xs">
-                      <FlaskConical className="h-3.5 w-3.5 text-muted-foreground shrink-0 mt-0.5" />
-                      <span className="text-muted-foreground">
-                        <span className="font-medium text-foreground">
-                          {lang === 'hi' ? 'सक्रिय तत्व:' : lang === 'mr' ? 'सक्रिय घटक:' : 'Active:'}
-                        </span>{' '}
-                        {product.active_ingredient}
-                      </span>
-                    </div>
-                    
-                    {/* Chemical Class & Regulatory Status */}
-                    <div className="flex flex-wrap gap-1.5">
-                      {product.chemical_class && (
-                        <Badge variant="outline" className="lf-fs-cap px-1.5 py-0 bg-info/10 border-info/30 text-info dark:text-info">
-                          {product.chemical_class}
-                        </Badge>
-                      )}
-                      {product.regulatory_status && (
-                        <Badge 
-                          variant="outline" 
-                          className={cn(
-                            "lf-fs-cap px-1.5 py-0",
-                            product.regulatory_status === 'approved' && "bg-success/10 border-success/30 text-success dark:text-success",
-                            product.regulatory_status === 'restricted' && "bg-warning/10 border-warning/30 text-warning dark:text-warning",
-                            product.regulatory_status === 'banned' && "bg-destructive/10 border-destructive/30 text-destructive dark:text-destructive",
-                            product.regulatory_status === 'organic' && "bg-success/10 border-success/30 text-success dark:text-success"
-                          )}
-                        >
-                          {product.regulatory_status === 'approved' && '✅ '}
-                          {product.regulatory_status === 'restricted' && '⚠️ '}
-                          {product.regulatory_status === 'banned' && '🚫 '}
-                          {product.regulatory_status === 'organic' && '🌿 '}
-                          {product.regulatory_status.charAt(0).toUpperCase() + product.regulatory_status.slice(1)}
-                        </Badge>
-                      )}
-                    </div>
-                    
-                    {/* Dosage Reasoning */}
-                    {product.dosage_reasoning && (
-                      <p className="lf-fs-cap text-muted-foreground italic leading-relaxed">
-                        💡 {product.dosage_reasoning}
-                      </p>
                     )}
                   </div>
-                )}
 
-                {/* Organic Alternative */}
-                {product.organic_alternative && (
-                  <div className="flex items-start gap-2 p-2 rounded-lg bg-success/10 border border-success/20">
-                    <Leaf className="h-3.5 w-3.5 text-success shrink-0 mt-0.5" />
-                    <span className="text-xs text-success dark:text-success">
-                      <span className="font-medium">
-                        {lang === 'hi' ? 'जैविक विकल्प:' : lang === 'mr' ? 'सेंद्रिय पर्याय:' : 'Organic alternative:'}
-                      </span>{' '}
-                      {product.organic_alternative}
-                    </span>
-                  </div>
-                )}
+                  {/* Active Ingredient with Chemical Details */}
+                  {product.active_ingredient && (
+                    <div className="space-y-2 rounded-2xl bg-muted/50 p-3">
+                      {detail(FlaskConical, 'text-muted-foreground', t('schedule.products.active_ingredient'), product.active_ingredient)}
+                      {(product.chemical_class || product.regulatory_status) && (
+                        <div className="flex flex-wrap gap-1.5">
+                          {product.chemical_class && <span className={cn(chipBase, 'border-info/40 bg-info/10 text-info')}>{product.chemical_class}</span>}
+                          {product.regulatory_status && (
+                            <span className={cn(chipBase, regulatoryChip[product.regulatory_status])}>
+                              {t(`schedule.products.regulatory.${product.regulatory_status}`, product.regulatory_status)}
+                            </span>
+                          )}
+                        </div>
+                      )}
+                      {product.dosage_reasoning && <p className="lf-cap text-muted-foreground">{product.dosage_reasoning}</p>}
+                    </div>
+                  )}
 
-                {/* Dose */}
-                {product.dose_per_acre && (
-                  <div className="flex items-start gap-2 text-xs">
-                    <Droplets className="h-3.5 w-3.5 text-info shrink-0 mt-0.5" />
-                    <span className="text-muted-foreground">
-                      <span className="font-medium text-foreground">
-                        {lang === 'hi' ? 'मात्रा:' : lang === 'mr' ? 'डोस:' : 'Dose:'}
-                      </span>{' '}
-                      {product.dose_per_acre}
-                      {landAreaAcres > 1 && ` × ${landAreaAcres} = ${parseFloat(product.dose_per_acre) * landAreaAcres || product.dose_per_acre}`}
-                    </span>
-                  </div>
-                )}
+                  {/* Organic Alternative */}
+                  {product.organic_alternative && (
+                    <p className="flex items-start gap-2 rounded-2xl border border-success/40 bg-success/10 p-2.5 lf-cap text-foreground">
+                      <Leaf className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden />
+                      <span className="min-w-0 break-words"><span className="font-semibold">{t('schedule.products.organic_alternative')}</span> {product.organic_alternative}</span>
+                    </p>
+                  )}
 
-                {/* Application Method - TRANSLATED */}
-                {product.application_method && (
-                  <div className="flex items-start gap-2 text-xs">
-                    <Sparkles className="h-3.5 w-3.5 text-primary shrink-0 mt-0.5" />
-                    <span className="text-muted-foreground">
-                      <span className="font-medium text-foreground">
-                        {lang === 'hi' ? 'तरीका:' : lang === 'mr' ? 'पद्धत:' : 'Method:'}
-                      </span>{' '}
-                      {translateApplicationMethod(product.application_method, lang, product.product_name)}
-                    </span>
-                  </div>
-                )}
+                  {/* Dose */}
+                  {product.dose_per_acre && detail(Droplets, 'text-info', t('schedule.products.dose'), <>
+                    {product.dose_per_acre}
+                    {landAreaAcres > 1 && ` × ${landAreaAcres} = ${parseFloat(product.dose_per_acre) * landAreaAcres || product.dose_per_acre}`}
+                  </>)}
 
-                {/* Timing */}
-                {product.timing && (
-                  <div className="flex items-start gap-2 text-xs">
-                    <Clock className="h-3.5 w-3.5 text-warning shrink-0 mt-0.5" />
-                    <span className="text-muted-foreground">
-                      <span className="font-medium text-foreground">
-                        {lang === 'hi' ? 'समय:' : lang === 'mr' ? 'वेळ:' : 'Timing:'}
-                      </span>{' '}
-                      {product.timing}
-                    </span>
-                  </div>
-                )}
+                  {/* Application Method - TRANSLATED */}
+                  {product.application_method && detail(Sparkles, 'text-primary', t('schedule.products.method'), translateApplicationMethod(product.application_method, lang, product.product_name))}
 
-                {/* Weather Conditions */}
-                {product.weather_conditions && (
-                  <div className="flex items-start gap-2 text-xs">
-                    <CloudRain className="h-3.5 w-3.5 text-info shrink-0 mt-0.5" />
-                    <span className="text-muted-foreground">
-                      <span className="font-medium text-foreground">
-                        {lang === 'hi' ? 'मौसम:' : lang === 'mr' ? 'हवामान:' : 'Weather:'}
-                      </span>{' '}
-                      {product.weather_conditions}
-                    </span>
-                  </div>
-                )}
+                  {/* Timing */}
+                  {product.timing && detail(Clock, 'text-warning', t('schedule.products.timing'), product.timing)}
 
-                {/* Precautions */}
-                {product.precautions && (
-                  <div className="flex items-start gap-2 p-2 rounded-lg bg-warning/10 border border-warning/20">
-                    <Shield className="h-3.5 w-3.5 text-warning shrink-0 mt-0.5" />
-                    <span className="text-xs text-warning dark:text-warning">
-                      {product.precautions}
-                    </span>
-                  </div>
-                )}
+                  {/* Weather Conditions */}
+                  {product.weather_conditions && detail(CloudRain, 'text-info', t('schedule.products.weather'), product.weather_conditions)}
 
-                {/* PHI Days Warning for Pesticides */}
-                {product.product_type === 'pesticide' && product.phi_days && (
-                  <div className="flex items-start gap-2 p-2 rounded-lg bg-destructive/10 border border-destructive/20">
-                    <AlertTriangle className="h-3.5 w-3.5 text-destructive shrink-0 mt-0.5" />
-                    <span className="text-xs text-destructive dark:text-destructive">
-                      {lang === 'hi' 
-                        ? `⚠️ फसल काटने से ${product.phi_days} दिन पहले उपयोग बंद करें`
-                        : lang === 'mr'
-                        ? `⚠️ कापणीच्या ${product.phi_days} दिवस आधी वापर थांबवा`
-                        : `⚠️ Stop use ${product.phi_days} days before harvest (PHI)`}
-                    </span>
-                  </div>
-                )}
-              </div>
-            </Card>
-          );
-        })}
+                  {/* Precautions */}
+                  {product.precautions && (
+                    <p className="flex items-start gap-2 rounded-2xl border border-warning/50 bg-warning/10 p-2.5 lf-cap text-foreground">
+                      <Shield className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden />
+                      <span className="min-w-0 break-words">{product.precautions}</span>
+                    </p>
+                  )}
+
+                  {/* PHI Days Warning for Pesticides */}
+                  {product.product_type === 'pesticide' && product.phi_days && (
+                    <p className="flex items-start gap-2 rounded-2xl border border-destructive/40 bg-destructive/10 p-2.5 lf-cap font-semibold text-destructive">
+                      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+                      <span>{t('schedule.products.phi_warning', { days: product.phi_days })}</span>
+                    </p>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </>
       )}
 
       {/* Labor Cost Section - Enhanced with ACTUAL breakdown */}
       {laborCost > 0 && (
-        <Card className="border-2 border-primary/30 bg-primary/5">
-          <div className="p-3 space-y-2">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <div className="p-2 rounded-xl bg-primary text-white border border-border">
-                  <Users className="h-4 w-4" />
-                </div>
-                <div>
-                  <span className="text-sm font-medium">
-                    {lang === 'hi' ? 'मजदूरी खर्च' : lang === 'mr' ? 'मजुरी खर्च' : 'Labor Cost'}
-                  </span>
-                  <p className="lf-fs-cap text-muted-foreground">
-                    {laborDescription || (lang === 'hi' ? 'MGNREGA दर आधारित' : lang === 'mr' ? 'MGNREGA दर आधारित' : 'Based on MGNREGA rates')}
-                  </p>
-                </div>
-              </div>
-              <div className="text-right">
-                <div className="flex items-center gap-1 text-primary font-bold">
-                  <IndianRupee className="h-3.5 w-3.5" />
-                  <span>₹{laborCost.toLocaleString('en-IN')}</span>
-                </div>
-              </div>
+        <div className="space-y-2 rounded-2xl border border-border bg-card p-3">
+          <div className="flex items-start gap-3">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-primary/10 text-primary">
+              <Users className="h-5 w-5" aria-hidden />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="lf-lab text-foreground">{t('schedule.products.labor_cost')}</p>
+              <p className="lf-cap break-words text-muted-foreground">{laborDescription || t('schedule.products.labor_basis')}</p>
             </div>
-            
-            {/* FIXED: Display REALISTIC labor breakdown - Worker × Days model */}
-            <div className="lf-fs-cap text-muted-foreground bg-primary/5 p-2 rounded-lg space-y-1">
-              {laborDays > 0 && laborWorkers > 0 ? (
-                <>
-                  <div className="font-medium text-primary dark:text-primary">
-                    {lang === 'hi' 
-                      ? `${laborWorkers} मजदूर × ${laborDaysPerAcre || 1} दिन = ${laborDays.toFixed(1)} मजदूर-दिवस` 
-                      : lang === 'mr'
-                      ? `${laborWorkers} मजूर × ${laborDaysPerAcre || 1} दिवस = ${laborDays.toFixed(1)} मजूर-दिवस`
-                      : `${laborWorkers} workers × ${laborDaysPerAcre || 1} days = ${laborDays.toFixed(1)} labor-days`}
-                  </div>
-                  <div>
-                    {lang === 'hi' 
-                      ? `${laborDays.toFixed(1)} मजदूर-दिवस @ ₹${laborDailyWage}/दिन = ₹${laborCost.toLocaleString('en-IN')}` 
-                      : lang === 'mr'
-                      ? `${laborDays.toFixed(1)} मजूर-दिवस @ ₹${laborDailyWage}/दिवस = ₹${laborCost.toLocaleString('en-IN')}`
-                      : `${laborDays.toFixed(1)} labor-days @ ₹${laborDailyWage}/day = ₹${laborCost.toLocaleString('en-IN')}`}
-                  </div>
-                </>
-              ) : (
-                // Fallback: Only if no actual data available
-                <div>
-                  {lang === 'hi' 
-                    ? `अनुमानित मजदूरी @ ₹${laborDailyWage}/दिन` 
-                    : lang === 'mr'
-                    ? `अंदाजे मजुरी @ ₹${laborDailyWage}/दिवस`
-                    : `Estimated labor @ ₹${laborDailyWage}/day`}
-                </div>
-              )}
-            </div>
+            <p className="lf-lab shrink-0 text-primary">{rupees(laborCost)}</p>
           </div>
-        </Card>
+
+          {/* FIXED: Display REALISTIC labor breakdown - Worker × Days model */}
+          <div className="space-y-0.5 rounded-2xl bg-muted/50 p-2.5 lf-cap text-muted-foreground">
+            {laborDays > 0 && laborWorkers > 0 ? (
+              <>
+                <p className="font-semibold text-foreground">
+                  {t('schedule.products.labor_breakdown', { workers: laborWorkers, days: laborDaysPerAcre || 1, laborDays: laborDays.toFixed(1) })}
+                </p>
+                <p>{t('schedule.products.labor_rate', { laborDays: laborDays.toFixed(1), wage: laborDailyWage, cost: laborCost.toLocaleString('en-IN') })}</p>
+              </>
+            ) : (
+              // Fallback: Only if no actual data available
+              <p>{t('schedule.products.labor_estimate', { wage: laborDailyWage })}</p>
+            )}
+          </div>
+        </div>
       )}
 
       {/* Total Cost Summary */}
       {totalCost > 0 && (
-        <Card className="border-2 border-primary/40 bg-primary/5">
-          <div className="p-3 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <div className="p-2 rounded-xl bg-primary text-white border border-border">
-                <IndianRupee className="h-4 w-4" />
-              </div>
-              <div>
-                <span className="text-sm font-bold">
-                  {lang === 'hi' ? 'कुल अनुमानित खर्च' : lang === 'mr' ? 'एकूण अंदाजे खर्च' : 'Total Estimated Cost'}
-                </span>
-                <p className="lf-fs-cap text-muted-foreground">
-                  {lang === 'hi' 
-                    ? `उत्पाद: ₹${totalProductCost.toLocaleString('en-IN')} + मजदूरी: ₹${laborCost.toLocaleString('en-IN')}` 
-                    : lang === 'mr'
-                    ? `उत्पादन: ₹${totalProductCost.toLocaleString('en-IN')} + मजुरी: ₹${laborCost.toLocaleString('en-IN')}`
-                    : `Products: ₹${totalProductCost.toLocaleString('en-IN')} + Labor: ₹${laborCost.toLocaleString('en-IN')}`}
-                </p>
-              </div>
-            </div>
-            <div className="text-right">
-              <div className="flex items-center gap-1 text-primary font-bold text-lg">
-                <span>₹{totalCost.toLocaleString('en-IN')}</span>
-              </div>
-            </div>
+        <div className="flex items-center gap-3 rounded-2xl border border-primary/40 bg-primary/5 p-3">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-primary text-primary-foreground">
+            <IndianRupee className="h-5 w-5" aria-hidden />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="lf-lab text-foreground">{t('schedule.products.total_cost')}</p>
+            <p className="lf-cap text-muted-foreground">
+              {t('schedule.products.total_split', { products: totalProductCost.toLocaleString('en-IN'), labor: laborCost.toLocaleString('en-IN') })}
+            </p>
           </div>
-        </Card>
+          <p className="lf-head shrink-0 text-primary">{rupees(totalCost)}</p>
+        </div>
       )}
     </div>
   );

@@ -43,6 +43,8 @@ interface Land {
   water_source?: string;
   irrigation_type?: string;
   current_crop?: string;
+  current_crop_id?: string | null;
+  stage_uuid?: string | null;
   soil_ph?: number;
   organic_carbon_percent?: number;
 }
@@ -120,6 +122,9 @@ export default function Schedule() {
         water_source: land.water_source || undefined,
         irrigation_type: land.irrigation_type || undefined,
         current_crop: land.current_crop || undefined,
+        // Read-only, for the crop photo: the land's crop id and its resolved stage.
+        current_crop_id: land.current_crop_id ?? null,
+        stage_uuid: land.stage_uuid ?? null,
         soil_ph: (land as any).soil_ph || undefined,
         organic_carbon_percent: (land as any).organic_carbon_percent || undefined,
       }));
@@ -742,6 +747,7 @@ export default function Schedule() {
               landId={selectedLand.id}
               landName={selectedLand.name}
               currentCrop={scheduleData?.cropName || selectedLand.current_crop || ''}
+              currentCropId={selectedLand.current_crop_id ?? null}
               onBack={handleBack}
             />
           </div>

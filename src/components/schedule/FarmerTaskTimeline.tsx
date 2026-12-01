@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { AlertCircle, BookOpen, Bug, Camera, Check, CheckCircle2, ChevronDown, Clock, Droplets, Leaf, Loader2, Package, Pencil, Scissors, ShieldAlert, Volume2, VolumeX, Zap } from 'lucide-react';
+import { AlertCircle, BookOpen, Bug, Camera, Check, ChevronDown, Clock, Droplets, Leaf, Loader2, Package, Pencil, Scissors, ShieldAlert, Volume2, VolumeX, Zap } from 'lucide-react';
 import { differenceInDays, format, isPast, isToday, isTomorrow } from 'date-fns';
-import { motion, useReducedMotion } from 'framer-motion';
+import { useReducedMotion } from 'framer-motion';
 import { TaskCompletionSection } from './TaskCompletionSection';
 import { VideoHelpButton } from './VideoHelpButton';
 import ProductRecommendationCard from './ProductRecommendationCard';
@@ -80,7 +79,7 @@ export default function FarmerTaskTimeline({ tasks, onTaskComplete, onTaskUpdate
   const { speak, stop, isSpeaking, isSupported, isVoicesLoaded, voiceUnavailable, openVoiceInstall, canInstallVoice } =
     useTextToSpeech({ language: currentLanguage });
   const [fit, setFit] = useState<{ top: number; bottom: number }>({ top: 0, bottom: 0 });
-  const fmt = (d: Date, opts: Intl.DateTimeFormatOptions) => { try { return new Intl.DateTimeFormat(`${currentLanguage || 'en'}-IN`, opts).format(d); } catch { return format(d, 'dd MMM'); } };
+  const fmt = (d: Date, opts: Intl.DateTimeFormatOptions) => { try { return new Intl.DateTimeFormat(`${currentLanguage || 'en'}-IN`, { ...opts, numberingSystem: 'latn' }).format(d); } catch { return format(d, 'dd MMM'); } };
   const fitCard = useCallback((taskId: string) => {
     requestAnimationFrame(() => {
       const insets = measureObstructions();
@@ -176,31 +175,31 @@ export default function FarmerTaskTimeline({ tasks, onTaskComplete, onTaskUpdate
 
   return (
     <section className="space-y-3" aria-labelledby={layout === 'basic' ? 'schedule-timeline-title' : undefined}>
-      {layout === 'basic' && <header className="flex items-end justify-between gap-3 border-b-2 border-foreground bg-card px-1 pb-3">
-        <div>
-          <p className="text-xs font-bold text-foreground">{t('schedule.timeline.current_work')}</p>
-          <h3 id="schedule-timeline-title" className="text-xl font-extrabold text-card-foreground">{t('schedule.timeline.title')}</h3>
-        </div>
-        <Badge variant="outline" className="h-8 border-2 border-foreground bg-card px-3 text-sm font-bold text-card-foreground">
+      {layout === 'basic' && <header className="flex items-center justify-between gap-3 px-1">
+        <h3 id="schedule-timeline-title" className="lf-head min-w-0 text-foreground">{t('schedule.timeline.current_work')}</h3>
+        <span className="shrink-0 rounded-full border border-border bg-card px-3 py-1 lf-cap font-semibold text-foreground">
           {t('schedule.timeline.tasks_count', { count: tasks.length })}
-        </Badge>
+        </span>
       </header>}
 
-      <div className={cn('relative space-y-5', layout === 'basic' && 'pl-7')}>
-        {layout === 'basic' && <div className="absolute bottom-0 left-3 top-0 w-1 bg-border" aria-hidden="true" />}
-        {Object.entries(groupedTasks).map(([date, dateTasks], groupIndex) => {
+      <div className={cn('relative space-y-5', layout === 'basic' && 'pl-10')}>
+        {layout === 'basic' && <div className="absolute bottom-2 left-[15px] top-2 w-0.5 rounded-full bg-border" aria-hidden="true" />}
+        {Object.entries(groupedTasks).map(([date, dateTasks]) => {
           const d = new Date(date);
           const past = isPast(d) && !isToday(d);
           const days = differenceInDays(d, new Date());
-          const label = isToday(d) ? t('schedule.timeline.today') : isTomorrow(d) ? t('schedule.timeline.tomorrow') : days > 0 && days <= 7 ? fmt(d, { weekday: 'long' }) : fmt(d, { day: '2-digit', month: 'short' });
+          const dayText = fmt(d, { day: '2-digit', month: 'short' });
+          const label = isToday(d) ? t('schedule.timeline.today') : isTomorrow(d) ? t('schedule.timeline.tomorrow') : days > 0 && days <= 7 ? fmt(d, { weekday: 'long' }) : dayText;
+          const allDone = dateTasks.every((task) => task.status === 'completed');
           return (
-            <motion.section key={date} initial={reduceMotion ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: reduceMotion ? 0 : groupIndex * 0.03 }} className="relative">
-              {layout === 'basic' && <div className={cn('absolute -left-[1.35rem] top-1 z-10 flex size-7 items-center justify-center rounded-full border-4 border-background', isToday(d) ? 'bg-warning text-warning-foreground' : past ? 'bg-success text-success-foreground' : 'bg-card text-card-foreground')}>
-                {past ? <Check className="size-3.5" strokeWidth={3} /> : <Clock className="size-3.5" strokeWidth={3} />}
+            <section key={date} className="relative">
+              {layout === 'basic' && <div className={cn('absolute -left-10 top-0 z-10 flex size-8 items-center justify-center rounded-full border-2 border-background',
+                allDone ? 'bg-success text-success-foreground' : isToday(d) ? 'bg-primary text-primary-foreground' : past ? 'bg-muted text-muted-foreground' : 'bg-card text-foreground ring-1 ring-border')}>
+                {allDone ? <Check className="size-4" strokeWidth={3} aria-hidden /> : <Clock className="size-4" strokeWidth={2.5} aria-hidden />}
               </div>}
-              <div className={cn('mb-2 flex items-center gap-2', layout === 'basic' && 'pl-4')}>
-                <h4 className="text-base font-extrabold text-foreground">{label}</h4>
-                {layout === 'basic' && <span className="text-xs font-bold text-foreground">{fmt(d, { day: '2-digit', month: 'short' })}</span>}
+              <div className="mb-2 flex min-h-8 items-center gap-2">
+                <h4 className="lf-lab text-foreground">{label}</h4>
+                {layout === 'basic' && label !== dayText && <span className="lf-cap text-muted-foreground">{dayText}</span>}
               </div>
 
               <div className="space-y-3">
@@ -215,29 +214,37 @@ export default function FarmerTaskTimeline({ tasks, onTaskComplete, onTaskUpdate
                   const overdue = past && task.status === 'pending';
                   const expanded = expandedTaskId === task.id;
                   const precautions = (Array.isArray(task.precautions) ? task.precautions : Array.isArray(task.resources?.precautions) ? task.resources.precautions : []).filter(Boolean);
+                  const tone = completed ? 'bg-success/15 text-success' : expired ? 'bg-muted text-muted-foreground' : overdue ? 'bg-destructive/10 text-destructive' : 'bg-primary/10 text-primary';
+                  const statusChip = completed ? 'border-success/40 bg-success/10 text-success'
+                    : expired ? 'border-border bg-muted text-muted-foreground'
+                    : overdue ? 'border-destructive/40 bg-destructive/10 text-destructive'
+                    : ['high', 'critical'].includes(task.priority) ? 'border-warning/50 bg-warning/15 text-foreground'
+                    : 'border-border bg-muted text-muted-foreground';
                   return (
                     <Collapsible key={task.id} open={expanded} onOpenChange={(open) => { setExpandedTaskId(open ? task.id : null); if (open) fitCard(task.id); }}>
-                      <article id={`task-card-${task.id}`} style={expanded ? { maxHeight: `calc(100dvh - ${fit.top + fit.bottom + 16}px)` } : undefined} className={cn('relative flex flex-col overflow-hidden rounded-lg border-2 bg-card text-card-foreground', completed ? 'border-success' : expired ? 'border-muted' : overdue ? 'border-destructive' : expanded ? 'border-warning' : 'border-border')}>
+                      <article id={`task-card-${task.id}`} style={expanded ? { maxHeight: `calc(100dvh - ${fit.top + fit.bottom + 16}px)` } : undefined}
+                        className={cn('relative flex flex-col overflow-hidden rounded-[var(--lf-r)] border bg-card text-card-foreground',
+                          completed ? 'border-success/50' : expired ? 'border-dashed border-border' : overdue ? 'border-destructive/50' : expanded ? 'border-primary/60' : 'border-border')}>
                         <CollapsibleTrigger asChild>
-                          <Button variant="ghost" className="h-auto min-h-20 w-full shrink-0 justify-start rounded-none p-0 text-left hover:bg-muted" aria-label={`${p.what}. ${expanded ? t('schedule.timeline.collapse') : t('schedule.timeline.expand')}`}>
-                            <span className={cn('self-stretch w-2 shrink-0', completed ? 'bg-success' : expired ? 'bg-muted' : overdue ? 'bg-destructive' : expanded ? 'bg-warning' : 'bg-primary')} aria-hidden="true" />
-                            <span className="flex min-w-0 flex-1 items-start gap-3 py-3 pl-3 pr-14">
-                              <span className="flex size-11 shrink-0 items-center justify-center rounded-md bg-foreground text-background"><Icon className="size-5" /></span>
+                          <Button variant="ghost" className="relative h-auto min-h-20 w-full shrink-0 justify-start rounded-none p-0 text-left font-normal hover:bg-muted/40" aria-label={`${p.what}. ${expanded ? t('schedule.timeline.collapse') : t('schedule.timeline.expand')}`}>
+                            <span className="flex min-w-0 flex-1 items-start gap-3 py-3 pl-3 pr-3">
+                              <span className={cn('flex size-11 shrink-0 items-center justify-center rounded-2xl', tone)}><Icon className="size-5" aria-hidden /></span>
                               <span className="min-w-0 flex-1 whitespace-normal">
-                                <span className="mb-1 flex flex-wrap items-center gap-1.5">
-                                  <span className="text-base font-extrabold leading-snug text-card-foreground">{p.what}</span>
+                                {/* Only the title row leaves room for the done tick; the rest of the card uses the full width. */}
+                                <span className="flex flex-wrap items-center gap-1.5 pr-12">
+                                  <span className="lf-lab text-card-foreground">{p.what}</span>
                                   <StagePhaseBadge phase={stagePhaseOfTask?.(task)} />
                                 </span>
-                                {!expanded && p.how[0] && <span className="line-clamp-2 block text-sm font-medium leading-relaxed text-card-foreground">{p.how[0]}</span>}
-                                <span className="mt-2 flex flex-wrap gap-1.5">
-                                  <Badge variant={overdue ? 'destructive' : completed ? 'default' : task.priority === 'high' ? 'destructive' : 'secondary'} className="font-bold">
+                                {!expanded && p.how[0] && <span className="mt-1 line-clamp-2 lf-cap text-muted-foreground">{p.how[0]}</span>}
+                                <span className="mt-2 flex flex-wrap gap-1.5 pr-7">
+                                  <span className={cn('inline-flex items-center rounded-full border px-2.5 py-0.5 lf-cap font-semibold', statusChip)}>
                                     {completed ? t('schedule.timeline.done') : expired ? t('schedule.completion.unconfirmed') : overdue ? t('schedule.task_card.overdue') : t(`schedule.task.${task.priority}`, task.priority)}
-                                  </Badge>
-                                  {task.weather_dependent && <Badge variant="outline" className="border-2 font-bold"><Droplets className="mr-1 size-3" />{t('schedule.badges.weather')}</Badge>}
-                                  {task.climate_adjusted && <Badge variant="outline" className="border-2 font-bold"><Zap className="mr-1 size-3" />{t('schedule.badges.ai_adjusted')}</Badge>}
+                                  </span>
+                                  {task.weather_dependent && <span className="inline-flex items-center gap-1 rounded-full border border-border px-2.5 py-0.5 lf-cap font-semibold text-muted-foreground"><Droplets className="size-3.5" aria-hidden />{t('schedule.badges.weather')}</span>}
+                                  {task.climate_adjusted && <span className="inline-flex items-center gap-1 rounded-full border border-border px-2.5 py-0.5 lf-cap font-semibold text-muted-foreground"><Zap className="size-3.5" aria-hidden />{t('schedule.badges.ai_adjusted')}</span>}
                                 </span>
                               </span>
-                              <ChevronDown className={cn('absolute bottom-3 right-4 size-5 shrink-0 text-card-foreground transition-transform', expanded && 'rotate-180')} />
+                              <ChevronDown className={cn('absolute bottom-3 right-4 size-5 shrink-0 text-muted-foreground transition-transform motion-reduce:transition-none', expanded && 'rotate-180')} aria-hidden />
                             </span>
                           </Button>
                         </CollapsibleTrigger>
@@ -246,51 +253,51 @@ export default function FarmerTaskTimeline({ tasks, onTaskComplete, onTaskUpdate
                           aria-pressed={completed}
                           aria-label={completed ? t('schedule.completion.unmark', 'Mark as not done') : t('schedule.completion.mark_complete', 'Mark complete')}
                           onClick={(event) => { event.stopPropagation(); if (expired) { openForConfirmation(task.id); return; } void complete(task.id, !completed).catch(() => undefined); }}
-                          className={cn('absolute right-2 top-2 z-10 flex size-10 items-center justify-center rounded-full border-2 transition-all duration-300 active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                            completed ? 'border-success bg-success text-success-foreground' : 'border-primary/40 bg-background text-primary hover:border-primary hover:bg-primary/10')}
+                          className={cn('absolute right-3 top-3 z-10 flex size-11 items-center justify-center rounded-full border-2 transition-colors duration-200 active:scale-95 motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                            completed ? 'border-success bg-success text-success-foreground' : 'border-border bg-background text-muted-foreground hover:border-primary hover:text-primary')}
                         >
-                          <motion.span key={String(completed)} initial={reduceMotion ? false : { scale: 0.4, rotate: -30 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 400, damping: 18 }}>
-                            <Check className="size-5" strokeWidth={3} />
-                          </motion.span>
+                          <Check className="size-5" strokeWidth={3} aria-hidden />
                         </button>
 
                         <CollapsibleContent className="min-h-0 flex-1 overflow-y-auto overscroll-auto">
-                          <div className="space-y-4 border-t-2 border-border bg-card p-3" onClick={(event) => event.stopPropagation()}>
+                          <div className="space-y-4 border-t border-border p-3" onClick={(event) => event.stopPropagation()}>
                             {p.howMuch.length > 0 && (
                               <section className="grid gap-2 sm:grid-cols-2">
-                                {p.howMuch.map((amount, index) => <div key={index} className="rounded-md border-2 border-foreground bg-background p-3"><p className="text-xs font-bold text-foreground">{t('schedule.farmer_task.how_much')}</p><p className="mt-1 text-lg font-extrabold leading-snug text-foreground">{amount}</p></div>)}
+                                {p.howMuch.map((amount, index) => <div key={index} className="rounded-2xl border border-primary/30 bg-primary/5 p-3"><p className="lf-cap font-semibold text-muted-foreground">{t('schedule.farmer_task.how_much')}</p><p className="lf-head mt-0.5 text-foreground">{amount}</p></div>)}
                               </section>
                             )}
                             <section aria-labelledby={`steps-${task.id}`}>
-                              <h5 id={`steps-${task.id}`} className="mb-2 text-sm font-extrabold text-card-foreground">{t('schedule.farmer_task.how')}</h5>
-                              {p.how.length > 0 ? <ol className="space-y-2">{p.how.map((step, index) => <li key={index} className="flex items-start gap-3 rounded-md border border-border bg-background p-3 text-base font-semibold leading-relaxed text-foreground"><span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-extrabold text-primary-foreground">{index + 1}</span><span>{step}</span></li>)}</ol> : <p className="rounded-md border border-border bg-background p-3 text-sm font-semibold text-foreground">{t('schedule.farmer_task.how_not_available')}</p>}
+                              <h5 id={`steps-${task.id}`} className="lf-lab mb-2 text-card-foreground">{t('schedule.farmer_task.how')}</h5>
+                              {p.how.length > 0
+                                ? <ol className="space-y-2">{p.how.map((step, index) => <li key={index} className="flex items-start gap-3 rounded-2xl bg-muted/50 p-3 text-base leading-relaxed text-foreground"><span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary lf-cap font-bold text-primary-foreground">{index + 1}</span><span className="min-w-0 break-words">{step}</span></li>)}</ol>
+                                : <p className="rounded-2xl bg-muted/50 p-3 lf-cap text-foreground">{t('schedule.farmer_task.how_not_available')}</p>}
                             </section>
-                            {precautions.length > 0 && <section className="overflow-hidden rounded-md border-2 border-warning"><h5 className="flex items-center gap-2 bg-warning px-3 py-2 text-sm font-extrabold text-warning-foreground"><ShieldAlert className="size-5" />{t('schedule.task_card.precautions')}</h5><ul className="space-y-2 bg-card p-3">{precautions.map((item: string, index: number) => <li key={index} className="text-sm font-semibold leading-relaxed text-card-foreground">• {item}</li>)}</ul></section>}
-                            {p.needsTranslation && <p className="rounded-md border-2 border-warning bg-warning-soft p-3 text-sm font-bold text-foreground">{t('schedule.farmer_task.translation_pending')}</p>}
-                            {p.technicalDetails.length > 0 && <details className="rounded-md border border-border bg-muted p-3"><summary className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-bold text-foreground"><BookOpen className="size-4" />{t('schedule.farmer_task.technical_details')}</summary><ul className="mt-2 space-y-2">{p.technicalDetails.map((line, index) => <li key={index} className="text-sm leading-relaxed text-foreground">{line}</li>)}</ul></details>}
+                            {precautions.length > 0 && <section className="rounded-2xl border border-warning/50 bg-warning/10 p-3"><h5 className="lf-lab mb-1.5 flex items-center gap-2 text-foreground"><ShieldAlert className="size-5 text-warning" aria-hidden />{t('schedule.task_card.precautions')}</h5><ul className="space-y-1.5">{precautions.map((item: string, index: number) => <li key={index} className="lf-cap text-foreground">• {item}</li>)}</ul></section>}
+                            {p.needsTranslation && <p className="rounded-2xl border border-warning/50 bg-warning/10 p-3 lf-cap font-semibold text-foreground">{t('schedule.farmer_task.translation_pending')}</p>}
+                            {p.technicalDetails.length > 0 && <details className="rounded-2xl border border-border bg-muted/40 px-3 py-1"><summary className="flex min-h-11 cursor-pointer items-center gap-2 lf-cap font-semibold text-foreground"><BookOpen className="size-4" aria-hidden />{t('schedule.farmer_task.technical_details')}</summary><ul className="space-y-2 pb-2">{p.technicalDetails.map((line, index) => <li key={index} className="lf-cap text-foreground">{line}</li>)}</ul></details>}
                             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                              {onTakePhoto && <Button type="button" variant="outline" className="min-h-11 gap-2 border-2" onClick={() => onTakePhoto(task)}><Camera className="size-4" />{t('schedule.task_card.photo', 'Photo')}</Button>}
-                              <Button type="button" variant="outline" className="min-h-11 gap-2 border-2" onClick={() => setEditingTask(task)}><Pencil className="size-4" />{t('schedule.dialog.edit')}</Button>
-                              <VideoHelpButton category={task.task_type} taskType={p.what} />
-                              <Button type="button" variant="outline" className="min-h-11 gap-2 border-2" onClick={() => speakTask(task)} disabled={!isSupported || !isVoicesLoaded} aria-label={t('schedule.listen')}>
-                                {!isVoicesLoaded ? <Loader2 className="size-4 animate-spin" /> : isSpeaking && speakingTaskId === task.id ? <VolumeX className="size-4" /> : <Volume2 className="size-4" />}{t('schedule.listen')}
+                              {onTakePhoto && <Button type="button" variant="outline" className="h-12 gap-2 rounded-full border-border" onClick={() => onTakePhoto(task)}><Camera className="size-4" aria-hidden />{t('schedule.task_card.photo', 'Photo')}</Button>}
+                              <Button type="button" variant="outline" className="h-12 gap-2 rounded-full border-border" onClick={() => setEditingTask(task)}><Pencil className="size-4" aria-hidden />{t('schedule.dialog.edit')}</Button>
+                              <VideoHelpButton category={task.task_type} taskType={p.what} variant="outline" size="default" className="h-12 rounded-full border-border" />
+                              <Button type="button" variant="outline" className="h-12 gap-2 rounded-full border-border" onClick={() => speakTask(task)} disabled={!isSupported || !isVoicesLoaded} aria-label={t('schedule.listen')}>
+                                {!isVoicesLoaded ? <Loader2 className="size-4 animate-spin" aria-hidden /> : isSpeaking && speakingTaskId === task.id ? <VolumeX className="size-4" aria-hidden /> : <Volume2 className="size-4" aria-hidden />}{t('schedule.listen')}
                               </Button>
                             </div>
                             {((task.product_recommendations?.length ?? 0) > 0 || Number(task.resources?.labor_cost) > 0) && <ProductRecommendationCard products={task.product_recommendations || []} landAreaAcres={1} laborCost={task.resources?.labor_cost || 0} laborDays={task.resources?.labor_days || 0} laborWorkers={task.resources?.labor_workers || 0} laborDaysPerAcre={task.resources?.labor_days_per_acre || 0} laborDailyWage={task.resources?.labor_daily_wage || 350} laborDescription={task.resources?.labor_description || ''} />}
                             {!expired && task.task_type === 'irrigation' && task.status !== 'completed' && (
-                              <div className="space-y-2 rounded-lg border border-border p-3">
-                                <label className="block text-sm font-medium text-foreground" htmlFor={`irrigation-volume-${task.id}`}>
+                              <div className="space-y-2 rounded-2xl border border-border p-3">
+                                <label className="lf-lab block text-foreground" htmlFor={`irrigation-volume-${task.id}`}>
                                   {t('schedule.irrigation.actual_litres_label', 'Actual water applied (litres, optional)')}
                                 </label>
                                 <input
                                   id={`irrigation-volume-${task.id}`}
                                   type="number" inputMode="decimal" min="0" step="any"
-                                  className="h-11 w-full rounded-md border border-input bg-background px-3 text-foreground"
+                                  className="h-12 w-full rounded-full border border-input bg-background px-4 text-base text-foreground"
                                   value={actualIrrigationLitres[task.id] ?? ''}
                                   onChange={(event) => setActualIrrigationLitres((prev) => ({ ...prev, [task.id]: event.target.value }))}
                                   placeholder={t('schedule.irrigation.actual_litres_placeholder', 'Leave blank if not measured')}
                                 />
-                                <p className="text-xs text-muted-foreground">
+                                <p className="lf-cap text-muted-foreground">
                                   {t('schedule.irrigation.actual_litres_hint', 'Only enter water you measured. Planned amounts are not actual measurements.')}
                                 </p>
                               </div>
@@ -303,7 +310,7 @@ export default function FarmerTaskTimeline({ tasks, onTaskComplete, onTaskUpdate
                   );
                 })}
               </div>
-            </motion.section>
+            </section>
           );
         })}
       </div>

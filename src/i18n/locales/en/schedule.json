@@ -274,7 +274,8 @@
         "completed": "Completed",
         "skipped": "Skipped",
         "overdue": "Overdue"
-      }
+      },
+      "critical": "Critical"
     },
     "stages": {
       "land_prep": "Land Preparation",
@@ -393,7 +394,8 @@
       "photo": "Photo",
       "install_voice": "Install",
       "install_voice_hint": "Install this language's voice on the phone",
-      "voice_not_installed": "This phone has no voice for this language"
+      "voice_not_installed": "This phone has no voice for this language",
+      "watch_video": "Watch video"
     },
     "schedule_card": {
       "variety": "Variety",
@@ -455,7 +457,13 @@
       "irrigation_needed": "Irrigation needed",
       "low_crop_health": "Low crop health (NDVI). Fertilizer application may be prioritized.",
       "schedule_optimized": "Schedule automatically optimized based on climate conditions",
-      "tasks_auto_adjusted": "Tasks Auto-Adjusted"
+      "tasks_auto_adjusted": "Tasks Auto-Adjusted",
+      "levels": {
+        "high": "high",
+        "critical": "critical",
+        "severe": "severe"
+      },
+      "temperature": "Temperature"
     },
     "crop_selector": {
       "failed_load_categories": "Failed to load crop categories",
@@ -789,6 +797,29 @@
       "remaining": "{{remaining}}% remaining",
       "area_of_field": "{{percent}}% of area",
       "max_reached": "Maximum {{max}} intercrops reached"
+    },
+    "products": {
+      "approx": "approx",
+      "active_ingredient": "Active:",
+      "organic_alternative": "Organic alternative:",
+      "dose": "Dose:",
+      "method": "Method:",
+      "timing": "Timing:",
+      "weather": "Weather:",
+      "phi_warning": "Stop use {{days}} days before harvest (PHI)",
+      "regulatory": {
+        "approved": "Approved",
+        "restricted": "Restricted",
+        "banned": "Banned",
+        "organic": "Organic"
+      },
+      "labor_cost": "Labor Cost",
+      "labor_basis": "Based on MGNREGA rates",
+      "labor_breakdown": "{{workers}} workers × {{days}} days = {{laborDays}} labor-days",
+      "labor_rate": "{{laborDays}} labor-days @ ₹{{wage}}/day = ₹{{cost}}",
+      "labor_estimate": "Estimated labor @ ₹{{wage}}/day",
+      "total_cost": "Total Estimated Cost",
+      "total_split": "Products: ₹{{products}} + Labor: ₹{{labor}}"
     }
   },
   "common": {

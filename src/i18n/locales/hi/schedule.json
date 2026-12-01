@@ -166,7 +166,8 @@
         "completed": "पूर्ण",
         "skipped": "छोड़ा गया",
         "overdue": "विलंबित"
-      }
+      },
+      "critical": "अति आवश्यक"
     },
     "stages": {
       "land_prep": "भूमि तैयारी",
@@ -285,7 +286,8 @@
       "photo": "फोटो",
       "install_voice": "इंस्टॉल करें",
       "install_voice_hint": "इस भाषा की आवाज़ फ़ोन में इंस्टॉल करें",
-      "voice_not_installed": "इस फ़ोन में आवाज़ इंस्टॉल नहीं है"
+      "voice_not_installed": "इस फ़ोन में आवाज़ इंस्टॉल नहीं है",
+      "watch_video": "वीडियो देखें"
     },
     "schedule_card": {
       "variety": "किस्म",
@@ -377,7 +379,13 @@
       "irrigation_needed": "सिंचाई की जरूरत है",
       "low_crop_health": "फसल स्वास्थ्य कम (NDVI)। उर्वरक अनुप्रयोग को प्राथमिकता दी जा सकती है।",
       "schedule_optimized": "जलवायु परिस्थितियों के आधार पर अनुसूची स्वचालित रूप से अनुकूलित",
-      "tasks_auto_adjusted": "कार्य स्वतः समायोजित"
+      "tasks_auto_adjusted": "कार्य स्वतः समायोजित",
+      "levels": {
+        "high": "अधिक",
+        "critical": "गंभीर",
+        "severe": "बहुत अधिक"
+      },
+      "temperature": "तापमान"
     },
     "crop_selector": {
       "failed_load_categories": "फसल श्रेणियां लोड करने में विफल",
@@ -789,6 +797,29 @@
       "remaining": "{{remaining}}% शेष",
       "area_of_field": "{{percent}}% क्षेत्र",
       "max_reached": "अधिकतम {{max}} अंतर-फसलें हो गईं"
+    },
+    "products": {
+      "approx": "अंदाजे",
+      "active_ingredient": "सक्रिय तत्व:",
+      "organic_alternative": "जैविक विकल्प:",
+      "dose": "मात्रा:",
+      "method": "तरीका:",
+      "timing": "समय:",
+      "weather": "मौसम:",
+      "phi_warning": "फसल काटने से {{days}} दिन पहले उपयोग बंद करें",
+      "regulatory": {
+        "approved": "स्वीकृत",
+        "restricted": "प्रतिबंधित उपयोग",
+        "banned": "प्रतिबंधित",
+        "organic": "जैविक"
+      },
+      "labor_cost": "मजदूरी खर्च",
+      "labor_basis": "MGNREGA दर आधारित",
+      "labor_breakdown": "{{workers}} मजदूर × {{days}} दिन = {{laborDays}} मजदूर-दिवस",
+      "labor_rate": "{{laborDays}} मजदूर-दिवस @ ₹{{wage}}/दिन = ₹{{cost}}",
+      "labor_estimate": "अनुमानित मजदूरी @ ₹{{wage}}/दिन",
+      "total_cost": "कुल अनुमानित खर्च",
+      "total_split": "उत्पाद: ₹{{products}} + मजदूरी: ₹{{labor}}"
     }
   },
   "common": {

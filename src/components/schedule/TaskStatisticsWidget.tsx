@@ -1,9 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Card, CardContent } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { CheckCircle2, TrendingUp, Flame, Target, ChevronDown, ChevronUp } from 'lucide-react';
+import { CheckCircle2, Flame, Target, ChevronDown } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
-import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import { useTranslation } from 'react-i18next';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
@@ -148,159 +145,92 @@ export function TaskStatisticsWidget({ scheduleId, className, refreshKey }: Task
   };
 
   if (loading) {
-    return (
-      <Card className={cn("animate-pulse", className)}>
-        <div className="p-4">
-          <div className="h-12 bg-muted/50 rounded-lg" />
-        </div>
-      </Card>
-    );
+    return <div className={cn('h-14 animate-pulse rounded-[var(--lf-r)] border border-border bg-muted/50', className)} />;
   }
 
+  const rateTone = stats.completionRate >= 70 ? 'bg-success' : stats.completionRate >= 40 ? 'bg-warning' : 'bg-muted-foreground';
+
   return (
-    <Card className={cn("overflow-hidden border-border/50 bg-card", className)}>
+    <div className={cn('overflow-hidden rounded-[var(--lf-r)] border border-border bg-card', className)}>
       <Collapsible open={isExpanded} onOpenChange={setIsExpanded}>
         <CollapsibleTrigger asChild>
-          <button className="w-full p-3 flex items-center justify-between hover:bg-accent/5 transition-colors">
-            <div className="flex items-center gap-2">
-              <Target className="h-4 w-4 text-primary" />
-              <span className="text-sm font-semibold text-foreground">
-                {t('schedule.task_statistics.title')}
+          <button type="button" className="flex min-h-14 w-full items-center gap-3 px-3 py-2 text-left transition-colors hover:bg-muted/40">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-primary/10 text-primary">
+              <Target className="h-5 w-5" aria-hidden />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="lf-lab block truncate text-foreground">{t('schedule.task_statistics.title')}</span>
+              {/* Done out of all tasks, as a thin bar the farmer reads at a glance. */}
+              <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden>
+                <span className={cn('block h-full rounded-full transition-[width] duration-500 motion-reduce:transition-none', rateTone)} style={{ width: `${stats.completionRate}%` }} />
               </span>
-            </div>
-            
-            {/* Compact summary when collapsed */}
-            <div className="flex items-center gap-3">
-              <div className="flex items-center gap-2">
-                <div className="flex items-center gap-1">
-                  <CheckCircle2 className="h-3.5 w-3.5 text-success" />
-                  <span className="text-sm font-bold text-foreground">{stats.totalCompleted}/{stats.totalTasks}</span>
-                </div>
-                <Badge 
-                  variant="secondary" 
-                  className={cn(
-                    "text-xs px-1.5 py-0",
-                    stats.completionRate >= 70 ? "bg-success/20 text-success" : 
-                    stats.completionRate >= 40 ? "bg-warning/20 text-warning" : "bg-muted text-foreground"
-                  )}
-                >
-                  {stats.completionRate}%
-                </Badge>
-                {stats.currentStreak >= 3 && (
-                  <div className="flex items-center gap-0.5">
-                    <Flame className="h-3.5 w-3.5 text-primary" />
-                    <span className="text-xs font-semibold text-primary">{stats.currentStreak}</span>
-                  </div>
-                )}
-              </div>
-              {isExpanded ? (
-                <ChevronUp className="h-4 w-4 text-muted-foreground" />
-              ) : (
-                <ChevronDown className="h-4 w-4 text-muted-foreground" />
+            </span>
+            <span className="flex shrink-0 items-center gap-2">
+              <span className="lf-lab text-foreground">{stats.totalCompleted}/{stats.totalTasks}</span>
+              <span className="rounded-full border border-border bg-muted px-2 lf-cap font-semibold text-foreground">{stats.completionRate}%</span>
+              {stats.currentStreak >= 3 && (
+                <span className="inline-flex items-center gap-0.5 lf-cap font-semibold text-primary">
+                  <Flame className="h-4 w-4" aria-hidden />{stats.currentStreak}
+                </span>
               )}
-            </div>
+              <ChevronDown className={cn('h-5 w-5 text-muted-foreground transition-transform motion-reduce:transition-none', isExpanded && 'rotate-180')} aria-hidden />
+            </span>
           </button>
         </CollapsibleTrigger>
 
         <CollapsibleContent>
-          <AnimatePresence>
-            <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
-              transition={{ duration: 0.2 }}
-            >
-              <CardContent className="pt-0 pb-3 px-3 space-y-3">
-                {/* Progress bar */}
-                <div className="rounded-lg bg-muted/30 p-3 border border-border/30">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs font-medium text-muted-foreground">
-                      {t('schedule.task_statistics.completion_rate')}
-                    </span>
-                    <TrendingUp className={cn(
-                      "h-3.5 w-3.5",
-                      stats.completionRate >= 70 ? "text-success" : 
-                      stats.completionRate >= 40 ? "text-warning" : "text-muted-foreground"
-                    )} />
-                  </div>
-                  <div className="h-2 bg-muted/50 rounded-full overflow-hidden">
-                    <motion.div
-                      initial={{ width: 0 }}
-                      animate={{ width: `${stats.completionRate}%` }}
-                      transition={{ duration: 0.5, ease: "easeOut" }}
-                      className={cn(
-                        "h-full rounded-full",
-                        stats.completionRate >= 70 ? "bg-success" : 
-                        stats.completionRate >= 40 ? "bg-warning" : "bg-muted-foreground"
-                      )}
-                    />
-                  </div>
-                </div>
+          <div className="space-y-3 border-t border-border p-3">
+            <div className="grid grid-cols-2 gap-2">
+              <div className="rounded-2xl border border-success/40 bg-success/10 p-3">
+                <p className="flex items-center gap-1.5 lf-cap font-semibold text-success">
+                  <CheckCircle2 className="h-4 w-4" aria-hidden />
+                  {t('schedule.task_statistics.completed')}
+                </p>
+                <p className="lf-head mt-1 text-foreground">{stats.totalCompleted}</p>
+              </div>
 
-                {/* Stats Grid */}
-                <div className="grid grid-cols-2 gap-2">
-                  <div className="rounded-lg bg-success/10 border border-success/20 p-2.5">
-                    <div className="flex items-center gap-1.5 mb-1">
-                      <CheckCircle2 className="h-3.5 w-3.5 text-success" />
-                      <span className="lf-fs-cap font-medium text-success uppercase">
-                        {t('schedule.task_statistics.completed')}
-                      </span>
-                    </div>
-                    <p className="text-xl font-bold text-foreground">{stats.totalCompleted}</p>
-                  </div>
-
-                  <div className={cn(
-                    "rounded-lg p-2.5 border",
-                    stats.currentStreak >= 3 
-                      ? "bg-primary/10 border-primary/20" 
-                      : "bg-muted/30 border-border/30"
-                  )}>
-                    <div className="flex items-center gap-1.5 mb-1">
-                      <Flame className={cn(
-                        "h-3.5 w-3.5",
-                        stats.currentStreak >= 3 ? "text-primary" : "text-muted-foreground"
-                      )} />
-                      <span className={cn(
-                        "lf-fs-cap font-medium uppercase",
-                        stats.currentStreak >= 3 ? "text-primary" : "text-muted-foreground"
-                      )}>
-                        {t('schedule.task_statistics.streak')}
-                      </span>
-                    </div>
-                    <div className="flex items-baseline gap-1">
-                      <p className="text-xl font-bold text-foreground">{stats.currentStreak}</p>
-                      <span className="lf-fs-cap text-muted-foreground">{t('schedule.task_statistics.days')}</span>
-                    </div>
-                    {stats.longestStreak > stats.currentStreak && (
-                      <p className="lf-fs-cap text-muted-foreground mt-0.5">
-                        {t('schedule.task_statistics.best_streak', { days: stats.longestStreak })}
-                      </p>
-                    )}
-                  </div>
-                </div>
-
-                {/* Achievement Badges */}
-                {(stats.completionRate === 100 || stats.currentStreak >= 7) && (
-                  <div className="flex flex-wrap items-center justify-center gap-2">
-                    {stats.completionRate === 100 && (
-                      <Badge className="gap-1 bg-success/10 text-success border-success/20 px-2 py-1 text-xs">
-                        <CheckCircle2 className="h-3 w-3" />
-                        {t('schedule.task_statistics.perfect_score')}
-                      </Badge>
-                    )}
-                    {stats.currentStreak >= 7 && (
-                      <Badge className="gap-1 bg-primary/10 text-primary border-primary/20 px-2 py-1 text-xs">
-                        <Flame className="h-3 w-3" />
-                        {t('schedule.task_statistics.on_fire', { days: stats.currentStreak })}
-                      </Badge>
-                    )}
-                  </div>
+              <div className={cn('rounded-2xl border p-3', stats.currentStreak >= 3 ? 'border-primary/40 bg-primary/10' : 'border-border bg-muted/40')}>
+                <p className={cn('flex items-center gap-1.5 lf-cap font-semibold', stats.currentStreak >= 3 ? 'text-primary' : 'text-muted-foreground')}>
+                  <Flame className="h-4 w-4" aria-hidden />
+                  {t('schedule.task_statistics.streak')}
+                </p>
+                <p className="mt-1 flex items-baseline gap-1">
+                  <span className="lf-head text-foreground">{stats.currentStreak}</span>
+                  <span className="lf-cap text-muted-foreground">{t('schedule.task_statistics.days')}</span>
+                </p>
+                {stats.longestStreak > stats.currentStreak && (
+                  <p className="lf-cap text-muted-foreground">
+                    {t('schedule.task_statistics.best_streak', { days: stats.longestStreak })}
+                  </p>
                 )}
-              </CardContent>
-            </motion.div>
-          </AnimatePresence>
+              </div>
+            </div>
+
+            <p className="flex items-center justify-between lf-cap text-muted-foreground">
+              <span>{t('schedule.task_statistics.completion_rate')}</span>
+              <span className="font-semibold text-foreground">{stats.completionRate}%</span>
+            </p>
+
+            {/* Achievement Badges */}
+            {(stats.completionRate === 100 || stats.currentStreak >= 7) && (
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                {stats.completionRate === 100 && (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-success/40 bg-success/10 px-3 py-1 lf-cap font-semibold text-success">
+                    <CheckCircle2 className="h-4 w-4" aria-hidden />
+                    {t('schedule.task_statistics.perfect_score')}
+                  </span>
+                )}
+                {stats.currentStreak >= 7 && (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-primary/40 bg-primary/10 px-3 py-1 lf-cap font-semibold text-primary">
+                    <Flame className="h-4 w-4" aria-hidden />
+                    {t('schedule.task_statistics.on_fire', { days: stats.currentStreak })}
+                  </span>
+                )}
+              </div>
+            )}
+          </div>
         </CollapsibleContent>
       </Collapsible>
-    </Card>
+    </div>
   );
 }
