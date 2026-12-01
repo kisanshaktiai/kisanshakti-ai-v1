@@ -11,7 +11,7 @@ import { useCropVarieties } from '@/hooks/useCropVarieties';
 import { useCropCultivationMethods } from '@/hooks/useCropCultivationMethods';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { CalendarIcon, ChevronLeft, Sparkles, Droplets, AlertTriangle, Wheat, Sprout, Check, Mountain } from 'lucide-react';
+import { CalendarIcon, ChevronLeft, Sparkles, AlertTriangle, Wheat, Sprout, Check } from 'lucide-react';
 
 /** Localizes a raw land attribute value through the shared lands.wizard.* keys. */
 const localizeLandValue = (
@@ -482,34 +482,23 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
               <ChevronLeft className="h-4 w-4" />
             </Button>
 
-            <div className="min-w-0 shrink-0 max-w-[42%]">
-              <h3 className="lf-lab text-foreground truncate">
-                {land.name}
-              </h3>
-              <p className="lf-cap text-muted-foreground leading-tight truncate">
-                {[land.village, land.district].filter(Boolean).join(', ')}
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2">
+                <h3 className="lf-lab min-w-0 break-words text-foreground">{land.name}</h3>
+                <span className="lf-cap inline-flex shrink-0 items-center gap-1 rounded-full bg-primary/10 px-2 font-semibold text-primary whitespace-nowrap">
+                  <Wheat className="h-3.5 w-3.5" aria-hidden />
+                  {land.area_acres}
+                  {land.area_guntas ? ` • ${land.area_guntas}g` : ''}
+                </span>
+              </div>
+              {/* Place, soil and water on one wrapping line — DB values only, nothing scrolls sideways. */}
+              <p className="lf-cap text-muted-foreground break-words">
+                {[
+                  [land.village, land.district].filter(Boolean).join(', '),
+                  land.soil_type ? localizeLandValue(t, 'soil_types', land.soil_type) : null,
+                  land.water_source ? localizeLandValue(t, 'water_sources', land.water_source) : null,
+                ].filter(Boolean).join(' · ')}
               </p>
-            </div>
-
-            {/* Attribute chips — DB values only, horizontally scrollable */}
-            <div className="flex-1 min-w-0 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-              <span className="shrink-0 inline-flex items-center gap-1 h-7 px-2.5 rounded-full bg-primary/10 border border-primary/20 lf-cap font-medium text-primary whitespace-nowrap">
-                <Wheat className="h-3 w-3" />
-                {land.area_acres}
-                {land.area_guntas ? ` • ${land.area_guntas}g` : ''}
-              </span>
-              {land.soil_type && (
-                <span className="shrink-0 inline-flex items-center gap-1 h-7 px-2.5 rounded-full bg-muted border border-border/60 lf-cap font-medium text-foreground whitespace-nowrap">
-                  <Mountain className="h-3 w-3 text-muted-foreground" />
-                  {localizeLandValue(t, 'soil_types', land.soil_type)}
-                </span>
-              )}
-              {land.water_source && (
-                <span className="shrink-0 inline-flex items-center gap-1 h-7 px-2.5 rounded-full bg-info/10 border border-info/20 lf-cap font-medium text-foreground whitespace-nowrap">
-                  <Droplets className="h-3 w-3 text-info" />
-                  {localizeLandValue(t, 'water_sources', land.water_source)}
-                </span>
-              )}
             </div>
           </div>
         </div>
@@ -545,9 +534,9 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
               className="flex-1 min-h-0 flex flex-col bg-background"
             >
               {/* One compact selection strip — crop, chosen details and change action. */}
-              <div className="px-[var(--lf-gut)] py-2.5 border-b border-border shrink-0">
+              <div className="px-[var(--lf-gut)] py-2 border-b border-border shrink-0">
                 <div className="flex items-center gap-3">
-                  <CropImage cropId={cropId} cropName={localizedCropName || cropName} className="h-14 w-14 rounded-2xl border border-border text-2xl" />
+                  <CropImage cropId={cropId} cropName={localizedCropName || cropName} className="h-11 w-11 rounded-xl border border-border text-xl" />
                   <div className="flex-1 min-w-0">
                     <p className="lf-head text-foreground truncate">
                       {localizedCropName || cropName}
@@ -569,7 +558,7 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
                   </Button>
                 </div>
                 {/* Two steps: variety, then planting details. */}
-                <div className="mt-2.5 flex gap-1.5" aria-hidden>
+                <div className="mt-2 flex gap-1.5" aria-hidden>
                   <span className="h-1.5 flex-1 rounded-full bg-primary" />
                   <span className={cn('h-1.5 flex-1 rounded-full', wizardStep === 'planting' ? 'bg-primary' : 'bg-muted')} />
                 </div>
@@ -1017,7 +1006,7 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
               </div>
 
               {/* Mobile decision footer — one primary decision per step */}
-              <div className="px-[var(--lf-gut)] py-3 border-t border-border bg-background shrink-0">
+              <div className="px-[var(--lf-gut)] py-2 border-t border-border bg-background shrink-0">
                 {wizardStep === 'variety' ? (
                   <div className="space-y-2">
                     <Button

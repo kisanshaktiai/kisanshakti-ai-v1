@@ -162,7 +162,7 @@ export function VarietySelector({
 
       {/* Region comes only from master_products.state_suitability; sorting only reorders what is shown. */}
       {varieties.length > 1 && (
-        <div className="-mx-[var(--lf-gut)] flex gap-2 overflow-x-auto px-[var(--lf-gut)] pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="flex flex-wrap gap-2">
           {regional.length > 0 && (
             <>
               <button type="button" aria-pressed={!showAllRegions} className={pill(!showAllRegions)} onClick={() => setShowAllRegions(false)}>
@@ -174,7 +174,6 @@ export function VarietySelector({
                 {t('schedule.variety.all_varieties')}
                 <span className="tabular-nums opacity-80">{varieties.length}</span>
               </button>
-              <span className="my-2 w-px shrink-0 bg-border" aria-hidden />
             </>
           )}
           {(['suggested', 'short', 'yield'] as const).map((key) => (
@@ -228,7 +227,7 @@ export function VarietySelector({
                     )}
                   </span>
                   {(localName !== english || v.released_by) && (
-                    <span className="lf-cap block truncate text-muted-foreground">
+                    <span className="lf-cap block break-words text-muted-foreground">
                       {[localName !== english ? english : null, v.released_by].filter(Boolean).join(' · ')}
                     </span>
                   )}
