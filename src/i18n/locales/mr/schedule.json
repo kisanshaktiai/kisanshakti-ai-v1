@@ -563,7 +563,21 @@
         "submitted_desc": "आमची टीम तपासून यादीत जोडेल. तुमच्या वेळापत्रकासाठी हेच नाव वापरले जाईल.",
         "invalid_range": "किमान दिवस कमाल दिवसांपेक्षा जास्त असू शकत नाहीत",
         "auth_required": "वाण सबमिट करण्यासाठी साइन इन करा"
-      }
+      },
+      "my_area": "माझ्या भागासाठी",
+      "all_varieties": "सर्व वाण",
+      "suits_my_area": "माझ्या भागास योग्य",
+      "sort_label": "क्रम",
+      "sort_suggested": "सुचवलेले",
+      "sort_short": "कमी कालावधी",
+      "sort_yield": "जास्त उत्पादन",
+      "duration_value": "{{value}} दिवस",
+      "yield_value": "~{{value}} क्विं./एकर",
+      "clear_search": "शोध पुसा",
+      "view_details": "माहिती पहा",
+      "regional_suggestions": "तुमच्या जमिनीच्या भागासाठी सुचवलेले",
+      "show_other_regions": "इतर वाण पहा",
+      "show_regional_first": "माझ्या भागासाठी सुचवलेले दाखवा"
     },
     "priority": {
       "critical": "अत्यावश्यक",
@@ -708,6 +722,23 @@
     "method_consent": {
       "badge_recommended": "या वाणासाठी शिफारस केलेली",
       "badge_not_recommended": "या वाणासाठी शिफारस नाही"
+    },
+    "intercrop": {
+      "add": "आंतरपीक जोडा",
+      "add_count": "आंतरपीक जोडा ({{max}} पैकी {{count}})",
+      "title": "सहपीक जोडा",
+      "description": "मुख्य पिकासोबत वाढवण्यासाठी पीक निवडा",
+      "variety": "वाण",
+      "variety_placeholder": "उदा., स्थानिक",
+      "area_percent": "क्षेत्र %",
+      "confirm": "पीक जोडा",
+      "remove": "काढा",
+      "numbered": "आंतरपीक {{number}}",
+      "total_area": "एकूण क्षेत्र वापर",
+      "used_remaining": "{{used}}% वापर · {{remaining}}% शिल्लक",
+      "remaining": "{{remaining}}% शिल्लक",
+      "area_of_field": "{{percent}}% क्षेत्र",
+      "max_reached": "जास्तीत जास्त {{max}} आंतरपिके झाली"
     }
   },
   "common": {

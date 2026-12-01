@@ -563,7 +563,21 @@
         "submitted_desc": "Your team will review and add it to the catalogue. We'll use this name for your schedule.",
         "invalid_range": "Minimum days cannot exceed maximum days",
         "auth_required": "Please sign in to submit a variety"
-      }
+      },
+      "my_area": "For my area",
+      "all_varieties": "All varieties",
+      "suits_my_area": "Suits my area",
+      "sort_label": "Sort",
+      "sort_suggested": "Suggested",
+      "sort_short": "Short duration",
+      "sort_yield": "High yield",
+      "duration_value": "{{value}} days",
+      "yield_value": "~{{value}} q/acre",
+      "clear_search": "Clear search",
+      "view_details": "See details",
+      "regional_suggestions": "Suggested for your land's region",
+      "show_other_regions": "See other varieties",
+      "show_regional_first": "Show suggestions for my region"
     },
     "priority": {
       "critical": "Critical",
@@ -708,6 +722,23 @@
     "method_consent": {
       "badge_recommended": "Recommended for this variety",
       "badge_not_recommended": "Not recommended for this variety"
+    },
+    "intercrop": {
+      "add": "Add intercrop",
+      "add_count": "Add intercrop ({{count}} of {{max}})",
+      "title": "Add companion crop",
+      "description": "Select a crop to grow alongside your main crop",
+      "variety": "Variety",
+      "variety_placeholder": "e.g., Local",
+      "area_percent": "Area %",
+      "confirm": "Add crop",
+      "remove": "Remove",
+      "numbered": "Intercrop {{number}}",
+      "total_area": "Total area used",
+      "used_remaining": "{{used}}% used · {{remaining}}% remaining",
+      "remaining": "{{remaining}}% remaining",
+      "area_of_field": "{{percent}}% of area",
+      "max_reached": "Maximum {{max}} intercrops reached"
     }
   },
   "common": {

@@ -563,7 +563,21 @@
         "submitted_desc": "हमारी टीम समीक्षा करके इसे सूची में जोड़ेगी। आपके वेळापत्रक के लिए इसी नाम का उपयोग होगा।",
         "invalid_range": "न्यूनतम दिन अधिकतम दिनों से ज्यादा नहीं हो सकते",
         "auth_required": "किस्म सबमिट करने के लिए साइन इन करें"
-      }
+      },
+      "my_area": "मेरे क्षेत्र के लिए",
+      "all_varieties": "सभी किस्में",
+      "suits_my_area": "मेरे क्षेत्र के लिए उपयुक्त",
+      "sort_label": "क्रम",
+      "sort_suggested": "सुझाए गए",
+      "sort_short": "कम अवधि",
+      "sort_yield": "अधिक उपज",
+      "duration_value": "{{value}} दिन",
+      "yield_value": "~{{value}} क्विं./एकड़",
+      "clear_search": "खोज साफ़ करें",
+      "view_details": "विवरण देखें",
+      "regional_suggestions": "आपकी ज़मीन के क्षेत्र के लिए सुझाए गए",
+      "show_other_regions": "अन्य किस्में देखें",
+      "show_regional_first": "मेरे क्षेत्र के सुझाव दिखाएँ"
     },
     "priority": {
       "critical": "अति आवश्यक",
@@ -708,6 +722,23 @@
     "method_consent": {
       "badge_recommended": "इस किस्म के लिए अनुशंसित",
       "badge_not_recommended": "इस किस्म के लिए अनुशंसित नहीं"
+    },
+    "intercrop": {
+      "add": "अंतर-फसल जोड़ें",
+      "add_count": "अंतर-फसल जोड़ें ({{max}} में से {{count}})",
+      "title": "साथी फसल जोड़ें",
+      "description": "मुख्य फसल के साथ उगाने के लिए फसल चुनें",
+      "variety": "किस्म",
+      "variety_placeholder": "जैसे, स्थानीय",
+      "area_percent": "क्षेत्र %",
+      "confirm": "फसल जोड़ें",
+      "remove": "हटाएं",
+      "numbered": "अंतर-फसल {{number}}",
+      "total_area": "कुल क्षेत्र उपयोग",
+      "used_remaining": "{{used}}% उपयोग · {{remaining}}% शेष",
+      "remaining": "{{remaining}}% शेष",
+      "area_of_field": "{{percent}}% क्षेत्र",
+      "max_reached": "अधिकतम {{max}} अंतर-फसलें हो गईं"
     }
   },
   "common": {

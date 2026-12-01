@@ -39,18 +39,18 @@ export default function BackdatedConsentDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-hidden p-0 gap-0 rounded-3xl border-0 flex flex-col">
+      <DialogContent className="max-w-md w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-hidden p-0 gap-0 rounded-[var(--lf-r)] border border-border flex flex-col">
         {/* Warning Header */}
-        <div className="bg-warning/10 border-b border-warning/20 p-5">
-          <div className="flex items-start gap-4">
-            <div className="shrink-0 w-12 h-12 rounded-full bg-warning/20 flex items-center justify-center">
+        <div className="border-b border-border p-4">
+          <div className="flex items-start gap-3">
+            <div className="shrink-0 w-12 h-12 rounded-full bg-warning/15 flex items-center justify-center">
               <AlertTriangle className="h-6 w-6 text-warning dark:text-warning" />
             </div>
             <div>
-              <DialogTitle className="text-lg font-bold text-warning dark:text-warning">
+              <DialogTitle className="lf-head text-foreground">
                 {t('schedule.backdated.title')}
               </DialogTitle>
-              <DialogDescription className="text-sm text-warning/80 dark:text-warning/80 mt-1">
+              <DialogDescription className="lf-cap text-muted-foreground mt-1">
                 {t('schedule.backdated.description')}
               </DialogDescription>
             </div>
@@ -58,15 +58,15 @@ export default function BackdatedConsentDialog({
         </div>
 
         {/* Content */}
-        <div className="p-5 space-y-5 overflow-y-auto mobile-scroll-container min-h-0">
+        <div className="p-4 space-y-4 overflow-y-auto mobile-scroll-container min-h-0">
           {/* Date Info */}
-          <div className="flex items-center gap-3 p-3 bg-muted/50 rounded-xl">
+          <div className="flex items-center gap-3 p-3 rounded-[var(--lf-r)] border border-border bg-card">
             <Calendar className="h-5 w-5 text-primary" />
             <div className="flex-1">
-              <span className="text-sm text-foreground">
+              <span className="lf-lab text-foreground">
                 {t('schedule.backdated.days_line', { days: daysAgo })}
               </span>
-              <p className="text-xs text-muted-foreground mt-0.5">{cropName}</p>
+              <p className="lf-cap text-muted-foreground">{cropName}</p>
             </div>
           </div>
 
@@ -78,7 +78,7 @@ export default function BackdatedConsentDialog({
                 initial={{ opacity: 0, x: -10 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ delay: index * 0.1 }}
-                className="flex items-start gap-2 text-sm text-muted-foreground"
+                className="lf-cap flex items-start gap-2 text-foreground"
               >
                 <span className="shrink-0 w-1.5 h-1.5 rounded-full bg-warning mt-2" />
                 <span>{consequence}</span>
@@ -87,23 +87,23 @@ export default function BackdatedConsentDialog({
           </div>
 
           {/* Important Note */}
-          <div className="flex items-start gap-3 p-3 bg-info/10 border border-info/20 rounded-xl">
-            <Info className="h-4 w-4 text-info shrink-0 mt-0.5" />
+          <div className="flex items-start gap-3 p-3 bg-info/10 border border-info/20 rounded-[var(--lf-r)]">
+            <Info className="h-5 w-5 text-info shrink-0 mt-0.5" />
             <div>
-              <p className="text-xs font-semibold text-info dark:text-info">{t('schedule.backdated.important')}</p>
-              <p className="text-xs text-info/80 dark:text-info/80 mt-0.5">{t('schedule.backdated.important_note')}</p>
+              <p className="lf-cap font-semibold text-info">{t('schedule.backdated.important')}</p>
+              <p className="lf-cap text-foreground">{t('schedule.backdated.important_note')}</p>
             </div>
           </div>
 
           {/* Consent Checkbox */}
-          <div className="flex items-start gap-3 p-4 bg-destructive/5 border-2 border-destructive/20 rounded-xl">
+          <div className="flex items-start gap-3 p-4 bg-card border border-warning/50 rounded-[var(--lf-r)]">
             <Checkbox
               id="consent"
               checked={consentChecked}
               onCheckedChange={(checked) => setConsentChecked(checked === true)}
-              className="mt-0.5 border-destructive/50 data-[state=checked]:bg-destructive data-[state=checked]:border-destructive"
+              className="mt-0.5 h-6 w-6 border-warning data-[state=checked]:bg-warning data-[state=checked]:border-warning"
             />
-            <label htmlFor="consent" className="text-sm text-foreground cursor-pointer leading-relaxed">
+            <label htmlFor="consent" className="lf-lab text-foreground cursor-pointer">
               {t('schedule.backdated.consent')}
             </label>
           </div>
@@ -115,7 +115,7 @@ export default function BackdatedConsentDialog({
             onClick={handleConfirm}
             disabled={!consentChecked}
             className={cn(
-              "w-full transition-all",
+              "w-full h-14 rounded-full text-base font-bold",
               consentChecked
                 ? "bg-warning hover:bg-warning text-warning-foreground"
                 : "bg-muted text-muted-foreground cursor-not-allowed"
@@ -126,7 +126,7 @@ export default function BackdatedConsentDialog({
           <Button
             variant="ghost"
             onClick={onCancel}
-            className="w-full text-muted-foreground hover:text-foreground"
+            className="w-full h-12 rounded-full text-base text-muted-foreground"
           >
             {t('schedule.backdated.cancel')}
           </Button>

@@ -67,12 +67,12 @@ const Metric: React.FC<{
 }> = ({ icon: Icon, label, value }) => {
   if (value == null || value === '') return null;
   return (
-    <div className="rounded-2xl bg-muted/40 border border-border/50 p-3">
-      <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-        <Icon className="h-3.5 w-3.5 text-primary" />
+    <div className="rounded-[var(--lf-r)] border border-border bg-card p-3">
+      <div className="flex items-center gap-1.5 lf-cap text-muted-foreground">
+        <Icon className="h-4 w-4 text-primary" />
         {label}
       </div>
-      <div className="text-sm font-semibold mt-1 leading-tight text-foreground">{value}</div>
+      <div className="lf-lab mt-1 text-foreground">{value}</div>
     </div>
   );
 };
@@ -132,32 +132,32 @@ export const VarietyDetailSheet: React.FC<VarietyDetailSheetProps> = ({
         <SheetHeader className="px-4 pt-2 pb-3 shrink-0 text-left">
           <div className="min-w-0">
             {/* Farmer-first: local name is the primary heading when available */}
-            <SheetTitle className="text-[19px] font-semibold leading-snug text-foreground">
+            <SheetTitle className="lf-head text-foreground">
               <span className="block truncate">{localName || variety.name}</span>
             </SheetTitle>
             {localName && (
-              <p className="text-[13px] text-muted-foreground mt-0.5 truncate">{variety.name}</p>
+              <p className="lf-cap text-muted-foreground mt-0.5 truncate">{variety.name}</p>
             )}
             <div className="flex items-center gap-1.5 flex-wrap mt-2">
               {variety.variety_code && (
-                <Badge variant="outline" className="h-5 text-xs px-1.5 border-primary/30 text-primary">
+                <Badge variant="outline" className="h-6 lf-cap px-1.5 border-primary/30 text-primary">
                   {variety.variety_code}
                 </Badge>
               )}
               {variety.variety_completeness_score != null && (
-                <Badge variant="secondary" className="h-5 text-xs flex items-center gap-0.5">
-                  <Award className="h-2.5 w-2.5" />
+                <Badge variant="secondary" className="h-6 lf-cap flex items-center gap-0.5">
+                  <Award className="h-3.5 w-3.5" />
                   {Math.round(Number(variety.variety_completeness_score))}%
                 </Badge>
               )}
               {variety.season && (
-                <Badge variant="outline" className="h-5 text-xs px-1.5 capitalize">
+                <Badge variant="outline" className="h-6 lf-cap px-1.5 capitalize">
                   {variety.season}
                 </Badge>
               )}
             </div>
             {(variety.brand || variety.released_by) && (
-              <p className="text-xs text-muted-foreground mt-1.5 leading-snug">
+              <p className="lf-cap text-muted-foreground mt-1.5 leading-snug">
                 {variety.brand}
                 {variety.brand && variety.released_by ? ' · ' : ''}
                 {variety.released_by
@@ -176,7 +176,7 @@ export const VarietyDetailSheet: React.FC<VarietyDetailSheetProps> = ({
               <Metric
                 icon={TrendingUp}
                 label={t('schedule.variety.yield', 'Yield')}
-                value={variety.yield_potential_qtl_per_acre != null ? `~${variety.yield_potential_qtl_per_acre} q/ac` : null}
+                value={variety.yield_potential_qtl_per_acre != null ? t('schedule.variety.yield_value', { value: Math.round(variety.yield_potential_qtl_per_acre) }) : null}
               />
               <Metric
                 icon={Droplets}
@@ -191,20 +191,20 @@ export const VarietyDetailSheet: React.FC<VarietyDetailSheetProps> = ({
             </div>
 
             {/* About / detailed description */}
-            <section className="rounded-2xl bg-card border border-border/60 p-3 space-y-1.5">
-              <div className="flex items-center gap-1.5 text-xs font-semibold">
-                <BookOpen className="h-3.5 w-3.5 text-primary" />
+            <section className="rounded-[var(--lf-r)] bg-card border border-border p-3.5 space-y-1.5">
+              <div className="flex items-center gap-1.5 lf-lab text-foreground">
+                <BookOpen className="h-4 w-4 text-primary" />
                 {t('schedule.variety.about', 'About this variety')}
               </div>
               {trLoading ? (
-                <p className="text-xs text-muted-foreground italic">
+                <p className="lf-cap text-muted-foreground">
                   {t('schedule.variety.loading_details', 'Loading…')}
                 </p>
               ) : description ? (
                 <div className="space-y-1">
                   <p
                     className={cn(
-                      'text-[13px] leading-relaxed text-foreground/90 whitespace-pre-wrap',
+                      'lf-cap leading-relaxed text-foreground/90 whitespace-pre-wrap',
                       !descExpanded && 'line-clamp-6'
                     )}
                   >
@@ -214,7 +214,7 @@ export const VarietyDetailSheet: React.FC<VarietyDetailSheetProps> = ({
                     <button
                       type="button"
                       onClick={() => setDescExpanded((v) => !v)}
-                      className="text-xs font-medium text-primary"
+                      className="lf-cap font-medium text-primary"
                     >
                       {descExpanded
                         ? t('common.read_less', 'Show less')
@@ -224,8 +224,8 @@ export const VarietyDetailSheet: React.FC<VarietyDetailSheetProps> = ({
                 </div>
               ) : (
                 <div className="flex items-start gap-2 rounded-lg bg-muted/40 p-2">
-                  <Info className="h-3.5 w-3.5 mt-0.5 text-muted-foreground shrink-0" />
-                  <p className="text-xs text-muted-foreground italic">
+                  <Info className="h-4 w-4 mt-0.5 text-muted-foreground shrink-0" />
+                  <p className="lf-cap text-muted-foreground">
                     {t(
                       'schedule.variety.no_details',
                       "Currently information not available. We'll update soon."
@@ -236,7 +236,7 @@ export const VarietyDetailSheet: React.FC<VarietyDetailSheetProps> = ({
               {synonyms.length > 0 && (
                 <div className="flex flex-wrap gap-1 pt-1">
                   {synonyms.map((s, i) => (
-                    <Badge key={`${s}-${i}`} variant="outline" className="h-5 text-xs px-1.5">
+                    <Badge key={`${s}-${i}`} variant="outline" className="h-6 lf-cap px-1.5">
                       {s}
                     </Badge>
                   ))}
@@ -246,14 +246,14 @@ export const VarietyDetailSheet: React.FC<VarietyDetailSheetProps> = ({
 
             {/* Suitable regions */}
             {states.length > 0 && (
-              <section className="rounded-2xl bg-card border border-border/60 p-3 space-y-1.5">
-                <div className="flex items-center gap-1.5 text-xs font-semibold">
-                  <MapPin className="h-3.5 w-3.5 text-primary" />
+              <section className="rounded-[var(--lf-r)] bg-card border border-border p-3.5 space-y-1.5">
+                <div className="flex items-center gap-1.5 lf-lab text-foreground">
+                  <MapPin className="h-4 w-4 text-primary" />
                   {t('schedule.variety.suitable_states', 'Suitable for')}
                 </div>
                 <div className="flex flex-wrap gap-1">
                   {states.map((s) => (
-                    <Badge key={s} variant="outline" className="h-5 text-xs px-1.5">
+                    <Badge key={s} variant="outline" className="h-6 lf-cap px-1.5">
                       {s}
                     </Badge>
                   ))}
@@ -262,17 +262,17 @@ export const VarietyDetailSheet: React.FC<VarietyDetailSheetProps> = ({
             )}
 
             {/* Resistance */}
-            <section className="rounded-2xl bg-card border border-border/60 p-3 space-y-1.5">
-              <div className="flex items-center gap-1.5 text-xs font-semibold">
-                <Shield className="h-3.5 w-3.5 text-primary" />
+            <section className="rounded-[var(--lf-r)] bg-card border border-border p-3.5 space-y-1.5">
+              <div className="flex items-center gap-1.5 lf-lab text-foreground">
+                <Shield className="h-4 w-4 text-primary" />
                 {t('schedule.variety.resistance', 'Pest & disease resistance')}
               </div>
               {resLoading ? (
-                <p className="text-xs text-muted-foreground italic">
+                <p className="lf-cap text-muted-foreground">
                   {t('schedule.variety.loading_resistance', 'Loading…')}
                 </p>
               ) : resistance.length === 0 ? (
-                <p className="text-xs text-muted-foreground italic">
+                <p className="lf-cap text-muted-foreground">
                   {t('schedule.variety.no_resistance', 'No catalogued resistance data.')}
                 </p>
               ) : (
@@ -284,7 +284,7 @@ export const VarietyDetailSheet: React.FC<VarietyDetailSheetProps> = ({
                         key={`${r.pathogen}-${i}`}
                         variant="outline"
                         className={cn(
-                          'h-6 text-xs px-2 gap-1',
+                          'h-6 lf-cap px-2 gap-1',
                           nm.localized ? '' : 'capitalize',
                           levelStyle(r.level)
                         )}
@@ -301,13 +301,13 @@ export const VarietyDetailSheet: React.FC<VarietyDetailSheetProps> = ({
 
             {/* Available from (sellers) — hidden entirely when no offerings */}
             {(offLoading || offerings.length > 0) && (
-              <section className="rounded-2xl bg-card border border-border/60 p-3 space-y-2">
-                <div className="flex items-center gap-1.5 text-xs font-semibold">
-                  <Store className="h-3.5 w-3.5 text-primary" />
+              <section className="rounded-[var(--lf-r)] bg-card border border-border p-3.5 space-y-2">
+                <div className="flex items-center gap-1.5 lf-lab text-foreground">
+                  <Store className="h-4 w-4 text-primary" />
                   {t('schedule.variety.offerings.title')}
                 </div>
                 {offLoading ? (
-                  <p className="text-xs text-muted-foreground italic">
+                  <p className="lf-cap text-muted-foreground">
                     {t('schedule.variety.offerings.loading')}
                   </p>
                 ) : (
@@ -334,30 +334,30 @@ export const VarietyDetailSheet: React.FC<VarietyDetailSheetProps> = ({
                           )}
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center justify-between gap-2">
-                              <span className="text-[13px] font-semibold leading-tight truncate">
+                              <span className="lf-cap font-semibold leading-tight truncate">
                                 {o.company_name}
                               </span>
                               {status && KNOWN_AVAILABILITY_STATUSES.includes(status) && (
                                 <Badge
                                   variant="outline"
-                                  className={cn('h-5 text-xs px-1.5 shrink-0', availabilityStyle(status))}
+                                  className={cn('h-5 lf-cap px-1.5 shrink-0', availabilityStyle(status))}
                                 >
                                   {t(`schedule.variety.offerings.status.${status}`)}
                                 </Badge>
                               )}
                             </div>
                             {o.brand_name && (
-                              <p className="text-xs text-muted-foreground mt-0.5 truncate">
+                              <p className="lf-cap text-muted-foreground mt-0.5 truncate">
                                 {o.brand_name}
                               </p>
                             )}
                             {price && (
-                              <p className="text-[13px] font-medium mt-0.5">{price}</p>
+                              <p className="lf-cap font-medium mt-0.5">{price}</p>
                             )}
                             {Array.isArray(o.regions) && o.regions.length > 0 && (
                               <div className="flex flex-wrap gap-1 mt-1">
                                 {o.regions.map((r) => (
-                                  <Badge key={r} variant="outline" className="h-5 text-xs px-1.5">
+                                  <Badge key={r} variant="outline" className="h-6 lf-cap px-1.5">
                                     {r}
                                   </Badge>
                                 ))}
@@ -381,7 +381,7 @@ export const VarietyDetailSheet: React.FC<VarietyDetailSheetProps> = ({
             style={{ paddingBottom: 'calc(0.75rem + var(--safe-bottom))' }}
           >
             <Button
-              className="w-full h-12 rounded-xl text-sm font-semibold"
+              className="w-full h-14 rounded-full text-base font-bold"
               variant={selected ? 'secondary' : 'default'}
               onClick={() => {
                 onSelect(variety);

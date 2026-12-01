@@ -1,8 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Loader2, Search, Sparkles, X, Sprout, Plus, Check } from 'lucide-react';
+import { Loader2, Search, Sparkles, X, Sprout, Plus, Check, ChevronRight, Clock, TrendingUp, MapPin } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useCropVarieties, type CropVariety } from '@/hooks/useCropVarieties';
 import VarietyDetailSheet from '@/components/crops/VarietyDetailSheet';
@@ -23,13 +20,10 @@ interface VarietySelectorProps {
 }
 
 /**
- * 2030-ready mobile-first variety picker.
- * - Renders a dense grid of compact name-only chips (max screen real estate).
- * - Tap a chip → opens a full-height detail Sheet sourcing rich content from
- *   `variety_translations.detailed_description` for the active language.
- * - Falls back gracefully when content is missing ("Currently information not
- *   available. We'll update soon.").
- * - Honours invariant: all agronomic content from the DB; LLM never authors it.
+ * Variety picker for the chosen crop.
+ * - One row per variety: name, releasing institute, duration, yield potential, and whether it suits the land's state.
+ * - Tap a row to open the detail sheet (variety_translations for the active language); the sheet's button selects it.
+ * - All agronomic content comes from the database.
  */
 export function VarietySelector({
   cropId,
@@ -46,6 +40,7 @@ export function VarietySelector({
   const [previewId, setPreviewId] = useState<string | null>(null);
   const [submitOpen, setSubmitOpen] = useState(false);
   const [showAllRegions, setShowAllRegions] = useState(false);
+  const [sortBy, setSortBy] = useState<'suggested' | 'short' | 'yield'>('suggested');
 
   const lang = (i18n.language || 'en').split('-')[0];
 
@@ -77,152 +72,194 @@ export function VarietySelector({
 
   const resolvedLabel = label ?? t('schedule.variety.label', 'Seed variety');
 
+  // Every catalogue name starts with the crop's own name; the crop is already on screen, so that part is dropped.
+  const sharedLead = useMemo(() => {
+    if (varieties.length < 2) return 0;
+    const split = varieties.map((v) => v.name.trim().split(/\s+/));
+    let n = 0;
+    while (split.every((w) => w.length > n + 1 && w[n].toLowerCase() === split[0][n].toLowerCase())) n++;
+    return n;
+  }, [varieties]);
+
   if (!cropId) {
     return (
-      <div className="text-xs text-muted-foreground italic">
+      <div className="lf-cap text-muted-foreground">
         {t('schedule.variety.choose_crop_first', 'Select a crop first to see its varieties.')}
       </div>
     );
   }
 
+  const shortEnglish = (v: CropVariety) => v.name.trim().split(/\s+/).slice(sharedLead).join(' ');
+
   const chipName = (v: CropVariety) => {
-    if (lang === 'hi' && v.label_hi) return v.label_hi;
-    if (lang === 'mr' && v.label_mr) return v.label_mr;
-    return v.name;
+    const english = shortEnglish(v);
+    const local = lang === 'hi' ? v.label_hi : lang === 'mr' ? v.label_mr : null;
+    if (!local) return english;
+    // A local label that only puts the crop's local name before the same English name is shortened the same way.
+    return sharedLead > 0 && local.trim().endsWith(english) ? english : local.trim();
   };
 
+  const durationText = (v: CropVariety) => {
+    const min = v.maturity_days_min, max = v.maturity_days_max;
+    if (!min && !max) return null;
+    const value = min && max && min !== max ? `${min}–${max}` : String(min ?? max);
+    return t('schedule.variety.duration_value', { value });
+  };
+
+  const suitsRegion = (v: CropVariety) => regional.some((r) => r.id === v.id);
+
+  const sorted = sortBy === 'suggested' ? filtered : [...filtered].sort((a, b) => {
+    if (sortBy === 'short') {
+      return (a.maturity_days_min ?? a.maturity_days_max ?? Infinity) - (b.maturity_days_min ?? b.maturity_days_max ?? Infinity);
+    }
+    return (b.yield_potential_qtl_per_acre ?? -1) - (a.yield_potential_qtl_per_acre ?? -1);
+  });
+
+  const pill = (active: boolean) => cn(
+    'lf-pill shrink-0 border',
+    active ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-foreground'
+  );
+
   return (
-    <div className="space-y-2">
+    <div className="space-y-3">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <label className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
-          <Sprout className="h-3.5 w-3.5 text-primary" />
-          {resolvedLabel}
-          {selected && (
-            <span className="text-xs font-normal text-foreground/70">
-              · {chipName(selected)}
-            </span>
+      <div className="flex items-center justify-between gap-2">
+        <label className="lf-lab flex min-w-0 items-center gap-1.5 text-foreground">
+          <Sprout className="h-4 w-4 shrink-0 text-primary" />
+          <span className="truncate">{resolvedLabel}</span>
+          {!loading && varieties.length > 0 && (
+            <span className="lf-cap shrink-0 rounded-full bg-muted px-2 text-muted-foreground tabular-nums">{sorted.length}</span>
           )}
         </label>
         {selected && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="h-6 px-2 text-xs"
-            onClick={() => onChange(null)}
-          >
-            <X className="h-3 w-3 mr-1" /> {t('common.clear', 'Clear')}
-          </Button>
+          <button type="button" className="lf-pill shrink-0 border border-border bg-card text-foreground" onClick={() => onChange(null)}>
+            <X className="h-4 w-4" aria-hidden /> {t('common.clear', 'Clear')}
+          </button>
         )}
       </div>
 
       {/* Search */}
       {varieties.length > 4 && (
         <div className="relative">
-          <Search className="h-3.5 w-3.5 text-muted-foreground absolute left-2.5 top-1/2 -translate-y-1/2" />
-          <Input
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" aria-hidden />
+          <input
+            type="search"
+            enterKeyHint="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t('schedule.variety.search_placeholder', 'Search by name, code or brand…')}
-            className="h-9 pl-8 text-sm"
+            aria-label={t('schedule.variety.search_placeholder', 'Search by name, code or brand…')}
+            className="h-11 w-full rounded-full border border-border bg-card pl-11 pr-11 text-base text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none [&::-webkit-search-cancel-button]:hidden"
           />
+          {search && (
+            <button type="button" onClick={() => setSearch('')} aria-label={t('schedule.variety.clear_search')}
+              className="absolute right-0.5 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full text-muted-foreground">
+              <X className="h-5 w-5" aria-hidden />
+            </button>
+          )}
         </div>
       )}
 
-      {/* Region-first suggestion is derived only from master_products.state_suitability. */}
-      {regional.length > 0 && !showAllRegions && (
-        <div className="flex items-center justify-between gap-2 rounded-xl bg-primary/5 border border-primary/15 px-3 py-2">
-          <p className="text-xs text-muted-foreground">{t('schedule.variety.regional_suggestions', 'Suggested for your selected land region')}</p>
-          <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={() => setShowAllRegions(true)}>
-            {t('schedule.variety.show_other_regions', 'See other varieties')}
-          </Button>
+      {/* Region comes only from master_products.state_suitability; sorting only reorders what is shown. */}
+      {varieties.length > 1 && (
+        <div className="-mx-[var(--lf-gut)] flex gap-2 overflow-x-auto px-[var(--lf-gut)] pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {regional.length > 0 && (
+            <>
+              <button type="button" aria-pressed={!showAllRegions} className={pill(!showAllRegions)} onClick={() => setShowAllRegions(false)}>
+                <MapPin className="h-4 w-4" aria-hidden />
+                {t('schedule.variety.my_area')}
+                <span className="tabular-nums opacity-80">{regional.length}</span>
+              </button>
+              <button type="button" aria-pressed={showAllRegions} className={pill(showAllRegions)} onClick={() => setShowAllRegions(true)}>
+                {t('schedule.variety.all_varieties')}
+                <span className="tabular-nums opacity-80">{varieties.length}</span>
+              </button>
+              <span className="my-2 w-px shrink-0 bg-border" aria-hidden />
+            </>
+          )}
+          {(['suggested', 'short', 'yield'] as const).map((key) => (
+            <button key={key} type="button" aria-pressed={sortBy === key} className={pill(sortBy === key)} onClick={() => setSortBy(key)}>
+              {key === 'short' && <Clock className="h-4 w-4" aria-hidden />}
+              {key === 'yield' && <TrendingUp className="h-4 w-4" aria-hidden />}
+              {t(`schedule.variety.sort_${key}`)}
+            </button>
+          ))}
         </div>
       )}
-      {showAllRegions && regional.length > 0 && (
-        <Button type="button" variant="ghost" size="sm" className="h-7 px-0 text-xs" onClick={() => setShowAllRegions(false)}>
-          {t('schedule.variety.show_regional_first', 'Show suggestions for my region')}
-        </Button>
-      )}
 
-      {/* Helper hint */}
-      {!loading && filtered.length > 0 && (
-        <p className="text-xs text-muted-foreground/80 italic">
-          {t('schedule.variety.tap_to_view', 'Tap any variety to see full details')}
-        </p>
-      )}
-
-      {/* Grid of tappable variety cards — mobile-first, big touch targets */}
+      {/* One variety per row: name, who released it, then the facts a farmer compares. */}
       {loading ? (
         <div className="flex items-center justify-center py-6 text-muted-foreground">
           <Loader2 className="h-5 w-5 animate-spin" />
         </div>
-      ) : filtered.length === 0 ? (
-        <p className="text-xs text-muted-foreground text-center py-3">
+      ) : sorted.length === 0 ? (
+        <p className="lf-cap py-4 text-center text-muted-foreground">
           {varieties.length === 0
             ? t('schedule.variety.none_for_crop', 'No varieties catalogued yet — add yours')
             : t('schedule.variety.no_match', 'No varieties match your search.')}
         </p>
       ) : (
-        <div className="grid grid-cols-2 gap-2.5">
-          {filtered.map((v) => {
+        <div className="space-y-2">
+          {sorted.map((v) => {
             const isSelected = v.id === value;
             const localName = chipName(v);
-            const showEnglishSubtitle = localName !== v.name;
+            const english = shortEnglish(v);
+            const duration = durationText(v);
             return (
               <button
                 key={v.id}
                 type="button"
+                aria-pressed={isSelected}
+                aria-label={`${localName} — ${t('schedule.variety.view_details')}`}
                 onClick={() => setPreviewId(v.id)}
                 className={cn(
-                  'group relative text-left rounded-2xl border bg-card px-3.5 py-3 transition-all active:scale-[0.97] min-h-[84px]',
-                  'hover:border-primary/60 hover:bg-primary/5',
-                  isSelected
-                    ? 'border-primary bg-primary/10 ring-2 ring-primary/50'
-                    : 'border-border/60'
+                  'flex w-full items-center gap-2 rounded-[var(--lf-r)] border px-3.5 py-3 text-left transition-transform duration-150 active:scale-[0.99] motion-reduce:transition-none motion-reduce:active:scale-100',
+                  isSelected ? 'border-primary bg-primary/10' : 'border-border bg-card'
                 )}
               >
-                {v.is_featured && !isSelected && (
-                  <span className="absolute -top-1.5 -right-1 flex items-center gap-0.5 rounded-full bg-primary text-primary-foreground text-xs font-bold px-1.5 py-0.5 shadow">
-                    <Sparkles className="h-2 w-2" />
-                    {t('schedule.variety.featured', 'Recommended')}
-                  </span>
-                )}
-                {isSelected && (
-                  <span className="absolute -top-1.5 -right-1.5 h-5 w-5 rounded-full bg-primary text-primary-foreground flex items-center justify-center shadow">
-                    <Check className="h-3 w-3" />
-                  </span>
-                )}
-                <div className="flex items-start justify-between gap-1">
-                  <div className="min-w-0">
-                    <span className="block text-sm font-semibold leading-tight line-clamp-2 break-words text-foreground">
-                      {localName}
-                    </span>
-                    {showEnglishSubtitle && (
-                      <span className="block text-xs text-muted-foreground leading-tight truncate mt-0.5">
-                        {v.name}
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-center gap-2">
+                    <span className="lf-lab min-w-0 break-words text-foreground">{localName}</span>
+                    {v.is_featured && (
+                      <span className="lf-cap inline-flex shrink-0 items-center gap-1 rounded-full bg-primary/10 px-2 font-semibold text-primary">
+                        <Sparkles className="h-3.5 w-3.5" aria-hidden />
+                        {t('schedule.variety.featured', 'Recommended')}
                       </span>
                     )}
-                  </div>
-                </div>
-                <div className="flex flex-wrap items-center gap-1 mt-2">
-                  {(v.maturity_days_min || v.maturity_days_max) && (
-                    <Badge
-                      variant="outline"
-                      className="h-5 text-xs px-1.5 border-border/50 text-muted-foreground"
-                    >
-                      {v.maturity_days_min ?? '?'}–{v.maturity_days_max ?? '?'}{t('schedule.variety.days', 'days').charAt(0)}
-                    </Badge>
+                  </span>
+                  {(localName !== english || v.released_by) && (
+                    <span className="lf-cap block truncate text-muted-foreground">
+                      {[localName !== english ? english : null, v.released_by].filter(Boolean).join(' · ')}
+                    </span>
                   )}
-                  {v.yield_potential_qtl_per_acre != null && (
-                    <Badge
-                      variant="outline"
-                      className="h-5 text-xs px-1.5 border-border/50 text-muted-foreground"
-                    >
-                      ~{v.yield_potential_qtl_per_acre}q
-                    </Badge>
+                  {(duration || v.yield_potential_qtl_per_acre != null || suitsRegion(v)) && (
+                    <span className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1">
+                      {duration && (
+                        <span className="lf-cap inline-flex items-center gap-1 font-semibold text-foreground">
+                          <Clock className="h-4 w-4 text-muted-foreground" aria-hidden />{duration}
+                        </span>
+                      )}
+                      {v.yield_potential_qtl_per_acre != null && (
+                        <span className="lf-cap inline-flex items-center gap-1 font-semibold text-foreground">
+                          <TrendingUp className="h-4 w-4 text-muted-foreground" aria-hidden />
+                          {t('schedule.variety.yield_value', { value: Math.round(v.yield_potential_qtl_per_acre) })}
+                        </span>
+                      )}
+                      {suitsRegion(v) && (
+                        <span className="lf-cap inline-flex items-center gap-1 font-semibold text-success">
+                          <MapPin className="h-4 w-4" aria-hidden />{t('schedule.variety.suits_my_area')}
+                        </span>
+                      )}
+                    </span>
                   )}
-                </div>
+                </span>
+                {isSelected ? (
+                  <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">
+                    <Check className="h-4 w-4" aria-hidden />
+                  </span>
+                ) : (
+                  <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
+                )}
               </button>
             );
           })}
@@ -230,15 +267,14 @@ export function VarietySelector({
       )}
 
       {/* Add missing CTA */}
-      <Button
+      <button
         type="button"
-        variant="ghost"
-        className="w-full h-8 text-xs text-primary hover:text-primary"
+        className="lf-pill w-full justify-center border border-dashed border-primary/50 text-primary"
         onClick={() => setSubmitOpen(true)}
       >
-        <Plus className="h-3.5 w-3.5 mr-1" />
+        <Plus className="h-4 w-4" aria-hidden />
         {t('schedule.variety.add_missing', "My variety isn't listed — add it")}
-      </Button>
+      </button>
 
       {/* Detail Sheet */}
       <VarietyDetailSheet
