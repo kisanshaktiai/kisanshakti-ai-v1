@@ -24,7 +24,7 @@ const localizeLandValue = (
   const slug = String(raw).trim().toLowerCase().replace(/[\s-]+/g, '_');
   return t(`lands.wizard.${group}.${slug}`, { defaultValue: raw });
 };
-import { format, differenceInDays, startOfDay, subDays } from 'date-fns';
+import { format, differenceInDays, startOfDay, subDays, addDays } from 'date-fns';
 import { formatFarmerDate } from '@/lib/dateFormat';
 import { useLanguageStore } from '@/stores/languageStore';
 import { cn } from '@/lib/utils';
@@ -93,19 +93,11 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
   const [nurseryDays, setNurseryDays] = useState<number>(0);
   const [transplantDate, setTransplantDate] = useState<Date | undefined>(undefined);
   const [sowingPickerOpen, setSowingPickerOpen] = useState(false);
-  const [transplantPickerOpen, setTransplantPickerOpen] = useState(false);
-  // Transplanting date = nursery sowing date + seedling age (days). Future result => not transplanted yet.
-  const syncTransplantFromAge = (sowing: Date | undefined, ageDays: number) => {
-    if (!sowing || !ageDays || ageDays < 1) return;
-    const tp = startOfDay(new Date(startOfDay(sowing).getTime() + ageDays * 86400000));
-    if (tp > startOfDay(new Date())) {
-      setTransplantDate(undefined);
-      setNotTransplantedYet(true);
-    } else {
-      setTransplantDate(tp);
-      setNotTransplantedYet(false);
-    }
-  };
+  // Nursery-raised crop: the farmer answers with what he knows.
+  //  - seedlings already in the field: transplanting date + seedling age -> nursery sowing date = transplanting date - age
+  //  - seedlings still in the nursery: nursery sowing date (+ planned age) -> transplanting is still ahead
+  const sowingFromTransplant = (transplant: Date, ageDays: number) =>
+    startOfDay(ageDays >= 1 ? subDays(transplant, ageDays) : transplant);
   const [cropCycleOptions, setCropCycleOptions] = useState<string[]>([]);
   const [cropCycle, setCropCycle] = useState<string>('');
   const [cycleOptionsLoading, setCycleOptionsLoading] = useState(false);
@@ -128,7 +120,11 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
     setSelectedCultivationMethod(code);
     setIsReadyMadePlant(requiresNursery);
     setNurseryDays(0);
-    setTransplantDate(undefined);
+    // A nursery method opens on "seedlings are in the field": the day already chosen is the transplanting day.
+    const today = startOfDay(new Date());
+    const day = sowingDate && startOfDay(sowingDate) <= today ? startOfDay(sowingDate) : today;
+    setTransplantDate(requiresNursery ? day : undefined);
+    if (requiresNursery) setSowingDate(day);
     setNotTransplantedYet(false);
     setMethodConsent(null);
   };
@@ -169,6 +165,7 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
       setTransplantDate(transplant && !Number.isNaN(transplant.getTime()) ? transplant : undefined);
       setIsReadyMadePlant(values.isReadyMadePlant === true);
       setNurseryDays(typeof values.nurseryDays === 'number' && Number.isFinite(values.nurseryDays) ? values.nurseryDays : 0);
+      setNotTransplantedYet(values.isReadyMadePlant === true && !(transplant && !Number.isNaN(transplant.getTime())));
       const mode = FARMING_OPTIONS.find(option => option.mode === values.farmingType)?.mode;
       setSelectedFarmingType(mode ?? null);
       setSelectedCultivationMethod(typeof values.cultivationMethod === 'string' ? values.cultivationMethod : '');
@@ -190,15 +187,35 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
 
   // Calculate if date is backdated
   const backdatedInfo = useMemo(() => {
-    if (!sowingDate) return { isBackdated: false, daysAgo: 0 };
+    // The day the farmer himself picked: the transplanting day when the seedlings are in the field
+    // (the nursery sowing day is then calculated, not chosen), otherwise the sowing day.
+    const picked = isReadyMadePlant && !notTransplantedYet && transplantDate ? transplantDate : sowingDate;
+    if (!picked) return { isBackdated: false, daysAgo: 0 };
     const today = startOfDay(new Date());
-    const selectedDate = startOfDay(sowingDate);
+    const selectedDate = startOfDay(picked);
     const daysDiff = differenceInDays(today, selectedDate);
     return {
       isBackdated: daysDiff > 0,
       daysAgo: daysDiff,
     };
-  }, [sowingDate]);
+  }, [sowingDate, transplantDate, isReadyMadePlant, notTransplantedYet]);
+
+  const seedlingsInField = isReadyMadePlant && !notTransplantedYet;
+  const anchorDate = seedlingsInField ? transplantDate : sowingDate;
+  const setAnchorDate = (date: Date) => {
+    const day = startOfDay(date);
+    if (seedlingsInField) { setTransplantDate(day); setSowingDate(sowingFromTransplant(day, nurseryDays)); }
+    else setSowingDate(day);
+  };
+  const chooseSeedlingPlace = (inNursery: boolean) => {
+    if (inNursery === notTransplantedYet) return;
+    const today = startOfDay(new Date());
+    setNotTransplantedYet(inNursery);
+    if (inNursery) { setTransplantDate(undefined); setSowingDate(today); }
+    else { setTransplantDate(today); setSowingDate(sowingFromTransplant(today, nurseryDays)); }
+  };
+  const plannedTransplant = isReadyMadePlant && notTransplantedYet && sowingDate && nurseryDays >= 1
+    ? addDays(startOfDay(sowingDate), nurseryDays) : null;
 
   // Crop cycle options come from active crop-stage records, not a crop-name guess.
   useEffect(() => {
@@ -298,6 +315,17 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
       toast({
         title: t('schedule.crop_input.select_date'),
         description: t('schedule.crop_input.please_select_date'),
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    // Seedlings in the field: the nursery sowing date is calculated from the transplanting date and the
+    // seedling age, so both are needed.
+    if (isReadyMadePlant && !notTransplantedYet && (!transplantDate || nurseryDays < 1)) {
+      toast({
+        title: t('schedule.crop_input.seedling_age_at_transplant_label', 'Seedling age on transplanting day (days)'),
+        description: t('schedule.crop_input.seedling_age_required', 'Enter the transplanting date and how many days old the seedlings were.'),
         variant: 'destructive',
       });
       return;
@@ -546,7 +574,7 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
                       {localizedCropName || cropName}
                     </p>
                     <p className="lf-cap text-muted-foreground break-words">
-                      {[land.name, cropVariety, sowingDate && wizardStep === 'planting' ? formatFarmerDate(sowingDate, appLang) : null].filter(Boolean).join(' • ')}
+                      {[land.name, cropVariety, anchorDate && wizardStep === 'planting' ? formatFarmerDate(anchorDate, appLang) : null].filter(Boolean).join(' • ')}
                     </p>
                   </div>
                   <Button
@@ -716,13 +744,49 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
                       </p>
                     )}
                   </div>
+                  {/* Nursery-raised crop: where are the seedlings now? This decides which date the farmer knows. */}
+                  {isReadyMadePlant && selectedMethodInfo && (
+                    <div className="space-y-2">
+                      <span className="lf-lab text-foreground">
+                        {t('schedule.crop_input.seedling_place_question', 'Where are the seedlings now?')}
+                      </span>
+                      <div className="grid grid-cols-2 gap-2">
+                        {[
+                          { inNursery: false, title: t('schedule.crop_input.seedling_in_field', 'Planted in the field'), hint: t('schedule.crop_input.seedling_in_field_hint', 'Transplanted, or transplanting today') },
+                          { inNursery: true, title: t('schedule.crop_input.seedling_in_nursery', 'Still in the nursery'), hint: t('schedule.crop_input.seedling_in_nursery_hint', 'Seed is sown, transplanting is later') },
+                        ].map((opt) => {
+                          const active = notTransplantedYet === opt.inNursery;
+                          return (
+                            <button
+                              key={String(opt.inNursery)}
+                              type="button"
+                              aria-pressed={active}
+                              onClick={() => chooseSeedlingPlace(opt.inNursery)}
+                              className={cn(
+                                'min-h-[64px] rounded-[var(--lf-r)] border p-3 text-left transition-colors active:scale-[0.98]',
+                                active ? 'border-primary bg-primary/10' : 'border-border bg-card',
+                              )}
+                            >
+                              <span className="block lf-lab text-foreground">{opt.title}</span>
+                              <span className="mt-0.5 block lf-cap text-muted-foreground">{opt.hint}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
                   {/* Date Selection */}
                   <div className="space-y-2">
 
                     <div className="flex items-center gap-2">
                       <CalendarIcon className="h-4 w-4 text-primary" />
                       <span className="lf-lab text-foreground">
-                        {isReadyMadePlant ? t('schedule.crop_input.planting_date') : t('schedule.crop_input.sowing_date')}
+                        {!isReadyMadePlant
+                          ? t('schedule.crop_input.sowing_date')
+                          : seedlingsInField
+                            ? t('schedule.crop_input.transplant_date_label', 'Transplanting date')
+                            : t('schedule.crop_input.nursery_sowing_date_label', 'Nursery seed sowing date')}
                       </span>
                       {backdatedInfo.isBackdated && (
                         <span className="flex items-center gap-1 lf-cap px-2 py-0.5 rounded-full bg-warning/10 border border-warning/30 text-warning dark:text-warning">
@@ -742,12 +806,12 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
                         { key: 'month_ago', days: 30 },
                       ].map((opt) => {
                         const chipDate = startOfDay(subDays(new Date(), opt.days));
-                        const active = sowingDate && startOfDay(sowingDate).getTime() === chipDate.getTime();
+                        const active = anchorDate && startOfDay(anchorDate).getTime() === chipDate.getTime();
                         return (
                           <button
                             key={opt.key}
                             type="button"
-                            onClick={(e) => { e.stopPropagation(); setSowingDate(chipDate); if (isReadyMadePlant) syncTransplantFromAge(chipDate, nurseryDays); }}
+                            onClick={(e) => { e.stopPropagation(); setAnchorDate(chipDate); }}
                             className={cn(
                                'lf-cap min-h-[44px] rounded-full border px-2 font-semibold transition-colors active:scale-[0.98]',
                               active
@@ -769,33 +833,34 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
                             "w-full justify-start text-left font-normal h-12 rounded-full px-4 text-base",
                             "bg-card border-border",
                             backdatedInfo.isBackdated && "border-warning/50",
-                            !sowingDate && "text-muted-foreground"
+                            !anchorDate && "text-muted-foreground"
                           )}
                         >
                           <CalendarIcon className="mr-2 h-4 w-4" />
-                          {sowingDate ? formatFarmerDate(sowingDate, appLang) : t('schedule.crop_input.quick_date.choose_date')}
+                          {anchorDate ? formatFarmerDate(anchorDate, appLang) : t('schedule.crop_input.quick_date.choose_date')}
                         </Button>
                       </PopoverTrigger>
                       <PopoverContent className="w-auto p-0" align="start">
                         <Calendar
                           mode="single"
-                          selected={sowingDate}
-                          onSelect={(date) => { if (!date) return; setSowingDate(date); setSowingPickerOpen(false); if (isReadyMadePlant) syncTransplantFromAge(date, nurseryDays); }}
+                          selected={anchorDate}
+                          onSelect={(date) => { if (!date) return; setAnchorDate(date); setSowingPickerOpen(false); }}
                           initialFocus
-                          // Allow past dates up to 180 days (6 months) for existing crops
+                          // Allow past dates up to 180 days (6 months) for existing crops.
+                          // A transplanting that has happened cannot be in the future.
                           disabled={(date) => {
                             const today = new Date();
                             const sixMonthsAgo = new Date();
                             sixMonthsAgo.setMonth(today.getMonth() - 6);
                             const oneYearFromNow = new Date();
                             oneYearFromNow.setFullYear(today.getFullYear() + 1);
-                            return date < sixMonthsAgo || date > oneYearFromNow;
+                            return date < sixMonthsAgo || date > (seedlingsInField ? today : oneYearFromNow);
                           }}
                         />
                       </PopoverContent>
                     </Popover>
 
-                    {sowingDate && (
+                    {sowingDate && !isReadyMadePlant && (
                       <p className="lf-cap text-muted-foreground">
                         {backdatedInfo.isBackdated
                           ? t('schedule.crop_input.quick_date.days_ago_note', { days: backdatedInfo.daysAgo })
@@ -812,14 +877,14 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
                     )}
                   </div>
 
-                  {/* Ready-made Plant Checkbox */}
                   <div className="space-y-3">
+                    {/* Ready-made Plant Checkbox — only while no planting method decides it */}
+                    {!selectedMethodInfo && (
                     <div className="flex items-start gap-3 p-3 bg-card rounded-[var(--lf-r)] border border-border">
                       <input
                         type="checkbox"
                         id="ready-made-plant"
                         checked={isReadyMadePlant}
-                        disabled={!!selectedMethodInfo}
                         onChange={(e) => {
                           setIsReadyMadePlant(e.target.checked);
                           if (!e.target.checked) {
@@ -840,89 +905,53 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
                         </p>
                       </div>
                     </div>
+                    )}
 
-                    {/* Nursery Days Input - Only shown when ready-made plant is selected */}
+                    {/* Seedling age: with the date above it gives the other date, so the farmer enters one date only */}
                     {isReadyMadePlant && (
                       <div className="p-3 bg-card rounded-[var(--lf-r)] border border-primary/40 space-y-2">
                         <Label htmlFor="nursery-days" className="lf-lab text-primary">
-                          {t('schedule.crop_input.nursery_days_label', 'Plant age (days from seed sowing)')}
+                          {seedlingsInField
+                            ? t('schedule.crop_input.seedling_age_at_transplant_label', 'Seedling age on transplanting day (days)')
+                            : t('schedule.crop_input.planned_seedling_age_label', 'Transplant at what seedling age? (days)')}
                         </Label>
                         <Input
                           id="nursery-days"
                           type="number"
+                          inputMode="numeric"
                           min={1}
                           max={90}
                           placeholder={t('schedule.crop_input.nursery_days_placeholder', 'e.g., 25, 30, 45 days')}
                           value={nurseryDays || ''}
-                          onChange={(e) => { const v = parseInt(e.target.value) || 0; setNurseryDays(v); if (isReadyMadePlant) syncTransplantFromAge(sowingDate, v); }}
+                          onChange={(e) => {
+                            const v = Math.min(90, Math.max(0, parseInt(e.target.value) || 0));
+                            setNurseryDays(v);
+                            if (seedlingsInField && transplantDate) setSowingDate(sowingFromTransplant(transplantDate, v));
+                          }}
                           className="h-12 bg-background border-border focus:border-primary rounded-full px-4 text-base"
                         />
+                        {seedlingsInField && transplantDate && nurseryDays >= 1 && sowingDate && (
+                          <p className="flex items-start gap-2 rounded-[var(--lf-r)] border border-primary/30 bg-primary/5 p-3 lf-lab text-foreground" aria-live="polite">
+                            <Sprout className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                            <span>{t('schedule.crop_input.computed_nursery_sowing', 'Seed was sown in the nursery on {{date}}', { date: formatFarmerDate(sowingDate, appLang) })}</span>
+                          </p>
+                        )}
+                        {plannedTransplant && (
+                          <p className="flex items-start gap-2 rounded-[var(--lf-r)] border border-primary/30 bg-primary/5 p-3 lf-lab text-foreground" aria-live="polite">
+                            <CalendarIcon className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                            <span>{t('schedule.crop_input.computed_planned_transplant', 'Transplanting expected around {{date}}', { date: formatFarmerDate(plannedTransplant, appLang) })}</span>
+                          </p>
+                        )}
+                        {plannedTransplant && plannedTransplant <= startOfDay(new Date()) && (
+                          <p className="lf-cap text-warning flex items-start gap-1">
+                            <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
+                            {t('schedule.crop_input.seedlings_ready_hint', 'The seedlings have reached this age. If they are already transplanted, choose "Planted in the field".')}
+                          </p>
+                        )}
                         <p className="lf-cap text-muted-foreground">
-                          {t('schedule.crop_input.nursery_days_help', 'Enter how many days old the nursery plant is. Schedule will start from transplanting.')}
-                        </p>
-                      </div>
-                    )}
-
-                    {/* Transplanting Date - biological anchor for transplanted crops */}
-                    {isReadyMadePlant && (
-                      <div className="p-3 bg-card rounded-[var(--lf-r)] border border-border space-y-2">
-                        <Label className="lf-lab text-foreground flex items-center gap-1.5">
-                          <CalendarIcon className="h-3.5 w-3.5" />
-                          {t('schedule.crop_input.transplant_date_label', 'Transplanting date')}
-                        </Label>
-                        <Popover open={transplantPickerOpen} onOpenChange={setTransplantPickerOpen}>
-                          <PopoverTrigger asChild>
-                            <Button
-                              variant="outline"
-                              disabled={notTransplantedYet}
-                              className={cn(
-                                'w-full justify-start text-left font-normal h-12 rounded-full px-4 text-base',
-                                'bg-background border-border',
-                                !transplantDate && 'text-muted-foreground'
-                              )}
-                            >
-                              <CalendarIcon className="mr-2 h-4 w-4" />
-                              {transplantDate
-                                ? formatFarmerDate(transplantDate, appLang)
-                                : t('schedule.crop_input.pick_date')}
-                            </Button>
-                          </PopoverTrigger>
-                          <PopoverContent className="w-auto p-0" align="start">
-                            <Calendar
-                              mode="single"
-                              selected={transplantDate}
-                              onSelect={(date) => { if (!date) return; setTransplantDate(date); setTransplantPickerOpen(false); if (sowingDate) { const d = differenceInDays(startOfDay(date), startOfDay(sowingDate)); if (d > 0) setNurseryDays(d); } }}
-                              initialFocus
-                              disabled={(date) => {
-                                const today = startOfDay(new Date());
-                                const min = sowingDate ? startOfDay(sowingDate) : undefined;
-                                return date > today || (!!min && date < min);
-                              }}
-                              className={cn('p-3 pointer-events-auto')}
-                            />
-                          </PopoverContent>
-                        </Popover>
-
-                        <div className="flex items-center gap-2">
-                          <input
-                            type="checkbox"
-                            id="not-transplanted-yet"
-                            checked={notTransplantedYet}
-                            onChange={(e) => {
-                              setNotTransplantedYet(e.target.checked);
-                              if (e.target.checked) setTransplantDate(undefined);
-                            }}
-                            className="h-6 w-6 rounded border-border accent-primary"
-                          />
-                          <Label htmlFor="not-transplanted-yet" className="lf-cap cursor-pointer">
-                            {t('schedule.crop_input.not_transplanted_yet', 'Not transplanted yet')}
-                          </Label>
-                        </div>
-                        <p className="lf-cap text-muted-foreground">
-                          {t(
-                            'schedule.crop_input.transplant_date_help',
-                            'Used to time stage advice for transplanted crops.'
-                          )}
+                          {seedlingsInField
+                            ? t('schedule.crop_input.seedling_age_help_field', 'The nursery sowing date is calculated from the transplanting date and this age.')
+                            : t('schedule.crop_input.seedling_age_help_nursery', 'Optional. Without it, the usual nursery period of this crop is used.')}
                         </p>
                       </div>
                     )}
