@@ -721,7 +721,14 @@
     "refreshSchedule": "Refresh schedule",
     "method_consent": {
       "badge_recommended": "Recommended for this variety",
-      "badge_not_recommended": "Not recommended for this variety"
+      "badge_not_recommended": "Not recommended for this variety",
+      "title": "This method is not recommended for this variety",
+      "risk": "Main risk",
+      "source": "Source",
+      "recommended": "Recommended for this variety",
+      "record_note": "If you continue, your decision will be saved with this schedule.",
+      "change": "Change method",
+      "accept": "I understand the risk, create the schedule"
     },
     "intercrop": {
       "add": "Add intercrop",

@@ -212,3 +212,4 @@ Two links corrected (2026-11-30):
 - `VarietyDetailSheet`: outlined cards, larger text, pill action; yield uses the translated unit.
 - `MultiIntercropSelector`: its three-language word table written in code moved to `schedule.intercrop.*`; crop photo on the chosen and added intercrops; picker is full screen like the crop step.
 - `BackdatedConsentDialog`: outlined, larger text, pill actions. The variety-method consent prompt inside `CropDateInput` was not changed.
+- `VarietyMethodConsentDialog` (2026-12-01): outlined, larger text; "Change method" is now the filled main button and "I understand the risk" the outlined one; its seven strings, which were in no bundle, added to en, hi and mr. Which button does what is unchanged.
