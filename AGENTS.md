@@ -35,3 +35,6 @@
 - Approvals are written only through public.yieldshield_record_crop_release (service role, audited); never insert into the registry directly and never seed an approval.
 - Scouting-card treatment safety is structural (generator/monitoring-safety.ts); never add keyword or language-specific text filters.
 - Repeated-picking stages retain separate DB-backed phases; never truncate them at first maturity or merge them into one harvest task, because maturity does not certify the last picking date.
+
+## Session verification
+- Session lookups retry transient DB read errors and return 503 server_unavailable; session_required (401) only for a missing, expired or inactive session. Why: clients log out on session_required, so a cold-start DB blip must not sign farmers out.
