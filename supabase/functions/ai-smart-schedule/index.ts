@@ -74,7 +74,7 @@ import { composeFarmerText, COMPOSER_VERSION, type TaskFacts } from "./generator
 import { loadVarietyProfile, composerVarietyView } from "./db/variety-profile.ts";
 import { consolidateByStage } from "./generator/stage-work-plan.ts";
 import { applyRuleStageOffsets, biologicalStageOrder, sequenceTasks } from "./generator/stage-sequence.ts";
-import { alignAfterHarvest, calendarStageAt, detailedStepsOf, labelStageClock, markTimingConfidence, runQualityGates, transplantDateDecision, withholdConflictingSeedRate } from "./generator/timeline-integrity.ts";
+import { alignAfterHarvest, calendarStageAt, closeNurseryWorkAtTransplant, detailedStepsOf, labelStageClock, markTimingConfidence, runQualityGates, transplantDateDecision, withholdConflictingSeedRate } from "./generator/timeline-integrity.ts";
 import { narratePendingSchedules, narrateScheduleTasks } from "./generator/narrate-pending.ts";
 import { sanitizeTaskText, hasFarmerText, isTechnicalLine } from "./generator/farmer-text.ts";
 import { loadLandContext } from "./db/land-context.ts";
@@ -500,6 +500,9 @@ serve(async (req) => {
       // Post-harvest follows THIS crop's harvest (date, window and text move together).
       const postHarvest = alignAfterHarvest(baseline.tasks, order);
       if (postHarvest.moved) baseline.gaps.push(`post_harvest_aligned_after_harvest:${postHarvest.moved}@${postHarvest.from}`);
+      // Nursery work ends the day before the farmer's recorded transplanting (2026-12-02).
+      const nurseryClosed = closeNurseryWorkAtTransplant(baseline.tasks, stageRows, inputs.transplantDate ? transplantOffsetDays : null);
+      if (nurseryClosed) baseline.gaps.push(`nursery_repeat_closed_at_recorded_transplanting:${nurseryClosed}@${transplantOffsetDays}`);
       const firstHarvest = Math.min(...order.filter((p) => isBiologicalHarvestStage(p.stage.growth_stage) && p.from != null).map((p) => p.from as number));
       const harvestSide = new Set(order.filter((p) => p.from != null && Number.isFinite(firstHarvest) && (p.from as number) >= firstHarvest).map((p) => p.stage.id));
       const timing = markTimingConfidence(baseline.tasks, order, varietyProfile.maturity.verified, harvestSide);

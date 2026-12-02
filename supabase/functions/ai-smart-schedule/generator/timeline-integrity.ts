@@ -132,7 +132,52 @@ export function alignAfterHarvest(tasks: BaselineTask[], order: StagePosition[])
   return { moved, from: start };
 }
 
-const PER_AREA_RANGE = /(\d+(?:\.\d+)?)\s*(?:to|-|–)\s*(\d+(?:\.\d+)?)\s*kg\b[^.;]{0,60}?\bper\s+(hectare|ha|acre)\b/gi;
+/**
+ * 2026-12-02 — NURSERY WORK ENDS AT THE RECORDED TRANSPLANTING. Found on live schedule d21b7989
+ * (transplanted brinjal, nursery sown day 0, transplanted day 25): nursery watering and nursery
+ * inspection kept the stage graph's default window (day 0 to 30), so they asked for nursery work
+ * five days after the seedlings were already in the field. A stage counted from nursery sowing
+ * (clock_reference or das_reference = nursery_sowing in crop_stage_master) is the time before the
+ * seedlings leave the nursery; when the farmer has recorded the transplanting day, every repeat on
+ * such a stage ends the day before it. Applies only to a recorded transplanting (pass null for an
+ * estimated one). Crop-agnostic: read from the stage data, no crop or stage name is matched.
+ */
+export function closeNurseryWorkAtTransplant(tasks: BaselineTask[], stages: ReadonlyArray<StageRow>, recordedTransplantOffset: number | null): number {
+  if (recordedTransplantOffset == null || !Number.isFinite(recordedTransplantOffset) || recordedTransplantOffset < 1) return 0;
+  const last = recordedTransplantOffset - 1;
+  const nurseryClock = (s: StageRow) => lower(s.clock_reference) === "nursery_sowing" || lower(s.das_reference) === "nursery_sowing";
+  const stageOf = (t: BaselineTask) => (t.stage_uuid ? stages.find((s) => s.id === t.stage_uuid) : undefined)
+    ?? stages.find((s) => { const key = lower(t.stage_key ?? t.anchor_stage); return !!key && lower(s.stage_code || s.growth_stage) === key; });
+  let closed = 0;
+  for (const t of tasks) {
+    const rec = t.recurrence;
+    if (!rec || rec.window_end <= last) continue;
+    const stage = stageOf(t);
+    if (!stage || !nurseryClock(stage)) continue;
+    const from = rec.window_start, to = rec.window_end;
+    // Day numbers in the card's own text move with the window (same rule as alignAfterHarvest).
+    const cut = (line: string) => String(line).replace(DAS_RANGE, (m, a, b) => Number(b) > last && Number(a) <= last ? `DAS ${a} to ${last}` : m);
+    t.task_description = cut(t.task_description ?? "");
+    t.instructions = (t.instructions ?? []).map(cut);
+    if (from > last || t.days_from_sowing > last) {
+      // The whole repeat would fall after the seedlings left the nursery: one event on its own day.
+      t.recurrence = null;
+    } else {
+      rec.window_end = last;
+      rec.expected_events = Math.max(1, Math.floor((last - from) / Math.max(1, rec.interval_days)) + 1);
+    }
+    const win = resOf(t).window as Record<string, unknown> | undefined;
+    t.resources = {
+      ...resOf(t),
+      ...(win && Number(win.to_das) > last ? { window: { ...win, to_das: last } } : {}),
+      nursery_window: { stage_graph_to_das: to, closed_at_das: last, basis: "recorded_transplanting" },
+    };
+    closed += 1;
+  }
+  return closed;
+}
+
+const PER_AREA_RANGE =/(\d+(?:\.\d+)?)\s*(?:to|-|–)\s*(\d+(?:\.\d+)?)\s*kg\b[^.;]{0,60}?\bper\s+(hectare|ha|acre)\b/gi;
 const HA_PER_ACRE = 0.404686;
 
 /**
