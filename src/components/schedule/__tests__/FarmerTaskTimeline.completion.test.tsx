@@ -9,6 +9,9 @@ import FarmerTaskTimeline from '../FarmerTaskTimeline';
 const setTaskCompletion = vi.fn();
 vi.mock('@/services/schedulesApi', () => ({ schedulesApi: { setTaskCompletion: (...a: unknown[]) => setTaskCompletion(...a) } }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'en' } }) }));
+const toastInfo = vi.fn();
+const toastError = vi.fn();
+vi.mock('sonner', () => ({ toast: { info: (...a: unknown[]) => toastInfo(...a), error: (...a: unknown[]) => toastError(...a), success: vi.fn() } }));
 vi.mock('@/stores/languageStore', () => ({ useLanguageStore: () => ({ currentLanguage: 'en' }) }));
 vi.mock('@/hooks/useTextToSpeech', () => ({
   useTextToSpeech: () => ({ speak: vi.fn(), stop: vi.fn(), isSpeaking: false, isSupported: true, isVoicesLoaded: true, voiceUnavailable: false, openVoiceInstall: vi.fn(), canInstallVoice: false }),
@@ -87,5 +90,51 @@ describe('FarmerTaskTimeline — past card the farmer has not confirmed', () => 
     await waitFor(() => expect(setTaskCompletion).toHaveBeenCalledTimes(1));
     const completedAt = setTaskCompletion.mock.calls[0][2] as string;
     expect(Math.abs(Date.parse(completedAt) - Date.now())).toBeLessThan(60_000);
+  });
+});
+
+// 2026-12-02: a card due on a later day was ticked on 2 Dec and saved as done. The tick and the
+// "mark done" button now wait for the card's own day; the server refuses it too (TASK_NOT_DUE_YET).
+describe('FarmerTaskTimeline — card whose day has not come', () => {
+  const dayFromToday = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return d.toLocaleDateString('en-CA'); };
+  const future = { ...historical, id: 'task-f', task_date: dayFromToday(7), resources: {} };
+  beforeEach(() => {
+    setTaskCompletion.mockReset(); toastInfo.mockReset(); toastError.mockReset();
+    (document as unknown as { elementsFromPoint: () => Element[] }).elementsFromPoint = () => [];
+    Element.prototype.scrollIntoView = vi.fn();
+  });
+
+  it('the tick says when it can be done, saves nothing and explains', () => {
+    render(<FarmerTaskTimeline tasks={[future]} />);
+    const tick = screen.getByRole('button', { name: 'schedule.completion.not_due_yet' });
+    expect(tick.getAttribute('aria-disabled')).toBe('true');
+    fireEvent.click(tick);
+    expect(setTaskCompletion).not.toHaveBeenCalled();
+    expect(toastInfo).toHaveBeenCalledWith('schedule.completion.not_due_yet');
+  });
+
+  it('the open card shows the due-day line instead of the done button', () => {
+    render(<FarmerTaskTimeline tasks={[future]} />);
+    fireEvent.click(screen.getByText('Seed treatment'));
+    expect(screen.queryByText('schedule.completion.mark_done')).toBeNull();
+    expect(screen.getAllByText('schedule.completion.not_due_yet').length).toBeGreaterThan(0);
+  });
+
+  it("today's card is not blocked", () => {
+    render(<FarmerTaskTimeline tasks={[{ ...future, task_date: dayFromToday(0) }]} />);
+    expect(screen.getByRole('button', { name: 'schedule.completion.mark_complete' }).getAttribute('aria-disabled')).toBeNull();
+  });
+
+  it('a future card that was completed earlier can still be un-marked', () => {
+    render(<FarmerTaskTimeline tasks={[{ ...future, status: 'completed', completed_at: new Date().toISOString() }]} />);
+    expect(screen.getByRole('button', { name: 'schedule.completion.unmark' })).toBeTruthy();
+  });
+
+  it('a server refusal shows the due day, not "sync failed"', async () => {
+    setTaskCompletion.mockRejectedValue(Object.assign(new Error('not due'), { code: 'TASK_NOT_DUE_YET', dueDate: dayFromToday(1) }));
+    render(<FarmerTaskTimeline tasks={[{ ...future, task_date: dayFromToday(0) }]} />);
+    fireEvent.click(screen.getByRole('button', { name: 'schedule.completion.mark_complete' }));
+    await waitFor(() => expect(toastInfo).toHaveBeenCalledWith('schedule.completion.not_due_yet'));
+    expect(toastError).not.toHaveBeenCalled();
   });
 });

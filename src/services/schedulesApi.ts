@@ -231,7 +231,8 @@ class SchedulesApiService {
 
     if (!response.ok) {
       const error = await response.json().catch(() => ({}));
-      throw new Error(error.error || 'Failed to update task status');
+      // The server's code (e.g. TASK_NOT_DUE_YET with due_date) lets the screen say why in the farmer's language.
+      throw Object.assign(new Error(error.error || 'Failed to update task status'), { code: error.code, dueDate: error.due_date });
     }
     const result = await response.json();
     return result.data;

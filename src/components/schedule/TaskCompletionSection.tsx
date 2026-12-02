@@ -18,6 +18,8 @@ interface TaskCompletionSectionProps {
   askWorkDate?: boolean;
   /** Planned day of the task (yyyy-MM-dd); default answer for askWorkDate. */
   plannedDate?: string;
+  /** Set while the card's day has not come: shown instead of the done button (the server refuses it too). */
+  notDueText?: string;
 }
 
 export function TaskCompletionSection({
@@ -29,6 +31,7 @@ export function TaskCompletionSection({
   isCompacting = false,
   askWorkDate = false,
   plannedDate,
+  notDueText,
 }: TaskCompletionSectionProps) {
   const { t, i18n } = useTranslation();
   const [isCompleting, setIsCompleting] = React.useState(false);
@@ -114,7 +117,7 @@ export function TaskCompletionSection({
             <>
               <Clock className="h-4 w-4 text-foreground" />
               <span className="text-sm font-bold text-foreground">
-                {askWorkDate ? t('schedule.completion.confirm_past') : t('schedule.completion.mark_when_finished')}
+                {notDueText ?? (askWorkDate ? t('schedule.completion.confirm_past') : t('schedule.completion.mark_when_finished'))}
               </span>
             </>
           ) : isCompleted ? (
@@ -168,7 +171,7 @@ export function TaskCompletionSection({
               )}
             </Button>
           </div>
-        ) : isExpired ? null : (
+        ) : isExpired || notDueText ? null : (
           /* Mark Done Button */
           <div className="space-y-2">
           {askWorkDate && (
