@@ -492,18 +492,35 @@ async function rateLimited(identifier: string, endpoint: string, config: { maxRe
 }
 
 /** The live session behind the caller's token, with its ACTIVE account. */
+/** Thrown when session lookup fails for a transient reason (not a bad token). */
+class SessionLookupUnavailable extends Error {}
+
+async function readWithRetry<T>(run: () => PromiseLike<{ data: T; error: any }>): Promise<T> {
+  // Bounded retry for reads only: a cold worker's first DB read can fail
+  // transiently; that must never be reported as an invalid session.
+  let lastError: any = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const { data, error } = await run();
+    if (!error) return data;
+    lastError = error;
+    await new Promise((r) => setTimeout(r, 150 * (attempt + 1)));
+  }
+  console.error("[farmer-auth] session lookup failed", lastError?.message ?? lastError);
+  throw new SessionLookupUnavailable();
+}
+
 async function sessionAccount(req: Request, body: any) {
   const token = req.headers.get("x-session-token") ?? body?.sessionToken;
   if (typeof token !== "string" || token.length === 0) return null;
   const tokenHash = await sha256Hex(token);
-  const { data: sess } = await admin.from("user_sessions")
+  const sess: any = await readWithRetry(() => admin.from("user_sessions")
     .select("id, user_id, active_role, expires_at")
     .eq("access_token_hash", tokenHash)
     .eq("is_active", true)
-    .maybeSingle();
+    .maybeSingle());
   if (!sess || new Date(sess.expires_at).getTime() <= Date.now()) return null;
-  const { data: account } = await admin.from("accounts")
-    .select("*").eq("id", sess.user_id).maybeSingle();
+  const account: any = await readWithRetry(() => admin.from("accounts")
+    .select("*").eq("id", sess.user_id).maybeSingle());
   if (!account || account.status !== "ACTIVE") return null;
   return { tokenHash, sess, account };
 }
@@ -606,7 +623,17 @@ async function handleSessionAction(action: string, req: Request, body: any): Pro
   if (!["sessionInfo", "switchRole", "addRole", "updateAccount", "getFarmerProfile", "updateFarmerProfile",
         "nurseryPhotoSign", "nurseryPhotoConfirm", "activationStatus", "activate", "avatarUploadSign", "chatMedia"].includes(action)) return null;
 
-  const ctx = await sessionAccount(req, body);
+  let ctx: Awaited<ReturnType<typeof sessionAccount>>;
+  try {
+    ctx = await sessionAccount(req, body);
+  } catch (e) {
+    if (e instanceof SessionLookupUnavailable) {
+      return new Response(JSON.stringify({ error: "server_unavailable", retryAfterSeconds: 2 }), {
+        status: 503, headers: { ...corsHeaders, "Content-Type": "application/json", "Retry-After": "2" },
+      });
+    }
+    throw e;
+  }
   if (!ctx) return json({ error: "session_required" }, 401);
   const multi = await multiRoleEnabled(ctx.account.tenant_id);
 
