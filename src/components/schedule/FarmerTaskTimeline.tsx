@@ -34,8 +34,9 @@ interface Props {
   onEditTask?: (task: Task) => void; stagePhaseOfTask?: (task: { stage_uuid?: string | null }) => StagePhase;
 }
 
-// Measures whatever fixed/sticky bars cover the top and bottom of the viewport
-// (app header, page header, bottom nav) so an opened card fills exactly the gap.
+// Measures the fixed/sticky bars stacked over the top and bottom of the viewport (app header,
+// then the page's own sticky header under it; the floating bottom nav) so an opened card or its
+// "mark done" section is scrolled into the free gap of the one page scroll, not under a bar.
 function measureObstructions(): { top: number; bottom: number } {
   if (typeof document === 'undefined') return { top: 0, bottom: 0 };
   const x = Math.round(window.innerWidth / 2);
@@ -50,10 +51,18 @@ function measureObstructions(): { top: number; bottom: number } {
     }
     return rect;
   };
-  const topRect = coveredBy(2);
-  const bottomRect = coveredBy(window.innerHeight - 2);
-  const top = topRect && topRect.top <= 2 ? Math.min(topRect.bottom, window.innerHeight / 2) : 0;
-  const bottom = bottomRect && bottomRect.bottom >= window.innerHeight - 2 ? Math.min(window.innerHeight - bottomRect.top, window.innerHeight / 3) : 0;
+  let top = 0;
+  for (let i = 0; i < 4; i += 1) {
+    const rect = coveredBy(top + 2);
+    if (!rect || rect.top > top + 2 || rect.bottom <= top + 2) break;
+    top = Math.min(rect.bottom, window.innerHeight / 2);
+  }
+  let bottom = 0;
+  // A floating bottom bar sits a little above the screen edge, so look a few points up.
+  for (const gap of [2, 14, 26, 38]) {
+    const rect = coveredBy(window.innerHeight - gap);
+    if (rect) { bottom = Math.min(window.innerHeight - rect.top, window.innerHeight / 3); break; }
+  }
   return { top, bottom };
 }
 
@@ -78,27 +87,17 @@ export default function FarmerTaskTimeline({ tasks, onTaskComplete, onTaskUpdate
   // to en-US, which read Indian-script text with an English voice).
   const { speak, stop, isSpeaking, isSupported, isVoicesLoaded, voiceUnavailable, openVoiceInstall, canInstallVoice } =
     useTextToSpeech({ language: currentLanguage });
-  const [fit, setFit] = useState<{ top: number; bottom: number }>({ top: 0, bottom: 0 });
   const fmt = (d: Date, opts: Intl.DateTimeFormatOptions) => { try { return new Intl.DateTimeFormat(`${currentLanguage || 'en'}-IN`, { ...opts, numberingSystem: 'latn' }).format(d); } catch { return format(d, 'dd MMM'); } };
+  // An opened card grows inside the page's one scroll (no scroll box of its own): its top is
+  // brought just under the headers.
   const fitCard = useCallback((taskId: string) => {
-    requestAnimationFrame(() => {
-      const insets = measureObstructions();
-      setFit(insets);
-      requestAnimationFrame(() => {
-        const el = document.getElementById(`task-card-${taskId}`);
-        if (!el) return;
-        el.style.scrollMarginTop = `${insets.top + 8}px`;
-        el.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
-      });
-    });
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const el = document.getElementById(`task-card-${taskId}`);
+      if (!el) return;
+      el.style.scrollMarginTop = `${measureObstructions().top + 8}px`;
+      el.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+    }));
   }, [reduceMotion]);
-  useEffect(() => {
-    if (!expandedTaskId) return;
-    const onResize = () => setFit(measureObstructions());
-    window.addEventListener('resize', onResize);
-    window.visualViewport?.addEventListener('resize', onResize);
-    return () => { window.removeEventListener('resize', onResize); window.visualViewport?.removeEventListener('resize', onResize); };
-  }, [expandedTaskId]);
   const groupedTasks = useMemo(() => tasks.reduce((acc, task) => { (acc[task.task_date] ||= []).push(task); return acc; }, {} as Record<string, Task[]>), [tasks]);
 
   // Ask which natural voices exist as soon as the screen opens, so tapping the
@@ -135,9 +134,14 @@ export default function FarmerTaskTimeline({ tasks, onTaskComplete, onTaskUpdate
   const openForConfirmation = (taskId: string) => {
     setExpandedTaskId(taskId);
     fitCard(taskId);
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      document.getElementById(`task-completion-${taskId}`)?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'nearest' });
-    }));
+    requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => {
+      const section = document.getElementById(`task-completion-${taskId}`);
+      if (!section) return;
+      const { top, bottom } = measureObstructions();
+      section.style.scrollMarginTop = `${top + 8}px`;
+      section.style.scrollMarginBottom = `${bottom + 8}px`;
+      section.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'nearest' });
+    })));
   };
 
   const complete = async (taskId: string, completed: boolean, workDate?: string) => {
@@ -175,7 +179,7 @@ export default function FarmerTaskTimeline({ tasks, onTaskComplete, onTaskUpdate
 
   return (
     <section className="space-y-3" aria-label={t('schedule.timeline.current_work')}>
-      <div className={cn('relative space-y-4', layout === 'basic' && 'pl-9')}>
+      <div className={cn('relative space-y-4', layout === 'basic' && 'pl-8')}>
         {layout === 'basic' && <div className="absolute bottom-2 left-[13px] top-2 w-0.5 rounded-full bg-border" aria-hidden="true" />}
         {Object.entries(groupedTasks).map(([date, dateTasks]) => {
           const d = new Date(date);
@@ -186,7 +190,7 @@ export default function FarmerTaskTimeline({ tasks, onTaskComplete, onTaskUpdate
           const allDone = dateTasks.every((task) => task.status === 'completed');
           return (
             <section key={date} className="relative">
-              {layout === 'basic' && <div className={cn('absolute -left-9 top-0.5 z-10 flex size-7 items-center justify-center rounded-full border-2 border-background',
+              {layout === 'basic' && <div className={cn('absolute -left-8 top-0.5 z-10 flex size-7 items-center justify-center rounded-full border-2 border-background',
                 allDone ? 'bg-success text-success-foreground' : isToday(d) ? 'bg-primary text-primary-foreground' : past ? 'bg-muted text-muted-foreground' : 'bg-card text-foreground ring-1 ring-border')}>
                 {allDone ? <Check className="size-3.5" strokeWidth={3} aria-hidden /> : <Clock className="size-3.5" strokeWidth={2.5} aria-hidden />}
               </div>}
@@ -215,8 +219,8 @@ export default function FarmerTaskTimeline({ tasks, onTaskComplete, onTaskUpdate
                     : 'border-border bg-muted text-muted-foreground';
                   return (
                     <Collapsible key={task.id} open={expanded} onOpenChange={(open) => { setExpandedTaskId(open ? task.id : null); if (open) fitCard(task.id); }}>
-                      <article id={`task-card-${task.id}`} style={expanded ? { maxHeight: `calc(100dvh - ${fit.top + fit.bottom + 16}px)` } : undefined}
-                        className={cn('relative flex flex-col overflow-hidden rounded-[var(--lf-r)] border bg-card text-card-foreground',
+                      <article id={`task-card-${task.id}`}
+                        className={cn('relative overflow-hidden rounded-[var(--lf-r)] border bg-card text-card-foreground',
                           completed ? 'border-success/50' : expired ? 'border-dashed border-border' : overdue ? 'border-destructive/50' : expanded ? 'border-primary/60' : 'border-border')}>
                         <CollapsibleTrigger asChild>
                           <Button variant="ghost" className="relative h-auto min-h-20 w-full shrink-0 justify-start rounded-none p-0 text-left font-normal hover:bg-muted/40" aria-label={`${p.what}. ${expanded ? t('schedule.timeline.collapse') : t('schedule.timeline.expand')}`}>
@@ -252,7 +256,7 @@ export default function FarmerTaskTimeline({ tasks, onTaskComplete, onTaskUpdate
                           <Check className="size-5" strokeWidth={3} aria-hidden />
                         </button>
 
-                        <CollapsibleContent className="min-h-0 flex-1 overflow-y-auto overscroll-auto">
+                        <CollapsibleContent>
                           <div className="space-y-4 border-t border-border p-3" onClick={(event) => event.stopPropagation()}>
                             {p.howMuch.length > 0 && (
                               <section className="grid gap-2 sm:grid-cols-2">
@@ -262,7 +266,7 @@ export default function FarmerTaskTimeline({ tasks, onTaskComplete, onTaskUpdate
                             <section aria-labelledby={`steps-${task.id}`}>
                               <h5 id={`steps-${task.id}`} className="lf-lab mb-2 text-card-foreground">{t('schedule.farmer_task.how')}</h5>
                               {p.how.length > 0
-                                ? <ol className="space-y-2">{p.how.map((step, index) => <li key={index} className="flex items-start gap-3 rounded-2xl bg-muted/50 p-3 text-base leading-relaxed text-foreground"><span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary lf-cap font-bold text-primary-foreground">{index + 1}</span><span className="min-w-0 break-words">{step}</span></li>)}</ol>
+                                ? <ol className="space-y-2">{p.how.map((step, index) => <li key={index} className="flex items-start gap-2.5 rounded-2xl bg-muted/50 px-2.5 py-2.5 text-base leading-relaxed text-foreground"><span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary lf-cap font-bold text-primary-foreground">{index + 1}</span><span className="min-w-0 break-words">{step}</span></li>)}</ol>
                                 : <p className="rounded-2xl bg-muted/50 p-3 lf-cap text-foreground">{t('schedule.farmer_task.how_not_available')}</p>}
                             </section>
                             {precautions.length > 0 && <section className="rounded-2xl border border-warning/50 bg-warning/10 p-3"><h5 className="lf-lab mb-1.5 flex items-center gap-2 text-foreground"><ShieldAlert className="size-5 text-warning" aria-hidden />{t('schedule.task_card.precautions')}</h5><ul className="space-y-1.5">{precautions.map((item: string, index: number) => <li key={index} className="lf-cap text-foreground">• {item}</li>)}</ul></section>}

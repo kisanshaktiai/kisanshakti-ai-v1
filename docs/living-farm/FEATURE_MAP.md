@@ -249,3 +249,5 @@ Two links corrected (2026-11-30):
 - Stage view: the same field card on top; the stage card is shorter and shows photo/refresh only when no field card offers them.
 - Marathi: "variety" was translated as "विविधता" (diversity) in `schedule.schedule_card.variety*`; now "वाण".
 - `CurrentStageHeader.tsx` is no longer used (kept, not deleted).
+
+**Schedule: one scroll only (2026-12-02).** An open task card had its own scroll box (height capped to the screen), so the screen had two scrolls and the inner scrollbar took width. Now the card grows inside the page's one scroll; opening it brings its top just under the headers. The bar measuring (`measureObstructions`) now counts the app top bar and the schedule's sticky header together, and looks a few points up for the floating bottom bar, so an opened card or the "date you did this work" section is not hidden under a bar. The date line on the left is 4 px narrower and step rows a little tighter, for more text width.
