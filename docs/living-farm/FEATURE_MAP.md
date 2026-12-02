@@ -240,3 +240,12 @@ Two links corrected (2026-11-30):
 - "See Video" was English in every language; now `schedule.task_card.watch_video`.
 - Removed looping animation: the current-stage pulse and the leaf sway in the stage view. One duplicated "completed" badge removed from a done task.
 - Land picker: lands are now passed with `current_crop_id` and `stage_uuid` (they were dropped when Schedule mapped the lands, so the photo added earlier never showed in the app). The photo comes from the crop id, else the stage's crop, else the stored crop text matched in the crops master.
+
+**Schedule screen: tasks get the height (2026-12-02).** The schedule's own header is now one row and the rest scrolls away with the page.
+- Header (sticky): back button, crop photo, crop name, land and variety, and one view button that opens the other view (calendar or growth β). Measured on a 393 × 852 preview: 61 px, was 169 px; on 320 × 640: 61 px, was 190 px. The app's own top bar is unchanged.
+- `ScheduleFieldCard` (new) replaces the stage card, weather card and progress card: stage, temperature, rain and any alert as wrapping chips, then "done/total" with a bar (tap for details), crop photo and refresh. Details: farming type, sowing and harvest dates, full variety, every weather value, and the streak (`TaskStatisticsWidget embedded`). The stage-mismatch note stays visible, not in the details.
+- Alert rules moved unchanged into `src/lib/climateAlerts.tsx`; `ClimateAlertBanner.tsx` now holds the climate type and the value tiles.
+- Counts for the chosen tab are one row of chips under the tabs; the list's own heading was removed; the date rail is narrower.
+- Stage view: the same field card on top; the stage card is shorter and shows photo/refresh only when no field card offers them.
+- Marathi: "variety" was translated as "विविधता" (diversity) in `schedule.schedule_card.variety*`; now "वाण".
+- `CurrentStageHeader.tsx` is no longer used (kept, not deleted).

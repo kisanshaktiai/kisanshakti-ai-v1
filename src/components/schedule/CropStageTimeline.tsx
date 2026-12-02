@@ -14,8 +14,8 @@ import StageGrowthTree from './StageGrowthTree';
 type Props = ComponentProps<typeof FarmerTaskTimeline> & {
   savedStages: SavedStage[];
   landStage?: LandStageInfo;
-  onCropPhoto: () => void;
-  onRefresh: () => void;
+  onCropPhoto?: () => void;
+  onRefresh?: () => void;
 };
 
 /** Read-only stage navigation: no crop phenology, quantities or dates are inferred here. */
@@ -40,20 +40,22 @@ export default function CropStageTimeline({ savedStages, landStage, onCropPhoto,
 
   return (
     <section className="min-w-0 space-y-3" aria-label={t('schedule.graphical.title')}>
-      <div className="rounded-[var(--lf-r)] border border-border bg-card p-3">
+      <div className="rounded-[var(--lf-r)] border border-border bg-card p-2.5">
         <div className="flex items-center gap-2">
-          <div className="shrink-0 rounded-2xl border border-border bg-primary/5" title={t('schedule.graphical.growth')}>
+          <div className="h-12 w-12 shrink-0 overflow-hidden rounded-2xl border border-border bg-primary/5 [&_svg]:h-full [&_svg]:w-full" title={t('schedule.graphical.growth')}>
             <StageGrowthTree progress={stages.length > 1 ? Math.max(0, index) / (stages.length - 1) : 1} />
           </div>
           <div className="min-w-0 flex-1">
-            <h4 className="lf-lab break-words text-foreground">{selected ? labelOf(selected, index) : t('schedule.graphical.title')}</h4>
+            <h4 className="lf-lab truncate text-foreground">{selected ? labelOf(selected, index) : t('schedule.graphical.title')}</h4>
             <p className="lf-cap text-muted-foreground">{t('schedule.graphical.completed_count', { completed, total })}{selected?.current ? ` · ${t('schedule.graphical.current')}` : ''}</p>
           </div>
-          <Button variant="outline" size="icon" className="size-11 shrink-0 rounded-full border-border" title={t('schedule.crop_growth.upload_photo')} aria-label={t('schedule.crop_growth.upload_photo')} onClick={onCropPhoto}><Camera className="size-5" /></Button>
-          <Button variant="outline" size="icon" className="size-11 shrink-0 rounded-full border-border" title={t('schedule.refreshSchedule')} aria-label={t('schedule.refreshSchedule')} onClick={onRefresh}><RefreshCw className="size-5" /></Button>
+          {/* Crop photo and refresh show here only when the screen around does not already offer them. */}
+          {onCropPhoto && <Button variant="outline" size="icon" className="size-11 shrink-0 rounded-full border-border" title={t('schedule.crop_growth.upload_photo')} aria-label={t('schedule.crop_growth.upload_photo')} onClick={onCropPhoto}><Camera className="size-5" /></Button>}
+          {onRefresh && <Button variant="outline" size="icon" className="size-11 shrink-0 rounded-full border-border" title={t('schedule.refreshSchedule')} aria-label={t('schedule.refreshSchedule')} onClick={onRefresh}><RefreshCw className="size-5" /></Button>}
         </div>
-        <Progress value={total ? completed / total * 100 : 0} className="mt-3 h-1.5 bg-muted" aria-label={t('schedule.graphical.completed_count', { completed, total })} />
-        <div className="mt-3 flex items-center gap-1.5">
+        {/* The selected stage's own progress, as a thin bar under its name. */}
+        <Progress value={total ? completed / total * 100 : 0} className="mt-2 h-1 bg-muted" aria-label={t('schedule.graphical.completed_count', { completed, total })} />
+        <div className="mt-2 flex items-center gap-1.5">
           <Button variant="outline" size="icon" className="size-11 shrink-0 rounded-full border-border" disabled={index <= 0} aria-label={t('schedule.graphical.previous')} onClick={() => setSelection(stages[index - 1]?.id ?? null)}><ChevronLeft className="size-5 rtl:rotate-180" /></Button>
           <div ref={railRef} className="flex min-w-0 flex-1 snap-x gap-1.5 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label={t('schedule.graphical.title')}>
             {stages.map((stage, position) => {

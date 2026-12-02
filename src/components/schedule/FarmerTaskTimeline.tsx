@@ -174,16 +174,9 @@ export default function FarmerTaskTimeline({ tasks, onTaskComplete, onTaskUpdate
   };
 
   return (
-    <section className="space-y-3" aria-labelledby={layout === 'basic' ? 'schedule-timeline-title' : undefined}>
-      {layout === 'basic' && <header className="flex items-center justify-between gap-3 px-1">
-        <h3 id="schedule-timeline-title" className="lf-head min-w-0 text-foreground">{t('schedule.timeline.current_work')}</h3>
-        <span className="shrink-0 rounded-full border border-border bg-card px-3 py-1 lf-cap font-semibold text-foreground">
-          {t('schedule.timeline.tasks_count', { count: tasks.length })}
-        </span>
-      </header>}
-
-      <div className={cn('relative space-y-5', layout === 'basic' && 'pl-10')}>
-        {layout === 'basic' && <div className="absolute bottom-2 left-[15px] top-2 w-0.5 rounded-full bg-border" aria-hidden="true" />}
+    <section className="space-y-3" aria-label={t('schedule.timeline.current_work')}>
+      <div className={cn('relative space-y-4', layout === 'basic' && 'pl-9')}>
+        {layout === 'basic' && <div className="absolute bottom-2 left-[13px] top-2 w-0.5 rounded-full bg-border" aria-hidden="true" />}
         {Object.entries(groupedTasks).map(([date, dateTasks]) => {
           const d = new Date(date);
           const past = isPast(d) && !isToday(d);
@@ -193,9 +186,9 @@ export default function FarmerTaskTimeline({ tasks, onTaskComplete, onTaskUpdate
           const allDone = dateTasks.every((task) => task.status === 'completed');
           return (
             <section key={date} className="relative">
-              {layout === 'basic' && <div className={cn('absolute -left-10 top-0 z-10 flex size-8 items-center justify-center rounded-full border-2 border-background',
+              {layout === 'basic' && <div className={cn('absolute -left-9 top-0.5 z-10 flex size-7 items-center justify-center rounded-full border-2 border-background',
                 allDone ? 'bg-success text-success-foreground' : isToday(d) ? 'bg-primary text-primary-foreground' : past ? 'bg-muted text-muted-foreground' : 'bg-card text-foreground ring-1 ring-border')}>
-                {allDone ? <Check className="size-4" strokeWidth={3} aria-hidden /> : <Clock className="size-4" strokeWidth={2.5} aria-hidden />}
+                {allDone ? <Check className="size-3.5" strokeWidth={3} aria-hidden /> : <Clock className="size-3.5" strokeWidth={2.5} aria-hidden />}
               </div>}
               <div className="mb-2 flex min-h-8 items-center gap-2">
                 <h4 className="lf-lab text-foreground">{label}</h4>

@@ -820,6 +820,10 @@
       "labor_estimate": "Estimated labor @ ₹{{wage}}/day",
       "total_cost": "Total Estimated Cost",
       "total_split": "Products: ₹{{products}} + Labor: ₹{{labor}}"
+    },
+    "field": {
+      "show_details": "Show farm details",
+      "hide_details": "Hide farm details"
     }
   },
   "common": {

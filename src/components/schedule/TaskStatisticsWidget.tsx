@@ -10,6 +10,8 @@ interface TaskStatisticsWidgetProps {
   className?: string;
   /** Changes whenever the farmer ticks a task, so the numbers refresh at once. */
   refreshKey?: number;
+  /** Inside another card: only the done / streak tiles, no card or open-close header of its own. */
+  embedded?: boolean;
 }
 
 interface TaskStats {
@@ -20,7 +22,7 @@ interface TaskStats {
   longestStreak: number;
 }
 
-export function TaskStatisticsWidget({ scheduleId, className, refreshKey }: TaskStatisticsWidgetProps) {
+export function TaskStatisticsWidget({ scheduleId, className, refreshKey, embedded = false }: TaskStatisticsWidgetProps) {
   const { t } = useTranslation();
   const [isExpanded, setIsExpanded] = useState(false);
   const [stats, setStats] = useState<TaskStats>({
@@ -145,40 +147,10 @@ export function TaskStatisticsWidget({ scheduleId, className, refreshKey }: Task
   };
 
   if (loading) {
-    return <div className={cn('h-14 animate-pulse rounded-[var(--lf-r)] border border-border bg-muted/50', className)} />;
+    return <div className={cn(embedded ? 'h-9 animate-pulse rounded-2xl bg-muted/50' : 'h-14 animate-pulse rounded-[var(--lf-r)] border border-border bg-muted/50', className)} />;
   }
 
-  const rateTone = stats.completionRate >= 70 ? 'bg-success' : stats.completionRate >= 40 ? 'bg-warning' : 'bg-muted-foreground';
-
-  return (
-    <div className={cn('overflow-hidden rounded-[var(--lf-r)] border border-border bg-card', className)}>
-      <Collapsible open={isExpanded} onOpenChange={setIsExpanded}>
-        <CollapsibleTrigger asChild>
-          <button type="button" className="flex min-h-14 w-full items-center gap-3 px-3 py-2 text-left transition-colors hover:bg-muted/40">
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-primary/10 text-primary">
-              <Target className="h-5 w-5" aria-hidden />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="lf-lab block truncate text-foreground">{t('schedule.task_statistics.title')}</span>
-              {/* Done out of all tasks, as a thin bar the farmer reads at a glance. */}
-              <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden>
-                <span className={cn('block h-full rounded-full transition-[width] duration-500 motion-reduce:transition-none', rateTone)} style={{ width: `${stats.completionRate}%` }} />
-              </span>
-            </span>
-            <span className="flex shrink-0 items-center gap-2">
-              <span className="lf-lab text-foreground">{stats.totalCompleted}/{stats.totalTasks}</span>
-              <span className="rounded-full border border-border bg-muted px-2 lf-cap font-semibold text-foreground">{stats.completionRate}%</span>
-              {stats.currentStreak >= 3 && (
-                <span className="inline-flex items-center gap-0.5 lf-cap font-semibold text-primary">
-                  <Flame className="h-4 w-4" aria-hidden />{stats.currentStreak}
-                </span>
-              )}
-              <ChevronDown className={cn('h-5 w-5 text-muted-foreground transition-transform motion-reduce:transition-none', isExpanded && 'rotate-180')} aria-hidden />
-            </span>
-          </button>
-        </CollapsibleTrigger>
-
-        <CollapsibleContent>
+  const details = (
           <div className="space-y-3 border-t border-border p-3">
             <div className="grid grid-cols-2 gap-2">
               <div className="rounded-2xl border border-success/40 bg-success/10 p-3">
@@ -229,6 +201,52 @@ export function TaskStatisticsWidget({ scheduleId, className, refreshKey }: Task
               </div>
             )}
           </div>
+  );
+
+  // Inside the field card the done count and rate are already shown, so only the streak is added.
+  if (embedded) {
+    return (
+      <p className={cn('flex flex-wrap items-center gap-x-2 gap-y-1 rounded-2xl bg-muted/50 px-3 py-2 lf-cap text-muted-foreground', className)}>
+        <Flame className={cn('h-4 w-4', stats.currentStreak >= 3 ? 'text-primary' : 'text-muted-foreground')} aria-hidden />
+        <span>{t('schedule.task_statistics.streak')}</span>
+        <span className="font-semibold text-foreground">{stats.currentStreak} {t('schedule.task_statistics.days')}</span>
+        {stats.longestStreak > stats.currentStreak && <span>· {t('schedule.task_statistics.best_streak', { days: stats.longestStreak })}</span>}
+      </p>
+    );
+  }
+
+  const rateTone = stats.completionRate >= 70 ? 'bg-success' : stats.completionRate >= 40 ? 'bg-warning' : 'bg-muted-foreground';
+
+  return (
+    <div className={cn('overflow-hidden rounded-[var(--lf-r)] border border-border bg-card', className)}>
+      <Collapsible open={isExpanded} onOpenChange={setIsExpanded}>
+        <CollapsibleTrigger asChild>
+          <button type="button" className="flex min-h-14 w-full items-center gap-3 px-3 py-2 text-left transition-colors hover:bg-muted/40">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-primary/10 text-primary">
+              <Target className="h-5 w-5" aria-hidden />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="lf-lab block truncate text-foreground">{t('schedule.task_statistics.title')}</span>
+              {/* Done out of all tasks, as a thin bar the farmer reads at a glance. */}
+              <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden>
+                <span className={cn('block h-full rounded-full transition-[width] duration-500 motion-reduce:transition-none', rateTone)} style={{ width: `${stats.completionRate}%` }} />
+              </span>
+            </span>
+            <span className="flex shrink-0 items-center gap-2">
+              <span className="lf-lab text-foreground">{stats.totalCompleted}/{stats.totalTasks}</span>
+              <span className="rounded-full border border-border bg-muted px-2 lf-cap font-semibold text-foreground">{stats.completionRate}%</span>
+              {stats.currentStreak >= 3 && (
+                <span className="inline-flex items-center gap-0.5 lf-cap font-semibold text-primary">
+                  <Flame className="h-4 w-4" aria-hidden />{stats.currentStreak}
+                </span>
+              )}
+              <ChevronDown className={cn('h-5 w-5 text-muted-foreground transition-transform motion-reduce:transition-none', isExpanded && 'rotate-180')} aria-hidden />
+            </span>
+          </button>
+        </CollapsibleTrigger>
+
+        <CollapsibleContent>
+          {details}
         </CollapsibleContent>
       </Collapsible>
     </div>

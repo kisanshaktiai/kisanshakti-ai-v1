@@ -615,9 +615,9 @@ export default function Schedule() {
   const currentStepIndex = flowStep === 'review-view' ? 2 : STEPS.indexOf(flowStep);
 
   const stickyHeader = (
-    <div className="px-3 py-2">
+    <div className={flowStep === 'schedule-view' ? 'py-1.5 pl-1 pr-3' : 'px-3 py-2'}>
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 min-w-0">
+        <div className="flex min-w-0 flex-1 items-center gap-1">
           <Button
             variant="ghost"
             size="icon"
@@ -627,12 +627,15 @@ export default function Schedule() {
           >
             <ArrowLeft className="h-5 w-5 rtl:rotate-180" />
           </Button>
-          <h1 className="lf-head text-foreground truncate">
+          {/* On the schedule itself the crop row takes the title's place, so there is one header row.
+              Until that row is there (loading, no schedule) the slot is empty and the title shows. */}
+          {flowStep === 'schedule-view' && <div ref={setSummaryTarget} className="peer min-w-0 flex-1 empty:hidden" />}
+          <h1 className={`lf-head text-foreground truncate ${flowStep === 'schedule-view' ? 'hidden peer-empty:block' : ''}`}>
             {t('schedule.title')}
           </h1>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        {flowStep !== 'schedule-view' && <div className="flex items-center gap-2 shrink-0">
           {flowStep === 'land-selection' && (
             <Button
               variant="ghost"
@@ -653,7 +656,7 @@ export default function Schedule() {
           )}
 
           {/* Compact step indicator dots only */}
-          {flowStep !== 'schedule-view' && <div className="flex items-center gap-1.5" role="img" aria-label={`${currentStepIndex + 1} / ${STEPS.length}`}>
+          <div className="flex items-center gap-1.5" role="img" aria-label={`${currentStepIndex + 1} / ${STEPS.length}`}>
             {STEPS.map((step, index) => (
               <div
                 key={step}
@@ -666,10 +669,9 @@ export default function Schedule() {
                 }`}
               />
             ))}
-          </div>}
-        </div>
+          </div>
+        </div>}
       </div>
-      {flowStep === 'schedule-view' && <div ref={setSummaryTarget} />}
     </div>
   );
 

@@ -290,8 +290,8 @@
       "watch_video": "व्हिडिओ पहा"
     },
     "schedule_card": {
-      "variety": "विविधता",
-      "variety_label": "विविधता:",
+      "variety": "वाण",
+      "variety_label": "वाण:",
       "tbd": "ठरवायचे आहे",
       "yield": "उत्पन्न",
       "cost": "खर्च",
@@ -820,6 +820,10 @@
       "labor_estimate": "अंदाजे मजुरी @ ₹{{wage}}/दिवस",
       "total_cost": "एकूण अंदाजे खर्च",
       "total_split": "उत्पादन: ₹{{products}} + मजुरी: ₹{{labor}}"
+    },
+    "field": {
+      "show_details": "शेताची पूर्ण माहिती पहा",
+      "hide_details": "शेताची माहिती लपवा"
     }
   },
   "common": {

@@ -16,11 +16,10 @@ import { format, addDays, isToday, isTomorrow, isPast, differenceInDays } from '
 import { cn } from '@/lib/utils';
 import TaskTimeline from './TaskTimeline';
 import TaskActionDialog from './TaskActionDialog';
-import ClimateAlertBanner, { type ClimateState } from './ClimateAlertBanner';
-import { TaskStatisticsWidget } from './TaskStatisticsWidget';
+import { type ClimateState } from './ClimateAlertBanner';
+import ScheduleFieldCard from './ScheduleFieldCard';
 import CropStageTimeline from './CropStageTimeline';
 import type { SavedStage } from '@/lib/scheduleStageTimeline';
-import CurrentStageHeader from './CurrentStageHeader';
 import { useLandStage } from '@/hooks/useLandStage';
 import { TaskPhotoUploadDialog } from './TaskPhotoUploadDialog';
 import { useSchedules } from '@/hooks/useSchedules';
@@ -458,6 +457,7 @@ const CropScheduleView: React.FC<CropScheduleViewProps> = ({ landId, landName, c
     t.task_name?.toLowerCase().includes('काढणी')
   );
   const realHarvestDate = harvestTask?.task_date || schedule.expected_harvest_date;
+  const varietyName = schedule.crop_variety || t('schedule.schedule_view.standard_variety');
 
   return (
     <div className="min-h-full">
@@ -466,102 +466,91 @@ const CropScheduleView: React.FC<CropScheduleViewProps> = ({ landId, landName, c
           cropName={shownCropName}
           cropId={scheduleCropRow?.id ?? null}
           landName={landName}
-          variety={schedule.crop_variety || t('schedule.schedule_view.standard_variety')}
-          sowingDate={schedule.sowing_date}
-          harvestDate={realHarvestDate}
-          farmingType={schedule.farming_type}
-          actions={<div className="flex rounded-full border border-border bg-muted p-1" role="group" aria-label={t('schedule.graphical.view_label')}>
-            {(['basic', 'graphical'] as const).map((view) => (
-              <button key={view} type="button" aria-pressed={displayView === view} aria-label={t(`schedule.graphical.${view}`)} onClick={() => setDisplayView(view)}
-                className={cn('flex h-10 min-w-11 items-center justify-center gap-1 rounded-full px-2.5 transition-colors', displayView === view ? 'bg-background text-foreground ring-1 ring-border' : 'text-muted-foreground')}>
-                {view === 'basic' ? <Calendar className="size-5" aria-hidden /> : <Sprout className="size-5" aria-hidden />}
-                {view === 'graphical' && <span className="rounded-full bg-primary/15 px-1 lf-cap font-bold leading-tight text-primary">β</span>}
+          variety={varietyName}
+          actions={(() => {
+            // One button switches view; it shows the view it opens (growth view is still β).
+            const next = displayView === 'basic' ? 'graphical' : 'basic';
+            return (
+              <button type="button" onClick={() => setDisplayView(next)} aria-label={t(`schedule.graphical.${next}`)} title={t(`schedule.graphical.${next}`)}
+                className="flex h-11 min-w-11 items-center justify-center gap-1 rounded-full border border-border bg-card px-2.5 text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                {next === 'basic' ? <Calendar className="size-5" aria-hidden /> : <Sprout className="size-5 text-primary" aria-hidden />}
+                {next === 'graphical' && <span className="rounded-full bg-primary/15 px-1 lf-cap font-bold leading-tight text-primary">β</span>}
               </button>
-            ))}
-          </div>}
+            );
+          })()}
         />, summaryTarget
       )}
 
-      {displayView === 'graphical' && <div className="space-y-3 px-[var(--lf-gut)] pb-nav-safe pt-3">
-        <ClimateAlertBanner data={climateData} />
-        <CropStageTimeline key={schedule.id} tasks={tasks}
-          savedStages={((schedule as any).generation_params?.variety_profile?.stages ?? []) as SavedStage[]}
-          landStage={landStage} onCropPhoto={() => setShowLandPhotoUpload(true)} onRefresh={refetchSchedules}
-          onTaskComplete={refetchSchedules} onTaskUpdate={handleTaskUpdate}
-          onTakePhoto={(task) => setPhotoUploadTask(task as ScheduleTask)} stagePhaseOfTask={phaseOfTask} />
-      </div>}
-
-      {displayView === 'basic' && <>
-      <div className="space-y-3 px-[var(--lf-gut)] pt-3">
-        {/* Current crop stage from the land SSOT + stage-disagreement guardrail */}
-        <CurrentStageHeader
-          stage={landStage}
-          disagreement={hasStageDisagreement(tasks as any[])}
+      <div className="space-y-3 px-[var(--lf-gut)] pb-nav-safe pt-3">
+        {/* Stage, weather, alerts and progress in one short card; the rest opens on tap. */}
+        <ScheduleFieldCard
+          stageLabel={landStage?.stageLabel}
+          stageMismatch={hasStageDisagreement(tasks as any[])}
+          climate={climateData}
+          done={tasks.filter(t => t.status === 'completed').length}
+          total={tasks.length}
+          scheduleId={schedule.id}
+          farmingType={schedule.farming_type}
+          sowingDate={schedule.sowing_date}
+          harvestDate={realHarvestDate}
+          variety={varietyName}
+          onCropPhoto={() => setShowLandPhotoUpload(true)}
+          onRefresh={() => refetchSchedules()}
         />
 
-        {/* Climate Alert Banner */}
-        <ClimateAlertBanner data={climateData} />
+        {displayView === 'graphical' && (
+          <CropStageTimeline key={schedule.id} tasks={tasks}
+            savedStages={((schedule as any).generation_params?.variety_profile?.stages ?? []) as SavedStage[]}
+            landStage={landStage}
+            onTaskComplete={refetchSchedules} onTaskUpdate={handleTaskUpdate}
+            onTakePhoto={(task) => setPhotoUploadTask(task as ScheduleTask)} stagePhaseOfTask={phaseOfTask} />
+        )}
 
-        <TaskStatisticsWidget scheduleId={schedule.id} refreshKey={tasks.filter(t => t.status === 'completed').length} />
+        {displayView === 'basic' && (
+          <Tabs value={viewMode} onValueChange={(v) => setViewMode(v as any)}>
+            <TabsList className="grid h-12 w-full grid-cols-4 rounded-full border border-border bg-muted p-1">
+              {(['today', 'week', 'month', 'all'] as const).map((mode) => (
+                <TabsTrigger key={mode} value={mode} className="h-10 min-w-0 rounded-full px-1 lf-cap font-semibold data-[state=active]:shadow-none data-[state=active]:ring-1 data-[state=active]:ring-border">
+                  <span className="truncate">{i18n.t(`schedule.${mode}`)}</span>
+                </TabsTrigger>
+              ))}
+            </TabsList>
 
-        {/* Counts for the chosen tab, plus crop photo and refresh */}
-        <div className="flex items-stretch gap-2">
-          <div className="grid min-w-0 flex-1 grid-cols-3 divide-x divide-border rounded-[var(--lf-r)] border border-border bg-card">
-            {[
-              { v: upcomingCount, l: i18n.t('schedule.upcoming'), c: 'text-primary' },
-              { v: completedTasks.length, l: i18n.t('schedule.complete'), c: 'text-success' },
-              { v: overdueCount, l: i18n.t('schedule.overdue'), c: 'text-destructive' },
-            ].map((s) => (
-              <div key={s.l} className="flex min-w-0 flex-col items-center justify-center px-1 py-2">
-                <span className={cn('lf-head leading-tight', s.v ? s.c : 'text-muted-foreground')}>{s.v}</span>
-                <span className="max-w-full truncate lf-cap text-muted-foreground">{s.l}</span>
-              </div>
-            ))}
-          </div>
-          <div className="flex shrink-0 flex-col gap-2">
-            <Button size="icon" className="h-11 w-11 rounded-full" aria-label={t('schedule.crop_growth.upload_photo')} title={t('schedule.crop_growth.upload_photo')} onClick={() => setShowLandPhotoUpload(true)}>
-              <Camera className="size-5" />
-            </Button>
-            <Button variant="outline" size="icon" className="h-11 w-11 rounded-full border-border" aria-label={i18n.t('schedule.refreshSchedule')} title={i18n.t('schedule.refreshSchedule')} onClick={() => refetchSchedules()}>
-              <RefreshCw className="size-5" />
-            </Button>
-          </div>
-        </div>
-      </div>
-
-      {/* Task Tabs - Simple View Switcher */}
-      <div className="px-[var(--lf-gut)] pb-nav-safe pt-3">
-        <Tabs value={viewMode} onValueChange={(v) => setViewMode(v as any)}>
-          <TabsList className="grid h-12 w-full grid-cols-4 rounded-full border border-border bg-muted p-1">
-            {(['today', 'week', 'month', 'all'] as const).map((mode) => (
-              <TabsTrigger key={mode} value={mode} className="h-10 min-w-0 rounded-full px-1 lf-cap font-semibold data-[state=active]:shadow-none data-[state=active]:ring-1 data-[state=active]:ring-border">
-                <span className="truncate">{i18n.t(`schedule.${mode}`)}</span>
-              </TabsTrigger>
-            ))}
-          </TabsList>
-
-          <TabsContent value={viewMode} className="mt-4">
-            {filteredTasks.length === 0 ? (
-              <div className="flex flex-col items-center gap-2 rounded-[var(--lf-r)] border border-dashed border-border bg-card px-4 py-8 text-center">
-                <span className="grid h-12 w-12 place-items-center rounded-2xl bg-muted text-muted-foreground">
-                  <Calendar className="h-6 w-6" aria-hidden />
+            {/* Counts for the chosen tab. */}
+            <div className="mt-3 flex flex-wrap items-center gap-1.5">
+              {[
+                { v: upcomingCount, l: i18n.t('schedule.upcoming'), c: 'border-primary/40 bg-primary/10 text-primary' },
+                { v: completedTasks.length, l: i18n.t('schedule.complete'), c: 'border-success/40 bg-success/10 text-success' },
+                { v: overdueCount, l: i18n.t('schedule.overdue'), c: 'border-destructive/40 bg-destructive/10 text-destructive' },
+              ].map((s) => (
+                <span key={s.l} className={cn('inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 lf-cap', s.v ? s.c : 'border-border bg-card text-muted-foreground')}>
+                  <span className="font-bold">{s.v}</span>{s.l}
                 </span>
-                <p className="lf-lab text-muted-foreground">{i18n.t('schedule.noTasks')}</p>
-              </div>
-            ) : (
-              <TaskTimeline 
-                tasks={filteredTasks} 
-                onTaskClick={(task: any) => setSelectedTask(task as ScheduleTask)}
-                onTaskComplete={refetchSchedules}
-                onTaskUpdate={handleTaskUpdate}
-                onTakePhoto={(task: any) => setPhotoUploadTask(task as ScheduleTask)}
-                stagePhaseOfTask={phaseOfTask}
-              />
-            )}
-          </TabsContent>
-        </Tabs>
+              ))}
+            </div>
+
+            <TabsContent value={viewMode} className="mt-3">
+              {filteredTasks.length === 0 ? (
+                <div className="flex flex-col items-center gap-2 rounded-[var(--lf-r)] border border-dashed border-border bg-card px-4 py-8 text-center">
+                  <span className="grid h-12 w-12 place-items-center rounded-2xl bg-muted text-muted-foreground">
+                    <Calendar className="h-6 w-6" aria-hidden />
+                  </span>
+                  <p className="lf-lab text-muted-foreground">{i18n.t('schedule.noTasks')}</p>
+                </div>
+              ) : (
+                <TaskTimeline 
+                  tasks={filteredTasks} 
+                  onTaskClick={(task: any) => setSelectedTask(task as ScheduleTask)}
+                  onTaskComplete={refetchSchedules}
+                  onTaskUpdate={handleTaskUpdate}
+                  onTakePhoto={(task: any) => setPhotoUploadTask(task as ScheduleTask)}
+                  stagePhaseOfTask={phaseOfTask}
+                />
+              )}
+            </TabsContent>
+          </Tabs>
+        )}
       </div>
-      </>}
 
       {/* Task Details Dialog - Read Only */}
       {selectedTask && (

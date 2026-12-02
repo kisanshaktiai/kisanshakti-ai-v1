@@ -820,6 +820,10 @@
       "labor_estimate": "अनुमानित मजदूरी @ ₹{{wage}}/दिन",
       "total_cost": "कुल अनुमानित खर्च",
       "total_split": "उत्पाद: ₹{{products}} + मजदूरी: ₹{{labor}}"
+    },
+    "field": {
+      "show_details": "खेत की पूरी जानकारी देखें",
+      "hide_details": "खेत की जानकारी छिपाएं"
     }
   },
   "common": {
