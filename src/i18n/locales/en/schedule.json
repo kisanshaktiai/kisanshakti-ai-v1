@@ -659,7 +659,8 @@
       "syncing": "Saving...",
       "mark_done": "Mark task done",
       "task_completed": "Task completed",
-      "mark_complete": "Work done"
+      "mark_complete": "Work done",
+      "not_due_yet": "This work is due on {{date}}. You can mark it done from that day."
     },
     "crop_growth": {
       "title": "Crop Growth Tracking",

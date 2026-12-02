@@ -144,6 +144,13 @@ export default function FarmerTaskTimeline({ tasks, onTaskComplete, onTaskUpdate
     })));
   };
 
+  // 2026-12-02: a card can be marked done only from its own day (the server enforces the same rule).
+  const localToday = format(new Date(), 'yyyy-MM-dd');
+  const notDueToast = (date?: string) => {
+    const day = date ? fmt(new Date(`${String(date).slice(0, 10)}T12:00:00`), { day: '2-digit', month: 'short' }) : '';
+    toast.info(t('schedule.completion.not_due_yet', { date: day }));
+  };
+
   const complete = async (taskId: string, completed: boolean, workDate?: string) => {
     const irrigationTask = tasks.find((task) => task.id === taskId && task.task_type === 'irrigation');
     const rawLitres = actualIrrigationLitres[taskId]?.trim() ?? '';
@@ -171,7 +178,10 @@ export default function FarmerTaskTimeline({ tasks, onTaskComplete, onTaskUpdate
       onTaskComplete?.();
     } catch (error) {
       onTaskUpdate?.(taskId, { status: completed ? 'pending' : 'completed' });
-      toast.error(t('schedule.toast.sync_failed'));
+      // The server refuses work marked before its card's day (TASK_NOT_DUE_YET); say the day, not "sync failed".
+      const refused = error as { code?: string; dueDate?: string };
+      if (refused?.code === 'TASK_NOT_DUE_YET') notDueToast(refused.dueDate ?? tasks.find((task) => task.id === taskId)?.task_date);
+      else toast.error(t('schedule.toast.sync_failed'));
       console.error('Task completion sync failed', error);
       throw error;
     }
@@ -209,6 +219,7 @@ export default function FarmerTaskTimeline({ tasks, onTaskComplete, onTaskUpdate
                   // work to confirm: only he knows whether and when it was done.
                   const expired = task.resources?.timeline?.state === 'HISTORICAL_UNCONFIRMED' && !completed;
                   const overdue = past && task.status === 'pending';
+                  const notDue = !completed && String(task.task_date).slice(0, 10) > localToday;
                   const expanded = expandedTaskId === task.id;
                   const precautions = (Array.isArray(task.precautions) ? task.precautions : Array.isArray(task.resources?.precautions) ? task.resources.precautions : []).filter(Boolean);
                   const tone = completed ? 'bg-success/15 text-success' : expired ? 'bg-muted text-muted-foreground' : overdue ? 'bg-destructive/10 text-destructive' : 'bg-primary/10 text-primary';
@@ -248,10 +259,11 @@ export default function FarmerTaskTimeline({ tasks, onTaskComplete, onTaskUpdate
                         <button
                           type="button"
                           aria-pressed={completed}
-                          aria-label={completed ? t('schedule.completion.unmark', 'Mark as not done') : t('schedule.completion.mark_complete', 'Mark complete')}
-                          onClick={(event) => { event.stopPropagation(); if (expired) { openForConfirmation(task.id); return; } void complete(task.id, !completed).catch(() => undefined); }}
+                          aria-disabled={notDue || undefined}
+                          aria-label={completed ? t('schedule.completion.unmark', 'Mark as not done') : notDue ? t('schedule.completion.not_due_yet', { date: dayText }) : t('schedule.completion.mark_complete', 'Mark complete')}
+                          onClick={(event) => { event.stopPropagation(); if (notDue) { notDueToast(task.task_date); return; } if (expired) { openForConfirmation(task.id); return; } void complete(task.id, !completed).catch(() => undefined); }}
                           className={cn('absolute right-3 top-3 z-10 flex size-11 items-center justify-center rounded-full border-2 transition-colors duration-200 active:scale-95 motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                            completed ? 'border-success bg-success text-success-foreground' : 'border-border bg-background text-muted-foreground hover:border-primary hover:text-primary')}
+                            completed ? 'border-success bg-success text-success-foreground' : notDue ? 'border-dashed border-border bg-muted text-muted-foreground/50' : 'border-border bg-background text-muted-foreground hover:border-primary hover:text-primary')}
                         >
                           <Check className="size-5" strokeWidth={3} aria-hidden />
                         </button>
@@ -299,7 +311,7 @@ export default function FarmerTaskTimeline({ tasks, onTaskComplete, onTaskUpdate
                                 </p>
                               </div>
                             )}
-                            <TaskCompletionSection taskId={task.id} status={task.status} completedAt={task.completed_at} askWorkDate={expired} plannedDate={task.task_date} onComplete={(id, workDate) => complete(id, true, workDate)} onUnmark={(id) => complete(id, false)} />
+                            <TaskCompletionSection taskId={task.id} status={task.status} completedAt={task.completed_at} askWorkDate={expired} plannedDate={task.task_date} notDueText={notDue ? t('schedule.completion.not_due_yet', { date: dayText }) : undefined} onComplete={(id, workDate) => complete(id, true, workDate)} onUnmark={(id) => complete(id, false)} />
                           </div>
                         </CollapsibleContent>
                       </article>

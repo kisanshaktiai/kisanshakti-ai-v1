@@ -659,7 +659,8 @@
       "syncing": "सहेज रहे हैं...",
       "mark_done": "काम पूरा करें",
       "task_completed": "काम पूरा हुआ",
-      "mark_complete": "काम पूरा हुआ"
+      "mark_complete": "काम पूरा हुआ",
+      "not_due_yet": "यह काम {{date}} को करना है। उसी दिन से इसे पूरा दर्ज कर सकते हैं।"
     },
     "crop_growth": {
       "title": "फसल की बढ़त",

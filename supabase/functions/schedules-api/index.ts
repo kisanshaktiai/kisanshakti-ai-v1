@@ -367,6 +367,11 @@ serve(async (req) => {
           if (error.code === 'PGRST202' || error.code === '42883') {
             return json({ error: 'Task completion service is not deployed yet. Nothing was changed.', code: 'COMPLETION_RPC_NOT_DEPLOYED' }, 503);
           }
+          // 2026-12-02: the card's day has not come yet for this farmer (migration 20261202130000).
+          // Nothing was recorded; the due day travels in `details` so the app can say it in his language.
+          if (error.code === 'KS422') {
+            return json({ error: 'This work is not due yet. Nothing was changed.', code: 'TASK_NOT_DUE_YET', due_date: error.details ?? null }, 422);
+          }
           return json({ error: 'Failed to record task operation', code: 'TASK_OPERATION_FAILED' }, 409);
         }
         return json({ data: outcome?.task ?? null, idempotent: outcome?.idempotent === true, recurrence_open: outcome?.recurrence_open === true });
