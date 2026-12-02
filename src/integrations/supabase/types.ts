@@ -11069,6 +11069,13 @@ export type Database = {
             foreignKeyName: "decision_rule_qa_findings_rule_id_fkey"
             columns: ["rule_id"]
             isOneToOne: false
+            referencedRelation: "v_context_rule_window_gaps"
+            referencedColumns: ["rule_id"]
+          },
+          {
+            foreignKeyName: "decision_rule_qa_findings_rule_id_fkey"
+            columns: ["rule_id"]
+            isOneToOne: false
             referencedRelation: "v_decision_rules_admin"
             referencedColumns: ["rule_id"]
           },
@@ -17320,6 +17327,13 @@ export type Database = {
             columns: ["rule_id"]
             isOneToOne: false
             referencedRelation: "v_context_block_contract_violation"
+            referencedColumns: ["rule_id"]
+          },
+          {
+            foreignKeyName: "fk_hrm_rule_id"
+            columns: ["rule_id"]
+            isOneToOne: false
+            referencedRelation: "v_context_rule_window_gaps"
             referencedColumns: ["rule_id"]
           },
           {
@@ -31332,6 +31346,13 @@ export type Database = {
             foreignKeyName: "rule_product_mapping_rule_id_fkey"
             columns: ["rule_id"]
             isOneToOne: false
+            referencedRelation: "v_context_rule_window_gaps"
+            referencedColumns: ["rule_id"]
+          },
+          {
+            foreignKeyName: "rule_product_mapping_rule_id_fkey"
+            columns: ["rule_id"]
+            isOneToOne: false
             referencedRelation: "v_decision_rules_admin"
             referencedColumns: ["rule_id"]
           },
@@ -31551,6 +31572,13 @@ export type Database = {
             columns: ["rule_id"]
             isOneToOne: false
             referencedRelation: "v_context_block_contract_violation"
+            referencedColumns: ["rule_id"]
+          },
+          {
+            foreignKeyName: "rule_source_evidence_rule_id_fkey"
+            columns: ["rule_id"]
+            isOneToOne: false
+            referencedRelation: "v_context_rule_window_gaps"
             referencedColumns: ["rule_id"]
           },
           {
@@ -44172,6 +44200,26 @@ export type Database = {
           missing_safety_classification?: never
           rule_id?: string | null
         }
+        Relationships: []
+      }
+      v_context_rule_window_gaps: {
+        Row: {
+          crop_age_days_max: number | null
+          crop_age_days_min: number | null
+          crop_code: string | null
+          issue: string | null
+          land_crop_cycle: string | null
+          land_cultivation_method: string | null
+          live_days: number | null
+          region_code: string | null
+          rule_days: number | null
+          rule_id: string | null
+          stage_applicable: string[] | null
+          stage_clocks: string | null
+          stage_windows: string | null
+          trigger_class: string | null
+        }
+        ComputedFields: never
         Relationships: []
       }
       v_contradiction_unresolvable: {
