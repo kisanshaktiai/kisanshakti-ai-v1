@@ -52,7 +52,17 @@
       "advisory": "सलाह",
       "notifications": "सूचना सेटिंग",
       "subscription": "सदस्यता",
-      "locked": "आपके प्लान में बंद"
+      "locked": "आपके प्लान में बंद",
+      "group": {
+        "farm": "मेरा खेत और काम",
+        "field": "अपने खेत को जानें",
+        "market": "बाज़ार और सीख",
+        "account": "खाता",
+        "more": "और"
+      },
+      "videosTitle": "खेती के वीडियो",
+      "videosAll": "सभी वीडियो देखें",
+      "views": "{{count}} बार देखा"
     },
     "listen": "सुनें",
     "stop": "रोकें",

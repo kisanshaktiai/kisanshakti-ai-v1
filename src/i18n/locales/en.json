@@ -79,7 +79,8 @@
     "open": "Open Menu",
     "close": "Close Menu",
     "menuOpened": "Feature menu opened",
-    "proactiveAlerts": "Alerts"
+    "proactiveAlerts": "Alerts",
+    "cropGrowth": "Crop growth"
   },
   "home": {
     "greeting": "Hello, {{name}}",

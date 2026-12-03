@@ -52,7 +52,17 @@
       "advisory": "Advisory",
       "notifications": "Notification settings",
       "subscription": "Subscription",
-      "locked": "Locked in your plan"
+      "locked": "Locked in your plan",
+      "group": {
+        "farm": "My farm and work",
+        "field": "Know your field",
+        "market": "Market and learning",
+        "account": "Account",
+        "more": "More"
+      },
+      "videosTitle": "Farming videos",
+      "videosAll": "See all videos",
+      "views": "{{count}} views"
     },
     "listen": "Listen",
     "stop": "Stop",
