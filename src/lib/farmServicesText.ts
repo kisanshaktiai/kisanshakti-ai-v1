@@ -1,7 +1,7 @@
 import i18n from '@/i18n/config';
 import type { FarmServicesError, RequestCounts } from '@/services/farmServicesService';
 import { localName, type LocalNames } from '@/services/providerWorkspaceService';
-import { catalogueLabel, formatMoney } from '@/lib/providerText';
+import { catalogueLabel, formatMoney, numberLocale } from '@/lib/providerText';
 
 /** Text for an error code raised by a "services near me" function. */
 export function farmServicesErrorMessage(error: unknown): string {
@@ -12,7 +12,7 @@ export function farmServicesErrorMessage(error: unknown): string {
 
 /** "4.5 km" in the chosen language. */
 export function distanceText(km: number): string {
-  return i18n.t('farmServices.distance', { km: new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 1 }).format(km) });
+  return i18n.t('farmServices.distance', { km: new Intl.NumberFormat(numberLocale(), { maximumFractionDigits: 1 }).format(km) });
 }
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -25,7 +25,7 @@ export function dayValue(offsetDays = 0): string {
 
 /** A number as people read it ("1,200", "2.5"). */
 export function plainNumber(value: number): string {
-  return new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 2 }).format(value);
+  return new Intl.NumberFormat(numberLocale(), { maximumFractionDigits: 2 }).format(value);
 }
 
 /** "₹1,100 · Per hour", or the unit alone when no rate is set. */

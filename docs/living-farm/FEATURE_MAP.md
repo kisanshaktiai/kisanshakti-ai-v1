@@ -264,3 +264,11 @@ Two links corrected (2026-11-30):
 - `/app/analytics` (`Analytics`, `AnalyticsSections`, `LandSelectorRail`): one-row header; land chooser as wrapping pills with crop photo (the satellite thumbnail on each land card is gone); expected harvest and income first as wide tiles; land cards with crop photo; section cards with bigger text and tiles; dates as "1 Dec 2026" and numbers in Latin digits (`latnLocale` in `lib/analytics/formulas.ts`). No figure is computed differently. `ForecastChart.tsx` is not used by any screen (left as is).
 
 **All features page regrouped (2026-12-03).** `/app/all` now shows the features in four blocks instead of one long grid: farm and work, field information, market and learning (each a card of tiles), then nearby services, three video covers with a "see all" button (no sideways scroll), and account as rows. Blocks come from each feature's `category` in `featureConfig.ts`; tenant switches and plan locks apply as before. Fixed: the crop growth tile showed the raw key `fab.cropGrowth` (key added in en/hi/mr); the video block's words now come from `living.all.*`. `VideoHelpCard` is no longer used by this page. Audit of every route: `docs/living-farm/UI_AUDIT.md`.
+
+## Provider workspace: home, requests, nursery shop (compact)
+- `pages/provider/ProviderRequests.tsx`: four counters at the top (new, booked, waiting, earlier) choose which kind shows; cards are shorter; earlier requests are one line each, 10 at a time, and open for stars and words. Answers, cancel, done and rating calls are unchanged.
+- `pages/provider/ProviderNursery.tsx`: each plant is one short card with its stock bar; tapping opens photos, stock and buttons (one plant open at a time; a single plant shows open).
+- `pages/provider/ProviderHome.tsx`, `components/identity/ReachCard.tsx`: smaller availability card, listing row, two tiles and area card.
+- `components/provider/ProviderUi.tsx`: shared header, `Panel`, `NavRow`, `StatusBadge` made compact (used by every provider page and the farmer's services pages).
+- `lib/providerText.ts` (`numberLocale`), `lib/farmServicesText.ts`: money, dates and amounts show Latin digits in every language.
+- New keys: `provider.requests.tabs.*`, `provider.requests.showMore` (en, hi, mr).

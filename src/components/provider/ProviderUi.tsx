@@ -45,21 +45,21 @@ export function ProviderPage({
   const navigate = useNavigate();
   return (
     <PageShell variant="gradient-soft" spacing="none" className="flex flex-col">
-      <div className="space-y-4 flex-1">
-        <div className="flex items-center gap-3">
+      <div className="space-y-3 flex-1">
+        <div className="flex items-center gap-2.5">
           {backTo && (
             <button
               type="button"
               onClick={() => navigate(backTo)}
               aria-label={t('provider.common.back')}
-              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-border bg-card text-foreground active:scale-95"
+              className="-ml-1 flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-foreground active:scale-95"
             >
               <ArrowLeft className="h-6 w-6" aria-hidden="true" />
             </button>
           )}
           <div className="flex-1 min-w-0">
-            {eyebrow && <p className="text-sm font-medium text-muted-foreground">{eyebrow}</p>}
-            <h1 className="text-2xl font-bold leading-tight text-foreground break-words">{title}</h1>
+            {eyebrow && <p className="lf-cap text-muted-foreground">{eyebrow}</p>}
+            <h1 className="text-xl font-bold leading-snug text-foreground break-words">{title}</h1>
           </div>
           {step && (
             <span className="shrink-0 text-sm font-semibold text-muted-foreground" aria-label={t('provider.common.stepOf', step)}>
@@ -100,9 +100,9 @@ export function ProviderPage({
 
         {pending ? (
           <div className="space-y-3" aria-busy="true">
-            <Skeleton className="h-32 w-full rounded-3xl" />
-            <Skeleton className="h-24 w-full rounded-3xl" />
-            <Skeleton className="h-24 w-full rounded-3xl" />
+            <Skeleton className="h-24 w-full rounded-[var(--lf-r)]" />
+            <Skeleton className="h-16 w-full rounded-[var(--lf-r)]" />
+            <Skeleton className="h-16 w-full rounded-[var(--lf-r)]" />
           </div>
         ) : (
           children
@@ -403,8 +403,8 @@ const TONE_DOT: Record<Tone, string> = {
 /** A pill that says a state with a colour dot and words. */
 export function StatusBadge({ tone, children }: { tone: Tone; children: ReactNode }) {
   return (
-    <span className={cn('inline-flex min-h-[36px] items-center gap-2 rounded-full px-3 py-1 text-sm font-bold leading-tight', TONE_BADGE[tone])}>
-      <span className={cn('h-2.5 w-2.5 shrink-0 rounded-full', TONE_DOT[tone])} aria-hidden="true" />
+    <span className={cn('lf-cap inline-flex min-h-[28px] items-center gap-1.5 rounded-full px-2.5 py-0.5 font-bold leading-tight', TONE_BADGE[tone])}>
+      <span className={cn('h-2 w-2 shrink-0 rounded-full', TONE_DOT[tone])} aria-hidden="true" />
       {children}
     </span>
   );
@@ -426,14 +426,14 @@ export function NavRow({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="flex w-full min-h-[80px] items-center gap-4 rounded-3xl border border-border bg-card p-4 text-left active:scale-[0.99] disabled:opacity-60"
+      className="flex w-full min-h-[64px] items-center gap-3 rounded-[var(--lf-r)] border border-border bg-card p-3 text-left active:scale-[0.99] disabled:opacity-60"
     >
-      <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-        <Icon className="h-7 w-7" strokeWidth={1.75} aria-hidden="true" />
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-primary/10 text-primary">
+        <Icon className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
       </span>
       <span className="flex-1 min-w-0">
-        <span className="block text-lg font-bold text-foreground leading-tight">{title}</span>
-        {summary && <span className="block text-sm text-muted-foreground break-words mt-0.5">{summary}</span>}
+        <span className="block text-base font-bold text-foreground leading-tight">{title}</span>
+        {summary && <span className="lf-cap block text-muted-foreground break-words">{summary}</span>}
       </span>
       {badge}
     </button>
@@ -442,5 +442,5 @@ export function NavRow({
 
 /** A card, rounded like everything else on these screens. */
 export function Panel({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cn('rounded-3xl border border-border bg-card p-4', className)}>{children}</div>;
+  return <div className={cn('rounded-[var(--lf-r)] border border-border bg-card p-3', className)}>{children}</div>;
 }

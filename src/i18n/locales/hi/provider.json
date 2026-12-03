@@ -675,7 +675,14 @@
       "thisFarmer": "यह किसान",
       "newFarmer": "नया किसान",
       "rateFarmerQuestion": "यह किसान कैसा रहा?",
-      "youGave": "आपने इस किसान को दिए"
+      "youGave": "आपने इस किसान को दिए",
+      "tabs": {
+        "new": "नए",
+        "jobs": "बुक",
+        "waiting": "इंतज़ार",
+        "past": "पहले के"
+      },
+      "showMore": "{{count}} और दिखाएं"
     }
   }
 }

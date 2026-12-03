@@ -675,7 +675,14 @@
       "thisFarmer": "This farmer",
       "newFarmer": "New farmer",
       "rateFarmerQuestion": "How was this farmer?",
-      "youGave": "You gave this farmer"
+      "youGave": "You gave this farmer",
+      "tabs": {
+        "new": "New",
+        "jobs": "Booked",
+        "waiting": "Waiting",
+        "past": "Earlier"
+      },
+      "showMore": "Show {{count}} more"
     }
   }
 }

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Camera, Loader2, Pause, Pencil, Play, Plus, Sprout, TreePine, X } from 'lucide-react';
+import { Camera, ChevronDown, Loader2, Pause, Pencil, Play, Plus, Sprout, TreePine, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -58,6 +58,10 @@ const todayValue = () => { const d = new Date(); return `${d.getFullYear()}-${pa
  * shown as a bar of what is free against what is already promised to farmers.
  * Stock already promised can never be reduced below what is promised. This is
  * what farmers see when they open the store.
+ *
+ * Each plant is one short card (picture, name, price, stock bar); tapping it
+ * opens its photos, its stock and its buttons, one plant at a time, so a store
+ * with many plants stays easy to scan. A store with one plant shows it open.
  */
 export default function ProviderNursery() {
   const { t, i18n } = useTranslation();
@@ -77,6 +81,8 @@ export default function ProviderNursery() {
   const [crops, setCrops] = useState<NamedOption[]>([]);
   const [product, setProduct] = useState<ProductForm | null>(null);
   const [batch, setBatch] = useState<BatchForm | null>(null);
+  /** The plant whose photos, stock and buttons are open; the others stay one short card each. */
+  const [openId, setOpenId] = useState<string | null>(null);
 
   const products = workspace?.nursery_products ?? [];
   const cropIdsKey = products.map((p) => p.crop_id).sort().join(',');
@@ -269,7 +275,7 @@ export default function ProviderNursery() {
       footer={workspace && catalogue ? <PrimaryAction onClick={openNewProduct} disabled={!isOnline} icon={Plus}>{t('provider.nursery.add')}</PrimaryAction> : undefined}
     >
       {workspace && catalogue && (
-        <div className="space-y-4">
+        <div className="space-y-3">
           {!sheetOpen && <SaveError message={saveError} />}
           <SaveError message={photoError} />
           <input
@@ -282,19 +288,17 @@ export default function ProviderNursery() {
             onChange={onPhotoPicked}
           />
 
-          <div className="lf-sky-band grid grid-cols-3 rounded-3xl p-4 text-center text-foreground">
-            <div>
-              <p className="text-3xl font-bold leading-tight">{products.length}</p>
-              <p className="text-xs font-medium text-muted-foreground">{t('provider.nursery.summaryPlants')}</p>
-            </div>
-            <div className="border-x border-border">
-              <p className="text-3xl font-bold leading-tight">{totals.stock}</p>
-              <p className="text-xs font-medium text-muted-foreground">{t('provider.nursery.summaryStock')}</p>
-            </div>
-            <div>
-              <p className="text-3xl font-bold leading-tight">{totals.reserved}</p>
-              <p className="text-xs font-medium text-muted-foreground">{t('provider.nursery.summaryReserved')}</p>
-            </div>
+          <div className="lf-sky-band grid grid-cols-3 rounded-[var(--lf-r)] border border-border px-2 py-2.5 text-center text-foreground">
+            {[
+              { value: products.length, label: t('provider.nursery.summaryPlants') },
+              { value: totals.stock, label: t('provider.nursery.summaryStock') },
+              { value: totals.reserved, label: t('provider.nursery.summaryReserved') },
+            ].map((stat, i) => (
+              <div key={stat.label} className={cn('min-w-0 px-1', i === 1 && 'border-x border-border')}>
+                <p className="text-xl font-bold leading-tight">{stat.value}</p>
+                <p className="lf-cap break-words leading-tight text-muted-foreground">{stat.label}</p>
+              </div>
+            ))}
           </div>
 
           {products.length === 0 && (
@@ -310,109 +314,125 @@ export default function ProviderNursery() {
             const stock = item.batches.reduce((n, b) => n + b.total_qty, 0);
             const reserved = item.batches.reduce((n, b) => n + b.reserved_qty, 0);
             const reservedShare = stock > 0 ? Math.min(100, Math.round((reserved / stock) * 100)) : 0;
+            const open = (openId ?? (products.length === 1 ? products[0].id : '')) === item.id;
             return (
-              <Panel key={item.id} className={cn('space-y-3', paused && 'opacity-80')}>
-                <div className="flex gap-3">
-                  {item.photo_paths[0] ? (
-                    <img
-                      src={nurseryPhotoUrl(item.photo_paths[0])}
-                      alt={cropName(item.crop_id)}
-                      loading="lazy"
-                      className="h-24 w-24 shrink-0 rounded-2xl object-cover bg-muted"
-                    />
-                  ) : (
-                    <span className="flex h-24 w-24 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-                      <TreePine className="h-10 w-10" strokeWidth={1.5} aria-hidden="true" />
-                    </span>
-                  )}
-                  <div className="flex-1 min-w-0 space-y-1">
-                    <p className="text-xl font-bold leading-tight text-foreground break-words">{cropName(item.crop_id)}</p>
-                    <p className="text-sm text-muted-foreground break-words">
-                      {[varietyText(item), kindLabel(item.item_kind)].filter(Boolean).join(' · ')}
-                    </p>
-                    <p className="text-xl font-bold text-primary">
-                      {item.price != null
-                        ? t('provider.services.rateWithUnit', { rate: formatMoney(Number(item.price), item.currency), unit: unitLabel(item.pricing_unit) })
-                        : unitLabel(item.pricing_unit)}
-                    </p>
-                    <StatusBadge tone={paused ? 'off' : 'good'}>{t(`provider.common.status.${item.status}`)}</StatusBadge>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  {item.photo_paths.map((path) => (
-                    <div key={path} className="relative">
-                      <img src={nurseryPhotoUrl(path)} alt="" loading="lazy" className="h-16 w-16 rounded-xl object-cover bg-muted" />
-                      <button
-                        type="button"
-                        onClick={() => removePhoto(item.id, path)}
-                        disabled={photoBusy === item.id || !isOnline}
-                        aria-label={t('provider.nursery.removePhoto')}
-                        className="absolute -right-2.5 -top-2.5 flex h-9 w-9 items-center justify-center rounded-full border-2 border-background bg-foreground text-background disabled:opacity-50"
-                      >
-                        <X className="h-4 w-4" aria-hidden="true" />
-                      </button>
-                    </div>
-                  ))}
-                  {item.photo_paths.length < PHOTO_MAX && (
-                    <button
-                      type="button"
-                      onClick={() => pickPhoto(item.id)}
-                      disabled={photoBusy === item.id || !isOnline}
-                      className="flex h-16 min-w-[64px] flex-col items-center justify-center gap-0.5 rounded-xl border-2 border-dashed border-primary/50 px-2 text-xs font-semibold text-primary disabled:opacity-50"
-                    >
-                      {photoBusy === item.id ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> : <Camera className="h-5 w-5" aria-hidden="true" />}
-                      {t('provider.nursery.addPhoto')}
-                    </button>
-                  )}
-                </div>
-
-                <div className="space-y-1.5">
-                  <div className="flex justify-between text-sm font-semibold">
-                    <span className="text-foreground">{t('provider.nursery.inStock', { count: stock })}</span>
-                    {reserved > 0 && <span className="text-warning-foreground">{t('provider.nursery.batchReserved', { count: reserved })}</span>}
-                  </div>
-                  <div className="h-3 overflow-hidden rounded-full bg-primary/15" aria-hidden="true">
-                    <div className="h-full bg-warning" style={{ width: `${reservedShare}%` }} />
-                  </div>
-                </div>
-
-                {item.batches.length === 0 && (
-                  <p className="text-base text-muted-foreground">{t('provider.nursery.stockEmpty')}</p>
-                )}
-                {item.batches.map((b) => (
-                  <button
-                    key={b.id}
-                    type="button"
-                    onClick={() => openEditBatch(item.id, b)}
-                    disabled={!isOnline}
-                    className="flex w-full min-h-[56px] items-center justify-between gap-3 rounded-2xl bg-muted px-4 py-2 text-left disabled:opacity-60"
-                  >
-                    <span className="min-w-0">
-                      <span className="block text-base font-bold text-foreground">{t('provider.nursery.batchQty', { count: b.total_qty })}</span>
-                      <span className="block text-sm text-muted-foreground">
-                        {t('provider.nursery.batchReady', { date: formatDay(b.ready_date) })}
-                        {b.reserved_qty > 0 ? ` · ${t('provider.nursery.batchReserved', { count: b.reserved_qty })}` : ''}
+              <Panel key={item.id} className={cn('p-0', paused && 'opacity-80')}>
+                <button
+                  type="button"
+                  aria-expanded={open}
+                  onClick={() => setOpenId(open ? '' : item.id)}
+                  className="block w-full space-y-2 p-3 text-left"
+                >
+                  <span className="flex items-center gap-3">
+                    {item.photo_paths[0] ? (
+                      <img
+                        src={nurseryPhotoUrl(item.photo_paths[0])}
+                        alt={cropName(item.crop_id)}
+                        loading="lazy"
+                        className="h-14 w-14 shrink-0 rounded-2xl object-cover bg-muted"
+                      />
+                    ) : (
+                      <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-primary/10 text-primary">
+                        <TreePine className="h-7 w-7" strokeWidth={1.5} aria-hidden="true" />
+                      </span>
+                    )}
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-base font-bold leading-tight text-foreground break-words">{cropName(item.crop_id)}</span>
+                      <span className="lf-cap block text-muted-foreground break-words">
+                        {[varietyText(item), kindLabel(item.item_kind)].filter(Boolean).join(' · ')}
+                      </span>
+                      <span className="block text-sm font-bold text-primary">
+                        {item.price != null
+                          ? t('provider.services.rateWithUnit', { rate: formatMoney(Number(item.price), item.currency), unit: unitLabel(item.pricing_unit) })
+                          : unitLabel(item.pricing_unit)}
                       </span>
                     </span>
-                    <Pencil className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
-                  </button>
-                ))}
+                    <span className="flex shrink-0 flex-col items-end gap-1.5">
+                      <StatusBadge tone={paused ? 'off' : 'good'}>{t(`provider.common.status.${item.status}`)}</StatusBadge>
+                      <ChevronDown className={cn('h-5 w-5 text-muted-foreground', open && 'rotate-180')} aria-hidden="true" />
+                    </span>
+                  </span>
+                  <span className="block space-y-1">
+                    <span className="lf-cap flex justify-between gap-2 font-semibold">
+                      <span className="text-foreground">{t('provider.nursery.inStock', { count: stock })}</span>
+                      {reserved > 0 && <span className="text-warning-foreground">{t('provider.nursery.batchReserved', { count: reserved })}</span>}
+                    </span>
+                    <span className="block h-2 overflow-hidden rounded-full bg-primary/15" aria-hidden="true">
+                      <span className="block h-full bg-warning" style={{ width: `${reservedShare}%` }} />
+                    </span>
+                  </span>
+                </button>
 
-                <div className="grid grid-cols-3 gap-2">
-                  <Button className="h-auto min-h-[56px] flex-col gap-1 whitespace-normal rounded-3xl px-1 py-2 text-sm leading-tight" onClick={() => openNewBatch(item.id)} disabled={!isOnline}>
-                    <Plus className="h-5 w-5" aria-hidden="true" />
-                    <span className="max-w-full break-words">{t('provider.nursery.addStock')}</span>
-                  </Button>
-                  <Button variant="outline" className="h-auto min-h-[56px] flex-col gap-1 whitespace-normal rounded-3xl px-1 py-2 text-sm leading-tight" onClick={() => openEditProduct(item)} disabled={!isOnline}>
-                    <Pencil className="h-5 w-5" aria-hidden="true" />
-                    <span className="max-w-full break-words">{t('provider.common.edit')}</span>
-                  </Button>
-                  <Button variant="outline" className="h-auto min-h-[56px] flex-col gap-1 whitespace-normal rounded-3xl px-1 py-2 text-sm leading-tight" onClick={() => togglePause(item)} disabled={saving || !isOnline}>
-                    {paused ? <Play className="h-5 w-5" aria-hidden="true" /> : <Pause className="h-5 w-5" aria-hidden="true" />}
-                    <span className="max-w-full break-words">{t(paused ? 'provider.services.resume' : 'provider.services.pause')}</span>
-                  </Button>
-                </div>
+                {open && (
+                  <div className="space-y-2.5 border-t border-border p-3">
+                    <div className="flex flex-wrap items-center gap-3">
+                      {item.photo_paths.map((path) => (
+                        <div key={path} className="relative">
+                          <img src={nurseryPhotoUrl(path)} alt="" loading="lazy" className="h-14 w-14 rounded-xl object-cover bg-muted" />
+                          <button
+                            type="button"
+                            onClick={() => removePhoto(item.id, path)}
+                            disabled={photoBusy === item.id || !isOnline}
+                            aria-label={t('provider.nursery.removePhoto')}
+                            className="absolute -right-4 -top-4 grid h-12 w-12 place-items-center disabled:opacity-50"
+                          >
+                            <span className="grid h-6 w-6 place-items-center rounded-full border-2 border-background bg-foreground text-background">
+                              <X className="h-3.5 w-3.5" aria-hidden="true" />
+                            </span>
+                          </button>
+                        </div>
+                      ))}
+                      {item.photo_paths.length < PHOTO_MAX && (
+                        <button
+                          type="button"
+                          onClick={() => pickPhoto(item.id)}
+                          disabled={photoBusy === item.id || !isOnline}
+                          className="lf-cap flex h-14 min-w-[56px] items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-primary/50 px-3 font-semibold text-primary disabled:opacity-50"
+                        >
+                          {photoBusy === item.id ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> : <Camera className="h-5 w-5" aria-hidden="true" />}
+                          {t('provider.nursery.addPhoto')}
+                        </button>
+                      )}
+                    </div>
+
+                    {item.batches.length === 0 && (
+                      <p className="lf-cap text-muted-foreground">{t('provider.nursery.stockEmpty')}</p>
+                    )}
+                    {item.batches.map((b) => (
+                      <button
+                        key={b.id}
+                        type="button"
+                        onClick={() => openEditBatch(item.id, b)}
+                        disabled={!isOnline}
+                        className="flex min-h-[48px] w-full items-center justify-between gap-3 rounded-2xl bg-muted/50 px-3 py-1.5 text-left disabled:opacity-60"
+                      >
+                        <span className="min-w-0">
+                          <span className="block text-sm font-bold text-foreground">{t('provider.nursery.batchQty', { count: b.total_qty })}</span>
+                          <span className="lf-cap block text-muted-foreground">
+                            {t('provider.nursery.batchReady', { date: formatDay(b.ready_date) })}
+                            {b.reserved_qty > 0 ? ` · ${t('provider.nursery.batchReserved', { count: b.reserved_qty })}` : ''}
+                          </span>
+                        </span>
+                        <Pencil className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                      </button>
+                    ))}
+
+                    <div className="grid grid-cols-3 gap-2">
+                      <Button className="h-auto min-h-[48px] gap-1.5 whitespace-normal rounded-full px-2 py-1.5 text-sm leading-tight" onClick={() => openNewBatch(item.id)} disabled={!isOnline}>
+                        <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        <span className="min-w-0 break-words">{t('provider.nursery.addStock')}</span>
+                      </Button>
+                      <Button variant="outline" className="h-auto min-h-[48px] gap-1.5 whitespace-normal rounded-full px-2 py-1.5 text-sm leading-tight" onClick={() => openEditProduct(item)} disabled={!isOnline}>
+                        <Pencil className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        <span className="min-w-0 break-words">{t('provider.common.edit')}</span>
+                      </Button>
+                      <Button variant="outline" className="h-auto min-h-[48px] gap-1.5 whitespace-normal rounded-full px-2 py-1.5 text-sm leading-tight" onClick={() => togglePause(item)} disabled={saving || !isOnline}>
+                        {paused ? <Play className="h-4 w-4 shrink-0" aria-hidden="true" /> : <Pause className="h-4 w-4 shrink-0" aria-hidden="true" />}
+                        <span className="min-w-0 break-words">{t(paused ? 'provider.services.resume' : 'provider.services.pause')}</span>
+                      </Button>
+                    </div>
+                  </div>
+                )}
               </Panel>
             );
           })}

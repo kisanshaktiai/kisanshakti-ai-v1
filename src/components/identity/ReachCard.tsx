@@ -90,33 +90,33 @@ export function ReachCard({ role }: { role: ReachRole }) {
   const { reach, isSet, summary } = useReachSummary(role);
 
   return (
-    <Card className="p-4 space-y-3 rounded-2xl border border-border bg-background shadow-none">
-      <div className="flex items-start gap-3">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-primary/15 text-primary">
+    <Card className="space-y-2 rounded-[var(--lf-r)] border border-border bg-card p-3 shadow-none">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-primary/10 text-primary">
           <MapPin className="h-5 w-5" aria-hidden="true" />
         </span>
-        <div className="flex-1 min-w-0">
-          <p className="text-sm text-muted-foreground">{t('identity.reach.title')}</p>
-          <p className="text-base font-semibold text-foreground break-words">{summary}</p>
+        <div className="min-w-[8rem] flex-1">
+          <p className="lf-cap text-muted-foreground">{t('identity.reach.title')}</p>
+          <p className="text-base font-bold leading-tight text-foreground break-words">{summary}</p>
           {isSet && reach && (
-            <p className="text-xs text-muted-foreground mt-1">
+            <p className="lf-cap text-muted-foreground">
               {t('identity.reach.changesRemaining', {
                 count: reach.changes_remaining,
                 days: reach.policy.change_limit_window_days,
               })}
             </p>
           )}
-          {!isSet && <p className="text-xs text-muted-foreground mt-1">{t('identity.reach.whyNeeded')}</p>}
+          {!isSet && <p className="lf-cap text-muted-foreground">{t('identity.reach.whyNeeded')}</p>}
         </div>
+        <Button
+          variant={isSet ? 'outline' : 'default'}
+          className={`h-12 rounded-full px-5 text-base font-semibold shadow-none ${isSet ? 'ml-auto' : 'w-full'}`}
+          onClick={() => setOpen(true)}
+          disabled={!isOnline}
+        >
+          {isSet ? t('identity.reach.change') : t('identity.reach.set')}
+        </Button>
       </div>
-      <Button
-        variant={isSet ? 'outline' : 'default'}
-        className={`w-full h-12 rounded-full text-base font-semibold shadow-none ${isSet ? "border-2" : ""}`}
-        onClick={() => setOpen(true)}
-        disabled={!isOnline}
-      >
-        {isSet ? t('identity.reach.change') : t('identity.reach.set')}
-      </Button>
       {!isOnline && <p className="text-xs text-muted-foreground">{t('identity.reach.offline')}</p>}
       <ReachSheet role={role} open={open} onOpenChange={setOpen} />
     </Card>

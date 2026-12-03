@@ -120,38 +120,38 @@ export default function ProviderHome() {
               onClick={() => navigate(PROVIDER_ROUTES.requests)}
               badge={newRequests > 0
                 ? <StatusBadge tone="busy">{newRequests}</StatusBadge>
-                : <ChevronRight className="h-6 w-6 shrink-0 text-muted-foreground" aria-hidden="true" />}
+                : <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />}
             />
           )}
 
-          <div className="lf-sky-band space-y-4 rounded-3xl p-5">
+          <div className="lf-sky-band space-y-2.5 rounded-[var(--lf-r)] border border-border p-3">
             <div className="flex items-center gap-3">
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-muted-foreground">{t('provider.availability.title')}</p>
-                <p className={cn('text-[clamp(1.75rem,8.5vw,2.5rem)] font-bold leading-[1.05] break-words', STATE_TEXT[state])}>{availabilityText}</p>
+                <p className="lf-cap text-muted-foreground">{t('provider.availability.title')}</p>
+                <p className={cn('text-xl font-bold leading-snug break-words', STATE_TEXT[state])}>{availabilityText}</p>
               </div>
               {profile && (
-                <label htmlFor="provider-accepting" className="flex shrink-0 flex-col items-center gap-1">
+                <label htmlFor="provider-accepting" className="flex min-h-[48px] shrink-0 flex-col items-center justify-center gap-0.5">
                   <Switch
                     id="provider-accepting"
                     checked={profile.accepts_requests}
                     disabled={saving || !isOnline}
                     onCheckedChange={(checked) => run(() => providerWorkspaceService.setAccepting(checked))}
                     aria-label={t('provider.availability.acceptingLabel')}
-                    className="h-9 w-16 [&>span]:h-8 [&>span]:w-8 [&>span]:data-[state=checked]:translate-x-7"
+                    className="h-8 w-14 [&>span]:h-7 [&>span]:w-7 [&>span]:data-[state=checked]:translate-x-6"
                   />
                   <span className="text-xs font-semibold text-foreground">{t('provider.availability.acceptingShort')}</span>
                 </label>
               )}
             </div>
-            <p className="text-sm text-muted-foreground">{t(`provider.availability.hint.${state}`)}</p>
+            <p className="lf-cap text-muted-foreground">{t(`provider.availability.hint.${state}`)}</p>
             {profile && (
               <Button
                 variant="secondary"
-                className="w-full h-14 rounded-full border border-border text-base font-semibold bg-background text-foreground hover:bg-background/90"
+                className="h-12 w-full rounded-full border border-border bg-background text-base font-semibold text-foreground hover:bg-background/90"
                 onClick={() => navigate(PROVIDER_ROUTES.daysOff)}
               >
-                <CalendarOff className="w-5 h-5 mr-2" aria-hidden="true" />
+                <CalendarOff className="mr-2 h-5 w-5 shrink-0" aria-hidden="true" />
                 {t('provider.availability.markBusy')}
               </Button>
             )}
@@ -228,42 +228,44 @@ export default function ProviderHome() {
           )}
 
           {listing !== 'DRAFT' && (
-            <Panel className="space-y-1">
-              <p className="text-sm font-medium text-muted-foreground">{t('provider.listing.title')}</p>
-              <p className="text-xl font-bold text-foreground">{t(`provider.listing.${listing}.name`)}</p>
-              <p className="text-base text-muted-foreground">{t(`provider.listing.${listing}.description`)}</p>
-              {profile?.review_note_code && (
-                <p className="text-base text-foreground pt-1">
-                  {t(`provider.listing.notes.${profile.review_note_code}`, { defaultValue: t('provider.listing.notes.generic') })}
-                </p>
-              )}
+            <Panel className="flex items-start gap-3">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-primary/10 text-primary">
+                <Store className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="lf-cap text-muted-foreground">{t('provider.listing.title')}</p>
+                <p className="text-base font-bold leading-tight text-foreground">{t(`provider.listing.${listing}.name`)}</p>
+                <p className="lf-cap text-muted-foreground">{t(`provider.listing.${listing}.description`)}</p>
+                {profile?.review_note_code && (
+                  <p className="lf-cap pt-1 text-foreground">
+                    {t(`provider.listing.notes.${profile.review_note_code}`, { defaultValue: t('provider.listing.notes.generic') })}
+                  </p>
+                )}
+              </div>
             </Panel>
           )}
 
           {profile && (
-            <div className="grid grid-cols-2 gap-3">
-              <button
-                type="button"
-                onClick={() => navigate(PROVIDER_ROUTES.services)}
-                className="flex min-h-[132px] flex-col gap-3 rounded-3xl border border-border bg-card p-4 text-left active:scale-[0.98]"
-              >
-                <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-                  <Wrench className="h-6 w-6" aria-hidden="true" />
-                </span>
-                <span className="text-lg font-bold leading-tight text-foreground">{t('provider.business.sections.services')}</span>
-                <span className="text-sm text-muted-foreground">{t('provider.home.activeCount', { count: activeServices })}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => navigate(PROVIDER_ROUTES.nursery)}
-                className="flex min-h-[132px] flex-col gap-3 rounded-3xl border border-border bg-card p-4 text-left active:scale-[0.98]"
-              >
-                <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-                  <TreePine className="h-6 w-6" aria-hidden="true" />
-                </span>
-                <span className="text-lg font-bold leading-tight text-foreground">{t('provider.business.sections.nursery')}</span>
-                <span className="text-sm text-muted-foreground">{t('provider.home.readyPlants', { count: readyPlants })}</span>
-              </button>
+            <div className="grid grid-cols-2 gap-2.5">
+              {([
+                { to: PROVIDER_ROUTES.services, icon: Wrench, title: t('provider.business.sections.services'), count: t('provider.home.activeCount', { count: activeServices }) },
+                { to: PROVIDER_ROUTES.nursery, icon: TreePine, title: t('provider.business.sections.nursery'), count: t('provider.home.readyPlants', { count: readyPlants }) },
+              ]).map(({ to, icon: Icon, title, count }) => (
+                <button
+                  key={to}
+                  type="button"
+                  onClick={() => navigate(to)}
+                  className="flex min-h-[64px] flex-col justify-center gap-1.5 rounded-[var(--lf-r)] border border-border bg-card p-3 text-left active:scale-[0.98]"
+                >
+                  <span className="flex items-center gap-2">
+                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-2xl bg-primary/10 text-primary">
+                      <Icon className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
+                    </span>
+                    <span className="min-w-0 text-base font-bold leading-tight text-foreground break-words">{title}</span>
+                  </span>
+                  <span className="lf-cap text-muted-foreground">{count}</span>
+                </button>
+              ))}
             </div>
           )}
 

@@ -29,9 +29,14 @@ export function providerErrorMessage(error: unknown): string {
   return code && i18n.exists(key) ? i18n.t(key) : i18n.t('provider.errors.generic');
 }
 
+/** The chosen language with Latin digits (0-9), the one digit style the app shows everywhere. */
+export function numberLocale(): string {
+  return `${i18n.language}-u-nu-latn`;
+}
+
 export function formatMoney(amount: number, currency: string): string {
   try {
-    return new Intl.NumberFormat(i18n.language, { style: 'currency', currency, maximumFractionDigits: 2 }).format(amount);
+    return new Intl.NumberFormat(numberLocale(), { style: 'currency', currency, maximumFractionDigits: 2 }).format(amount);
   } catch {
     return `${amount} ${currency}`;
   }
@@ -53,7 +58,7 @@ export function formatDay(value: string | Date): string {
   const date = typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
     ? new Date(`${value}T00:00:00`)
     : new Date(value);
-  return new Intl.DateTimeFormat(i18n.language, { day: 'numeric', month: 'short', year: 'numeric' }).format(date);
+  return new Intl.DateTimeFormat(numberLocale(), { day: 'numeric', month: 'short', year: 'numeric' }).format(date);
 }
 
 /** Weekday name; 0 = Sunday, as the server counts. */
