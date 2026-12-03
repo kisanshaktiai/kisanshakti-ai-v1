@@ -2,19 +2,18 @@ import { useState, useMemo, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useProactiveAlerts, ProactiveAlert } from '@/hooks/useProactiveAlerts';
-import { Card, CardContent } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { AlertEvidenceSection } from '@/components/proactive/AlertEvidenceSection';
-import { LandRef } from '@/components/land/LandRef';
+import { CropImage } from '@/components/crops/CropImage';
+import { useCropNames } from '@/hooks/useCropNames';
+import { resolveCrop } from '@/lib/cropNames';
 import {
   AlertTriangle, Bell, CheckCircle, CloudRain, Bug,
   Droplets, Thermometer, Leaf, Clock, Volume2,
   ChevronRight, Sprout, Wind, X, MessageCircle,
-  ArrowLeft, History, RotateCcw, Share2, Satellite,
+  ArrowLeft, History, RotateCcw, Share2, Satellite, LayoutGrid,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { motion, AnimatePresence, LayoutGroup, useReducedMotion } from 'framer-motion';
 import { useEnhancedTTS } from '@/hooks/useEnhancedTTS';
 import { supabase, getSessionToken } from '@/integrations/supabase/client';
 import { useAuthStore } from '@/stores/authStore';
@@ -45,7 +44,7 @@ const CATEGORY_TOKEN: Record<string, { icon: React.ElementType; tone: Tone }> = 
 
 const toneBg: Record<Tone, string> = {
   destructive: 'bg-destructive/10 text-destructive',
-  warning:     'bg-warning/15 text-warning-foreground',
+  warning:     'bg-warning/15 text-foreground',
   primary:     'bg-primary/10 text-primary',
   success:     'bg-success/10 text-success',
   info:        'bg-accent/30 text-accent-foreground',
@@ -75,9 +74,6 @@ const PRIORITY_DOT: Record<string, string> = {
 const healthTone = (reading?: LandNdviReading): NdviTone | null =>
   reading?.isFresh ? ndviTone(reading.ndvi) : null;
 
-/** Motion timings shared by the cards (ms → s): reveal 420, wash 720. */
-const MOTION = { reveal: 0.42, wash: 0.72, ease: [0.22, 1, 0.36, 1] as const };
-
 /** Alerts built by evaluator v128+ carry trigger_data.graph_advice; only their
  *  action text is decision-graph output, so older rows' action text is not shown. */
 const hasGraphAdvice = (a: ProactiveAlert) => !!a.trigger_data && 'graph_advice' in a.trigger_data;
@@ -89,7 +85,7 @@ function relativeTime(iso: string, lang: string): string {
   let v = diffSec;
   for (const [unit, size] of steps) {
     if (Math.abs(v) < size) {
-      try { return new Intl.RelativeTimeFormat(lang, { numeric: 'auto' }).format(Math.round(v), unit); }
+      try { return new Intl.RelativeTimeFormat(`${lang}-u-nu-latn`, { numeric: 'auto' }).format(Math.round(v), unit); }
       catch { return new Intl.RelativeTimeFormat('en', { numeric: 'auto' }).format(Math.round(v), unit); }
     }
     v /= size;
@@ -104,7 +100,7 @@ export default function ProactiveAlerts() {
   const { alerts, loading, unreadCount, showHistory, setShowHistory, markSeen, markActed, dismissAlert } =
     useProactiveAlerts({ skipRealtime: true });
   const { speak, isSpeaking, stop } = useEnhancedTTS();
-  const reduceMotion = useReducedMotion();
+  const cropNameOf = useCropNames();
   const lang = i18n.language || 'en';
   const { user } = useAuthStore();
   const { tenant } = useTenant();
@@ -289,10 +285,10 @@ export default function ProactiveAlerts() {
   // ---- Loading skeleton ----------------------------------------------------
   if (loading) {
     return (
-      <div className="min-h-full bg-background pb-nav-safe">
-        <div className="px-4 pt-4 space-y-3">
+      <div className="min-h-full pb-nav-safe">
+        <div className="space-y-3 px-[var(--lf-gut)] pt-3">
           {[1, 2, 3].map(i => (
-            <div key={i} className="h-28 rounded-2xl border border-border bg-card animate-pulse" />
+            <div key={i} className="h-28 animate-pulse rounded-[var(--lf-r)] border border-border bg-card" />
           ))}
         </div>
       </div>
@@ -302,18 +298,18 @@ export default function ProactiveAlerts() {
   // ---- Empty state ---------------------------------------------------------
   if (alerts.length === 0 && !showHistory) {
     return (
-      <div className="min-h-full bg-background pb-nav-safe">
+      <div className="min-h-full pb-nav-safe">
         <Header
           t={t} navigate={navigate}
           showHistory={false} setShowHistory={setShowHistory}
           unreadCount={0}
         />
-        <div className="flex flex-col items-center justify-center min-h-[60vh] p-6 text-center">
-          <div className="w-20 h-20 rounded-full bg-success/10 flex items-center justify-center mb-4">
-            <CheckCircle className="h-10 w-10 text-success" />
-          </div>
-          <h2 className="text-xl font-bold mb-2">{t('proactive.allClear', 'All clear')}</h2>
-          <p className="text-muted-foreground text-sm max-w-xs">
+        <div className="mx-auto flex min-h-[60vh] max-w-sm flex-col items-center justify-center gap-2 p-6 text-center">
+          <span className="grid h-16 w-16 place-items-center rounded-3xl bg-success/10 text-success">
+            <CheckCircle className="h-8 w-8" aria-hidden />
+          </span>
+          <h2 className="lf-head text-foreground">{t('proactive.allClear', 'All clear')}</h2>
+          <p className="lf-cap text-muted-foreground">
             {t('proactive.noAlerts', 'No active alerts right now. We will notify you the moment something needs attention.')}
           </p>
         </div>
@@ -323,289 +319,254 @@ export default function ProactiveAlerts() {
 
   // ---- Main ---------------------------------------------------------------
   return (
-    <div className="min-h-full bg-background pb-nav-safe">
+    <div className="min-h-full pb-nav-safe">
       <Header
         t={t} navigate={navigate}
         showHistory={showHistory} setShowHistory={setShowHistory}
         unreadCount={unreadCount}
       />
 
-      <div className="px-4 pt-3 pb-6 space-y-4">
+      <div className="space-y-3 px-[var(--lf-gut)] pb-6 pt-3">
         {/* Ambiguous nursery/transplant dates — ask for one date before we reason */}
         {clarifications.map(c => (
           <AnchorClarificationCard key={c.land_id} item={c} onSubmit={submitSowingDate} />
         ))}
 
-        {/* Mini Report Summary */}
+        {/* How many alerts by urgency, then one pill per land (they wrap; nothing scrolls sideways) */}
         <ReportSummary summary={summary} />
-
-        {/* Land cards row — AI-chat style */}
         {(landBuckets.length > 0 || hasUnresolved) && (
-          <div className="-mx-4">
-            <div className="flex gap-2.5 overflow-x-auto px-4 pb-2 scrollbar-hide snap-x snap-mandatory">
-              <LandCard
-                active={!selectedLandId}
-                onClick={() => setLandFilter(null)}
-                emoji="📋"
-                name={t('alerts.title_all_lands', 'All lands')}
-                subtitle={t('alerts.land_count', { count: summary.lands || 0, defaultValue: '{{count}} lands' })}
-                count={alerts.length}
-                counts={{
-                  CRITICAL: summary.CRITICAL || 0,
-                  HIGH: summary.HIGH || 0,
-                  MEDIUM: summary.MEDIUM || 0,
-                  LOW: summary.LOW || 0,
-                }}
+          <div className="flex flex-wrap gap-2" role="group" aria-label={t('alerts.title_all_lands', 'All lands')}>
+            <LandPill
+              active={!selectedLandId}
+              onClick={() => setLandFilter(null)}
+              name={t('alerts.title_all_lands', 'All lands')}
+              count={alerts.length}
+            />
+            {landBuckets.map(b => (
+              <LandPill
+                key={b.id}
+                active={selectedLandId === b.id}
+                onClick={() => setLandFilter(selectedLandId === b.id ? null : b.id)}
+                cropId={resolveCrop(b.land?.current_crop)?.id ?? null}
+                name={b.name}
+                count={b.count}
+                topPriority={b.topPriority}
               />
-              {landBuckets.map(b => (
-                <LandCard
-                  key={b.id}
-                  active={selectedLandId === b.id}
-                  onClick={() => setLandFilter(selectedLandId === b.id ? null : b.id)}
-                  land={b.land || undefined}
-                  name={b.name}
-                  subtitle={b.land?.area_acres ? `${b.land.area_acres.toFixed(2)} ac` : undefined}
-                  count={b.count}
-                  counts={b.counts}
-                  topPriority={b.topPriority}
-                  ndvi={ndviByLand.get(b.id)}
-                />
-              ))}
-              {hasUnresolved && (
-                <LandCard
-                  active={selectedLandId === '__unresolved__'}
-                  onClick={() => setLandFilter(selectedLandId === '__unresolved__' ? null : '__unresolved__')}
-                  emoji="🌾"
-                  name={t('alerts.other_lands', 'Other lands')}
-                  count={summary.unresolved}
-                  counts={{ CRITICAL: 0, HIGH: 0, MEDIUM: 0, LOW: 0 }}
-                />
-              )}
-            </div>
+            ))}
+            {hasUnresolved && (
+              <LandPill
+                active={selectedLandId === '__unresolved__'}
+                onClick={() => setLandFilter(selectedLandId === '__unresolved__' ? null : '__unresolved__')}
+                name={t('alerts.other_lands', 'Other lands')}
+                count={summary.unresolved}
+              />
+            )}
           </div>
         )}
 
         {/* History banner */}
         {showHistory && (
-          <div className="bg-muted/60 rounded-xl px-3 py-2 text-xs text-muted-foreground flex items-center gap-2">
-            <History className="h-3 w-3" />
+          <p className="flex items-center gap-2 rounded-2xl bg-muted/60 px-3 py-2 lf-cap text-muted-foreground">
+            <History className="h-4 w-4 shrink-0" aria-hidden />
             {t('alerts.history_banner', 'Showing all alerts, including old ones')}
-          </div>
+          </p>
         )}
 
         {/* Filtered empty */}
         {sortedAlerts.length === 0 && (
-          <div className="rounded-2xl border border-dashed border-border p-6 text-center">
-            <Bell className="h-6 w-6 mx-auto text-muted-foreground mb-2" />
-            <p className="text-sm text-muted-foreground">
-              {t('alerts.no_alerts_for_land', 'No alerts for this land')}
-            </p>
+          <div className="flex flex-col items-center gap-2 rounded-[var(--lf-r)] border border-dashed border-border bg-card px-4 py-8 text-center">
+            <span className="grid h-12 w-12 place-items-center rounded-2xl bg-muted text-muted-foreground">
+              <Bell className="h-6 w-6" aria-hidden />
+            </span>
+            <p className="lf-lab text-muted-foreground">{t('alerts.no_alerts_for_land', 'No alerts for this land')}</p>
           </div>
         )}
 
         {/* Alerts */}
-        <LayoutGroup>
-          <AnimatePresence mode="popLayout">
-            {sortedAlerts.map((alert, index) => {
-              const cat = CATEGORY_TOKEN[alert.alert_category] || CATEGORY_TOKEN.GENERAL;
-              const Icon = cat.icon;
-              const title = textOf(alert, 'title');
-              const message = textOf(alert, 'message');
-              const actionText = textOf(alert, 'action_text');
-              const isUnread = alert.status === 'PENDING' || alert.status === 'DELIVERED';
-              const isHistorical = !['PENDING', 'DELIVERED', 'SEEN'].includes(alert.status);
-              const isCritical = alert.priority === 'CRITICAL';
-              const reading: LandNdviReading | undefined = alert.land_id ? ndviByLand.get(alert.land_id) : undefined;
-              // Rail and badge follow priority (how urgent); the card wash follows the land's
-              // satellite crop health (how the crop looks); the icon keeps the category's colour.
-              const railTone: Tone = PRIORITY_TONE[alert.priority] ?? 'muted';
-              const health = healthTone(reading);
+        {sortedAlerts.map((alert) => {
+          const cat = CATEGORY_TOKEN[alert.alert_category] || CATEGORY_TOKEN.GENERAL;
+          const Icon = cat.icon;
+          const title = textOf(alert, 'title');
+          const message = textOf(alert, 'message');
+          const actionText = textOf(alert, 'action_text');
+          const isUnread = alert.status === 'PENDING' || alert.status === 'DELIVERED';
+          const isHistorical = !['PENDING', 'DELIVERED', 'SEEN'].includes(alert.status);
+          const isCritical = alert.priority === 'CRITICAL';
+          const reading: LandNdviReading | undefined = alert.land_id ? ndviByLand.get(alert.land_id) : undefined;
+          // The chip follows priority (how urgent); the card tint follows the land's satellite
+          // crop health (how the crop looks); the icon keeps the category's colour.
+          const railTone: Tone = PRIORITY_TONE[alert.priority] ?? 'muted';
+          const health = healthTone(reading);
+          const landCropId = resolveCrop(alert.land?.current_crop)?.id ?? null;
+          const landCrop = alert.land?.current_crop ? cropNameOf(alert.land.current_crop, landCropId) : null;
 
-              return (
-                <motion.div
-                  key={alert.id}
-                  layout={!reduceMotion}
-                  initial={reduceMotion ? false : { opacity: 0, y: 14, scale: 0.98 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.96 }}
-                  transition={{ duration: MOTION.reveal, ease: MOTION.ease, delay: reduceMotion ? 0 : Math.min(index, 6) * 0.05 }}
+          return (
+            <article
+              key={alert.id}
+              onClick={() => isUnread && markSeen(alert.id)}
+              style={health ? { backgroundColor: health.surface, borderColor: health.border } : undefined}
+              className={cn(
+                'relative overflow-hidden rounded-[var(--lf-r)] border border-border bg-card p-3',
+                isHistorical && 'opacity-70',
+                isCritical && !isHistorical && 'border-destructive/50',
+              )}
+            >
+              <div className="flex items-start gap-3">
+                <span className={cn('relative grid h-11 w-11 shrink-0 place-items-center rounded-2xl', toneBg[cat.tone])}>
+                  <Icon className="h-5 w-5" aria-hidden />
+                  {isUnread && <span aria-hidden className={cn('absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full border-2 border-card', toneRail[railTone])} />}
+                </span>
+
+                <div className="min-w-0 flex-1">
+                  <h3 className="lf-lab break-words text-foreground">{title}</h3>
+                  {/* Meta: priority • time • status */}
+                  <div className="mt-1 flex flex-wrap items-center gap-1.5 lf-cap text-muted-foreground">
+                    <span className={cn('inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-semibold', toneBg[railTone])}>
+                      <span className={cn('h-1.5 w-1.5 rounded-full', PRIORITY_DOT[alert.priority] || 'bg-muted-foreground')} />
+                      {t(`proactive.priority.${alert.priority.toLowerCase()}`, alert.priority)}
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <Clock className="h-3.5 w-3.5" aria-hidden />
+                      {relativeTime(alert.created_at, lang)}
+                    </span>
+                    {isHistorical && (
+                      <span className="rounded-full border border-border bg-muted px-2.5 py-0.5 font-semibold">
+                        {t(`alerts.status.${alert.status.toLowerCase()}`, alert.status)}
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                <button
+                  className={cn(
+                    'grid h-11 w-11 shrink-0 place-items-center rounded-full border border-border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                    isSpeaking ? 'bg-primary/15 text-primary' : 'bg-background text-muted-foreground hover:text-foreground',
+                  )}
+                  onClick={(e) => { e.stopPropagation(); handleSpeak(alert); }}
+                  aria-label={t('alerts.speak', 'Read aloud')}
                 >
-                  <Card
-                    onClick={() => isUnread && markSeen(alert.id)}
-                    style={health ? { backgroundColor: health.surface, borderColor: health.border } : undefined}
-                    className={cn(
-                      'relative overflow-hidden rounded-2xl border border-border bg-card transition-colors duration-500',
-                      isHistorical && 'opacity-70',
-                      isCritical && !isHistorical && 'ring-1 ring-destructive/40',
-                    )}
+                  <Volume2 className="h-5 w-5" aria-hidden />
+                </button>
+              </div>
+
+              {/* Which land: crop photo, land name, crop and area, then the satellite reading */}
+              {alert.land_id && (
+                <div className="mt-2.5 flex items-center gap-2.5 rounded-2xl bg-background/70 p-2">
+                  {landCropId ? (
+                    <CropImage thumbOnly cropId={landCropId} cropName={landCrop || ''} className="h-10 w-10 rounded-xl border border-border text-lg" />
+                  ) : (
+                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-border bg-primary/10 text-primary">
+                      <Sprout className="h-5 w-5" aria-hidden />
+                    </span>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <p className="lf-cap break-words font-semibold text-foreground">
+                      {alert.land?.name || alert.land_name || t('alerts.unknown_land', '(unknown land)')}
+                      {(landCrop || alert.land?.area_acres) && (
+                        <span className="font-normal text-muted-foreground">
+                          {' · '}{[landCrop, alert.land?.area_acres ? `${alert.land.area_acres.toFixed(2)} ${t('alerts.acres_short', 'ac')}` : null].filter(Boolean).join(' · ')}
+                        </span>
+                      )}
+                    </p>
+                    <NdviChip reading={reading} lang={lang} tone={health} />
+                  </div>
+                </div>
+              )}
+
+              <p className="mt-2.5 break-words text-base leading-relaxed text-foreground">{message}</p>
+
+              {/* Action — only when it is decision-graph output (v128+ alerts) */}
+              {actionText && (
+                <p className="mt-2.5 flex items-start gap-1.5 rounded-2xl bg-primary/10 px-3 py-2 lf-cap font-semibold text-primary">
+                  <ChevronRight className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+                  <span className="min-w-0 break-words">{actionText}</span>
+                </p>
+              )}
+
+              <AlertEvidenceSection triggerData={alert.trigger_data || {}} category={alert.alert_category} />
+
+              {/* One-tap germination question (DB-authored options) */}
+              {(alert.trigger_data as any)?.question?.type === 'GERMINATION_CHECK' &&
+                alert.status !== 'ACTED' &&
+                !(alert.land_id && ambiguousLandIds.has(alert.land_id)) && (
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                    {((alert.trigger_data as any).question.options || []).map((opt: any) => (
+                      <Button
+                        key={opt.key}
+                        variant={opt.confirmed ? 'default' : 'outline'}
+                        disabled={answeringAlertId === alert.id}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleGerminationAnswer(alert, opt.confirmed === true);
+                        }}
+                        className="h-11 rounded-full border-border px-4"
+                      >
+                        {opt[`label_${lang}`] || opt.label_en || opt.key}
+                      </Button>
+                    ))}
+                  </div>
+                )}
+
+              {/* Harvest card: after the harvest date, before the land is freed */}
+              {(() => {
+                const hq = harvestQuestionOf(alert);
+                if (!hq || isHistorical || alert.status === 'ACTED' || !(localDayIso() > hq.harvest_date.slice(0, 10))) return null;
+                return (
+                  <Button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setHarvestCard({ alertId: alert.id, landId: hq.land_id, landName: alert.land?.name || alert.trigger_data?.land_name || null, question: hq });
+                    }}
+                    className="mt-3 h-12 w-full gap-1.5 rounded-full lf-lab"
                   >
-                    {/* Crop-health wash: grows in once from the top corner; finished state when motion is reduced */}
-                    {health && (
-                      <motion.span
-                        aria-hidden
-                        className="pointer-events-none absolute inset-0"
-                        style={{ background: `radial-gradient(130% 90% at 100% 0%, ${health.softSurface}, transparent 65%)` }}
-                        initial={reduceMotion ? false : { opacity: 0, scale: 0.9 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        transition={{ duration: MOTION.wash, ease: MOTION.ease, delay: reduceMotion ? 0 : Math.min(index, 6) * 0.05 }}
-                      />
-                    )}
-                    {/* Left rail: the alert's own priority */}
-                    <span aria-hidden className={cn('absolute left-0 top-0 bottom-0 w-1.5', toneRail[railTone])} />
-                    {isUnread && !reduceMotion && (
-                      <motion.span aria-hidden className={cn('absolute left-0 top-0 bottom-0 w-1.5', toneRail[railTone])}
-                        animate={{ opacity: [1, 0.35, 1] }} transition={{ duration: 2.4, repeat: 2 }} />
-                    )}
+                    <Sprout className="h-5 w-5" aria-hidden />
+                    {t('alerts.harvest.update_button', 'Enter the harvest date')}
+                  </Button>
+                );
+              })()}
 
-                    <CardContent className="relative p-3 pl-4">
-                      <div className="flex items-start gap-3">
-                        <div className={cn('w-10 h-10 rounded-xl flex items-center justify-center shrink-0', toneBg[cat.tone])}>
-                          <Icon className="h-5 w-5" />
-                        </div>
+              {/* One-tap "I watered this field" on a live irrigation alert */}
+              {alert.alert_category === 'IRRIGATION' && !isHistorical && alert.land_id && (
+                <Button
+                  variant="outline"
+                  disabled={answeringAlertId === alert.id}
+                  onClick={(e) => { e.stopPropagation(); handleIrrigationAnswer(alert); }}
+                  className="mt-3 h-auto min-h-12 w-full gap-1.5 whitespace-normal rounded-full border-primary/40 bg-background py-2 text-primary lf-lab"
+                >
+                  <Droplets className="h-5 w-5 shrink-0" aria-hidden />
+                  {t('alerts.water.i_watered', 'I gave this field a full watering')}
+                </Button>
+              )}
 
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-start justify-between gap-2">
-                            <h3 className="font-semibold text-[15px] leading-snug text-foreground line-clamp-2 flex-1">{title}</h3>
-                            <button
-                              className={cn(
-                                'shrink-0 h-9 w-9 rounded-full flex items-center justify-center transition-colors',
-                                isSpeaking ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground hover:bg-accent',
-                              )}
-                              onClick={(e) => { e.stopPropagation(); handleSpeak(alert); }}
-                              aria-label={t('alerts.speak', 'Read aloud')}
-                            >
-                              <Volume2 className={cn('h-4 w-4', isSpeaking && 'animate-pulse')} />
-                            </button>
-                          </div>
-
-                          {/* Meta: priority • land • time • status */}
-                          <div className="flex items-center gap-2 flex-wrap mt-1.5 lf-fs-cap text-muted-foreground">
-                            <Badge variant="outline" className={cn('h-5 px-1.5 gap-1 border-transparent', toneBg[railTone])}>
-                              <span className={cn('w-1.5 h-1.5 rounded-full', PRIORITY_DOT[alert.priority] || 'bg-muted-foreground')} />
-                              <span className="lf-fs-cap font-medium uppercase tracking-wide">
-                                {t(`proactive.priority.${alert.priority.toLowerCase()}`, alert.priority)}
-                              </span>
-                            </Badge>
-                            {alert.land ? (
-                              <LandRef land={alert.land} showArea className="lf-fs-cap" />
-                            ) : alert.land_id ? (
-                              <span className="italic">🌾 {alert.land_name || t('alerts.unknown_land', '(unknown land)')}</span>
-                            ) : null}
-                            <span className="flex items-center gap-0.5">
-                              <Clock className="h-3 w-3" />
-                              {relativeTime(alert.created_at, lang)}
-                            </span>
-                            {isHistorical && (
-                              <Badge variant="outline" className="h-5 px-1.5 lf-fs-cap border-border bg-muted">
-                                {t(`alerts.status.${alert.status.toLowerCase()}`, alert.status)}
-                              </Badge>
-                            )}
-                          </div>
-                          {alert.land_id && <NdviChip reading={reading} lang={lang} tone={health} reduceMotion={!!reduceMotion} />}
-                        </div>
-                      </div>
-
-                      <p className="text-[15px] text-foreground mt-2.5 leading-relaxed">{message}</p>
-
-                      {/* Action — only when it is decision-graph output (v128+ alerts) */}
-                      {actionText && (
-                        <div className="mt-2.5 flex items-start gap-1.5 text-xs font-medium text-primary bg-primary/10 rounded-xl px-3 py-2">
-                          <ChevronRight className="h-4 w-4 shrink-0 mt-px" />
-                          <span className="leading-snug">{actionText}</span>
-                        </div>
-                      )}
-
-                      <AlertEvidenceSection triggerData={alert.trigger_data || {}} category={alert.alert_category} />
-
-                      {/* One-tap germination question (DB-authored options) */}
-                      {(alert.trigger_data as any)?.question?.type === 'GERMINATION_CHECK' &&
-                        alert.status !== 'ACTED' &&
-                        !(alert.land_id && ambiguousLandIds.has(alert.land_id)) && (
-                          <div className="flex flex-wrap items-center gap-2 mt-3">
-                            {((alert.trigger_data as any).question.options || []).map((opt: any) => (
-                              <Button
-                                key={opt.key}
-                                size="sm"
-                                variant={opt.confirmed ? 'default' : 'outline'}
-                                disabled={answeringAlertId === alert.id}
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleGerminationAnswer(alert, opt.confirmed === true);
-                                }}
-                                className="rounded-full h-9 text-xs"
-                              >
-                                {opt[`label_${lang}`] || opt.label_en || opt.key}
-                              </Button>
-                            ))}
-                          </div>
-                        )}
-
-                      {/* Harvest card: after the harvest date, before the land is freed */}
-                      {(() => {
-                        const hq = harvestQuestionOf(alert);
-                        if (!hq || isHistorical || alert.status === 'ACTED' || !(localDayIso() > hq.harvest_date.slice(0, 10))) return null;
-                        return (
-                          <Button
-                            size="sm"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setHarvestCard({ alertId: alert.id, landId: hq.land_id, landName: alert.land?.name || alert.trigger_data?.land_name || null, question: hq });
-                            }}
-                            className="mt-3 h-10 w-full rounded-full gap-1.5 text-sm"
-                          >
-                            <Sprout className="h-4 w-4" />
-                            {t('alerts.harvest.update_button', 'Enter the harvest date')}
-                          </Button>
-                        );
-                      })()}
-
-                      {/* One-tap "I watered this field" on a live irrigation alert */}
-                      {alert.alert_category === 'IRRIGATION' && !isHistorical && alert.land_id && (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          disabled={answeringAlertId === alert.id}
-                          onClick={(e) => { e.stopPropagation(); handleIrrigationAnswer(alert); }}
-                          className="mt-3 h-10 w-full rounded-full gap-1.5 text-sm border-primary/40 text-primary"
-                        >
-                          <Droplets className="h-4 w-4" />
-                          {t('alerts.water.i_watered', 'I gave this field a full watering')}
-                        </Button>
-                      )}
-
-                      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-2 mt-3 pt-2.5 border-t border-border/60">
-                        <ChipButton onClick={(e) => { e.stopPropagation(); handleAskAI(alert); }} icon={<MessageCircle className="h-3.5 w-3.5" />}>
-                          {t('proactive.askAI', 'Ask AI')}
-                        </ChipButton>
-                        <ChipButton onClick={(e) => { e.stopPropagation(); handleShare(alert); }} icon={<Share2 className="h-3.5 w-3.5" />}>
-                          {t('alerts.share', 'Share')}
-                        </ChipButton>
-                        {!isHistorical && (
-                          <div className="ml-auto flex items-center gap-1.5">
-                            <ChipButton
-                              onClick={(e) => { e.stopPropagation(); dismissAlert(alert.id); }}
-                              icon={<X className="h-3.5 w-3.5" />}
-                              variant="ghost"
-                            >
-                              {t('alerts.dismiss', 'Dismiss')}
-                            </ChipButton>
-                            <ChipButton
-                              onClick={(e) => { e.stopPropagation(); markActed(alert.id); }}
-                              icon={<CheckCircle className="h-3.5 w-3.5" />}
-                              variant="primary"
-                            >
-                              {t('proactive.done', 'Done')}
-                            </ChipButton>
-                          </div>
-                        )}
-                      </div>
-                    </CardContent>
-                  </Card>
-                </motion.div>
-              );
-            })}
-          </AnimatePresence>
-        </LayoutGroup>
+              <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border/60 pt-3">
+                <ChipButton onClick={(e) => { e.stopPropagation(); handleAskAI(alert); }} icon={<MessageCircle className="h-4 w-4" aria-hidden />}>
+                  {t('proactive.askAI', 'Ask AI')}
+                </ChipButton>
+                <ChipButton onClick={(e) => { e.stopPropagation(); handleShare(alert); }} icon={<Share2 className="h-4 w-4" aria-hidden />}>
+                  {t('alerts.share', 'Share')}
+                </ChipButton>
+                {!isHistorical && (
+                  <div className="ml-auto flex items-center gap-2">
+                    <ChipButton
+                      onClick={(e) => { e.stopPropagation(); dismissAlert(alert.id); }}
+                      icon={<X className="h-4 w-4" aria-hidden />}
+                      variant="ghost"
+                    >
+                      {t('alerts.dismiss', 'Dismiss')}
+                    </ChipButton>
+                    <ChipButton
+                      onClick={(e) => { e.stopPropagation(); markActed(alert.id); }}
+                      icon={<CheckCircle className="h-4 w-4" aria-hidden />}
+                      variant="primary"
+                    >
+                      {t('proactive.done', 'Done')}
+                    </ChipButton>
+                  </div>
+                )}
+              </div>
+            </article>
+          );
+        })}
       </div>
 
       <HarvestConfirmDialog
@@ -624,41 +585,31 @@ export default function ProactiveAlerts() {
 
 /** The land's newest quality-passed satellite reading, with its date and a crop-health meter;
  *  marked old (and left uncoloured) when the DB says it is not fresh. */
-function NdviChip({ reading, lang, tone, reduceMotion }: {
-  reading: LandNdviReading | undefined; lang: string; tone: NdviTone | null; reduceMotion: boolean;
+function NdviChip({ reading, lang, tone }: {
+  reading: LandNdviReading | undefined; lang: string; tone: NdviTone | null;
 }) {
   const { t } = useTranslation();
   if (!reading) {
-    return <p className="mt-1 lf-fs-cap text-muted-foreground">🛰️ {t('alerts.ndvi_none', 'No recent satellite picture')}</p>;
-  }
-  const date = new Date(`${reading.date}T00:00:00`).toLocaleDateString(lang === 'en' ? 'en-IN' : lang, { day: 'numeric', month: 'short' });
-  const label = t('alerts.ndvi_chip', { value: formatNdviValue(reading.ndvi), date, defaultValue: 'Satellite {{value}} · {{date}}' });
-  return (
-    <div className="mt-1.5 space-y-1">
-      <p className="inline-flex flex-wrap items-center gap-1 lf-fs-cap text-muted-foreground">
-        <Satellite className="h-3 w-3" style={tone ? { color: tone.color } : undefined} />
-        <span className="font-semibold text-foreground">{label}</span>
-        {!reading.isFresh && <span className="rounded-full bg-muted px-1.5 py-0.5">{t('alerts.ndvi_old', 'old picture')}</span>}
+    return (
+      <p className="mt-0.5 flex items-center gap-1 lf-cap text-muted-foreground">
+        <Satellite className="h-3.5 w-3.5 shrink-0" aria-hidden />{t('alerts.ndvi_none', 'No recent satellite picture')}
       </p>
-      <NdviMeter ndvi={reading.ndvi} tone={tone} reduceMotion={reduceMotion} label={label} />
-    </div>
-  );
-}
-
-/** Slim crop-health bar on the same red→amber→green scale as the card wash. */
-function NdviMeter({ ndvi, tone, reduceMotion, label, className }: {
-  ndvi: number; tone: NdviTone | null; reduceMotion: boolean; label: string; className?: string;
-}) {
-  const pct = Math.max(6, Math.round(ndviRatio(ndvi) * 100));
+    );
+  }
+  const date = new Date(`${reading.date}T00:00:00`).toLocaleDateString(`${lang === 'en' ? 'en-IN' : lang}-u-nu-latn`, { day: 'numeric', month: 'short' });
+  const label = t('alerts.ndvi_chip', { value: formatNdviValue(reading.ndvi), date, defaultValue: 'Satellite {{value}} · {{date}}' });
+  const pct = Math.max(6, Math.round(ndviRatio(reading.ndvi) * 100));
   return (
-    <div role="img" aria-label={label} className={cn('h-1.5 w-full max-w-[160px] rounded-full bg-muted overflow-hidden', className)}>
-      <motion.div
-        className={cn('h-full rounded-full', !tone && 'bg-muted-foreground/40')}
-        style={tone ? { backgroundColor: tone.color } : undefined}
-        initial={reduceMotion ? false : { width: '0%' }}
-        animate={{ width: `${pct}%` }}
-        transition={{ duration: MOTION.wash, ease: MOTION.ease, delay: reduceMotion ? 0 : 0.15 }}
-      />
+    <div className="mt-0.5 space-y-1">
+      <p className="flex flex-wrap items-center gap-1 lf-cap text-muted-foreground">
+        <Satellite className="h-3.5 w-3.5 shrink-0" style={tone ? { color: tone.color } : undefined} aria-hidden />
+        <span className="font-semibold text-foreground">{label}</span>
+        {!reading.isFresh && <span className="rounded-full bg-muted px-2">{t('alerts.ndvi_old', 'old picture')}</span>}
+      </p>
+      {/* Slim crop-health bar on the same red→amber→green scale as the card tint. */}
+      <div role="img" aria-label={label} className="h-1.5 w-full max-w-[160px] overflow-hidden rounded-full bg-muted">
+        <div className={cn('h-full rounded-full', !tone && 'bg-muted-foreground/40')} style={{ width: `${pct}%`, ...(tone ? { backgroundColor: tone.color } : {}) }} />
+      </div>
     </div>
   );
 }
@@ -667,27 +618,23 @@ function Header({
   t, navigate, showHistory, setShowHistory, unreadCount,
 }: any) {
   return (
-    <div className="sticky top-0 z-20 bg-background border-b border-border">
-      <div className="px-3 py-2 flex items-center gap-2">
-        <Button variant="ghost" size="icon" onClick={() => navigate('/app/home')} aria-label={t('common.back')} className="h-9 w-9 rounded-lg shrink-0">
-          <ArrowLeft className="h-4 w-4" />
+    <div className="sticky top-0 z-20 border-b border-border bg-background">
+      <div className="flex items-center gap-1 py-1.5 pl-1 pr-3">
+        <Button variant="ghost" size="icon" onClick={() => navigate('/app/home')} aria-label={t('common.back')} className="h-12 w-12 shrink-0 rounded-full">
+          <ArrowLeft className="h-5 w-5" />
         </Button>
-        <div className="flex-1 min-w-0 flex items-center gap-1.5">
-          <Bell className="h-4 w-4 text-primary shrink-0" />
-          <h1 className="text-sm font-bold truncate">
-            {t('proactive.title', 'Proactive Alerts')}
-          </h1>
+        <h1 className="flex min-w-0 flex-1 items-center gap-2 lf-lab text-foreground">
+          <span className="truncate">{t('proactive.title', 'Proactive Alerts')}</span>
           {unreadCount > 0 && (
-            <Badge className="bg-destructive text-destructive-foreground lf-fs-cap h-4 px-1.5 shrink-0">{unreadCount}</Badge>
+            <span className="grid h-6 min-w-6 shrink-0 place-items-center rounded-full bg-destructive px-1.5 lf-cap font-bold text-destructive-foreground">{unreadCount}</span>
           )}
-        </div>
+        </h1>
         <Button
           variant={showHistory ? 'default' : 'outline'}
-          size="sm"
-          className="h-10 lf-fs-cap gap-1 rounded-full px-3 shrink-0"
+          className="h-11 shrink-0 gap-1.5 rounded-full border-border px-3.5 lf-cap font-semibold"
           onClick={() => setShowHistory(!showHistory)}
         >
-          {showHistory ? <RotateCcw className="h-3 w-3" /> : <History className="h-3 w-3" />}
+          {showHistory ? <RotateCcw className="h-4 w-4" aria-hidden /> : <History className="h-4 w-4" aria-hidden />}
           {showHistory ? t('alerts.current', 'Current') : t('alerts.history', 'History')}
         </Button>
       </div>
@@ -695,6 +642,7 @@ function Header({
   );
 }
 
+/** Alerts by urgency in one line: total, then a chip per priority that has any. */
 function ReportSummary({ summary }: { summary: any }) {
   const { t } = useTranslation();
   const total = summary.total || 0;
@@ -706,31 +654,17 @@ function ReportSummary({ summary }: { summary: any }) {
   ] as { tone: Tone; value: number; key: string }[]).filter(s => s.value > 0);
 
   return (
-    <div className="rounded-xl border border-border bg-card px-3 py-2 flex items-center gap-3">
-      <div className="flex items-baseline gap-1 shrink-0">
-        <span className="text-xl font-bold leading-none">{total}</span>
-        <span className="lf-fs-cap text-muted-foreground uppercase tracking-wide">
-          {t('alerts.alerts_count', { count: total, defaultValue: 'alerts' })}
-        </span>
-      </div>
-      <span className="text-muted-foreground/40 text-xs">·</span>
-      <div className="lf-fs-cap text-muted-foreground shrink-0">
-        {t('alerts.land_count', { count: summary.lands || 0, defaultValue: '{{count}} lands' })}
-      </div>
-      <div className="flex-1 min-w-0">
-        {total > 0 && (
-          <div className="flex h-1.5 rounded-full overflow-hidden bg-muted">
-            {segments.map(s => (
-              <div key={s.key} style={{ width: `${(s.value / total) * 100}%` }} className={cn(toneRail[s.tone])} title={`${s.key}: ${s.value}`} />
-            ))}
-          </div>
-        )}
-      </div>
-      <div className="flex items-center gap-1.5 shrink-0">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-[var(--lf-r)] border border-border bg-card px-3 py-2.5">
+      <p className="flex items-baseline gap-1.5">
+        <span className="lf-head leading-none text-foreground">{total}</span>
+        <span className="lf-cap text-muted-foreground">{t('alerts.alerts_count', { count: total, defaultValue: 'alerts' })}</span>
+        <span className="lf-cap text-muted-foreground">· {t('alerts.land_count', { count: summary.lands || 0, defaultValue: '{{count}} lands' })}</span>
+      </p>
+      <div className="ml-auto flex flex-wrap items-center gap-1.5">
         {segments.map(s => (
-          <span key={s.key} className="inline-flex items-center gap-0.5 lf-fs-cap font-semibold text-muted-foreground">
-            <span className={cn('w-1.5 h-1.5 rounded-full', toneRail[s.tone])} />
-            {s.value}
+          <span key={s.key} className={cn('inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 lf-cap font-semibold', toneBg[s.tone])}>
+            <span className={cn('h-1.5 w-1.5 rounded-full', toneRail[s.tone])} />
+            {s.value} {t(`proactive.priority.${s.key.toLowerCase()}`, s.key)}
           </span>
         ))}
       </div>
@@ -738,81 +672,38 @@ function ReportSummary({ summary }: { summary: any }) {
   );
 }
 
-/** Crop codes are English data identifiers; the emoji is decoration only. */
-const CROP_EMOJI: Array<[string, string]> = [
-  ['sugarcane', '🎋'], ['cotton', '🪶'], ['rice', '🍚'], ['paddy', '🍚'], ['wheat', '🌾'],
-  ['tomato', '🍅'], ['onion', '🧅'], ['grape', '🍇'], ['maize', '🌽'],
-];
-
-function LandCard({
-  active, onClick, land, emoji, name, subtitle, count, counts, topPriority, ndvi,
-}: {
-  active: boolean;
-  onClick: () => void;
-  land?: { name?: string | null; area_acres?: number | null; current_crop?: string | null; crop_emoji?: string | null };
-  emoji?: string;
-  name: string;
-  subtitle?: string;
-  count: number;
-  counts: { CRITICAL: number; HIGH: number; MEDIUM: number; LOW: number };
-  topPriority?: string;
-  ndvi?: LandNdviReading;
+/** One land in the filter row: crop photo, name and how many alerts it has. */
+function LandPill({ active, onClick, cropId, name, count, topPriority }: {
+  active: boolean; onClick: () => void; cropId?: string | null; name: string; count: number; topPriority?: string;
 }) {
-  const reduceMotion = useReducedMotion();
-  const crop = String(land?.current_crop ?? '').toLowerCase();
-  const displayEmoji = emoji ?? land?.crop_emoji ?? CROP_EMOJI.find(([k]) => crop.includes(k))?.[1] ?? '🌾';
-  const health = healthTone(ndvi);
-
-  const dotSegs = (['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'] as const)
-    .map(k => ({ k, v: counts[k] }))
-    .filter(s => s.v > 0);
-
   return (
-    <motion.button
+    <button
+      type="button"
+      aria-pressed={active}
       onClick={onClick}
-      whileTap={reduceMotion ? undefined : { scale: 0.97 }}
-      style={health && !active ? { backgroundColor: health.surface, borderColor: health.border } : undefined}
       className={cn(
-        'shrink-0 snap-start w-[118px] rounded-xl border px-2.5 py-2 text-left transition-colors duration-500 flex flex-col gap-1.5 min-h-11',
-        active ? 'ring-2 ring-primary/50 bg-primary/10 border-primary' : 'bg-card border-border hover:bg-accent/30',
+        'flex min-h-11 max-w-full items-center gap-2 rounded-full border py-1 pl-1.5 pr-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+        active ? 'border-primary bg-primary/10' : 'border-border bg-card hover:bg-muted/60',
       )}
     >
-      <div className="flex items-center justify-between gap-1.5">
-        <span className="text-base leading-none" aria-hidden>{displayEmoji}</span>
-        <span className={cn(
-          'min-w-[20px] h-5 px-1.5 rounded-full lf-fs-cap font-bold inline-flex items-center justify-center leading-none',
-          count === 0 ? 'bg-muted text-muted-foreground' :
-          topPriority === 'CRITICAL' ? 'bg-destructive text-destructive-foreground' :
-          topPriority === 'HIGH' ? 'bg-warning text-warning-foreground' :
-          'bg-primary text-primary-foreground',
-        )}>
-          {count}
+      {cropId ? (
+        <CropImage thumbOnly cropId={cropId} cropName={name} className="h-8 w-8 rounded-full border border-border text-sm" />
+      ) : (
+        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground">
+          <LayoutGrid className="h-4 w-4" aria-hidden />
         </span>
-      </div>
-      <div className="min-w-0">
-        <div className="text-[12px] font-semibold text-foreground truncate leading-tight">{name}</div>
-        {subtitle && <div className="lf-fs-cap text-muted-foreground truncate leading-tight">{subtitle}</div>}
-      </div>
-      {dotSegs.length > 0 && (
-        <div className="flex items-center gap-1 -mt-0.5">
-          {dotSegs.map(s => (
-            <span key={s.k} className="inline-flex items-center gap-0.5">
-              <span className={cn('w-1 h-1 rounded-full', PRIORITY_DOT[s.k])} />
-              <span className="lf-fs-cap text-muted-foreground font-medium leading-none">{s.v}</span>
-            </span>
-          ))}
-        </div>
       )}
-      {ndvi && (
-        <div className="space-y-1">
-          <div className="flex items-center gap-1 lf-fs-cap leading-none text-muted-foreground">
-            <Satellite className="h-2.5 w-2.5" style={health ? { color: health.color } : undefined} />
-            <span className={cn('font-semibold', ndvi.isFresh ? 'text-foreground' : 'text-muted-foreground')}>NDVI {formatNdviValue(ndvi.ndvi)}</span>
-          </div>
-          <NdviMeter ndvi={ndvi.ndvi} tone={health} reduceMotion={!!reduceMotion} label={`NDVI ${formatNdviValue(ndvi.ndvi)}`} className="h-1" />
-        </div>
-      )}
-    </motion.button>
+      <span className="min-w-0 truncate lf-cap font-semibold text-foreground">{name}</span>
+      <span className={cn(
+        'grid h-6 min-w-6 shrink-0 place-items-center rounded-full px-1.5 lf-cap font-bold',
+        count === 0 ? 'bg-muted text-muted-foreground' :
+        topPriority === 'CRITICAL' ? 'bg-destructive text-destructive-foreground' :
+        topPriority === 'HIGH' ? 'bg-warning text-warning-foreground' :
+        'bg-primary text-primary-foreground',
+      )}>
+        {count}
+      </span>
+    </button>
   );
 }
 
@@ -826,11 +717,12 @@ function ChipButton({
 }) {
   return (
     <button
+      type="button"
       onClick={onClick}
       className={cn(
-        'inline-flex items-center gap-1 h-9 px-3 rounded-full text-xs font-medium transition-colors',
+        'inline-flex h-11 items-center gap-1.5 rounded-full px-3.5 lf-cap font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
         variant === 'primary' && 'bg-primary text-primary-foreground hover:bg-primary/90',
-        variant === 'default' && 'bg-muted text-foreground hover:bg-accent/60',
+        variant === 'default' && 'border border-border bg-background text-foreground hover:bg-muted/60',
         variant === 'ghost' && 'text-muted-foreground hover:bg-muted',
       )}
     >

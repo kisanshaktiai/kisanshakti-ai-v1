@@ -5,6 +5,9 @@
  */
 
 /** Locale-aware number, e.g. 15.8 → "15.8" in the farmer's locale. */
+/** The app language with Latin digits, so numbers and dates read the same on every screen. */
+export const latnLocale = (language?: string): string | undefined => (language ? `${language}-u-nu-latn` : undefined);
+
 export function formatNumber(value: number | null | undefined, digits = 0, locale?: string): string {
   if (value == null || Number.isNaN(value)) return '—';
   return new Intl.NumberFormat(locale, { maximumFractionDigits: digits, minimumFractionDigits: 0 }).format(value);

@@ -1,11 +1,11 @@
 import { cn } from '@/lib/utils';
 import type { LandAnalytics } from '@/lib/analytics/reportEngine';
-import { MapPin, Layers } from 'lucide-react';
+import { LayoutGrid, Sprout } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useCropNames } from '@/hooks/useCropNames';
-import { useAuthStore } from '@/stores/authStore';
-import { useTenant } from '@/contexts/TenantContext';
-import { useSignedSatelliteImage } from '@/hooks/useSignedSatelliteImage';
+import { CropImage } from '@/components/crops/CropImage';
+import { resolveCrop } from '@/lib/cropNames';
+import { formatNumber, latnLocale } from '@/lib/analytics/formulas';
 
 interface Props {
   perLand: LandAnalytics[];
@@ -14,70 +14,40 @@ interface Props {
   totalAreaAcres: number;
 }
 
-/**
- * lands.ndvi_thumbnail_url holds a storage PATH in the private satellite bucket, not a URL,
- * so it has to be signed before it can be shown. Until it is (or if it cannot be), the map-pin
- * icon behind it stays visible instead of a broken image.
- */
-function LandSatelliteThumb({ landId, path }: { landId: string; path: string | null }) {
-  const { session } = useAuthStore();
-  const { tenant } = useTenant();
-  const image = useSignedSatelliteImage(path, session?.farmerId, session?.tenantId ?? tenant?.id, landId);
-  if (!image.url) return null;
-  return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img src={image.url} alt="" className="absolute inset-0 w-full h-full object-contain bg-muted" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
-  );
-}
+const pill = (active: boolean) => cn(
+  'flex min-h-11 max-w-full items-center gap-2 rounded-full border py-1 pl-1.5 pr-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+  active ? 'border-primary bg-primary/10' : 'border-border bg-card hover:bg-muted/60',
+);
 
+/** Whole farm or one land: pills with the crop photo that wrap, so nothing scrolls sideways. */
 export function LandSelectorRail({ perLand, selectedId, onSelect, totalAreaAcres }: Props) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const cropNameOf = useCropNames();
+  const locale = latnLocale(i18n.language);
+  const acre = t('analytics.units.acre', 'ac');
   return (
-    <div className="overflow-x-auto no-scrollbar -mx-4 px-4">
-      <div className="flex gap-2 pb-1">
-        <button
-          type="button"
-          onClick={() => onSelect('all')}
-          className={cn(
-            'shrink-0 w-28 rounded-2xl border p-2 text-left transition-colors',
-            selectedId === 'all'
-              ? 'bg-primary text-primary-foreground border-primary'
-              : 'bg-card text-foreground border-border/60',
-          )}
-        >
-          <div className="w-full h-14 rounded-lg bg-primary/15 flex items-center justify-center mb-1">
-            <Layers className="w-5 h-5" />
-          </div>
-          <p className="lf-fs-cap font-bold leading-tight">{t('analytics.all_farm', 'All Farm')}</p>
-          <p className="lf-fs-cap opacity-80">{totalAreaAcres.toFixed(1)} ac</p>
-        </button>
-        {perLand.map((a) => {
-          const active = a.land.id === selectedId;
-          return (
-            <button
-              key={a.land.id}
-              type="button"
-              onClick={() => onSelect(a.land.id)}
-              className={cn(
-                'shrink-0 w-28 rounded-2xl border p-2 text-left transition-colors',
-                active
-                  ? 'bg-primary text-primary-foreground border-primary'
-                  : 'bg-card text-foreground border-border/60',
-              )}
-            >
-              <div className="relative w-full h-14 rounded-lg overflow-hidden bg-muted flex items-center justify-center mb-1">
-                <MapPin className="w-5 h-5 opacity-60" />
-                <LandSatelliteThumb landId={a.land.id} path={a.land.ndvi_thumbnail_url} />
-              </div>
-              <p className="lf-fs-cap font-bold leading-tight truncate">{a.land.name || '—'}</p>
-              <p className="lf-fs-cap opacity-80 truncate">
-                {(a.land.area_acres ?? 0).toFixed(1)} {t('analytics.units.acre', 'ac')} · {a.land.current_crop ? cropNameOf(a.land.current_crop, (a.land as { current_crop_id?: string | null }).current_crop_id) : t('analytics.no_crop_short', 'fallow')}
-              </p>
-            </button>
-          );
-        })}
-      </div>
+    <div className="flex flex-wrap gap-2" role="group" aria-label={t('analytics.all_farm', 'All Farm')}>
+      <button type="button" aria-pressed={selectedId === 'all'} onClick={() => onSelect('all')} className={pill(selectedId === 'all')}>
+        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground"><LayoutGrid className="h-4 w-4" aria-hidden /></span>
+        <span className="min-w-0 truncate lf-cap font-semibold text-foreground">{t('analytics.all_farm', 'All Farm')}</span>
+        <span className="shrink-0 lf-cap text-muted-foreground">{formatNumber(totalAreaAcres, 1, locale)} {acre}</span>
+      </button>
+      {perLand.map((a) => {
+        const active = selectedId === a.land.id;
+        const cropId = (a.land as { current_crop_id?: string | null }).current_crop_id ?? resolveCrop(a.land.current_crop)?.id ?? null;
+        const crop = a.land.current_crop ? cropNameOf(a.land.current_crop, cropId) : t('analytics.no_crop_short', 'fallow');
+        return (
+          <button key={a.land.id} type="button" aria-pressed={active} onClick={() => onSelect(a.land.id)} className={pill(active)}>
+            {cropId ? (
+              <CropImage thumbOnly cropId={cropId} cropName={crop} className="h-8 w-8 rounded-full border border-border text-sm" />
+            ) : (
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground"><Sprout className="h-4 w-4" aria-hidden /></span>
+            )}
+            <span className="min-w-0 truncate lf-cap font-semibold text-foreground">{a.land.name || '—'}</span>
+            <span className="min-w-0 truncate lf-cap text-muted-foreground">{crop}</span>
+          </button>
+        );
+      })}
     </div>
   );
 }
