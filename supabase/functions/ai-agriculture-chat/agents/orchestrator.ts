@@ -1,4 +1,7 @@
 // CHANGE LOG (newest first)
+// 2026-12-03 17:40 UTC — Land context carries the resolver's crop code as current_crop when the stored crop
+//   name is a display label that is not the code (intent scope / vocabulary / rules / crop names all key on
+//   the code); knowledge-plane exit returns the full data audit instead of the land block only.
 // 2026-11-12 18:45 UTC — Import GraphTruth type alongside buildGraphTruth/assertGraphTruthIntegrity;
 //   TS2304 "Cannot find name 'GraphTruth'" broke deno check on the whole function graph.
 // 2026-10-29 07:20 UTC — Keep GENERAL/KNOWLEDGE informational queries out of rule fallback; preserve explicit observation authority.
@@ -4576,17 +4579,8 @@ export class AIAgentOrchestrator {
             return {
               type: 'DECISION_PROVIDED',
               session_id: sessionId,
-              dataAudit: landContext
-                ? {
-                    land: {
-                      found: true,
-                      land_id: landContext.land_id ?? null,
-                      current_crop: landContext.current_crop ?? null,
-                      growth_stage: landContext.growth_stage ?? null,
-                      days_since_sowing: landContext.days_since_sowing ?? null,
-                    },
-                  }
-                : undefined,
+              // 2026-12-03 — full data audit (land, soil, NDVI, schedule, weather), same builder as the other exits.
+              dataAudit: landContext ? this.buildDataAudit(landContext, await weatherPromise) : undefined,
               communication: {
                 message_id: crypto.randomUUID(),
                 decision_id: knowledgeDecisionId,
@@ -12002,7 +11996,17 @@ export class AIAgentOrchestrator {
 
 
       // CRITICAL FIX: Prioritize crop_schedules, but FALLBACK to lands.current_crop
-      const effectiveCropName = cropSchedule?.crop_name || land.current_crop || null;
+      const storedCropName = cropSchedule?.crop_name || land.current_crop || null;
+      // 2026-12-03 — Crop key. Every DB lookup downstream (intent scope, crop vocabulary, decision rules,
+      // crop-names cache) matches lower(current_crop) against the crop code. When the stored name is a
+      // display label that is not the code, carry the resolver's crop code (crops.value) instead; the
+      // reply's crop name still comes from the crop-names cache by code. A stored name that already
+      // equals the code is passed through unchanged.
+      const resolvedCropCode = phenology?.crop_code ? String(phenology.crop_code).trim().toLowerCase() : null;
+      const effectiveCropName =
+        resolvedCropCode && String(storedCropName ?? '').trim().toLowerCase() !== resolvedCropCode
+          ? resolvedCropCode
+          : storedCropName;
       const effectiveCropVariety = cropSchedule?.crop_variety || null;
 
       // BiologicalState (when locked) is the sole authority for stage/DAS.
