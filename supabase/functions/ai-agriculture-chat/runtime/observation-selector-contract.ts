@@ -1,5 +1,6 @@
 /**
  * CHANGE LOG (audit trail — newest first, keep entries short)
+ * 2026-12-03 18:19 UTC — Preserve nonempty DB knowledge replies regardless of length; rescue or escalate empty decisions instead of throwing HTTP 500.
  * 2026-09-26 18:20 UTC — Empty CLARIFICATION options with zero confirmed observations no longer throw (HTTP 500); logs the violation, tries DB rescue, then true escalation.
  * 2026-09-26 21:40 UTC — Type-only fix: literal 'hypothesis_graph' in graphOptions map now uses `as const` so it matches ObservationOption.source's string-literal type instead of widening to `string`.
  * 2026-07-27 — Track A: retired clarification_fallback_questions; rescue path
@@ -578,6 +579,19 @@ export async function ensureObservationSelectorContract(
 
   // ── Case C: DECISION_PROVIDED with no actionable content → promote.
   if (type === 'DECISION_PROVIDED') {
+    // Knowledge replies contain facts, not treatment actions. Their DB provider
+    // may legitimately return a short crop-master label; length is not evidence
+    // of an empty answer. Require the provider result as well as its source tag
+    // so an arbitrary message cannot bypass the decision contract.
+    const knowledge = response?.decision_output?.knowledge_result;
+    const isKnowledgeReply = response?.decision_output?.metadata?.response_source === 'KNOWLEDGE_PLANE'
+      && knowledge?.handled === true
+      && typeof knowledge.response === 'string'
+      && knowledge.response.trim().length > 0;
+    if (isKnowledgeReply) {
+      return { promoted: false, hydrated: false, option_count: 0, observation_required: false, reason: 'knowledge_response_present' };
+    }
+
     const hasPrimary = !!response?.decision_output?.primary_decision;
     const hasSecondary = Array.isArray(response?.decision_output?.secondary_actions)
       && response.decision_output.secondary_actions.length > 0;
@@ -615,9 +629,21 @@ export async function ensureObservationSelectorContract(
           return { promoted: false, hydrated: false, option_count: 0, observation_required: false, reason: 'true_escalation_no_db_clarification' };
         }
 
-        throw new Error(
-          `OBSERVATION_CONTRACT_VIOLATION: empty_options type=DECISION_PROVIDED reason=no_recommendations crop=${effectiveCtx.cropCode ?? '?'} trace_id=${effectiveCtx.traceId ?? 'n/a'}`,
+        console.error(
+          `[OBSERVATION_CONTRACT] OBSERVATION_CONTRACT_VIOLATION: empty_options type=DECISION_PROVIDED reason=no_recommendations crop=${effectiveCtx.cropCode ?? '?'} trace_id=${effectiveCtx.traceId ?? 'n/a'} action=rescue_then_escalate`,
         );
+        const rescueNoObs = await attemptDbClarificationRescue(response, effectiveCtx);
+        if (rescueNoObs.rescued) {
+          return {
+            promoted: true,
+            hydrated: true,
+            option_count: rescueNoObs.option_count,
+            observation_required: true,
+            reason: `rescued_${rescueNoObs.site}`,
+          };
+        }
+        applyTrueEscalation(response, effectiveCtx, 'EMPTY_DECISION_NO_DB_OPTIONS');
+        return { promoted: false, hydrated: false, option_count: 0, observation_required: false, reason: 'true_escalation_empty_decision' };
       }
       promoteToClarification(response, options, effectiveCtx);
       stampMetadata(response, options.length);

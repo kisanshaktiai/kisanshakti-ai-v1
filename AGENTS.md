@@ -38,3 +38,6 @@
 
 ## Session verification
 - Session lookups retry transient DB read errors and return 503 server_unavailable; session_required (401) only for a missing, expired or inactive session. Why: clients log out on session_required, so a cold-start DB blip must not sign farmers out.
+
+## Chat response contracts
+- Preserve nonempty handled knowledge-provider replies independently of treatment actions or text length; empty decisions use DB clarification rescue then diagnostic escalation, not HTTP 500. Why: short crop-master facts are valid information, while missing evidence must never become invented advice.

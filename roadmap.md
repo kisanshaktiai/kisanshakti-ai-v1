@@ -1,3 +1,9 @@
+# Chat empty-response repair
+- [x] Identify the short DB knowledge reply rejected by the observation contract; preserve it without changing agronomy or database data.
+- [x] Replace the empty-decision throw with existing DB rescue and safe escalation.
+- [x] Five response-contract regressions pass; full chat function Deno check and preview build pass; deployed ai-agriculture-chat and malformed-token probe returns 403 INVALID_TOKEN.
+- [ ] Verify a signed-in chat response: external user-managed farmer session is unavailable in this sandbox.
+
 # Profile save repair
 - [x] Replace farmer profile direct reads/writes with verified-session service actions; no farmer/tenant identity accepted from the form.
 - [x] Repair avatar profile writes, offline profile sync, saved-address fallback and greeting state; provider/account flows already use verified server writers.
