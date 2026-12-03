@@ -1,7 +1,6 @@
-import { lazy, Suspense } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Bell, BookOpen, CreditCard, Lock, PlayCircle } from 'lucide-react';
+import { Bell, BookOpen, ChevronRight, CreditCard, Lock, Play, PlayCircle } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useFeatures } from '@/hooks/useFeatures';
 import { useFarmServicesFlag } from '@/hooks/useFarmServicesFlag';
@@ -9,21 +8,35 @@ import { useYouTubeChannelReels } from '@/hooks/useYouTubeChannelReels';
 import { FarmServicesHomeBlock } from '@/components/home/FarmServicesHomeBlock';
 import '@/living/living.css';
 import { WorkspaceSwitcher } from '@/components/identity/WorkspaceSwitcher';
+import { youTubeThumb, getYouTubeId } from '@/lib/youtube';
+import { cn } from '@/lib/utils';
 
-const VideoHelpCard = lazy(() => import('@/components/home/VideoHelpCard').then((m) => ({ default: m.VideoHelpCard })));
+type Group = 'farm' | 'field' | 'market' | 'account' | 'more';
+const GROUP_ORDER: Group[] = ['farm', 'field', 'market', 'more', 'account'];
 
-/** Screens that have a route but are not in the feature registry (src/config/featureConfig.ts). */
-const MORE: Array<{ path: string; icon: LucideIcon; labelKey: string }> = [
-  { path: '/app/videos', icon: PlayCircle, labelKey: 'living.all.videos' },
-  { path: '/app/advisory', icon: BookOpen, labelKey: 'living.all.advisory' },
-  { path: '/app/notifications/settings', icon: Bell, labelKey: 'living.all.notifications' },
-  { path: '/app/subscription', icon: CreditCard, labelKey: 'living.all.subscription' },
+/** Which block a feature sits in, from its category in the feature registry (src/config/featureConfig.ts). */
+const GROUP_OF_CATEGORY: Record<string, Group> = {
+  'farm-management': 'farm', 'ai-tools': 'farm',
+  tools: 'field',
+  commerce: 'market', community: 'market', resources: 'market',
+  account: 'account',
+};
+
+/** Screens that have a route but are not in the feature registry. */
+const MORE: Array<{ path: string; icon: LucideIcon; labelKey: string; group: Group }> = [
+  { path: '/app/videos', icon: PlayCircle, labelKey: 'living.all.videos', group: 'market' },
+  { path: '/app/advisory', icon: BookOpen, labelKey: 'living.all.advisory', group: 'market' },
+  { path: '/app/subscription', icon: CreditCard, labelKey: 'living.all.subscription', group: 'account' },
+  { path: '/app/notifications/settings', icon: Bell, labelKey: 'living.all.notifications', group: 'account' },
 ];
 
+interface Entry { key: string; icon: LucideIcon; label: string; locked: boolean; go: () => void }
+
 /**
- * "All": every farmer feature in one launcher. The list is the feature registry
- * (useFeatures: tenant switches and plan locks applied), then the routed screens
- * the registry does not hold, then the two blocks the old home carried.
+ * "All": every farmer feature in one launcher, in blocks a farmer can scan: farm and work,
+ * field information, market and learning, account. The list is the feature registry
+ * (useFeatures: tenant switches and plan locks applied) plus the routed screens the registry
+ * does not hold; nearby services and the farming videos keep their own blocks.
  */
 export default function AllFeatures() {
   const { t } = useTranslation();
@@ -32,16 +45,16 @@ export default function AllFeatures() {
   const farmServicesOn = useFarmServicesFlag();
   const { data: videos = [] } = useYouTubeChannelReels(8);
 
-  const listed = [...features].filter((f) => !f.comingSoon && f.enabled).sort((a, b) => a.order - b.order);
+  const groups = new Map<Group, Entry[]>();
+  const add = (group: Group, entry: Entry) => groups.set(group, [...(groups.get(group) ?? []), entry]);
+  [...features].filter((f) => !f.comingSoon && f.enabled).sort((a, b) => a.order - b.order).forEach((f) =>
+    add(GROUP_OF_CATEGORY[f.category ?? ''] ?? 'more', {
+      key: f.id, icon: f.icon as LucideIcon, label: t(f.labelKey), locked: !!f.locked,
+      go: () => navigate(f.locked ? '/app/subscription' : f.path),
+    }));
+  MORE.forEach((m) => add(m.group, { key: m.path, icon: m.icon, label: t(m.labelKey), locked: false, go: () => navigate(m.path) }));
 
-  const tile = (key: string, Icon: LucideIcon, label: string, locked: boolean, onSelect: () => void) => (
-    <button key={key} type="button" onClick={onSelect}
-      className="relative flex min-w-0 flex-col items-center gap-2 rounded-[var(--lf-r)] border border-border bg-card px-2 py-3 text-center" style={{ minHeight: 'calc(var(--lf-tap) * 2)' }}>
-      <span className="lf-tile bg-primary/10 text-primary"><Icon size={24} aria-hidden /></span>
-      <span className="lf-cap w-full font-bold" style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', overflowWrap: 'anywhere' }}>{label}</span>
-      {locked && <span className="absolute end-2 top-2 text-muted-foreground" aria-label={t('living.all.locked')}><Lock size={16} aria-hidden /></span>}
-    </button>
-  );
+  const clips = (videos as Array<{ id: string; title: string; video_url?: string; thumbnail_url?: string | null; total_views?: number; view_count?: number }>).slice(0, 3);
 
   return (
     <div className="flex flex-col gap-5" style={{ padding: '12px var(--lf-gut) 16px', fontSize: 'var(--lf-fs-body)' }}>
@@ -49,16 +62,77 @@ export default function AllFeatures() {
         <h1 className="lf-head min-w-0">{t('living.all.title')}</h1>
         <WorkspaceSwitcher variant="header" />
       </div>
+
+      {GROUP_ORDER.filter((g) => g !== 'account' && groups.get(g)?.length).map((g) => (
+        <section key={g} aria-labelledby={`all-${g}`}>
+          <h2 id={`all-${g}`} className="mb-2 px-1 lf-cap font-bold text-muted-foreground">{t(`living.all.group.${g}`)}</h2>
+          <div className="lf-grid3 rounded-[var(--lf-r)] border border-border bg-card p-2">
+            {groups.get(g)!.map((e) => (
+              <button key={e.key} type="button" onClick={e.go}
+                className="relative flex min-w-0 flex-col items-center gap-1.5 rounded-2xl px-1 py-2.5 text-center transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                style={{ minHeight: 'calc(var(--lf-tap) * 2)' }}>
+                <span className={cn('lf-tile', e.locked ? 'bg-muted text-muted-foreground' : 'bg-primary/10 text-primary')}><e.icon size={24} aria-hidden /></span>
+                <span className="lf-cap w-full font-semibold text-foreground" style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', overflowWrap: 'anywhere' }}>{e.label}</span>
+                {e.locked && <span className="absolute end-1.5 top-1.5 text-muted-foreground" aria-label={t('living.all.locked')}><Lock size={16} aria-hidden /></span>}
+              </button>
+            ))}
+          </div>
+        </section>
+      ))}
+
       {farmServicesOn && <FarmServicesHomeBlock />}
-      <div className="lf-grid3">
-        {listed.map((f) => tile(f.id, f.icon as LucideIcon, t(f.labelKey), !!f.locked, () => navigate(f.locked ? '/app/subscription' : f.path)))}
-        {MORE.map((m) => tile(m.path, m.icon, t(m.labelKey), false, () => navigate(m.path)))}
-      </div>
-      {(videos as unknown[]).length > 0 && (
-        <Suspense fallback={<div className="h-32" aria-hidden />}>
-          <VideoHelpCard videos={videos as never[]} onClick={() => navigate('/app/reels')} />
-        </Suspense>
+
+      {/* Farming videos: three covers that fit the width, then one button to the full list. */}
+      {clips.length > 0 && (
+        <section aria-labelledby="all-videos">
+          <h2 id="all-videos" className="mb-2 px-1 lf-cap font-bold text-muted-foreground">{t('living.all.videosTitle')}</h2>
+          <div className="rounded-[var(--lf-r)] border border-border bg-card p-2">
+            <div className="lf-grid3">
+              {clips.map((video) => {
+                const ytId = video.video_url ? getYouTubeId(video.video_url) : null;
+                const thumb = video.thumbnail_url || (ytId ? youTubeThumb(ytId, 'hq') : null);
+                const views = video.total_views ?? video.view_count ?? 0;
+                return (
+                  <button key={video.id} type="button" onClick={() => navigate('/app/reels')} aria-label={video.title}
+                    className="relative min-w-0 overflow-hidden rounded-2xl bg-muted text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" style={{ aspectRatio: '9 / 16' }}>
+                    {thumb && <img src={thumb} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />}
+                    <span className="absolute inset-0 bg-foreground/25" aria-hidden />
+                    <span className="absolute left-1/2 top-1/2 grid h-10 w-10 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-background text-foreground" aria-hidden>
+                      <Play size={18} fill="currentColor" />
+                    </span>
+                    <span className="absolute inset-x-0 bottom-0 bg-foreground/70 p-1.5 text-background">
+                      <span className="lf-cap block font-semibold" style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', overflowWrap: 'anywhere' }}>{video.title}</span>
+                      {views > 0 && <span className="lf-cap block opacity-80">{t('living.all.views', { count: views })}</span>}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            <button type="button" onClick={() => navigate('/app/reels')}
+              className="mt-2 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-full border border-border lf-cap font-semibold text-foreground hover:bg-muted/60">
+              <PlayCircle size={18} aria-hidden />{t('living.all.videosAll')}
+            </button>
+          </div>
+        </section>
       )}
+
+      {/* Account: rows, because these are settings and not daily tools. */}
+      {groups.get('account')?.length ? (
+        <section aria-labelledby="all-account">
+          <h2 id="all-account" className="mb-2 px-1 lf-cap font-bold text-muted-foreground">{t('living.all.group.account')}</h2>
+          <div className="divide-y divide-border overflow-hidden rounded-[var(--lf-r)] border border-border bg-card">
+            {groups.get('account')!.map((e) => (
+              <button key={e.key} type="button" onClick={e.go}
+                className="flex min-h-14 w-full items-center gap-3 px-3 py-2 text-left transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-primary/10 text-primary"><e.icon size={20} aria-hidden /></span>
+                <span className="min-w-0 flex-1 break-words lf-lab text-foreground">{e.label}</span>
+                {e.locked && <Lock size={16} className="shrink-0 text-muted-foreground" aria-label={t('living.all.locked')} />}
+                <ChevronRight size={20} className="shrink-0 text-muted-foreground" aria-hidden />
+              </button>
+            ))}
+          </div>
+        </section>
+      ) : null}
     </div>
   );
 }

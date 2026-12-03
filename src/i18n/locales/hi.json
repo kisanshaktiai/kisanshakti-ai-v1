@@ -338,7 +338,8 @@
     "open": "मेनू खोलें",
     "close": "मेनू बंद करें",
     "menuOpened": "सुविधा मेनू खोला गया",
-    "proactiveAlerts": "सूचनाएं"
+    "proactiveAlerts": "सूचनाएं",
+    "cropGrowth": "फसल की बढ़त"
   },
   "feature": {
     "title": "सुविधाएं"
