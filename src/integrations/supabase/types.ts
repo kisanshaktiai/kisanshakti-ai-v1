@@ -8176,6 +8176,7 @@ export type Database = {
           country: string | null
           created_at: string | null
           crop_cycle: string
+          crop_id: string | null
           crop_name: string
           crop_variety: string | null
           cultivation_method: string | null
@@ -8296,6 +8297,7 @@ export type Database = {
           country?: string | null
           created_at?: string | null
           crop_cycle?: string
+          crop_id?: string | null
           crop_name: string
           crop_variety?: string | null
           cultivation_method?: string | null
@@ -8415,6 +8417,7 @@ export type Database = {
           country?: string | null
           created_at?: string | null
           crop_cycle?: string
+          crop_id?: string | null
           crop_name?: string
           crop_variety?: string | null
           cultivation_method?: string | null
@@ -8517,6 +8520,20 @@ export type Database = {
           yield_multiplier_target?: number | null
         }
         Relationships: [
+          {
+            foreignKeyName: "crop_schedules_crop_id_fkey"
+            columns: ["crop_id"]
+            isOneToOne: false
+            referencedRelation: "crops"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crop_schedules_crop_id_fkey"
+            columns: ["crop_id"]
+            isOneToOne: false
+            referencedRelation: "v_crop_varieties"
+            referencedColumns: ["crop_id"]
+          },
           {
             foreignKeyName: "crop_schedules_land_id_fkey"
             columns: ["land_id"]
@@ -49431,6 +49448,10 @@ export type Database = {
           match_type: string
           similarity: number
         }[]
+      }
+      resolve_schedule_crop_id: {
+        Args: { p_crop_name: string; p_variety_id: string }
+        Returns: string
       }
       resolve_tenant_by_slug: { Args: { p_slug: string }; Returns: Json }
       resolve_tenant_features: { Args: { _tenant: string }; Returns: Json }
