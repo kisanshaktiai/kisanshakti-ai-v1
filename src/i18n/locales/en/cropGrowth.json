@@ -261,6 +261,35 @@
       "not_seen": "Could not tell",
       "not_readable": "The last photo could not be read. Please take it again in daylight.",
       "note": "The left side is an estimate from the crop stage table. The right side is what was seen in your photo."
-    }
+    },
+    "levels": {
+      "low": "Low",
+      "medium": "Medium",
+      "high": "High",
+      "critical": "Critical"
+    },
+    "severity": {
+      "mild": "Mild",
+      "moderate": "Moderate",
+      "severe": "Severe"
+    },
+    "deviation": {
+      "on_track": "On time",
+      "ahead": "Ahead",
+      "delayed": "Late",
+      "slightly_delayed": "A little late",
+      "significantly_delayed": "Very late"
+    },
+    "alertType": {
+      "observation": "For your notice",
+      "action_required": "Work needed",
+      "critical_risk": "Serious risk"
+    },
+    "stageUnknown": "Not identified",
+    "checked": "Checked",
+    "waiting": "Waiting for check",
+    "photoAlt": "Crop photo",
+    "chooseLand": "Choose land",
+    "riskWord": "Risk"
   }
 }

@@ -261,6 +261,35 @@
       "not_seen": "पता नहीं चला",
       "not_readable": "पिछली फोटो पढ़ी नहीं जा सकी। कृपया दिन के उजाले में दोबारा लें।",
       "note": "बाईं ओर फसल अवस्था तालिका का अनुमान है। दाईं ओर वह है जो आपकी फोटो में दिखा।"
-    }
+    },
+    "levels": {
+      "low": "कम",
+      "medium": "मध्यम",
+      "high": "अधिक",
+      "critical": "गंभीर"
+    },
+    "severity": {
+      "mild": "हल्का",
+      "moderate": "मध्यम",
+      "severe": "गंभीर"
+    },
+    "deviation": {
+      "on_track": "समय पर",
+      "ahead": "आगे",
+      "delayed": "देरी से",
+      "slightly_delayed": "थोड़ी देरी",
+      "significantly_delayed": "बहुत देरी"
+    },
+    "alertType": {
+      "observation": "जानकारी के लिए",
+      "action_required": "काम करना है",
+      "critical_risk": "गंभीर जोखिम"
+    },
+    "stageUnknown": "पहचान नहीं हुई",
+    "checked": "जांच हो गई",
+    "waiting": "जांच बाकी है",
+    "photoAlt": "फसल का फोटो",
+    "chooseLand": "खेत चुनें",
+    "riskWord": "जोखिम"
   }
 }

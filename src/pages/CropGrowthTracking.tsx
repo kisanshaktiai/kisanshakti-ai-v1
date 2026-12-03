@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Sprout, RefreshCw, Loader2, Camera } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useTranslation } from 'react-i18next';
 import { useCropNames } from '@/hooks/useCropNames';
@@ -73,27 +72,22 @@ export default function CropGrowthTracking() {
   const plantForm = (resolveCrop(selectedLand?.current_crop, selectedCropId)?.metadata as { plant_form?: string } | null | undefined)?.plant_form ?? null;
 
   return (
-    <div className="min-h-full bg-background">
-      {/* Header */}
-      <header className="sticky top-0 z-40 bg-background border-b">
-        <div className="flex items-center justify-between p-4">
-          <div className="flex items-center gap-3">
-            <Button variant="ghost" size="icon" onClick={() => navigate(-1)} aria-label={t('common.back')}>
-              <ArrowLeft className="h-5 w-5" />
-            </Button>
-            <div>
-              <h1 className="font-semibold flex items-center gap-2">
-                <Sprout className="h-5 w-5 text-primary" />
-                {t('cropGrowth.title', 'Crop Growth Tracking')}
-              </h1>
-              <p className="text-xs text-muted-foreground">
-                {t('cropGrowth.subtitle', 'AI-powered monitoring & predictions')}
-              </p>
-            </div>
+    <div className="min-h-full">
+      {/* Header: one row */}
+      <header className="sticky top-0 z-40 border-b border-border bg-background">
+        <div className="flex items-center gap-1 py-1.5 pl-1 pr-3">
+          <Button variant="ghost" size="icon" className="h-12 w-12 shrink-0 rounded-full" onClick={() => navigate(-1)} aria-label={t('common.back')}>
+            <ArrowLeft className="h-5 w-5" />
+          </Button>
+          <div className="min-w-0 flex-1">
+            <h1 className="lf-lab truncate text-foreground">{t('cropGrowth.title', 'Crop Growth Tracking')}</h1>
+            <p className="lf-cap truncate text-muted-foreground">{t('cropGrowth.subtitle', 'AI-powered monitoring & predictions')}</p>
           </div>
           <Button
-            variant="ghost"
+            variant="outline"
             size="icon"
+            className="h-11 w-11 shrink-0 rounded-full border-border"
+            aria-label={t('common.refresh')}
             onClick={() => refetch()}
             disabled={uploadsLoading || analysisLoading}
           >
@@ -102,42 +96,45 @@ export default function CropGrowthTracking() {
         </div>
       </header>
 
-      <main className="p-4 space-y-4 pb-24">
-        {/* Land Selection */}
+      <main className="space-y-3 px-[var(--lf-gut)] pb-nav-safe pt-3">
+        {/* Land Selection: pills that wrap, each with its crop */}
         {lands && lands.length > 0 ? (
-          <div className="flex gap-2 overflow-x-auto pb-2 -mx-4 px-4">
-            {lands.map((land) => (
-              <Button
-                key={land.id}
-                variant={selectedLandId === land.id ? "default" : "outline"}
-                size="sm"
-                className="shrink-0"
-                onClick={() => { setCaptureOpen(false); setSelectedLandId(land.id); }}
-              >
-                {land.name}
-                {land.current_crop && (
-                  <span className="ml-1 text-xs opacity-70">({cropNameOf(land.current_crop, (land as { current_crop_id?: string | null }).current_crop_id)})</span>
-                )}
-              </Button>
-            ))}
+          <div className="flex flex-wrap gap-2" role="group" aria-label={t('cropGrowth.chooseLand')}>
+            {lands.map((land) => {
+              const active = selectedLandId === land.id;
+              const cropId = (land as { current_crop_id?: string | null }).current_crop_id;
+              return (
+                <button
+                  key={land.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => { setCaptureOpen(false); setSelectedLandId(land.id); }}
+                  className={cn('flex min-h-11 max-w-full items-center gap-1.5 rounded-full border px-3.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                    active ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-foreground hover:bg-muted/60')}
+                >
+                  <span className="min-w-0 truncate lf-cap font-semibold">{land.name}</span>
+                  {land.current_crop && (
+                    <span className={cn('min-w-0 truncate lf-cap', active ? 'text-primary-foreground/85' : 'text-muted-foreground')}>· {cropNameOf(land.current_crop, cropId)}</span>
+                  )}
+                </button>
+              );
+            })}
           </div>
         ) : landsLoading ? (
           <div className="flex items-center justify-center py-8">
             <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
           </div>
         ) : (
-          <Card>
-            <CardContent className="py-8 text-center">
-              <Sprout className="h-10 w-10 text-muted-foreground mx-auto mb-3" />
-              <p className="font-medium">{t('cropGrowth.noLands', 'No lands found')}</p>
-              <p className="text-sm text-muted-foreground mb-4">
-                {t('cropGrowth.addLandFirst', 'Add a land parcel first to start tracking')}
-              </p>
-              <Button onClick={() => navigate('/app/lands/add')}>
-                {t('common.addLand', 'Add Land')}
-              </Button>
-            </CardContent>
-          </Card>
+          <div className="mx-auto flex max-w-sm flex-col items-center gap-2 py-10 text-center">
+            <span className="grid h-16 w-16 place-items-center rounded-3xl bg-primary/10 text-primary">
+              <Sprout className="h-8 w-8" aria-hidden />
+            </span>
+            <p className="lf-head text-foreground">{t('cropGrowth.noLands', 'No lands found')}</p>
+            <p className="lf-cap text-muted-foreground">{t('cropGrowth.addLandFirst', 'Add a land parcel first to start tracking')}</p>
+            <Button className="mt-2 h-12 rounded-full px-6 lf-lab" onClick={() => navigate('/app/lands/add')}>
+              {t('common.addLand', 'Add Land')}
+            </Button>
+          </div>
         )}
 
         {selectedLandId && (
@@ -146,18 +143,18 @@ export default function CropGrowthTracking() {
             <CropStage3D sky={sky} plantForm={plantForm} cropName={selectedCropName} landName={selectedLand?.name} />
 
             {/* Upload Section: the drawing is an estimate; the farmer's photo is the evidence */}
-            <div className="rounded-xl border border-primary bg-primary/5 p-4">
+            <div className="rounded-[var(--lf-r)] border border-primary/40 bg-primary/5 p-3">
               <p className="lf-head">{t('cropGrowth.ask.title', 'Now show us your real crop')}</p>
               <p className="lf-cap text-muted-foreground mt-1">{t('cropGrowth.ask.body', 'The drawing is only an estimate. Your photo shows what is really in the field.')}</p>
               <ol className="lf-grid3 mt-3">
                 {(['plant', 'leaf', 'rows'] as const).map((shot, i) => (
-                  <li key={shot} className="rounded-xl bg-card border border-border p-2 text-center">
+                  <li key={shot} className="rounded-2xl bg-card border border-border p-2 text-center">
                     <span className="lf-cap mx-auto grid h-7 w-7 place-items-center rounded-full bg-primary text-primary-foreground font-bold tabular-nums">{i + 1}</span>
                     <span className="lf-cap block mt-1.5" style={{ overflowWrap: 'anywhere' }}>{t(`cropGrowth.ask.shot_${shot}`)}</span>
                   </li>
                 ))}
               </ol>
-              <Button className="w-full min-h-12 whitespace-normal mt-3" onClick={() => setCaptureOpen(true)} disabled={!selectedLand || !user?.tenantId}>
+              <Button className="w-full min-h-12 whitespace-normal mt-3 rounded-full lf-lab" onClick={() => setCaptureOpen(true)} disabled={!selectedLand || !user?.tenantId}>
                 <Camera className="h-5 w-5 mr-2 shrink-0" />{t('cropGrowth.takePhoto')}
               </Button>
             </div>
@@ -189,16 +186,15 @@ export default function CropGrowthTracking() {
 
             {/* Tabs */}
             <Tabs value={activeTab} onValueChange={setActiveTab}>
-              <TabsList className="grid h-12 w-full grid-cols-2">
-                <TabsTrigger value="overview" className="h-full">
-                  {t('cropGrowth.overview', 'Overview')}
-                </TabsTrigger>
-                <TabsTrigger value="history" className="h-full">
-                  {t('cropGrowth.history', 'History')}
-                </TabsTrigger>
+              <TabsList className="grid h-12 w-full grid-cols-2 rounded-full border border-border bg-muted p-1">
+                {(['overview', 'history'] as const).map((tab) => (
+                  <TabsTrigger key={tab} value={tab} className="h-10 min-w-0 rounded-full px-1 lf-cap font-semibold data-[state=active]:shadow-none data-[state=active]:ring-1 data-[state=active]:ring-border">
+                    <span className="truncate">{t(`cropGrowth.${tab}`)}</span>
+                  </TabsTrigger>
+                ))}
               </TabsList>
 
-              <TabsContent value="overview" className="mt-4">
+              <TabsContent value="overview" className="mt-3">
                 {analysisLoading ? (
                   <div className="flex items-center justify-center py-12">
                     <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -206,19 +202,17 @@ export default function CropGrowthTracking() {
                 ) : latestAnalysis ? (
                   <CropGrowthAnalysisCard analysis={latestAnalysis} />
                 ) : (
-                  <Card>
-                    <CardContent className="py-12 text-center">
-                      <Sprout className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                      <p className="font-medium">{t('cropGrowth.noHistory', 'No analysis yet')}</p>
-                      <p className="text-sm text-muted-foreground">
-                        {t('cropGrowth.startTracking', 'Upload crop photos to start tracking growth')}
-                      </p>
-                    </CardContent>
-                  </Card>
+                  <div className="flex flex-col items-center gap-2 rounded-[var(--lf-r)] border border-dashed border-border bg-card px-4 py-8 text-center">
+                    <span className="grid h-12 w-12 place-items-center rounded-2xl bg-muted text-muted-foreground">
+                      <Sprout className="h-6 w-6" aria-hidden />
+                    </span>
+                    <p className="lf-lab text-foreground">{t('cropGrowth.noHistory', 'No analysis yet')}</p>
+                    <p className="lf-cap text-muted-foreground">{t('cropGrowth.startTracking', 'Upload crop photos to start tracking growth')}</p>
+                  </div>
                 )}
               </TabsContent>
 
-              <TabsContent value="history" className="mt-4">
+              <TabsContent value="history" className="mt-3">
                 <CropGrowthHistory
                   uploads={(uploads || []).filter((upload): upload is typeof upload & { file_type: 'image' | 'video' } => upload.file_type === 'image' || upload.file_type === 'video')}
                   analyses={analysisHistory || []}

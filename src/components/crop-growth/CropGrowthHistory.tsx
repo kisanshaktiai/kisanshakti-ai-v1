@@ -1,11 +1,9 @@
 import React from 'react';
-import { TrendingUp, TrendingDown, Minus, Calendar, Eye } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { TrendingUp, TrendingDown, Minus, Calendar } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
-import { format } from 'date-fns';
+import { formatFarmerDate } from '@/lib/dateFormat';
 
 interface Upload {
   id: string;
@@ -39,160 +37,120 @@ interface CropGrowthHistoryProps {
 export function CropGrowthHistory({ 
   uploads, 
   analyses,
-  onViewAnalysis,
   onAnalyze,
   isAnalyzing,
   className 
 }: CropGrowthHistoryProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const lang = (i18n.language || 'en').split('-')[0];
+  const timeOf = (value: string) => {
+    try { return new Intl.DateTimeFormat(`${lang}-IN`, { hour: 'numeric', minute: '2-digit', numberingSystem: 'latn' }).format(new Date(value)); }
+    catch { return ''; }
+  };
 
   const getAnalysisForUpload = (uploadId: string) => {
     return analyses.find(a => a.upload_id === uploadId);
   };
 
   const getTrendIcon = (deviation?: string) => {
-    if (deviation === 'ahead') return <TrendingUp className="h-4 w-4 text-primary" />;
-    if (deviation?.includes('delayed')) return <TrendingDown className="h-4 w-4 text-destructive" />;
-    return <Minus className="h-4 w-4 text-muted-foreground" />;
+    if (deviation === 'ahead') return <TrendingUp className="h-4 w-4 shrink-0 text-primary" aria-hidden />;
+    if (deviation?.includes('delayed')) return <TrendingDown className="h-4 w-4 shrink-0 text-destructive" aria-hidden />;
+    return <Minus className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />;
   };
 
-  const getRiskBadge = (risk?: string) => {
-    switch (risk) {
-      case 'critical':
-      case 'high':
-        return <Badge variant="destructive" className="text-xs">{risk}</Badge>;
-      case 'medium':
-        return <Badge variant="secondary" className="text-xs">{risk}</Badge>;
-      default:
-        return <Badge variant="secondary" className="text-xs">{risk || 'low'}</Badge>;
-    }
-  };
+  const chip = 'inline-flex items-center rounded-full border px-2.5 py-0.5 lf-cap font-semibold';
+  const getRiskBadge = (risk?: string) => (
+    <span className={cn(chip, risk === 'critical' || risk === 'high'
+      ? 'border-destructive/40 bg-destructive/10 text-destructive' : 'border-border bg-muted/50 text-muted-foreground')}>
+      {t('cropGrowth.riskWord', 'Risk')}: {t(`cropGrowth.levels.${(risk || 'low').toLowerCase()}`, risk || '')}
+    </span>
+  );
 
   if (uploads.length === 0) {
     return (
-      <Card className={cn("", className)}>
-        <CardContent className="py-8 text-center">
-          <Calendar className="h-10 w-10 text-muted-foreground mx-auto mb-3" />
-          <p className="font-medium">{t('cropGrowth.noHistory', 'No uploads yet')}</p>
-          <p className="text-sm text-muted-foreground">
-            {t('cropGrowth.startTracking', 'Upload crop photos to start tracking growth')}
-          </p>
-        </CardContent>
-      </Card>
+      <div className={cn('flex flex-col items-center gap-2 rounded-[var(--lf-r)] border border-dashed border-border bg-card px-4 py-8 text-center', className)}>
+        <span className="grid h-12 w-12 place-items-center rounded-2xl bg-muted text-muted-foreground">
+          <Calendar className="h-6 w-6" aria-hidden />
+        </span>
+        <p className="lf-lab text-foreground">{t('cropGrowth.noHistory', 'No uploads yet')}</p>
+        <p className="lf-cap text-muted-foreground">{t('cropGrowth.startTracking', 'Upload crop photos to start tracking growth')}</p>
+      </div>
     );
   }
 
   return (
-    <Card className={className}>
-      <CardHeader className="pb-3">
-        <CardTitle className="text-lg flex items-center gap-2">
-          <Calendar className="h-5 w-5 text-primary" />
-          {t('cropGrowth.uploadHistory', 'Upload History')}
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        <div className="space-y-3">
-          {uploads.map((upload) => {
-            const analysis = getAnalysisForUpload(upload.id);
-            const healthScore = analysis?.canopy_health_score 
-              ? Math.round(analysis.canopy_health_score * 100) 
-              : null;
+    <section className={cn('space-y-2', className)}>
+      <h3 className="flex items-center gap-2 px-1 lf-lab text-foreground">
+        <Calendar className="h-4 w-4 text-primary" aria-hidden />
+        {t('cropGrowth.uploadHistory', 'Upload History')}
+      </h3>
+      <ul className="space-y-2">
+        {uploads.map((upload) => {
+          const analysis = getAnalysisForUpload(upload.id);
+          const healthScore = analysis?.canopy_health_score
+            ? Math.round(analysis.canopy_health_score * 100)
+            : null;
 
-            return (
-              <div 
-                key={upload.id}
-                className="flex gap-3 p-3 rounded-lg border bg-card hover:bg-muted/50 transition-colors"
-              >
-                {/* Thumbnail */}
-                <div className="relative w-16 h-16 rounded-md overflow-hidden shrink-0 bg-muted">
-                  {upload.file_type === 'video' ? (
-                    <video
-                      src={upload.file_url}
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <img
-                      src={upload.file_url}
-                      alt="Crop"
-                      className="w-full h-full object-cover"
-                    />
-                  )}
-                  {healthScore !== null && (
-                    <div className={cn(
-                      "absolute bottom-0 left-0 right-0 text-center text-xs font-bold py-0.5",
-                      healthScore >= 70 ? "bg-primary/90 text-primary-foreground" :
-                      healthScore >= 40 ? "bg-warning/90 text-warning-foreground" : 
-                      "bg-destructive/90 text-destructive-foreground"
-                    )}>
-                      {healthScore}%
-                    </div>
-                  )}
-                </div>
-
-                {/* Info */}
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-1">
-                    <span className="text-sm font-medium">
-                      {format(new Date(upload.upload_timestamp), 'MMM d, yyyy')}
-                    </span>
-                    <span className="text-xs text-muted-foreground">
-                      {format(new Date(upload.upload_timestamp), 'h:mm a')}
-                    </span>
+          return (
+            <li key={upload.id} className="flex gap-3 rounded-[var(--lf-r)] border border-border bg-card p-3">
+              {/* Thumbnail */}
+              <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-2xl bg-muted">
+                {upload.file_type === 'video' ? (
+                  <video src={upload.file_url} className="h-full w-full object-cover" preload="metadata" />
+                ) : (
+                  <img src={upload.file_url} alt={t('cropGrowth.photoAlt')} loading="lazy" decoding="async" className="h-full w-full object-cover" />
+                )}
+                {healthScore !== null && (
+                  <div className={cn('absolute inset-x-0 bottom-0 py-0.5 text-center lf-cap font-bold',
+                    healthScore >= 70 ? 'bg-primary text-primary-foreground' :
+                    healthScore >= 40 ? 'bg-warning text-warning-foreground' :
+                    'bg-destructive text-destructive-foreground')}>
+                    {healthScore}%
                   </div>
-
-                  {analysis ? (
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        {getTrendIcon(analysis.growth_stage_deviation)}
-                        <span className="text-xs capitalize">
-                          {analysis.detected_growth_stage}
-                        </span>
-                        {getRiskBadge(analysis.risk_level)}
-                      </div>
-                      <p className="text-xs text-muted-foreground line-clamp-1">
-                        {analysis.crop_current_status}
-                      </p>
-                    </div>
-                  ) : (
-                    <div className="flex items-center gap-2">
-                      <Badge variant="outline" className="text-xs">
-                        {upload.is_processed ? 'Processed' : 'Pending'}
-                      </Badge>
-                      {upload.notes && (
-                        <span className="text-xs text-muted-foreground truncate">
-                          {upload.notes}
-                        </span>
-                      )}
-                    </div>
-                  )}
-                </div>
-
-                {/* Actions */}
-                <div className="shrink-0">
-                  {analysis ? (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => onViewAnalysis(analysis.id)}
-                    >
-                      <Eye className="h-4 w-4" />
-                    </Button>
-                  ) : !upload.is_processed ? (
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => onAnalyze(upload)}
-                      disabled={isAnalyzing}
-                    >
-                      {t('cropGrowth.analyze', 'Analyze')}
-                    </Button>
-                  ) : null}
-                </div>
+                )}
               </div>
-            );
-          })}
-        </div>
-      </CardContent>
-    </Card>
+
+              {/* Info */}
+              <div className="min-w-0 flex-1">
+                <p className="lf-lab text-foreground">
+                  {formatFarmerDate(new Date(upload.upload_timestamp), lang)}
+                  <span className="ml-1.5 lf-cap font-normal text-muted-foreground">{timeOf(upload.upload_timestamp)}</span>
+                </p>
+
+                {analysis ? (
+                  <div className="mt-1 space-y-1">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {getTrendIcon(analysis.growth_stage_deviation)}
+                      {analysis.detected_growth_stage && <span className="min-w-0 break-words lf-cap font-semibold text-foreground">{analysis.detected_growth_stage}</span>}
+                      {getRiskBadge(analysis.risk_level)}
+                    </div>
+                    <p className="line-clamp-2 lf-cap text-muted-foreground">{analysis.crop_current_status}</p>
+                  </div>
+                ) : (
+                  <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                    <span className={cn(chip, 'border-border text-muted-foreground')}>
+                      {upload.is_processed ? t('cropGrowth.checked') : t('cropGrowth.waiting')}
+                    </span>
+                    {upload.notes && <span className="min-w-0 truncate lf-cap text-muted-foreground">{upload.notes}</span>}
+                  </div>
+                )}
+              </div>
+
+              {/* Actions */}
+              {!analysis && !upload.is_processed && (
+                <Button
+                  variant="outline"
+                  className="h-11 shrink-0 self-center rounded-full border-border px-4"
+                  onClick={() => onAnalyze(upload)}
+                  disabled={isAnalyzing}
+                >
+                  {t('cropGrowth.analyze', 'Analyze')}
+                </Button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }

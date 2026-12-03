@@ -251,3 +251,10 @@ Two links corrected (2026-11-30):
 - `CurrentStageHeader.tsx` is no longer used (kept, not deleted).
 
 **Schedule: one scroll only (2026-12-02).** An open task card had its own scroll box (height capped to the screen), so the screen had two scrolls and the inner scrollbar took width. Now the card grows inside the page's one scroll; opening it brings its top just under the headers. The bar measuring (`measureObstructions`) now counts the app top bar and the schedule's sticky header together, and looks a few points up for the floating bottom bar, so an opened card or the "date you did this work" section is not hidden under a bar. The date line on the left is 4 px narrower and step rows a little tighter, for more text width.
+
+**Crop growth page rebuilt (2026-12-03).** `/app/crop-growth` (`CropGrowthTracking`, `CropGrowthAnalysisCard`, `CropGrowthAlerts`, `CropGrowthHistory`) in the Living Farm look: one-row header, land pills that wrap (no sideways scroll), outlined cards with icon tiles, 44 px buttons, `lf-*` text sizes. Data reads, photo capture, mark read / done and "Analyze" are unchanged.
+- The plain advice to the farmer now comes first in the result, before status, issues, forecast and actions.
+- Stored codes are translated instead of shown raw in English: risk and priority levels (`cropGrowth.levels.*`), issue severity, on-time / late (`cropGrowth.deviation.*`), alert kind (`cropGrowth.alertType.*`), "Processed / Pending", "Unknown" stage.
+- Dates use `formatFarmerDate` (they were English: "Dec 2, 2026", "2 hours ago").
+- Removed: the eye button on a history row (it only wrote to the console) and the bulb emoji.
+- Live data on 2026-12-03 (read-only): 6 uploads, 0 analyses, 0 alerts — so the result and alert cards were checked with sample data only.

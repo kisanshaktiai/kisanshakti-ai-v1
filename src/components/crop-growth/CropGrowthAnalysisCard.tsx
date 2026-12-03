@@ -1,12 +1,9 @@
 import React from 'react';
-import { 
-  Leaf, AlertTriangle, TrendingUp, TrendingDown, 
+import {
+  Leaf, AlertTriangle, TrendingUp, TrendingDown,
   Calendar, Droplets, Bug, Thermometer, CheckCircle2,
-  Clock, ArrowRight, Sprout
+  Clock, Sprout, Lightbulb
 } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Progress } from '@/components/ui/progress';
 import { Button } from '@/components/ui/button';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
@@ -67,334 +64,283 @@ interface CropGrowthAnalysisCardProps {
   onActionComplete?: (actionIndex: number) => void;
 }
 
+const card = 'rounded-[var(--lf-r)] border bg-card p-3';
+const chip = 'inline-flex max-w-full items-center gap-1 rounded-full border px-2.5 py-0.5 lf-cap font-semibold';
+const plainChip = `${chip} border-border bg-muted/50 text-muted-foreground`;
+
+/** Confidence as a chip tone: 80+ good, 60+ caution, else weak. */
+const confidenceTone = (pct: number) =>
+  pct >= 80 ? 'border-success/40 bg-success/10 text-success'
+    : pct >= 60 ? 'border-warning/50 bg-warning/15 text-foreground'
+    : 'border-destructive/40 bg-destructive/10 text-destructive';
+
+function Section({ icon: Icon, title, tone, children, aside }: {
+  icon: React.ElementType; title: string; tone?: string; children: React.ReactNode; aside?: React.ReactNode;
+}) {
+  return (
+    <section className={cn(card, tone ?? 'border-border')}>
+      <div className="mb-2.5 flex items-center gap-2.5">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-primary/10 text-primary">
+          <Icon className="h-5 w-5" aria-hidden />
+        </span>
+        <h3 className="lf-lab min-w-0 flex-1 break-words text-foreground">{title}</h3>
+        {aside}
+      </div>
+      {children}
+    </section>
+  );
+}
+
 export function CropGrowthAnalysisCard({ analysis, onActionComplete }: CropGrowthAnalysisCardProps) {
   const { t } = useTranslation();
 
-  const getRiskColor = (risk?: string) => {
-    switch (risk) {
-      case 'critical': return 'destructive';
-      case 'high': return 'destructive';
-      case 'medium': return 'warning';
-      default: return 'secondary';
-    }
-  };
+  // Stored codes (risk, severity, priority, deviation) are translated for display; an unlisted code shows as stored.
+  const levelText = (level?: string) => t(`cropGrowth.levels.${(level || 'low').toLowerCase()}`, level || '');
+  const riskTone = (risk?: string) =>
+    risk === 'critical' || risk === 'high' ? 'border-destructive/40 bg-destructive/10 text-destructive'
+      : risk === 'medium' ? 'border-warning/50 bg-warning/15 text-foreground'
+      : 'border-success/40 bg-success/10 text-success';
 
   const getDeviationIcon = (deviation?: string) => {
-    if (deviation === 'ahead') return <TrendingUp className="h-4 w-4 text-primary" />;
-    if (deviation?.includes('delayed')) return <TrendingDown className="h-4 w-4 text-destructive" />;
-    return <CheckCircle2 className="h-4 w-4 text-primary" />;
+    if (deviation === 'ahead') return <TrendingUp className="h-4 w-4 text-primary" aria-hidden />;
+    if (deviation?.includes('delayed')) return <TrendingDown className="h-4 w-4 text-destructive" aria-hidden />;
+    return <CheckCircle2 className="h-4 w-4 text-primary" aria-hidden />;
   };
 
   const getIssueIcon = (type: string) => {
     switch (type) {
-      case 'pest': return <Bug className="h-4 w-4" />;
-      case 'disease': return <AlertTriangle className="h-4 w-4" />;
-      case 'water_stress': return <Droplets className="h-4 w-4" />;
-      case 'nutrient_deficiency': return <Leaf className="h-4 w-4" />;
-      case 'weather_damage': return <Thermometer className="h-4 w-4" />;
-      default: return <AlertTriangle className="h-4 w-4" />;
+      case 'pest': return <Bug className="h-5 w-5" aria-hidden />;
+      case 'disease': return <AlertTriangle className="h-5 w-5" aria-hidden />;
+      case 'water_stress': return <Droplets className="h-5 w-5" aria-hidden />;
+      case 'nutrient_deficiency': return <Leaf className="h-5 w-5" aria-hidden />;
+      case 'weather_damage': return <Thermometer className="h-5 w-5" aria-hidden />;
+      default: return <AlertTriangle className="h-5 w-5" aria-hidden />;
     }
   };
 
   const healthScore = analysis.canopy_health_score ? Math.round(analysis.canopy_health_score * 100) : 0;
+  const healthBar = healthScore >= 70 ? 'bg-primary' : healthScore >= 40 ? 'bg-warning' : 'bg-destructive';
+  const confidencePct = analysis.analysis_confidence != null ? Math.round(analysis.analysis_confidence * 100) : null;
+  const deviation = analysis.growth_stage_deviation;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
+      {/* Farmer Message: the plain advice comes first */}
+      <section className="flex items-start gap-3 rounded-[var(--lf-r)] border border-primary/40 bg-primary/5 p-3">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-primary text-primary-foreground">
+          <Leaf className="h-5 w-5" aria-hidden />
+        </span>
+        <div className="min-w-0">
+          <h3 className="lf-lab text-foreground">{t('cropGrowth.expertAdvice', 'Expert Advice')}</h3>
+          <p className="mt-0.5 break-words text-base leading-relaxed text-foreground">{analysis.farmer_message}</p>
+        </div>
+      </section>
+
       {/* Status Overview */}
-      <Card>
-        <CardHeader className="pb-2">
-          <div className="flex items-center justify-between">
-            <CardTitle className="text-lg flex items-center gap-2">
-              <Sprout className="h-5 w-5 text-primary" />
-              {t('cropGrowth.currentStatus', 'Current Status')}
-            </CardTitle>
-            <div className="flex items-center gap-2">
-              {analysis.analysis_confidence != null && (
-                <Badge variant="outline" className={cn(
-                  "text-xs",
-                  Math.round(analysis.analysis_confidence * 100) >= 80 ? "bg-success/10 border-success/30 text-success" :
-                  Math.round(analysis.analysis_confidence * 100) >= 60 ? "bg-warning/10 border-warning/30 text-warning" :
-                  "bg-destructive/10 border-destructive/30 text-destructive"
-                )}>
-                  {Math.round(analysis.analysis_confidence * 100)}% {t('cropGrowth.confident', 'confident')}
-                </Badge>
-              )}
-              <Badge variant={getRiskColor(analysis.risk_level) as any}>
-                {analysis.risk_level?.toUpperCase() || 'LOW'} {t('cropGrowth.risk', 'RISK')}
-              </Badge>
-            </div>
+      <Section icon={Sprout} title={t('cropGrowth.currentStatus', 'Current Status')}>
+        <div className="space-y-3">
+          <div className="flex flex-wrap gap-1.5">
+            <span className={cn(chip, riskTone(analysis.risk_level))}>
+              {t('cropGrowth.riskWord', 'Risk')}: {levelText(analysis.risk_level)}
+            </span>
+            {confidencePct != null && (
+              <span className={cn(chip, confidenceTone(confidencePct))}>
+                {confidencePct}% {t('cropGrowth.confident', 'confident')}
+              </span>
+            )}
           </div>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <p className="text-sm">{analysis.crop_current_status}</p>
-          
+
+          <p className="break-words text-base leading-relaxed text-foreground">{analysis.crop_current_status}</p>
+
           {/* Analysis Based On */}
           {analysis.analysis_based_on && analysis.analysis_based_on.length > 0 && (
-            <div className="flex flex-wrap gap-1.5">
-              <span className="text-xs text-muted-foreground">{t('cropGrowth.basedOn', 'Based on')}:</span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="lf-cap text-muted-foreground">{t('cropGrowth.basedOn', 'Based on')}:</span>
               {analysis.analysis_based_on.map((factor, idx) => (
-                <Badge key={idx} variant="outline" className="text-xs px-1.5 py-0 bg-primary/5">
-                  {factor}
-                </Badge>
+                <span key={idx} className={plainChip}><span className="min-w-0 break-words">{factor}</span></span>
               ))}
             </div>
           )}
-          
-          {/* Health Score */}
-          <div className="space-y-2">
-            <div className="flex justify-between text-sm">
-              <span>{t('cropGrowth.healthScore', 'Health Score')}</span>
-              <span className="font-medium">{healthScore}%</span>
-            </div>
-            <Progress 
-              value={healthScore} 
-              className={cn(
-                "h-2",
-                healthScore >= 70 ? "[&>div]:bg-primary" :
-                healthScore >= 40 ? "[&>div]:bg-warning" : "[&>div]:bg-destructive"
-              )}
-            />
-          </div>
 
-          {/* Growth Stage */}
-          <div className="flex items-center justify-between bg-muted/50 rounded-lg p-3">
-            <div>
-              <p className="text-xs text-muted-foreground">{t('cropGrowth.growthStage', 'Growth Stage')}</p>
-              <p className="font-medium">{analysis.detected_growth_stage || 'Unknown'}</p>
-            </div>
-            <div className="flex items-center gap-2">
-              {getDeviationIcon(analysis.growth_stage_deviation)}
-              <span className={cn(
-                "text-sm capitalize",
-                analysis.growth_stage_deviation === 'on_track' ? "text-primary" :
-                analysis.growth_stage_deviation?.includes('delayed') ? "text-destructive" : ""
-              )}>
-                {analysis.growth_stage_deviation?.replace('_', ' ')}
+          <div className="grid grid-cols-2 gap-2">
+            {/* Health Score */}
+            <div className="rounded-2xl bg-muted/50 p-3">
+              <p className="lf-cap text-muted-foreground">{t('cropGrowth.healthScore', 'Health Score')}</p>
+              <p className="lf-head mt-0.5 text-foreground">{healthScore}%</p>
+              <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden>
+                <span className={cn('block h-full rounded-full', healthBar)} style={{ width: `${healthScore}%` }} />
               </span>
             </div>
+
+            {/* Growth Stage */}
+            <div className="min-w-0 rounded-2xl bg-muted/50 p-3">
+              <p className="lf-cap text-muted-foreground">{t('cropGrowth.growthStage', 'Growth Stage')}</p>
+              <p className="lf-lab mt-0.5 break-words text-foreground">{analysis.detected_growth_stage || t('cropGrowth.stageUnknown')}</p>
+              {deviation && (
+                <p className={cn('mt-1 flex items-center gap-1 lf-cap font-semibold',
+                  deviation === 'on_track' ? 'text-primary' : deviation.includes('delayed') ? 'text-destructive' : 'text-foreground')}>
+                  {getDeviationIcon(deviation)}
+                  {t(`cropGrowth.deviation.${deviation}`, deviation.replace(/_/g, ' '))}
+                </p>
+              )}
+            </div>
           </div>
-          
+
           {/* Yield Estimate with Context */}
           {analysis.yield_estimate && (
-            <div className="p-3 rounded-lg bg-primary/5 border border-primary/20">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-sm font-medium">{t('cropGrowth.yieldEstimate', 'Expected Yield')}</span>
-                <Badge variant="outline" className="text-xs">
-                  {analysis.yield_estimate.confidence}% {t('cropGrowth.confidence', 'confidence')}
-                </Badge>
+            <div className="rounded-2xl border border-primary/30 bg-primary/5 p-3">
+              <div className="flex flex-wrap items-center justify-between gap-1.5">
+                <span className="lf-cap font-semibold text-muted-foreground">{t('cropGrowth.yieldEstimate', 'Expected Yield')}</span>
+                <span className={plainChip}>{analysis.yield_estimate.confidence}% {t('cropGrowth.confidence', 'confidence')}</span>
               </div>
-              <p className="text-lg font-bold text-primary">{analysis.yield_estimate.range}</p>
+              <p className="lf-head mt-1 break-words text-primary">{analysis.yield_estimate.range}</p>
               {analysis.yield_estimate.assumptions && analysis.yield_estimate.assumptions.length > 0 && (
-                <div className="mt-2 space-y-1">
-                  <p className="text-xs text-muted-foreground font-medium">{t('cropGrowth.assumptions', 'Assumptions')}:</p>
-                  <div className="flex flex-wrap gap-1">
+                <div className="mt-2">
+                  <p className="lf-cap font-semibold text-muted-foreground">{t('cropGrowth.assumptions', 'Assumptions')}:</p>
+                  <ul className="mt-1 space-y-0.5">
                     {analysis.yield_estimate.assumptions.map((assumption, idx) => (
-                      <span key={idx} className="text-xs px-1.5 py-0.5 rounded bg-muted/50 text-muted-foreground">
-                        {assumption}
-                      </span>
+                      <li key={idx} className="lf-cap break-words text-muted-foreground">• {assumption}</li>
                     ))}
-                  </div>
+                  </ul>
                 </div>
               )}
             </div>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </Section>
 
       {/* Issues Detected */}
       {analysis.detected_issues && analysis.detected_issues.length > 0 && (
-        <Card className="border-warning/50">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-lg flex items-center gap-2">
-              <AlertTriangle className="h-5 w-5 text-warning" />
-              {t('cropGrowth.issuesDetected', 'Issues Detected')}
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-3">
-              {analysis.detected_issues.map((issue, idx) => (
-                <div 
-                  key={idx}
-                  className="flex items-start gap-3 p-3 bg-muted/50 rounded-lg"
-                >
-                  <div className={cn(
-                    "p-2 rounded-full",
-                    issue.severity === 'severe' ? "bg-destructive/20 text-destructive" :
-                    issue.severity === 'moderate' ? "bg-warning/20 text-warning" : "bg-muted"
-                  )}>
-                    {getIssueIcon(issue.type)}
+        <Section icon={AlertTriangle} title={t('cropGrowth.issuesDetected', 'Issues Detected')} tone="border-warning/50">
+          <ul className="space-y-2">
+            {analysis.detected_issues.map((issue, idx) => (
+              <li key={idx} className="flex items-start gap-3 rounded-2xl bg-muted/50 p-3">
+                <span className={cn('grid h-10 w-10 shrink-0 place-items-center rounded-2xl',
+                  issue.severity === 'severe' ? 'bg-destructive/15 text-destructive'
+                    : issue.severity === 'moderate' ? 'bg-warning/20 text-warning' : 'bg-muted text-muted-foreground')}>
+                  {getIssueIcon(issue.type)}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="lf-lab break-words text-foreground">{issue.name}</p>
+                  <div className="mt-1 flex flex-wrap gap-1.5">
+                    <span className={plainChip}>{t(`cropGrowth.severity.${issue.severity}`, issue.severity)}</span>
+                    <span className={plainChip}>{issue.confidence}% {t('cropGrowth.confidence', 'confidence')}</span>
                   </div>
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2">
-                      <span className="font-medium">{issue.name}</span>
-                      <Badge variant="outline" className="text-xs capitalize">
-                        {issue.severity}
-                      </Badge>
-                    </div>
-                    <p className="text-xs text-muted-foreground mt-1">
-                      {issue.symptoms?.join(', ')}
-                    </p>
-                  </div>
-                  <span className="text-xs text-muted-foreground">
-                    {issue.confidence}% {t('cropGrowth.confidence', 'confidence')}
-                  </span>
+                  {issue.symptoms?.length > 0 && (
+                    <p className="mt-1 lf-cap break-words text-muted-foreground">{issue.symptoms.join(', ')}</p>
+                  )}
                 </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
+              </li>
+            ))}
+          </ul>
+        </Section>
       )}
 
       {/* Predictions */}
       {analysis.next_7_day_prediction && (
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-lg flex items-center gap-2">
-              <Calendar className="h-5 w-5 text-primary" />
-              {t('cropGrowth.prediction7Day', '7-Day Prediction')}
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-sm">{analysis.next_7_day_prediction}</p>
-            
-            {analysis.risk_factors && analysis.risk_factors.length > 0 && (
-              <div className="mt-4 space-y-2">
-                <p className="text-xs font-medium text-muted-foreground">
-                  {t('cropGrowth.riskFactors', 'Risk Factors')}:
-                </p>
-                {analysis.risk_factors.map((risk, idx) => (
-                  <div key={idx} className="flex items-center justify-between text-sm">
-                    <span>{risk.factor}</span>
-                    <div className="flex items-center gap-2">
-                      <Progress value={risk.probability} className="w-20 h-1.5" />
-                      <span className="text-xs text-muted-foreground">{risk.probability}%</span>
-                    </div>
+        <Section icon={Calendar} title={t('cropGrowth.prediction7Day', '7-Day Prediction')}>
+          <p className="break-words text-base leading-relaxed text-foreground">{analysis.next_7_day_prediction}</p>
+
+          {analysis.risk_factors && analysis.risk_factors.length > 0 && (
+            <div className="mt-3 space-y-2">
+              <p className="lf-cap font-semibold text-muted-foreground">{t('cropGrowth.riskFactors', 'Risk Factors')}:</p>
+              {analysis.risk_factors.map((risk, idx) => (
+                <div key={idx}>
+                  <div className="flex items-start justify-between gap-2 lf-cap text-foreground">
+                    <span className="min-w-0 break-words">{risk.factor}</span>
+                    <span className="shrink-0 font-semibold">{risk.probability}%</span>
                   </div>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
+                  <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden>
+                    <span className="block h-full rounded-full bg-warning" style={{ width: `${Math.max(0, Math.min(100, risk.probability))}%` }} />
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </Section>
       )}
 
       {/* Recommended Actions */}
       {analysis.recommended_actions && analysis.recommended_actions.length > 0 && (
-        <Card className="border-primary/50">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-lg flex items-center gap-2">
-              <CheckCircle2 className="h-5 w-5 text-primary" />
-              {t('cropGrowth.recommendedActions', 'Recommended Actions')}
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-3">
-              {analysis.recommended_actions.map((action, idx) => (
-                <div 
-                  key={idx}
-                  className={cn(
-                    "p-4 rounded-lg border",
-                    action.priority === 'critical' ? "border-destructive bg-destructive/5" :
-                    action.priority === 'high' ? "border-warning bg-warning/5" : "border-border"
-                  )}
-                >
-                  <div className="flex items-start justify-between">
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2 mb-1">
-                        <Badge 
-                          variant={action.priority === 'critical' || action.priority === 'high' ? 'destructive' : 'secondary'}
-                          className="text-xs"
-                        >
-                          {action.priority?.toUpperCase()}
-                        </Badge>
-                        <span className="text-xs text-muted-foreground flex items-center gap-1">
-                          <Clock className="h-3 w-3" />
-                          {action.timing}
+        <Section icon={CheckCircle2} title={t('cropGrowth.recommendedActions', 'Recommended Actions')} tone="border-primary/50">
+          <ul className="space-y-2">
+            {analysis.recommended_actions.map((action, idx) => (
+              <li
+                key={idx}
+                className={cn('rounded-2xl border p-3',
+                  action.priority === 'critical' ? 'border-destructive/50 bg-destructive/5'
+                    : action.priority === 'high' ? 'border-warning/50 bg-warning/5' : 'border-border')}
+              >
+                <div className="flex items-start gap-2">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {action.priority && (
+                        <span className={cn(chip, action.priority === 'critical' || action.priority === 'high'
+                          ? 'border-destructive/40 bg-destructive/10 text-destructive' : 'border-border bg-muted/50 text-muted-foreground')}>
+                          {levelText(action.priority)}
                         </span>
-                        {action.confidence_score != null && (
-                          <Badge variant="outline" className={cn(
-                            "text-xs",
-                            Math.round(action.confidence_score * 100) >= 80 ? "bg-success/10 text-success" :
-                            Math.round(action.confidence_score * 100) >= 60 ? "bg-warning/10 text-warning" :
-                            "bg-destructive/10 text-destructive"
-                          )}>
-                            {Math.round(action.confidence_score * 100)}%
-                          </Badge>
-                        )}
-                      </div>
-                      <p className="font-medium">{action.action}</p>
-                      <p className="text-xs text-muted-foreground mt-1">{action.reason}</p>
-                      
-                      {/* Scientific basis for action */}
-                      {action.based_on && action.based_on.length > 0 && (
-                        <div className="mt-2 flex flex-wrap gap-1">
-                          {action.based_on.map((basis, bIdx) => (
-                            <span key={bIdx} className="text-xs px-1.5 py-0.5 rounded bg-primary/10 text-primary">
-                              {basis}
-                            </span>
-                          ))}
-                        </div>
                       )}
-                      
-                      {action.scientific_reason && (
-                        <p className="text-xs text-muted-foreground mt-2 italic border-l-2 border-primary/30 pl-2">
-                          💡 {action.scientific_reason}
-                        </p>
+                      {action.timing && (
+                        <span className={plainChip}>
+                          <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                          <span className="min-w-0 break-words">{action.timing}</span>
+                        </span>
                       )}
-                      
-                      {(action.product || action.dosage) && (
-                        <div className="mt-2 flex flex-wrap gap-2">
-                          {action.product && (
-                            <Badge variant="outline" className="text-xs">
-                              {action.product}
-                            </Badge>
-                          )}
-                          {action.dosage && (
-                            <Badge variant="outline" className="text-xs">
-                              {action.dosage}
-                            </Badge>
-                          )}
-                          {action.cost_estimate && (
-                            <Badge variant="outline" className="text-xs">
-                              {action.cost_estimate}
-                            </Badge>
-                          )}
-                        </div>
+                      {action.confidence_score != null && (
+                        <span className={cn(chip, confidenceTone(Math.round(action.confidence_score * 100)))}>
+                          {Math.round(action.confidence_score * 100)}%
+                        </span>
                       )}
                     </div>
-                    
-                    {onActionComplete && (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => onActionComplete(idx)}
-                      >
-                        <CheckCircle2 className="h-4 w-4" />
-                      </Button>
+                    <p className="lf-lab mt-1.5 break-words text-foreground">{action.action}</p>
+                    <p className="mt-0.5 lf-cap break-words text-muted-foreground">{action.reason}</p>
+
+                    {/* Scientific basis for action */}
+                    {action.based_on && action.based_on.length > 0 && (
+                      <div className="mt-2 flex flex-wrap gap-1.5">
+                        {action.based_on.map((basis, bIdx) => (
+                          <span key={bIdx} className={cn(chip, 'border-primary/30 bg-primary/10 text-primary')}>
+                            <span className="min-w-0 break-words">{basis}</span>
+                          </span>
+                        ))}
+                      </div>
+                    )}
+
+                    {action.scientific_reason && (
+                      <p className="mt-2 flex items-start gap-1.5 rounded-2xl bg-muted/50 p-2.5 lf-cap text-muted-foreground">
+                        <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
+                        <span className="min-w-0 break-words">{action.scientific_reason}</span>
+                      </p>
+                    )}
+
+                    {(action.product || action.dosage) && (
+                      <div className="mt-2 flex flex-wrap gap-1.5">
+                        {[action.product, action.dosage, action.cost_estimate].filter(Boolean).map((text, cIdx) => (
+                          <span key={cIdx} className={cn(chip, 'border-border bg-background text-foreground')}>
+                            <span className="min-w-0 break-words">{text}</span>
+                          </span>
+                        ))}
+                      </div>
                     )}
                   </div>
-                </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-      )}
 
-      {/* Farmer Message */}
-      <Card className="bg-primary/5 border-primary/20">
-        <CardContent className="pt-4">
-          <div className="flex items-start gap-3">
-            <div className="p-2 bg-primary/10 rounded-full">
-              <Leaf className="h-5 w-5 text-primary" />
-            </div>
-            <div>
-              <p className="text-sm font-medium mb-1">
-                {t('cropGrowth.expertAdvice', 'Expert Advice')}
-              </p>
-              <p className="text-sm">{analysis.farmer_message}</p>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+                  {onActionComplete && (
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      className="h-11 w-11 shrink-0 rounded-full border-border"
+                      aria-label={t('cropGrowth.done', 'Done')}
+                      onClick={() => onActionComplete(idx)}
+                    >
+                      <CheckCircle2 className="h-5 w-5" aria-hidden />
+                    </Button>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )}
     </div>
   );
 }

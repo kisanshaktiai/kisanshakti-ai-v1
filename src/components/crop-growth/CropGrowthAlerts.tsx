@@ -1,11 +1,9 @@
 import React from 'react';
 import { AlertTriangle, Bell, CheckCircle, Eye, Clock, ChevronRight } from 'lucide-react';
-import { Card, CardContent } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
-import { formatDistanceToNow } from 'date-fns';
+import { formatFarmerDate } from '@/lib/dateFormat';
 
 interface Alert {
   id: string;
@@ -35,129 +33,90 @@ export function CropGrowthAlerts({
   onMarkActioned,
   className 
 }: CropGrowthAlertsProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const lang = (i18n.language || 'en').split('-')[0];
 
   if (alerts.length === 0) {
     return (
-      <Card className={cn("bg-primary/5", className)}>
-        <CardContent className="py-6 text-center">
-          <CheckCircle className="h-8 w-8 text-primary mx-auto mb-2" />
-          <p className="text-sm font-medium">{t('cropGrowth.noAlerts', 'All Clear!')}</p>
-          <p className="text-xs text-muted-foreground">
-            {t('cropGrowth.noAlertsDesc', 'Your crops are healthy with no issues detected.')}
-          </p>
-        </CardContent>
-      </Card>
+      <div className={cn('flex items-center gap-3 rounded-[var(--lf-r)] border border-success/40 bg-success/10 p-3', className)}>
+        <CheckCircle className="h-6 w-6 shrink-0 text-success" aria-hidden />
+        <div className="min-w-0">
+          <p className="lf-lab text-foreground">{t('cropGrowth.noAlerts', 'All Clear!')}</p>
+          <p className="lf-cap text-muted-foreground">{t('cropGrowth.noAlertsDesc', 'Your crops are healthy with no issues detected.')}</p>
+        </div>
+      </div>
     );
   }
 
-  const getAlertIcon = (type: string, severity: string) => {
-    if (type === 'critical_risk' || severity === 'danger') {
-      return <AlertTriangle className="h-5 w-5 text-destructive" />;
-    }
-    if (type === 'action_required' || severity === 'warning') {
-      return <Bell className="h-5 w-5 text-warning" />;
-    }
-    return <Eye className="h-5 w-5 text-primary" />;
-  };
-
-  const getAlertBg = (type: string, severity: string) => {
-    if (type === 'critical_risk' || severity === 'danger') {
-      return 'bg-destructive/10 border-destructive/30';
-    }
-    if (type === 'action_required' || severity === 'warning') {
-      return 'bg-warning/10 border-warning/30';
-    }
-    return 'bg-primary/5 border-primary/20';
-  };
+  const isDanger = (a: Alert) => a.alert_type === 'critical_risk' || a.severity === 'danger';
+  const isWarning = (a: Alert) => a.alert_type === 'action_required' || a.severity === 'warning';
 
   return (
-    <div className={cn("space-y-3", className)}>
-      <div className="flex items-center justify-between">
-        <h3 className="font-medium flex items-center gap-2">
-          <Bell className="h-4 w-4" />
-          {t('cropGrowth.alerts', 'Alerts')}
-          <Badge variant="secondary" className="text-xs">
-            {alerts.length}
-          </Badge>
-        </h3>
-      </div>
+    <section className={cn('space-y-2', className)}>
+      <h3 className="flex items-center gap-2 px-1 lf-lab text-foreground">
+        <Bell className="h-4 w-4" aria-hidden />
+        {t('cropGrowth.alerts', 'Alerts')}
+        <span className="rounded-full border border-border bg-card px-2 lf-cap font-semibold text-muted-foreground">{alerts.length}</span>
+      </h3>
 
-      {alerts.map((alert) => (
-        <Card 
-          key={alert.id}
-          className={cn(
-            "transition-all",
-            getAlertBg(alert.alert_type, alert.severity),
-            alert.is_read && "opacity-70"
-          )}
-        >
-          <CardContent className="p-4">
+      {alerts.map((alert) => {
+        const danger = isDanger(alert);
+        const warning = !danger && isWarning(alert);
+        const Icon = danger ? AlertTriangle : warning ? Bell : Eye;
+        return (
+          <article
+            key={alert.id}
+            className={cn('rounded-[var(--lf-r)] border p-3',
+              danger ? 'border-destructive/40 bg-destructive/5' : warning ? 'border-warning/50 bg-warning/10' : 'border-border bg-card',
+              alert.is_read && 'opacity-70')}
+          >
             <div className="flex items-start gap-3">
-              <div className="mt-0.5">
-                {getAlertIcon(alert.alert_type, alert.severity)}
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 mb-1">
-                  <span className="font-medium text-sm truncate">{alert.title}</span>
-                  <Badge 
-                    variant="outline" 
-                    className={cn(
-                      "text-xs shrink-0",
-                      alert.alert_type === 'critical_risk' && "border-destructive text-destructive",
-                      alert.alert_type === 'action_required' && "border-warning text-warning"
-                    )}
-                  >
-                    {alert.alert_type.replace('_', ' ')}
-                  </Badge>
+              <span className={cn('grid h-10 w-10 shrink-0 place-items-center rounded-2xl',
+                danger ? 'bg-destructive/15 text-destructive' : warning ? 'bg-warning/20 text-warning' : 'bg-primary/10 text-primary')}>
+                <Icon className="h-5 w-5" aria-hidden />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="lf-lab break-words text-foreground">{alert.title}</p>
+                <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                  <span className={cn('inline-flex items-center rounded-full border px-2.5 py-0.5 lf-cap font-semibold',
+                    danger ? 'border-destructive/40 text-destructive' : warning ? 'border-warning/50 text-foreground' : 'border-border text-muted-foreground')}>
+                    {t(`cropGrowth.alertType.${alert.alert_type}`, alert.alert_type.replace(/_/g, ' '))}
+                  </span>
+                  <span className="inline-flex items-center gap-1 lf-cap text-muted-foreground">
+                    <Clock className="h-3.5 w-3.5" aria-hidden />
+                    {formatFarmerDate(new Date(alert.created_at), lang)}
+                  </span>
                 </div>
-                
-                <p className="text-sm text-muted-foreground line-clamp-2">
-                  {alert.message}
-                </p>
+
+                <p className="mt-1.5 break-words lf-cap text-foreground">{alert.message}</p>
 
                 {alert.recommended_action && (
-                  <div className="mt-2 flex items-center gap-1 text-xs text-primary">
-                    <ChevronRight className="h-3 w-3" />
-                    <span className="line-clamp-1">{alert.recommended_action}</span>
-                  </div>
+                  <p className="mt-1.5 flex items-start gap-1 lf-cap font-semibold text-primary">
+                    <ChevronRight className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+                    <span className="min-w-0 break-words">{alert.recommended_action}</span>
+                  </p>
                 )}
-
-                <div className="flex items-center justify-between mt-3">
-                  <span className="text-xs text-muted-foreground flex items-center gap-1">
-                    <Clock className="h-3 w-3" />
-                    {formatDistanceToNow(new Date(alert.created_at), { addSuffix: true })}
-                  </span>
-
-                  <div className="flex gap-2">
-                    {!alert.is_read && (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="h-7 text-xs"
-                        onClick={() => onMarkRead(alert.id)}
-                      >
-                        {t('cropGrowth.markRead', 'Mark Read')}
-                      </Button>
-                    )}
-                    {!alert.is_actioned && alert.alert_type !== 'observation' && (
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        className="h-7 text-xs gap-1"
-                        onClick={() => onMarkActioned(alert.id)}
-                      >
-                        <CheckCircle className="h-3 w-3" />
-                        {t('cropGrowth.done', 'Done')}
-                      </Button>
-                    )}
-                  </div>
-                </div>
               </div>
             </div>
-          </CardContent>
-        </Card>
-      ))}
-    </div>
+
+            {(!alert.is_read || (!alert.is_actioned && alert.alert_type !== 'observation')) && (
+              <div className="mt-3 flex flex-wrap justify-end gap-2">
+                {!alert.is_read && (
+                  <Button variant="outline" className="h-11 rounded-full border-border px-4" onClick={() => onMarkRead(alert.id)}>
+                    {t('cropGrowth.markRead', 'Mark Read')}
+                  </Button>
+                )}
+                {!alert.is_actioned && alert.alert_type !== 'observation' && (
+                  <Button className="h-11 gap-1.5 rounded-full px-4" onClick={() => onMarkActioned(alert.id)}>
+                    <CheckCircle className="h-4 w-4" aria-hidden />
+                    {t('cropGrowth.done', 'Done')}
+                  </Button>
+                )}
+              </div>
+            )}
+          </article>
+        );
+      })}
+    </section>
   );
 }

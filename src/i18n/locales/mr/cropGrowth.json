@@ -261,6 +261,35 @@
       "not_seen": "समजले नाही",
       "not_readable": "मागचा फोटो वाचता आला नाही. कृपया दिवसाच्या उजेडात पुन्हा काढा.",
       "note": "डावीकडे पीक अवस्था तक्त्याचा अंदाज आहे. उजवीकडे तुमच्या फोटोत जे दिसले ते आहे."
-    }
+    },
+    "levels": {
+      "low": "कमी",
+      "medium": "मध्यम",
+      "high": "जास्त",
+      "critical": "गंभीर"
+    },
+    "severity": {
+      "mild": "सौम्य",
+      "moderate": "मध्यम",
+      "severe": "तीव्र"
+    },
+    "deviation": {
+      "on_track": "वेळेवर",
+      "ahead": "पुढे",
+      "delayed": "उशिरा",
+      "slightly_delayed": "थोडा उशीर",
+      "significantly_delayed": "खूप उशीर"
+    },
+    "alertType": {
+      "observation": "माहितीसाठी",
+      "action_required": "काम करायचे आहे",
+      "critical_risk": "गंभीर धोका"
+    },
+    "stageUnknown": "ओळख पटली नाही",
+    "checked": "तपासले",
+    "waiting": "तपासणी बाकी",
+    "photoAlt": "पिकाचा फोटो",
+    "chooseLand": "शेत निवडा",
+    "riskWord": "धोका"
   }
 }
