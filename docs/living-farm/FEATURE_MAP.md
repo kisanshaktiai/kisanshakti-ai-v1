@@ -272,3 +272,8 @@ Two links corrected (2026-11-30):
 - `components/provider/ProviderUi.tsx`: shared header, `Panel`, `NavRow`, `StatusBadge` made compact (used by every provider page and the farmer's services pages).
 - `lib/providerText.ts` (`numberLocale`), `lib/farmServicesText.ts`: money, dates and amounts show Latin digits in every language.
 - New keys: `provider.requests.tabs.*`, `provider.requests.showMore` (en, hi, mr).
+
+## Farmer side: my service requests and services near me (compact)
+- `pages/services/MyServiceRequests.tsx`: three counters (sent, booked, earlier) choose which kind shows; the four steps are one thin bar with the step's name; call and cancel share a row; earlier requests are one line each, 10 at a time, opening to the stars. The farmer's own stars card sits on the earlier tab. Server calls unchanged.
+- `pages/services/ServicesNearMe.tsx`: every kind of work is a small tile, three in a row, all visible; providers near show as a number on the picture. The "see all" step is gone.
+- New keys: `farmServices.requests.tabs.*`, `farmServices.requests.showMore` (en, hi, mr).

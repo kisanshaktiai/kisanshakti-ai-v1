@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ChevronDown, ChevronRight, ClipboardList, MapPinOff } from 'lucide-react';
+import { ChevronRight, ClipboardList, MapPinOff } from 'lucide-react';
 import { EmptyState } from '@/components/layout/EmptyState';
-import { NavRow, ProviderPage, Question, StatusBadge, TileGrid } from '@/components/provider/ProviderUi';
+import { NavRow, ProviderPage, StatusBadge } from '@/components/provider/ProviderUi';
 import { useOfflineStatus } from '@/hooks/useOfflineStatus';
 import { useServiceCatalogue } from '@/hooks/useServiceCatalogue';
 import { useServiceIcons } from '@/hooks/useServiceIcons';
@@ -12,14 +12,16 @@ import { FARM_SERVICES_ROUTES } from '@/lib/farmServicesRoutes';
 import { farmServicesErrorMessage, requestsSummary } from '@/lib/farmServicesText';
 import { useFarmServicesStore } from '@/stores/farmServicesStore';
 import { catalogueLabel } from '@/lib/providerText';
-
-/** Kinds of work shown before "see all". */
-const FAMILIES_FIRST = 8;
+import { cn } from '@/lib/utils';
 
 /**
  * "Services near me": the farmer picks the kind of work he needs and sees how
  * many providers near his land offer it. Counts come from the server, which
  * knows his lands from the session; nothing about him goes anywhere.
+ *
+ * Every kind of work is one small tile, three in a row, so all of them fit on
+ * about one screen. A kind with providers near carries their number on its
+ * picture; a kind with none is paler but still opens.
  */
 export default function ServicesNearMe() {
   const { t } = useTranslation();
@@ -29,7 +31,6 @@ export default function ServicesNearMe() {
   const iconFor = useServiceIcons();
   const [nearby, setNearby] = useState<NearbyFamilies | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [showAll, setShowAll] = useState(false);
 
   const load = useCallback(async () => {
     setError(null);
@@ -47,7 +48,6 @@ export default function ServicesNearMe() {
   const families = (catalogue?.categories ?? []).filter((c) => c.parent_code === null);
   const counts = new Map((nearby?.families ?? []).map((f) => [f.code, f.count]));
   const withCount = families.map((c) => ({ ...c, count: counts.get(c.code) ?? 0 }));
-  const shown = showAll ? withCount : withCount.slice(0, FAMILIES_FIRST);
   const waiting = nearby?.requests?.offers_waiting ?? 0;
 
   return (
@@ -61,7 +61,7 @@ export default function ServicesNearMe() {
       isOnline={isOnline}
     >
       {catalogue && nearby && (
-        <div className="space-y-5">
+        <div className="space-y-3">
           {!nearby.located && (
             <EmptyState
               icon={MapPinOff}
@@ -76,30 +76,35 @@ export default function ServicesNearMe() {
             onClick={() => navigate(FARM_SERVICES_ROUTES.requests)}
             badge={waiting > 0
               ? <StatusBadge tone="busy">{waiting}</StatusBadge>
-              : <ChevronRight className="h-6 w-6 shrink-0 text-muted-foreground" aria-hidden="true" />}
+              : <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />}
           />
-          <Question>{t('farmServices.whatQuestion')}</Question>
-          <TileGrid
-            label={t('farmServices.whatQuestion')}
-            options={shown.map((c) => ({
-              value: c.code,
-              label: catalogueLabel('category', c.code, c.label_en),
-              detail: t('farmServices.nearCount', { count: c.count }),
-              icon: iconFor(c.code),
-            }))}
-            selected={[]}
-            onToggle={(code) => navigate(FARM_SERVICES_ROUTES.family(code))}
-          />
-          {!showAll && withCount.length > FAMILIES_FIRST && (
-            <button
-              type="button"
-              onClick={() => setShowAll(true)}
-              className="flex w-full min-h-[48px] items-center justify-center gap-2 text-base font-semibold text-primary"
-            >
-              {t('farmServices.seeAll', { count: withCount.length })}
-              <ChevronDown className="h-5 w-5" aria-hidden="true" />
-            </button>
-          )}
+          <h2 className="lf-lab text-foreground">{t('farmServices.whatQuestion')}</h2>
+          <div role="group" aria-label={t('farmServices.whatQuestion')} className="lf-grid3">
+            {withCount.map((c) => {
+              const Icon = iconFor(c.code);
+              return (
+                <button
+                  key={c.code}
+                  type="button"
+                  onClick={() => navigate(FARM_SERVICES_ROUTES.family(c.code))}
+                  className="flex min-h-[96px] min-w-0 flex-col items-center gap-1.5 rounded-[var(--lf-r)] border border-border bg-card px-1 py-2.5 text-center active:scale-[0.98]"
+                >
+                  <span className={cn('relative grid h-11 w-11 place-items-center rounded-2xl', c.count > 0 ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground')}>
+                    <Icon className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
+                    {c.count > 0 && (
+                      <span className="absolute -right-2 -top-2 grid h-6 min-w-[24px] place-items-center rounded-full bg-primary px-1 text-xs font-bold text-primary-foreground" aria-hidden="true">
+                        {c.count}
+                      </span>
+                    )}
+                  </span>
+                  <span className="lf-cap max-w-full hyphens-auto break-words font-semibold leading-tight text-foreground">
+                    {catalogueLabel('category', c.code, c.label_en)}
+                  </span>
+                  <span className="sr-only">{t('farmServices.nearCount', { count: c.count })}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       )}
     </ProviderPage>

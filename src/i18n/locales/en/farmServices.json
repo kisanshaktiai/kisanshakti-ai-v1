@@ -118,7 +118,13 @@
       "summaryAnswers": "Answers waiting: {{count}}",
       "summaryBooked": "Booked: {{count}}",
       "summaryOpen": "Sent: {{count}}",
-      "summaryToRate": "Give stars: {{count}}"
+      "summaryToRate": "Give stars: {{count}}",
+      "tabs": {
+        "open": "Sent",
+        "booked": "Booked",
+        "past": "Earlier"
+      },
+      "showMore": "Show {{count}} more"
     },
     "amount": {
       "PER_HOUR_one": "{{n}} hour",

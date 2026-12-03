@@ -118,7 +118,13 @@
       "summaryAnswers": "उत्तरे आली: {{count}}",
       "summaryBooked": "बुक: {{count}}",
       "summaryOpen": "पाठवल्या: {{count}}",
-      "summaryToRate": "स्टार द्या: {{count}}"
+      "summaryToRate": "स्टार द्या: {{count}}",
+      "tabs": {
+        "open": "पाठवलेल्या",
+        "booked": "बुक",
+        "past": "आधीच्या"
+      },
+      "showMore": "आणखी {{count}} दाखवा"
     },
     "amount": {
       "PER_HOUR_one": "{{n}} तास",

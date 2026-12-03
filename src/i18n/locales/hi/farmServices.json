@@ -118,7 +118,13 @@
       "summaryAnswers": "जवाब आए: {{count}}",
       "summaryBooked": "बुक: {{count}}",
       "summaryOpen": "भेजे: {{count}}",
-      "summaryToRate": "स्टार दें: {{count}}"
+      "summaryToRate": "स्टार दें: {{count}}",
+      "tabs": {
+        "open": "भेजे",
+        "booked": "बुक",
+        "past": "पहले के"
+      },
+      "showMore": "{{count}} और दिखाएं"
     },
     "amount": {
       "PER_HOUR_one": "{{n}} घंटा",
