@@ -44,7 +44,7 @@ export function ProviderPage({
   const { t } = useTranslation();
   const navigate = useNavigate();
   return (
-    <PageShell variant="gradient-soft" spacing="none" className="flex flex-col">
+    <PageShell variant="gradient-soft" spacing="none" className="flex flex-col" noBottomPadding={!!footer && !pending}>
       <div className="space-y-3 flex-1">
         <div className="lf-pagebar flex items-center gap-2.5">
           {backTo && (
@@ -110,9 +110,11 @@ export function ProviderPage({
       </div>
 
       {footer && !pending && (
+        // Sits just above the bottom navigation at every scroll position (the scroll area already ends
+        // above it). The strip under it is filled too, so page content never shows around the navigation.
         <div
-          className="sticky -mx-4 mt-4 px-4 pt-3 pb-3 bg-background border-t border-border/40"
-          style={{ bottom: 'calc(5rem + var(--safe-bottom))' }}
+          className="sticky z-10 -mx-4 -mb-4 mt-4 border-t border-border bg-background px-4 py-2.5 after:absolute after:inset-x-0 after:top-full after:h-48 after:bg-background after:content-['']"
+          style={{ bottom: 0 }}
         >
           {footer}
         </div>
@@ -133,7 +135,7 @@ export function PrimaryAction({
   icon?: LucideIcon;
 }) {
   return (
-    <Button type={type} onClick={onClick} disabled={disabled || busy} className="w-full h-14 rounded-full text-lg font-semibold">
+    <Button type={type} onClick={onClick} disabled={disabled || busy} className="h-12 w-full rounded-full text-base font-bold disabled:bg-muted disabled:bg-none disabled:text-muted-foreground disabled:opacity-100">
       {busy ? <Loader2 className="w-5 h-5 animate-spin mr-2" aria-hidden="true" /> : Icon ? <Icon className="w-5 h-5 mr-2" aria-hidden="true" /> : null}
       {children}
     </Button>
@@ -153,8 +155,8 @@ export function SaveError({ message }: { message: string | null }) {
 export function Question({ children, hint }: { children: ReactNode; hint?: string }) {
   return (
     <div className="space-y-1">
-      <h2 className="text-xl font-bold leading-snug text-foreground">{children}</h2>
-      {hint && <p className="text-base text-muted-foreground">{hint}</p>}
+      <h2 className="text-lg font-bold leading-snug text-foreground">{children}</h2>
+      {hint && <p className="text-sm text-muted-foreground">{hint}</p>}
     </div>
   );
 }
@@ -230,8 +232,10 @@ interface TileGridProps {
  * decides which. Icon on top, the word under it, a tick when chosen.
  */
 export function TileGrid({ label, options, selected, onToggle, columns = 2, disabled }: TileGridProps) {
+  // Three across: icon over a short name. Two across: icon beside the name, so longer names and a detail line fit.
+  const stacked = columns === 3;
   return (
-    <div role="group" aria-label={label} className={cn('grid gap-3', columns === 3 ? 'grid-cols-3' : 'grid-cols-2')}>
+    <div role="group" aria-label={label} className={cn('grid gap-2', stacked ? 'grid-cols-3' : 'grid-cols-2')}>
       {options.map(({ value, label: text, detail, icon: Icon }) => {
         const isOn = selected.includes(value);
         return (
@@ -242,22 +246,25 @@ export function TileGrid({ label, options, selected, onToggle, columns = 2, disa
             disabled={disabled}
             onClick={() => { hapticFeedback('light'); onToggle(value); }}
             className={cn(
-              'relative flex min-h-[112px] flex-col items-center justify-center gap-2 rounded-3xl border-[3px] px-2 py-3 text-center transition-colors active:scale-[0.98] disabled:opacity-60',
-              isOn ? 'border-primary bg-primary/10 text-foreground' : 'border-transparent bg-card text-foreground ring-1 ring-inset ring-border',
+              'relative flex min-w-0 rounded-2xl border text-foreground transition-colors active:scale-[0.98] disabled:opacity-60',
+              stacked ? cn(Icon ? 'min-h-[92px]' : 'min-h-[56px]', 'flex-col items-center justify-center gap-1.5 px-1.5 py-2.5 text-center') : 'min-h-[64px] items-center gap-2.5 p-2.5 text-left',
+              isOn ? 'border-primary bg-primary/10 ring-1 ring-inset ring-primary' : 'border-border bg-card',
             )}
           >
             {isOn && (
-              <span className="absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full bg-primary text-primary-foreground">
-                <Check className="h-4 w-4" aria-hidden="true" />
+              <span className="absolute right-1.5 top-1.5 grid h-5 w-5 place-items-center rounded-full bg-primary text-primary-foreground">
+                <Check className="h-3.5 w-3.5" aria-hidden="true" />
               </span>
             )}
             {Icon && (
-              <span className={cn('flex h-14 w-14 items-center justify-center rounded-2xl', isOn ? 'bg-primary text-primary-foreground' : 'bg-muted text-primary')}>
-                <Icon className="h-7 w-7" strokeWidth={1.75} aria-hidden="true" />
+              <span className={cn('grid h-10 w-10 shrink-0 place-items-center rounded-2xl', isOn ? 'bg-primary text-primary-foreground' : 'bg-primary/10 text-primary')}>
+                <Icon className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
               </span>
             )}
-            <span className={cn('text-base leading-tight break-words', isOn ? 'font-bold' : 'font-semibold')}>{text}</span>
-            {detail && <span className="text-sm text-muted-foreground leading-tight">{detail}</span>}
+            <span className={cn('min-w-0', !stacked && isOn && 'pr-5')}>
+              <span className={cn('block leading-tight break-words', stacked ? 'lf-cap' : 'text-sm', isOn ? 'font-bold' : 'font-semibold')}>{text}</span>
+              {detail && <span className="lf-cap block leading-tight text-muted-foreground">{detail}</span>}
+            </span>
           </button>
         );
       })}
@@ -389,7 +396,8 @@ export type Tone = 'good' | 'busy' | 'off' | 'neutral';
 
 const TONE_BADGE: Record<Tone, string> = {
   good: 'bg-success-soft text-foreground',
-  busy: 'bg-warning-soft text-warning-foreground',
+  // The dot carries the colour; the words stay in the page's text colour so they read on any tenant theme.
+  busy: 'bg-warning-soft text-foreground',
   off: 'bg-muted text-muted-foreground',
   neutral: 'bg-primary/10 text-foreground',
 };

@@ -21,7 +21,7 @@ const TITLE_MAX = 80;
 const DESCRIPTION_MAX = 600;
 const MONTHS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 /** How many kinds of work show before "see all". */
-const FAMILIES_FIRST = 8;
+const FAMILIES_FIRST = 9;
 /** Units offered as big buttons; the rest sit under "other". */
 const UNITS_FIRST = ['PER_ACRE', 'PER_HOUR', 'PER_DAY', 'PER_JOB'];
 
@@ -251,6 +251,7 @@ export default function ProviderServiceForm() {
                 options={shownFamilies.map((c) => ({ value: c.code, label: label(c.code), icon: iconFor(c.code) }))}
                 selected={form.family ? [form.family] : []}
                 onToggle={chooseFamily}
+                columns={3}
                 disabled={saving}
               />
               {!allFamilies && shownFamilies.length < families.length && (

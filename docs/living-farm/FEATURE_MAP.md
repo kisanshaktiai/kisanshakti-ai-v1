@@ -296,3 +296,8 @@ Two links corrected (2026-11-30):
 ## Refused browser reads moved to lands-api (batch 1)
 - `hooks/useWeather.ts` (farm location for weather) and `hooks/useLandStage.ts` (the land's resolved crop stage) read the land through `landsApi.fetchLands()` instead of a direct read of `lands`, which the database refuses for the farmer app.
 - Still direct (see the session report of 2026-12-04): sync service, subscription page, crop-growth history, satellite chips, analytics tasks and soil, land dialogs, chat context.
+
+## Provider forms: compact choice tiles, footer button flush on the navigation, readable badges
+- `components/provider/ProviderUi.tsx`: `TileGrid` (three across = icon over name, two across = icon beside name), the page footer (sticks at the end of the scroll area with the strip under it filled; the page drops its own bottom padding when it has a footer), `PrimaryAction` (48 px; grey when it cannot be pressed), `StatusBadge` busy tone (words in the page text colour), `Question`.
+- `pages/provider/ProviderServiceForm.tsx`: kinds of work three across, nine before "see all".
+- Used by every provider form and by the farmer's ask-for-work and provider-list screens.
