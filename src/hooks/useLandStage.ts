@@ -7,6 +7,7 @@
  */
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { landsApi } from '@/services/landsApi';
 
 export type StagePhase = 'past' | 'now' | 'upcoming' | 'unknown';
 
@@ -31,11 +32,14 @@ export function useLandStage(landId?: string | null) {
     enabled: !!landId,
     staleTime: 60_000,
     queryFn: async (): Promise<LandStageInfo> => {
-      const { data: land } = await supabase
-        .from('lands')
-        .select('stage_uuid, crop_stage, stage_source, stage_resolved_at, current_crop')
-        .eq('id', landId!)
-        .maybeSingle();
+      // Through lands-api, the path the rest of the app uses: the database refuses a direct read of
+      // `lands` from the farmer app. It returns every column of this farmer's active lands.
+      let land: Awaited<ReturnType<typeof landsApi.fetchLands>>[number] | undefined;
+      try {
+        land = (await landsApi.fetchLands()).find((row) => row.id === landId);
+      } catch {
+        land = undefined;
+      }
 
       const empty: LandStageInfo = {
         stageUuid: null,

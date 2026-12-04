@@ -5,6 +5,7 @@ import { useLocation } from '@/hooks/useLocation';
 import { useTenant } from '@/contexts/TenantContext';
 import { useAuthStore } from '@/stores/authStore';
 import { useWeatherStore } from '@/stores/weatherStore';
+import { landsApi } from '@/services/landsApi';
 
 interface WeatherData {
   temp: number;
@@ -165,17 +166,16 @@ export const useWeather = (location?: { lat: number; lon: number }, landId?: str
     if (!user?.id || !tenant?.id) return;
     let cancelled = false;
     (async () => {
-      const { data, error } = await supabase
-        .from('lands')
-        .select('center_lat, center_lon')
-        .eq('farmer_id', user.id)
-        .eq('tenant_id', tenant.id)
-        .eq('is_active', true)
-        .not('center_lat', 'is', null)
-        .not('center_lon', 'is', null)
-        .limit(1)
-        .maybeSingle();
-      if (cancelled || error || !data) return;
+      // Through lands-api, the path the rest of the app uses: the database refuses a direct read of
+      // `lands` from the farmer app. It returns this farmer's active lands only.
+      let lands: Awaited<ReturnType<typeof landsApi.fetchLands>>;
+      try {
+        lands = await landsApi.fetchLands();
+      } catch {
+        return;
+      }
+      const data = lands.find((land) => land.center_lat != null && land.center_lon != null);
+      if (cancelled || !data) return;
       setFarmLocation({ lat: Number(data.center_lat), lon: Number(data.center_lon) });
     })();
     return () => { cancelled = true; };

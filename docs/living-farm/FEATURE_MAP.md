@@ -292,3 +292,7 @@ Two links corrected (2026-11-30):
 ## Sign-out no longer leaves the app without a sync record
 - `services/localDB.ts` `clearAll()`: after clearing the stores it writes the default sync record again (before, the record came back only on the next app start).
 - `components/sync/SyncStatus.tsx`, `components/ConnectionStatusIcon.tsx`, `components/sync/SyncButton.tsx`: keep their defaults when there is no record. Test: `components/sync/__tests__/SyncStatus.test.tsx`.
+
+## Refused browser reads moved to lands-api (batch 1)
+- `hooks/useWeather.ts` (farm location for weather) and `hooks/useLandStage.ts` (the land's resolved crop stage) read the land through `landsApi.fetchLands()` instead of a direct read of `lands`, which the database refuses for the farmer app.
+- Still direct (see the session report of 2026-12-04): sync service, subscription page, crop-growth history, satellite chips, analytics tasks and soil, land dialogs, chat context.
