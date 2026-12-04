@@ -282,3 +282,9 @@ Two links corrected (2026-11-30):
 - `pages/ProactiveAlerts.tsx`: every alert is a short card (what, urgency, when, land, two lines of the message); tapping opens it. The most urgent is open at first. "Read aloud" moved into the row of actions. Alert actions and data calls are unchanged.
 - `components/ErrorBoundary.tsx`, `components/RouteErrorBoundary.tsx`: the error screen is reported to `system_health_events` (sources `error-screen`, `route-error-screen`) through the existing `lib/observability`.
 - `components/crop-growth/CropStage3D.tsx`: the bed radius is never below zero (canvas crash logged on 2026-12-04 when the box had no width).
+
+## Brand bar on the first screens only; inner pages have one top row
+- `components/AppLayout.tsx`: the brand bar (logo, name, plan badge) shows on Field, Day and Land. Every other page has no brand bar: its own row is the only top row, and the listen and language buttons float at its end (`.lf-util`), leave on a downward scroll and return on an upward one.
+- `living/living.css`: `.lf-inner` (sets `--app-header-h` to the phone's top inset), `.lf-pagebar` (a top row keeps the buttons' corner free; sticky rows do it by themselves), `.lf-pagetop` (a page with no top row starts below the buttons).
+- `components/header/BrandLoader.tsx`: the loading state between pages is a small pill with the tenant's logo and name (`PageLoader` in `App.tsx`).
+- Not changed: the provider and customer workspaces (`WorkspaceLayout`), chat and the land-map screens.

@@ -196,7 +196,7 @@ export default function Profile() {
 
   return (
     <PageShell padding="default" spacing="none">
-      <div className="mx-auto w-full max-w-2xl animate-fade-in space-y-4 lg:grid lg:max-w-5xl lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0">
+      <div className="lf-pagetop mx-auto w-full max-w-2xl animate-fade-in space-y-4 lg:grid lg:max-w-5xl lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0">
         {/* ── Column 1: who the farmer is ─────────────────────────────── */}
         <div className="space-y-4">
           {/* Identity */}

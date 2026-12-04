@@ -29,7 +29,7 @@ export default function Schemes() {
 
   return (
     <div className="p-4 space-y-4">
-      <h1 className="text-2xl font-bold text-foreground">{t('nav.schemes')}</h1>
+      <h1 className="lf-pagebar text-2xl font-bold text-foreground">{t('nav.schemes')}</h1>
       
       <div className="space-y-4">
         {schemes.map((scheme, index) => (

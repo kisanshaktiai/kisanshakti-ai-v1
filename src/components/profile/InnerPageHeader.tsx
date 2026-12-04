@@ -18,7 +18,7 @@ interface InnerPageHeaderProps {
 export function InnerPageHeader({ title, subtitle, onBack, action }: InnerPageHeaderProps) {
   const { t } = useTranslation();
   return (
-    <div className="mx-auto flex w-full max-w-2xl items-center gap-2 px-3 py-2">
+    <div className="lf-pagebar mx-auto flex w-full max-w-2xl items-center gap-2 px-3 py-2">
       <button
         type="button"
         onClick={onBack}

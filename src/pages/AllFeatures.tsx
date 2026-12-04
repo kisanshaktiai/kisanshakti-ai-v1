@@ -58,7 +58,7 @@ export default function AllFeatures() {
 
   return (
     <div className="flex flex-col gap-5" style={{ padding: '12px var(--lf-gut) 16px', fontSize: 'var(--lf-fs-body)' }}>
-      <div className="flex min-h-[var(--lf-tap)] items-center justify-between gap-3">
+      <div className="lf-pagebar flex min-h-[var(--lf-tap)] items-center justify-between gap-3">
         <h1 className="lf-head min-w-0">{t('living.all.title')}</h1>
         <WorkspaceSwitcher variant="header" />
       </div>

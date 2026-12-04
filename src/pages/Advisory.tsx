@@ -28,7 +28,7 @@ export default function Advisory() {
 
   return (
     <div className="p-4 space-y-4">
-      <h1 className="text-2xl font-bold text-foreground">{t('nav.advisory')}</h1>
+      <h1 className="lf-pagebar text-2xl font-bold text-foreground">{t('nav.advisory')}</h1>
       
       <div className="space-y-4">
         {advisories.map((advisory, index) => (

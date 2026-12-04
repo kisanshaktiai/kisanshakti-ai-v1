@@ -46,7 +46,7 @@ export function ProviderPage({
   return (
     <PageShell variant="gradient-soft" spacing="none" className="flex flex-col">
       <div className="space-y-3 flex-1">
-        <div className="flex items-center gap-2.5">
+        <div className="lf-pagebar flex items-center gap-2.5">
           {backTo && (
             <button
               type="button"

@@ -47,14 +47,40 @@ export function AppLayout() {
   // Field, Day and Land fit one screen, so nothing can scroll out from under a floating button. There the voice-navigation
   // button stays mounted but tucked away until it is started from the dock's Ask sheet.
   const isFieldHome = /^\/app\/?(home|day|land)?$/.test(location.pathname);
+  // The brand bar belongs to those first screens. Every other page gives its whole height to its own content:
+  // one top row (the page's own), with the listen and language buttons floating at its end.
+  const isInnerPage = !isFullScreenRoute && !isFieldHome;
+  const [utilHidden, setUtilHidden] = useState(false);
+  useEffect(() => {
+    const main = mainRef.current;
+    if (!main || !isInnerPage) return;
+    setUtilHidden(false);
+    let last = main.scrollTop;
+    const onScroll = () => {
+      const now = main.scrollTop;
+      // Gone on a downward scroll, back on an upward one or at the top of the page.
+      if (now < 8) setUtilHidden(false);
+      else if (now - last > 6) setUtilHidden(true);
+      else if (last - now > 6) setUtilHidden(false);
+      last = now;
+    };
+    main.addEventListener('scroll', onScroll, { passive: true });
+    return () => main.removeEventListener('scroll', onScroll);
+  }, [isInnerPage, location.pathname]);
 
   return (
     <ModernVoiceProvider>
       <SubscriptionProvider>
         <ScrollContext.Provider value={mainRef}>
-          <div className="flex flex-col h-mobile-screen bg-background">
+          <div className={isInnerPage ? 'lf-inner flex flex-col h-mobile-screen bg-background' : 'flex flex-col h-mobile-screen bg-background'}>
             {/* 2030-ready compact glass header — 56px tall, single StatusPill */}
-            {!isFullScreenRoute && (
+            {isInnerPage && (
+              <div className="lf-util" data-hidden={utilHidden}>
+                <SpeakPageButton />
+                <LanguageSelector />
+              </div>
+            )}
+            {!isFullScreenRoute && !isInnerPage && (
               <header
                 className="glass-header fixed top-0 left-0 right-0 z-40 flex items-center gap-1.5 px-3"
                 // The bar is 56px plus the phone's top inset, so its row never spills onto the page on notched phones.
@@ -90,7 +116,10 @@ export function AppLayout() {
               style={
                 isFullScreenRoute
                   ? undefined
-                  : { paddingTop: 'calc(var(--app-header-h) + var(--banner-h, 0px))' }
+                  : isInnerPage
+                    // A margin, not padding: the page's sticky row then stays below the phone's top inset and the banner.
+                    ? { marginTop: 'calc(var(--app-header-h) + var(--banner-h, 0px))' }
+                    : { paddingTop: 'calc(var(--app-header-h) + var(--banner-h, 0px))' }
               }
             >
               <AppBootGate>

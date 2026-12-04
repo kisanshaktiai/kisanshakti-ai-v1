@@ -12,6 +12,7 @@ import { lazyWithRetry as lazy } from "@/utils/lazyWithRetry";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import { RouteErrorBoundary } from "@/components/RouteErrorBoundary";
 import { AppLayout } from "@/components/AppLayout";
+import { BrandLoader } from "@/components/header/BrandLoader";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 // Multi-role identity (Farmer + Service Provider + Customer) — inert until the
 // server reports the multi_role_identity flag as on for the tenant.
@@ -100,11 +101,7 @@ const WorkspaceLayout = lazy(() =>
 );
 
 // Loading fallback component
-const PageLoader = () => (
-  <div className="min-h-screen flex items-center justify-center bg-background">
-    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
-  </div>
-);
+const PageLoader = () => <BrandLoader />;
 
 // Stores and Services
 import { useAuthStore } from "@/stores/authStore";

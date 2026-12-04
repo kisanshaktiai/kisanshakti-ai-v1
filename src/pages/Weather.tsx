@@ -159,7 +159,7 @@ export default function Weather() {
         <div className="flex flex-col gap-3 pb-4" style={{ fontSize: 'var(--lf-fs-body)', lineHeight: 1.55 }}>
           {/* Now: where the reading is from, then the reading */}
           <section aria-label={t('weather.aria.hero_card')} style={{ padding: '12px var(--lf-gut) 0', background: 'linear-gradient(to bottom, hsl(var(--info) / 0.18), hsl(var(--info) / 0))' }}>
-            <div className="flex items-start gap-3">
+            <div className="lf-pagebar flex items-start gap-3">
               <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                 <h1 className="lf-head flex items-center gap-1.5"><MapPin size={20} className="shrink-0 text-primary" aria-hidden /><span className="min-w-0 truncate">{currentWeather.location || t('weather.header.current_location')}</span></h1>
                 <div className="flex flex-wrap items-center gap-1.5">

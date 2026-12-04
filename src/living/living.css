@@ -20,6 +20,18 @@
 :root { --app-header-h: calc(3.5rem + var(--safe-top)); }
 .lf-pb-dock { padding-bottom: calc(var(--lf-dock-h) + var(--safe-bottom)); }
 
+/* ---- inner pages: no brand bar ----
+   The brand bar shows on the first screens only. On every other page the page's own row is the one top row, and the
+   listen and language buttons float at its end; they leave on a downward scroll and return on an upward one.
+   A page's top row keeps that corner free: sticky rows do it by themselves, any other top row carries .lf-pagebar. */
+.lf-inner { --app-header-h: var(--safe-top); --lf-util-w: 5.25rem; }
+.lf-inner main .sticky.top-0, .lf-inner main .lf-pagebar { padding-inline-end: calc(var(--lf-util-w) + var(--lf-gut)); }
+/* A page with no top row of its own starts below the floating buttons. */
+.lf-inner main .lf-pagetop { padding-top: 3.25rem; }
+.lf-util { position: fixed; z-index: 45; top: calc(var(--safe-top) + var(--banner-h, 0px) + 0.625rem); inset-inline-end: var(--lf-gut); display: flex; align-items: center; gap: 6px; transition: transform .18s ease, opacity .18s ease; }
+.lf-util[data-hidden="true"] { transform: translateY(-160%); opacity: 0; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .lf-util { transition: none; } }
+
 /* ---- dock ---- */
 .lf-dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; padding: var(--lf-dock-pad) var(--lf-gut) calc(var(--lf-dock-pad) + var(--safe-bottom)); pointer-events: none; }
 .lf-dock-bar { pointer-events: auto; max-width: 520px; margin: 0 auto; height: var(--lf-bar); border-radius: 999px; display: flex; align-items: center; justify-content: space-between; padding: 0 clamp(6px, 2vw, 12px);

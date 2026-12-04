@@ -42,7 +42,7 @@ export const CommunityHeader: React.FC<CommunityHeaderProps> = ({
 
   return (
     <>
-      <header className="sticky top-0 z-50 h-14 px-3 flex items-center justify-between bg-background border-b border-border">
+      <header className="sticky top-0 z-40 h-14 px-3 flex items-center justify-between bg-background border-b border-border">
         {/* Left: back + title */}
         <div className="flex items-center gap-1.5 min-w-0">
           <Button
