@@ -244,9 +244,13 @@ export default function PinAuth() {
       console.log('🚀 [PinAuth] Navigating to dashboard');
       navigate('/app', { replace: true });
     } catch (err: any) {
-      console.error('Error verifying PIN:', err);
       setPin('');
       const code = authErrorCode(err);
+      // Wrong PINs and lockouts are handled form outcomes, not runtime crashes.
+      // Avoid forwarding expected refusals to preview error reporting.
+      if (code !== 'locked_out' && code !== 'invalid_credentials') {
+        console.error('Error verifying PIN:', err);
+      }
       if (code === 'locked_out') {
         const secs = Number(err?.retryAfterSeconds) || LOCK_MS / 1000;
         startLock(secs * 1000);
