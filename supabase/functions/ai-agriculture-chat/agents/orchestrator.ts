@@ -1,4 +1,6 @@
 // CHANGE LOG (newest first)
+// 2026-12-04 13:40 UTC — Canonical state receives the weather loaded for the turn (temperature, humidity,
+//   rain probability, reading time); before, it read fusedIntelligence.weather_data, which is never set.
 // 2026-12-04 12:30 UTC — fetchWeatherDataUncached reads the land's weather cell through loadLandCellWeather
 //   (weather_observations / weather_forecasts / land_weather_state by lands.cell_key); the 2-decimal key and
 //   nearest-record search on the expiring weather_current cache are removed; unknown rain is null, not 0.
@@ -8427,6 +8429,20 @@ export class AIAgentOrchestrator {
           ? [..._graphTruthForBuild.canonical_observations]
           : [];
 
+        // 2026-12-04: the fusion result carries no weather_data field, so the canonical state
+        // never received the land's weather even when it was loaded. Pass the reading loaded for
+        // this turn (same per-turn value the data card shows). Unknown values stay undefined;
+        // the 24-hour rain is not passed as the 7-day rainfall this builder expects.
+        const _wxLoadedForCanonical: any = await weatherPromise;
+        const _canonicalWeather = (_wxLoadedForCanonical && !_wxLoadedForCanonical.is_default)
+          ? {
+              temperature: _wxLoadedForCanonical.current?.temperature_c ?? undefined,
+              humidity: _wxLoadedForCanonical.current?.humidity_percent ?? undefined,
+              rain_probability: _wxLoadedForCanonical.forecast_24h?.rain_probability_percent ?? undefined,
+              timestamp: _wxLoadedForCanonical.observation_time ?? undefined,
+            }
+          : undefined;
+
         canonicalState = buildCanonicalState({
           landContext,
           soilData: landContext?.soil_health,
@@ -8435,7 +8451,7 @@ export class AIAgentOrchestrator {
             trend: landContext.ndvi.ndvi_trend,
             captured_at: landContext.ndvi.captured_at
           } : undefined,
-          weatherData: fusedIntelligence.weather_data,
+          weatherData: fusedIntelligence.weather_data ?? _canonicalWeather,
           gddResult: gddResultForCanonical,
           farmerObservations: _realObsForBuild,
           nluOutput: nluOutput
