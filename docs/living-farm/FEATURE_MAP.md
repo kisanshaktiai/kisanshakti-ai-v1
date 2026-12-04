@@ -277,3 +277,8 @@ Two links corrected (2026-11-30):
 - `pages/services/MyServiceRequests.tsx`: three counters (sent, booked, earlier) choose which kind shows; the four steps are one thin bar with the step's name; call and cancel share a row; earlier requests are one line each, 10 at a time, opening to the stars. The farmer's own stars card sits on the earlier tab. Server calls unchanged.
 - `pages/services/ServicesNearMe.tsx`: every kind of work is a small tile, three in a row, all visible; providers near show as a number on the picture. The "see all" step is gone.
 - New keys: `farmServices.requests.tabs.*`, `farmServices.requests.showMore` (en, hi, mr).
+
+## Alerts page: one alert open at a time; error screens write to the health log
+- `pages/ProactiveAlerts.tsx`: every alert is a short card (what, urgency, when, land, two lines of the message); tapping opens it. The most urgent is open at first. "Read aloud" moved into the row of actions. Alert actions and data calls are unchanged.
+- `components/ErrorBoundary.tsx`, `components/RouteErrorBoundary.tsx`: the error screen is reported to `system_health_events` (sources `error-screen`, `route-error-screen`) through the existing `lib/observability`.
+- `components/crop-growth/CropStage3D.tsx`: the bed radius is never below zero (canvas crash logged on 2026-12-04 when the box had no width).

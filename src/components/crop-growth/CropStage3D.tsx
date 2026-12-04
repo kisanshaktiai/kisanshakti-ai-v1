@@ -196,7 +196,8 @@ function CropStage3DView({ sky, plantForm, cropName, landName, className }: Crop
       ctx.clearRect(0, 0, W, H);
 
       // the bed and the row the crop stands on
-      const bedR = Math.min(150, W / 2 - 24);
+      // Before the page is laid out the box has no width; a radius below zero makes the canvas throw.
+      const bedR = Math.max(0, Math.min(150, W / 2 - 24));
       ctx.fillStyle = token('--muted'); ctx.beginPath(); ctx.ellipse(cx, groundY, bedR, bedR * 0.24, 0, 0, Math.PI * 2); ctx.fill();
       const r0 = (bedR - 12) / s, a = project(-r0, 0, 0), b = project(r0, 0, 0);
       ctx.strokeStyle = token('--border'); ctx.lineWidth = 14; ctx.lineCap = 'round';

@@ -30,6 +30,13 @@ class ErrorBoundary extends Component<Props, State> {
     console.error('❌ [ErrorBoundary] Caught error:', error);
     console.error('❌ [ErrorBoundary] Component stack:', errorInfo.componentStack);
     this.setState({ errorInfo });
+    // The error screen a farmer sees is written to the health log, so it can be found and fixed (best effort).
+    import('@/lib/observability')
+      .then(({ reportError }) => reportError(error, {
+        source: 'error-screen',
+        extra: { componentStack: errorInfo.componentStack?.split('\n').slice(0, 8).join('\n') },
+      }))
+      .catch(() => {});
   }
 
   private handleReset = () => {

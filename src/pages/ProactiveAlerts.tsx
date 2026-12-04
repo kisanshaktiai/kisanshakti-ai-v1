@@ -10,7 +10,7 @@ import { resolveCrop } from '@/lib/cropNames';
 import {
   AlertTriangle, Bell, CheckCircle, CloudRain, Bug,
   Droplets, Thermometer, Leaf, Clock, Volume2,
-  ChevronRight, Sprout, Wind, X, MessageCircle,
+  ChevronRight, ChevronDown, Sprout, Wind, X, MessageCircle,
   ArrowLeft, History, RotateCcw, Share2, Satellite, LayoutGrid,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -186,6 +186,8 @@ export default function ProactiveAlerts() {
   // URL-synced land filter (instant deep-link from home AlertsSummaryCard)
   const urlLandId = searchParams.get('landId');
   const [selectedLandId, setSelectedLandId] = useState<string | null>(urlLandId);
+  // One alert is open at a time; until he picks one, the most urgent (the first) is open.
+  const [openAlertId, setOpenAlertId] = useState<string | null | undefined>(undefined);
   useEffect(() => { setSelectedLandId(urlLandId); }, [urlLandId]);
 
   const setLandFilter = (id: string | null) => {
@@ -400,27 +402,35 @@ export default function ProactiveAlerts() {
           const landCropId = resolveCrop(alert.land?.current_crop)?.id ?? null;
           const landCrop = alert.land?.current_crop ? cropNameOf(alert.land.current_crop, landCropId) : null;
 
+          const open = (openAlertId === undefined ? sortedAlerts[0]?.id : openAlertId) === alert.id;
+          const landName = alert.land_id ? (alert.land?.name || alert.land_name || t('alerts.unknown_land', '(unknown land)')) : null;
+
           return (
             <article
               key={alert.id}
-              onClick={() => isUnread && markSeen(alert.id)}
               style={health ? { backgroundColor: health.surface, borderColor: health.border } : undefined}
               className={cn(
-                'relative overflow-hidden rounded-[var(--lf-r)] border border-border bg-card p-3',
+                'relative overflow-hidden rounded-[var(--lf-r)] border border-border bg-card',
                 isHistorical && 'opacity-70',
                 isCritical && !isHistorical && 'border-destructive/50',
               )}
             >
-              <div className="flex items-start gap-3">
+              {/* Always shown: what, how urgent, when, which land. Tapping opens or closes the rest. */}
+              <button
+                type="button"
+                aria-expanded={open}
+                onClick={() => { if (isUnread) markSeen(alert.id); setOpenAlertId(open ? null : alert.id); }}
+                className="flex w-full items-start gap-3 p-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
                 <span className={cn('relative grid h-11 w-11 shrink-0 place-items-center rounded-2xl', toneBg[cat.tone])}>
                   <Icon className="h-5 w-5" aria-hidden />
                   {isUnread && <span aria-hidden className={cn('absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full border-2 border-card', toneRail[railTone])} />}
                 </span>
 
-                <div className="min-w-0 flex-1">
-                  <h3 className="lf-lab break-words text-foreground">{title}</h3>
+                <span className="min-w-0 flex-1">
+                  <span className="lf-lab block break-words text-foreground">{title}</span>
                   {/* Meta: priority • time • status */}
-                  <div className="mt-1 flex flex-wrap items-center gap-1.5 lf-cap text-muted-foreground">
+                  <span className="mt-1 flex flex-wrap items-center gap-1.5 lf-cap text-muted-foreground">
                     <span className={cn('inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-semibold', toneBg[railTone])}>
                       <span className={cn('h-1.5 w-1.5 rounded-full', PRIORITY_DOT[alert.priority] || 'bg-muted-foreground')} />
                       {t(`proactive.priority.${alert.priority.toLowerCase()}`, alert.priority)}
@@ -434,24 +444,27 @@ export default function ProactiveAlerts() {
                         {t(`alerts.status.${alert.status.toLowerCase()}`, alert.status)}
                       </span>
                     )}
-                  </div>
-                </div>
-
-                <button
-                  className={cn(
-                    'grid h-11 w-11 shrink-0 place-items-center rounded-full border border-border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                    isSpeaking ? 'bg-primary/15 text-primary' : 'bg-background text-muted-foreground hover:text-foreground',
+                  </span>
+                  {!open && (
+                    <>
+                      {landName && (
+                        <span className="mt-1 block break-words lf-cap font-semibold text-foreground">
+                          {landName}
+                          {landCrop && <span className="font-normal text-muted-foreground">{' · '}{landCrop}</span>}
+                        </span>
+                      )}
+                      <span className="mt-0.5 block break-words text-sm text-muted-foreground line-clamp-2">{message}</span>
+                    </>
                   )}
-                  onClick={(e) => { e.stopPropagation(); handleSpeak(alert); }}
-                  aria-label={t('alerts.speak', 'Read aloud')}
-                >
-                  <Volume2 className="h-5 w-5" aria-hidden />
-                </button>
-              </div>
+                </span>
+                <ChevronDown className={cn('mt-1 h-5 w-5 shrink-0 text-muted-foreground', open && 'rotate-180')} aria-hidden />
+              </button>
 
+              {open && (
+              <div className="px-3 pb-3">
               {/* Which land: crop photo, land name, crop and area, then the satellite reading */}
               {alert.land_id && (
-                <div className="mt-2.5 flex items-center gap-2.5 rounded-2xl bg-background/70 p-2">
+                <div className="flex items-center gap-2.5 rounded-2xl bg-background/70 p-2">
                   {landCropId ? (
                     <CropImage thumbOnly cropId={landCropId} cropName={landCrop || ''} className="h-10 w-10 rounded-xl border border-border text-lg" />
                   ) : (
@@ -545,6 +558,12 @@ export default function ProactiveAlerts() {
                 <ChipButton onClick={(e) => { e.stopPropagation(); handleShare(alert); }} icon={<Share2 className="h-4 w-4" aria-hidden />}>
                   {t('alerts.share', 'Share')}
                 </ChipButton>
+                <ChipButton
+                  onClick={(e) => { e.stopPropagation(); handleSpeak(alert); }}
+                  icon={<Volume2 className={cn('h-4 w-4', isSpeaking && 'text-primary')} aria-hidden />}
+                >
+                  {t('alerts.speak', 'Read aloud')}
+                </ChipButton>
                 {!isHistorical && (
                   <div className="ml-auto flex items-center gap-2">
                     <ChipButton
@@ -564,6 +583,8 @@ export default function ProactiveAlerts() {
                   </div>
                 )}
               </div>
+              </div>
+              )}
             </article>
           );
         })}

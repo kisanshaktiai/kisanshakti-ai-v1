@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useRouteError, isRouteErrorResponse, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -8,6 +9,16 @@ export function RouteErrorBoundary() {
   const error = useRouteError();
   const navigate = useNavigate();
   const { t } = useTranslation();
+
+  // The error screen a farmer sees is written to the health log, so it can be found and fixed (best effort).
+  useEffect(() => {
+    import('@/lib/observability')
+      .then(({ reportError }) => reportError(
+        isRouteErrorResponse(error) ? `${error.status} ${error.statusText}` : error,
+        { source: 'route-error-screen' },
+      ))
+      .catch(() => {});
+  }, [error]);
 
   let errorMessage = t('common.somethingWentWrong') || 'Something went wrong';
   let errorStatus = '500';
