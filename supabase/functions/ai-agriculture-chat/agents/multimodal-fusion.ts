@@ -1,5 +1,6 @@
 // MULTI-MODAL FUSION ENGINE - KisanShakti AI
 // CHANGE LOG (newest first)
+//   2026-12-04 12:30 UTC — estimateSoilMoisture returns null when 24-hour rain (or, for low rain, temperature) is not known; summarizeWeatherConditions no longer turns missing rain into 0.
 //   2026-09-26 16:20 UTC — Type-only fixes: annotated modality-name accumulator arrays as string[] (MODALITY_NAMES values are a const union narrower than the general modality strings pushed into these arrays); no behavior change.
 
 import type {
@@ -869,13 +870,16 @@ export class MultiModalFusionEngine {
     return 'MATURITY';
   }
   
-  private estimateSoilMoisture(recentRainfall: number, temperature: number): number | null {
+  private estimateSoilMoisture(recentRainfall: number | null | undefined, temperature: number | null | undefined): number | null {
+    // 2026-12-04: rain that is not known is not "no rain" — no estimate is made from it.
+    if (recentRainfall == null || !Number.isFinite(Number(recentRainfall))) return null;
     // Simple estimation based on rainfall and evapotranspiration
     if (recentRainfall > 20) return 70;
     if (recentRainfall > 10) return 55;
     if (recentRainfall > 5) return 45;
     
     // Higher temperature = more evaporation
+    if (temperature == null || !Number.isFinite(Number(temperature))) return null; // low rain + unknown temperature = not estimable
     if (temperature > 35) return 25;
     if (temperature > 30) return 35;
     return 40;
@@ -984,7 +988,7 @@ export class MultiModalFusionEngine {
   private summarizeWeatherConditions(weather: MultiModalInput['weather_data']): string {
     // CRITICAL FIX: Defensive access for variable weather data shapes
     const current = weather?.current || {};
-    const rainfall = current.rainfall_last_24h_mm ?? current.precipitation ?? 0;
+    const rainfall = current.rainfall_last_24h_mm ?? current.precipitation ?? null;
     const temp = current.temperature_c ?? current.temperature;
     const humidity = current.humidity_percent ?? current.humidity;
     const wind = current.wind_speed_kmh ?? current.wind_speed;
@@ -995,7 +999,7 @@ export class MultiModalFusionEngine {
       return 'Weather data unavailable';
     }
     
-    if (rainfall > 0) {
+    if (rainfall != null && rainfall > 0) {
       conditions.push(`${rainfall}mm rain`);
     }
     if (temp != null && temp > 35) {

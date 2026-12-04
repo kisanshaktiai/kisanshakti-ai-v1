@@ -1,4 +1,7 @@
 // CHANGE LOG (newest first)
+// 2026-12-04 12:30 UTC — fetchWeatherDataUncached reads the land's weather cell through loadLandCellWeather
+//   (weather_observations / weather_forecasts / land_weather_state by lands.cell_key); the 2-decimal key and
+//   nearest-record search on the expiring weather_current cache are removed; unknown rain is null, not 0.
 // 2026-12-03 17:40 UTC — Land context carries the resolver's crop code as current_crop when the stored crop
 //   name is a display label that is not the code (intent scope / vocabulary / rules / crop names all key on
 //   the code); knowledge-plane exit returns the full data audit instead of the land block only.
@@ -491,6 +494,7 @@ import {
   loadAuthoritativeLandState,
   calculateDecisionConfidence,
   generateMissingDataQuestions,
+  loadLandCellWeather,
   type AuthoritativeLandState 
 } from '../decision/authoritative-state-loader.ts';
 
@@ -12398,16 +12402,20 @@ export class AIAgentOrchestrator {
   }
 
   private async fetchWeatherDataUncached(sessionId: string, landId?: string): Promise<any> {
-    // Weather data unavailable — return null values (no hardcoded defaults)
-    const defaultWeather = {
+    // 2026-12-04 — Weather is read by the land's own weather cell through the
+    // shared loader read (loadLandCellWeather). A fact that is not known stays
+    // null with a reason; it is never replaced by 0 or a default.
+    const unknownWeather = (reason: string) => ({
       is_default: true,
+      status: 'UNKNOWN' as const,
+      reason,
       confidence: 'LOW' as const,
       warning: 'Weather data unavailable — advisory based on general conditions only',
       current: {
         temperature_c: null as number | null,
         humidity_percent: null as number | null,
         wind_speed_kmh: null as number | null,
-        rainfall_last_24h_mm: 0
+        rainfall_last_24h_mm: null as number | null
       },
       forecast_24h: {
         rain_probability_percent: null as number | null,
@@ -12416,144 +12424,76 @@ export class AIAgentOrchestrator {
         wind_max_kmh: null as number | null
       },
       forecast_72h: []
-    };
-    
-    try {
-      // Try to get land coordinates for weather lookup
-      if (landId) {
-        const { data: land } = await this.supabase
-          .from('lands')
-          .select('center_lat, center_lon, district, state')
-          .eq('id', landId)
-          .single();
-        
-// @ts-ignore type-only widen (bulk pass 2026-09-26)
-        if (land?.center_lat && land?.center_lon) {
-// @ts-ignore type-only widen (bulk pass 2026-09-26)
-          const lat = Number(land.center_lat);
-// @ts-ignore type-only widen (bulk pass 2026-09-26)
-          const lon = Number(land.center_lon);
-          const locationKey = `${lat.toFixed(2)},${lon.toFixed(2)}`;
-          
-          // Strategy 1: Exact location_key match
-          let { data: weatherCurrent } = await this.supabase
-            .from('weather_current')
-            .select('temperature_celsius, humidity_percent, wind_speed_kmh, rain_1h_mm, rain_24h_mm, weather_main, weather_description, uv_index, cloud_cover_percent, feels_like_celsius, pressure_hpa, wind_direction_degrees, wind_gust_kmh, visibility_km, observation_time, location_key')
-            .eq('location_key', locationKey)
-            .order('observation_time', { ascending: false })
-            .limit(1)
-            .maybeSingle();
-          
-          // Strategy 2: Proximity search - find nearest weather record within ~50km
-          if (!weatherCurrent) {
-            console.log(`⚠️ [Orchestrator] No exact match for ${locationKey}, searching nearby records...`);
-            const latRange = 0.5; // ~55km
-            const lonRange = 0.5;
-            const { data: nearbyRecords } = await this.supabase
-              .from('weather_current')
-              .select('temperature_celsius, humidity_percent, wind_speed_kmh, rain_1h_mm, rain_24h_mm, weather_main, weather_description, uv_index, cloud_cover_percent, feels_like_celsius, pressure_hpa, wind_direction_degrees, wind_gust_kmh, visibility_km, observation_time, location_key, latitude, longitude')
-              .gte('latitude', lat - latRange)
-              .lte('latitude', lat + latRange)
-              .gte('longitude', lon - lonRange)
-              .lte('longitude', lon + lonRange)
-              .order('observation_time', { ascending: false })
-              .limit(5);
-            
-            if (nearbyRecords && nearbyRecords.length > 0) {
-              let closest = nearbyRecords[0];
-              let minDist = Infinity;
-              for (const rec of nearbyRecords) {
-// @ts-ignore type-only widen (bulk pass 2026-09-26)
-                const d = Math.sqrt(Math.pow((rec.latitude || 0) - lat, 2) + Math.pow((rec.longitude || 0) - lon, 2));
-                if (d < minDist) { minDist = d; closest = rec; }
-              }
-              weatherCurrent = closest;
-// @ts-ignore type-only widen (bulk pass 2026-09-26)
-              console.log(`✅ [Orchestrator] Found nearby weather at ${closest.location_key} (dist: ${(minDist * 111).toFixed(1)}km)`);
-            }
-          }
-          
-          if (weatherCurrent) {
-            const matchKey = (weatherCurrent as any).location_key || locationKey;
-            console.log(`🌤️ [Orchestrator] Using REAL weather data from weather_current (location_key: ${matchKey})`);
-            // Also fetch 24h forecast for rain probability
-            const { data: forecast } = await this.supabase
-              .from('weather_forecasts')
-              .select('temperature_celsius, temperature_min_celsius, temperature_max_celsius, rain_probability_percent, rain_amount_mm, wind_speed_kmh, wind_gust_kmh, weather_main')
-              .eq('location_key', matchKey)
-              .eq('forecast_type', 'daily')
-              .gte('forecast_time', new Date().toISOString())
-              .order('forecast_time', { ascending: true })
-              .limit(1)
-              .maybeSingle();
+    });
 
-            // Check weather freshness — flag stale data
-// @ts-ignore type-only widen (bulk pass 2026-09-26)
-            const obsTime = weatherCurrent.observation_time ? new Date(weatherCurrent.observation_time).getTime() : 0;
-            const ageHours = (Date.now() - obsTime) / (1000 * 60 * 60);
-            const isStale = ageHours > 6;
-            
-            return {
-              is_default: false,
-              data_source: 'weather_current',
-// @ts-ignore type-only widen (bulk pass 2026-09-26)
-              observation_time: weatherCurrent.observation_time,
-              confidence: isStale ? 'STALE' : 'HIGH',
-              ...(isStale ? { warning: `Weather data is ${Math.round(ageHours)}h old — accuracy may be reduced` } : {}),
-              current: {
-// @ts-ignore type-only widen (bulk pass 2026-09-26)
-                temperature_c: weatherCurrent.temperature_celsius ?? null,
-// @ts-ignore type-only widen (bulk pass 2026-09-26)
-                humidity_percent: weatherCurrent.humidity_percent ?? null,
-// @ts-ignore type-only widen (bulk pass 2026-09-26)
-                wind_speed_kmh: weatherCurrent.wind_speed_kmh ?? null,
-// @ts-ignore type-only widen (bulk pass 2026-09-26)
-                rainfall_last_24h_mm: weatherCurrent.rain_24h_mm ?? weatherCurrent.rain_1h_mm ?? 0,
-// @ts-ignore type-only widen (bulk pass 2026-09-26)
-                feels_like_c: weatherCurrent.feels_like_celsius,
-// @ts-ignore type-only widen (bulk pass 2026-09-26)
-                pressure_hpa: weatherCurrent.pressure_hpa,
-// @ts-ignore type-only widen (bulk pass 2026-09-26)
-                uv_index: weatherCurrent.uv_index,
-// @ts-ignore type-only widen (bulk pass 2026-09-26)
-                cloud_cover_percent: weatherCurrent.cloud_cover_percent,
-// @ts-ignore type-only widen (bulk pass 2026-09-26)
-                visibility_km: weatherCurrent.visibility_km,
-// @ts-ignore type-only widen (bulk pass 2026-09-26)
-                wind_direction_degrees: weatherCurrent.wind_direction_degrees,
-// @ts-ignore type-only widen (bulk pass 2026-09-26)
-                wind_gust_kmh: weatherCurrent.wind_gust_kmh,
-// @ts-ignore type-only widen (bulk pass 2026-09-26)
-                weather_condition: weatherCurrent.weather_main,
-// @ts-ignore type-only widen (bulk pass 2026-09-26)
-                weather_description: weatherCurrent.weather_description
-              },
-              forecast_24h: {
-// @ts-ignore type-only widen (bulk pass 2026-09-26)
-                rain_probability_percent: forecast?.rain_probability_percent ?? null,
-// @ts-ignore type-only widen (bulk pass 2026-09-26)
-                temperature_max_c: forecast?.temperature_max_celsius ?? null,
-// @ts-ignore type-only widen (bulk pass 2026-09-26)
-                temperature_min_c: forecast?.temperature_min_celsius ?? null,
-// @ts-ignore type-only widen (bulk pass 2026-09-26)
-                wind_max_kmh: forecast?.wind_gust_kmh ?? forecast?.wind_speed_kmh ?? null,
-// @ts-ignore type-only widen (bulk pass 2026-09-26)
-                rain_amount_mm: forecast?.rain_amount_mm ?? 0,
-// @ts-ignore type-only widen (bulk pass 2026-09-26)
-                weather_condition: forecast?.weather_main
-              },
-              forecast_72h: []
-            };
-          }
-        }
+    try {
+      if (!landId) {
+        console.log('🌤️ [Orchestrator] Weather unknown: no land selected');
+        return unknownWeather('NO_LAND');
       }
-      
-      // Fallback: Return reasonable defaults
-      console.log('🌤️ [Orchestrator] Using default weather data');
-      return defaultWeather;
+
+      const cw = await loadLandCellWeather(this.supabase, landId);
+      const fc = cw.forecast;
+      const forecast24h = {
+        rain_probability_percent: fc?.rain_probability_percent ?? null,
+        temperature_max_c: fc?.temperature_max_celsius ?? null,
+        temperature_min_c: fc?.temperature_min_celsius ?? null,
+        wind_max_kmh: fc?.wind_gust_kmh ?? fc?.wind_speed_kmh ?? null,
+        rain_amount_mm: fc?.rain_amount_mm ?? null,
+        weather_condition: fc?.weather_main ?? undefined
+      };
+
+      if (!cw.current) {
+        // No current reading for the cell. Rain and forecast are still carried
+        // when they exist, so a known fact is not thrown away with the unknown one.
+        console.log(`🌤️ [Orchestrator] Weather reading unknown for land ${landId} (reason: ${cw.reason ?? 'UNKNOWN'})`);
+        const unknown = unknownWeather(cw.reason ?? 'NO_OBSERVATION_FOR_CELL');
+        return {
+          ...unknown,
+          current: { ...unknown.current, rainfall_last_24h_mm: cw.rain_24h_mm },
+          rain_status: cw.rain_status,
+          rain_reason: cw.rain_reason,
+          rain_as_of: cw.rain_as_of,
+          forecast_status: cw.forecast_status,
+          forecast_24h: fc ? forecast24h : unknown.forecast_24h
+        };
+      }
+
+      const isStale = cw.status === 'STALE';
+      console.log(`🌤️ [Orchestrator] Using REAL weather data from ${cw.source} (location_key: ${cw.cell_key})`);
+      return {
+        is_default: false,
+        status: cw.status,
+        reason: cw.reason,
+        data_source: cw.source,
+        observation_time: cw.observed_at,
+        confidence: isStale ? 'STALE' : 'HIGH',
+        ...(isStale ? { warning: `Weather data is ${cw.age_hours}h old — accuracy may be reduced` } : {}),
+        rain_status: cw.rain_status,
+        rain_reason: cw.rain_reason,
+        rain_as_of: cw.rain_as_of,
+        forecast_status: cw.forecast_status,
+        current: {
+          temperature_c: cw.current.temperature_celsius,
+          humidity_percent: cw.current.humidity_percent,
+          wind_speed_kmh: cw.current.wind_speed_kmh,
+          rainfall_last_24h_mm: cw.rain_24h_mm,
+          feels_like_c: cw.current.feels_like_celsius,
+          pressure_hpa: cw.current.pressure_hpa,
+          uv_index: cw.current.uv_index,
+          cloud_cover_percent: cw.current.cloud_cover_percent,
+          visibility_km: cw.current.visibility_km,
+          wind_direction_degrees: cw.current.wind_direction_degrees,
+          wind_gust_kmh: cw.current.wind_gust_kmh,
+          weather_condition: cw.current.weather_main,
+          weather_description: cw.current.weather_description
+        },
+        forecast_24h: forecast24h,
+        forecast_72h: []
+      };
     } catch (error) {
       console.warn('⚠️ Weather fetch failed:', error);
-      return defaultWeather;
+      return unknownWeather('WEATHER_READ_FAILED');
     }
   }
   

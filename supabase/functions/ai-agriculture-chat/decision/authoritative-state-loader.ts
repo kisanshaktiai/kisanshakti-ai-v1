@@ -9,6 +9,9 @@ import { getConfigJson, getConfigNumber } from '../utils/db-ssot/system-config-c
 export const AUTHORITATIVE_STATE_LOADER_VERSION = '2.1.0';
 
 // CHANGE LOG (newest first)
+// 2026-12-04 12:30 UTC — Weather is read by lands.cell_key from weather_observations / weather_forecasts /
+//   land_weather_state (weather_current only as a fresher first read of the same cell). Removed the
+//   land_id lookup that never matched, the 2-decimal key and the nearest-record search. Missing rain stays null.
 // 2026-09-26 00:00 UTC — Type fix: added optional evidence/decision_grade/trend_method_mixed fields to ndvi interface (no runtime change)
 // 2026-08-07 12:30 UTC — D7: additive weather.derived namespace (ET0/VPD/GDD cum/
 //   LWD/spray/frost/stress/soil-water/harvest + active risk episodes) from
@@ -87,8 +90,214 @@ const FRESHNESS_THRESHOLDS = {
   WEATHER_HOURS: 6,
   SCHEDULE_DAYS: 365,
 } as const;
-function weatherFreshnessHours(): number {
+export function weatherFreshnessHours(): number {
   return FRESHNESS_THRESHOLDS.WEATHER_HOURS;
+}
+
+// 2026-12-04 — ONE weather read for the chat, keyed by the land's own weather
+// cell (lands.cell_key — the exact key the weather function writes).
+//   current  : weather_current (unexpired, same cell) when present, else the
+//              newest weather_observations row of the cell (never deleted).
+//   rain 24h : land_weather_state.rain_24h_mm — the only measured 24-hour
+//              total. Used when present; null means "not known", never 0.
+//   forecast : weather_forecasts for the cell, read on its own.
+// A missing fact stays null with a reason. No rounded key, no nearest search.
+export type LandCellWeatherStatus = 'OK' | 'STALE' | 'UNKNOWN';
+export interface LandCellWeather {
+  cell_key: string | null;
+  status: LandCellWeatherStatus;
+  reason: string | null;
+  source: 'weather_current' | 'weather_observations' | null;
+  observed_at: string | null;
+  age_hours: number | null;
+  current: {
+    temperature_celsius: number | null;
+    humidity_percent: number | null;
+    wind_speed_kmh: number | null;
+    feels_like_celsius: number | null;
+    pressure_hpa: number | null;
+    uv_index: number | null;
+    cloud_cover_percent: number | null;
+    visibility_km: number | null;
+    wind_direction_degrees: number | null;
+    wind_gust_kmh: number | null;
+    weather_main: string | null;
+    weather_description: string | null;
+  } | null;
+  rain_24h_mm: number | null;
+  rain_status: 'OK' | 'UNKNOWN';
+  rain_reason: string | null;
+  rain_as_of: string | null;
+  forecast: {
+    temperature_min_celsius: number | null;
+    temperature_max_celsius: number | null;
+    rain_probability_percent: number | null;
+    rain_amount_mm: number | null;
+    wind_speed_kmh: number | null;
+    wind_gust_kmh: number | null;
+    weather_main: string | null;
+    forecast_time: string | null;
+    issued_at: string | null;
+  } | null;
+  forecast_status: 'OK' | 'UNKNOWN';
+}
+
+function cellNum(v: unknown): number | null {
+  if (v === null || v === undefined || v === '') return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+}
+
+export async function loadLandCellWeather(supabase: any, landId: string): Promise<LandCellWeather> {
+  const out: LandCellWeather = {
+    cell_key: null, status: 'UNKNOWN', reason: null, source: null, observed_at: null, age_hours: null,
+    current: null,
+    rain_24h_mm: null, rain_status: 'UNKNOWN', rain_reason: 'RAIN_HISTORY_UNAVAILABLE', rain_as_of: null,
+    forecast: null, forecast_status: 'UNKNOWN',
+  };
+  try {
+    const nowIso = new Date().toISOString();
+    // Yesterday's date: the daily derived row is written once a day, so the
+    // newest measured total is dated today or yesterday. Anything older is no
+    // longer "the last 24 hours".
+    const sinceDay = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+
+    const [landRes, rainRes] = await Promise.all([
+      supabase.from('lands').select('cell_key').eq('id', landId).maybeSingle(),
+      supabase
+        .from('land_weather_state')
+        .select('metric_date, rain_24h_mm, computed_at')
+        .eq('land_id', landId)
+        .not('rain_24h_mm', 'is', null)
+        .gt('metric_date', sinceDay)
+        .order('metric_date', { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+    ]);
+
+    const rainRow: any = rainRes?.data ?? null;
+    const rain = cellNum(rainRow?.rain_24h_mm);
+    if (rain !== null) {
+      out.rain_24h_mm = rain;
+      out.rain_status = 'OK';
+      out.rain_reason = null;
+      out.rain_as_of = rainRow?.computed_at ?? rainRow?.metric_date ?? null;
+    }
+
+    const cellKey = String((landRes?.data as any)?.cell_key ?? '').trim();
+    if (!cellKey) {
+      out.reason = 'NO_CELL_KEY';
+      return out;
+    }
+    out.cell_key = cellKey;
+
+    const [cacheRes, obsRes, fcRes] = await Promise.all([
+      supabase
+        .from('weather_current')
+        .select('temperature_celsius, humidity_percent, wind_speed_kmh, weather_main, weather_description, uv_index, cloud_cover_percent, feels_like_celsius, pressure_hpa, wind_direction_degrees, wind_gust_kmh, visibility_km, observation_time')
+        .eq('location_key', cellKey)
+        .gt('expires_at', nowIso)
+        .order('observation_time', { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+      supabase
+        .from('weather_observations')
+        .select('temperature_celsius, humidity_percent, wind_speed_kmh, weather_condition, uv_index, cloud_coverage_percent, feels_like_celsius, pressure_hpa, wind_direction, visibility_km, observation_time, metadata')
+        .eq('location_key', cellKey)
+        .order('observation_time', { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+      supabase
+        .from('weather_forecasts')
+        .select('temperature_min_celsius, temperature_max_celsius, rain_probability_percent, rain_amount_mm, wind_speed_kmh, wind_gust_kmh, weather_main, forecast_time, issued_at')
+        .eq('location_key', cellKey)
+        .eq('forecast_type', 'daily')
+        .gte('forecast_time', nowIso)
+        .order('forecast_time', { ascending: true })
+        .order('issued_at', { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+    ]);
+
+    const cache: any = cacheRes?.data ?? null;
+    const obs: any = obsRes?.data ?? null;
+    const cacheTime = cache?.observation_time ? new Date(cache.observation_time).getTime() : null;
+    const obsTime = obs?.observation_time ? new Date(obs.observation_time).getTime() : null;
+    // The cache is only a fresher first read for the same cell; it is never the only path.
+    const useCache = cacheTime !== null && (obsTime === null || cacheTime >= obsTime);
+
+    if (useCache) {
+      out.source = 'weather_current';
+      out.observed_at = cache.observation_time;
+      out.current = {
+        temperature_celsius: cellNum(cache.temperature_celsius),
+        humidity_percent: cellNum(cache.humidity_percent),
+        wind_speed_kmh: cellNum(cache.wind_speed_kmh),
+        feels_like_celsius: cellNum(cache.feels_like_celsius),
+        pressure_hpa: cellNum(cache.pressure_hpa),
+        uv_index: cellNum(cache.uv_index),
+        cloud_cover_percent: cellNum(cache.cloud_cover_percent),
+        visibility_km: cellNum(cache.visibility_km),
+        wind_direction_degrees: cellNum(cache.wind_direction_degrees),
+        wind_gust_kmh: cellNum(cache.wind_gust_kmh),
+        weather_main: cache.weather_main ?? null,
+        weather_description: cache.weather_description ?? null,
+      };
+    } else if (obsTime !== null) {
+      out.source = 'weather_observations';
+      out.observed_at = obs.observation_time;
+      out.current = {
+        temperature_celsius: cellNum(obs.temperature_celsius),
+        humidity_percent: cellNum(obs.humidity_percent),
+        wind_speed_kmh: cellNum(obs.wind_speed_kmh),
+        feels_like_celsius: cellNum(obs.feels_like_celsius),
+        pressure_hpa: cellNum(obs.pressure_hpa),
+        uv_index: cellNum(obs.uv_index),
+        cloud_cover_percent: cellNum(obs.cloud_coverage_percent),
+        visibility_km: cellNum(obs.visibility_km),
+        wind_direction_degrees: cellNum(obs.wind_direction),
+        wind_gust_kmh: null,
+        weather_main: obs.weather_condition ?? null,
+        weather_description: (obs.metadata as any)?.description ?? null,
+      };
+    }
+
+    if (out.current && out.observed_at) {
+      const ageHours = (Date.now() - new Date(out.observed_at).getTime()) / (1000 * 60 * 60);
+      out.age_hours = Math.max(0, Math.floor(ageHours));
+      const stale = ageHours > weatherFreshnessHours();
+      out.status = stale ? 'STALE' : 'OK';
+      out.reason = stale ? 'OBSERVATION_TOO_OLD' : null;
+    } else {
+      out.reason = 'NO_OBSERVATION_FOR_CELL';
+    }
+
+    const fc: any = fcRes?.data ?? null;
+    if (fc) {
+      out.forecast = {
+        temperature_min_celsius: cellNum(fc.temperature_min_celsius),
+        temperature_max_celsius: cellNum(fc.temperature_max_celsius),
+        rain_probability_percent: cellNum(fc.rain_probability_percent),
+        rain_amount_mm: cellNum(fc.rain_amount_mm),
+        wind_speed_kmh: cellNum(fc.wind_speed_kmh),
+        wind_gust_kmh: cellNum(fc.wind_gust_kmh),
+        weather_main: fc.weather_main ?? null,
+        forecast_time: fc.forecast_time ?? null,
+        issued_at: fc.issued_at ?? null,
+      };
+      out.forecast_status = 'OK';
+    }
+    console.log(
+      `🌤️ [LandCellWeather] land=${landId} cell=${cellKey} status=${out.status} source=${out.source ?? 'none'} ` +
+      `age_h=${out.age_hours ?? 'n/a'} rain=${out.rain_status} forecast=${out.forecast_status}` +
+      (out.reason ? ` reason=${out.reason}` : ''),
+    );
+    return out;
+  } catch (e) {
+    console.warn('⚠️ [LandCellWeather] read failed:', (e as any)?.message ?? e);
+    out.reason = out.reason ?? 'WEATHER_READ_FAILED';
+    return out;
+  }
 }
 export function scheduleFreshnessDays(): number {
   return FRESHNESS_THRESHOLDS.SCHEDULE_DAYS;
@@ -427,14 +636,8 @@ export async function loadAuthoritativeLandState(
         .order('acquisition_date', { ascending: false })
         .limit(10),
       
-      // 5. Weather data — Try weather_observations first, fallback to weather_current
-      supabase
-        .from('weather_observations')
-        .select('temperature_celsius, humidity_percent, rainfall_mm, wind_speed_kmh, metadata, observation_date, land_id')
-        .eq('land_id', landId)
-        .order('observation_date', { ascending: false })
-        .limit(1)
-        .maybeSingle(),
+      // 5. Weather data — the land's own weather cell (see loadLandCellWeather)
+      loadLandCellWeather(supabase, landId).then((data) => ({ data })),
 
       // 6. PR-1 · Crop-stage SSOT — variety-aware phenology resolver.
       supabase.rpc('resolve_crop_phenology_for_land', { p_land_id: landId }),
@@ -571,76 +774,41 @@ export async function loadAuthoritativeLandState(
     const ndviTrend = calculateNDVITrend(ndviHistory);
     
     // PROCESS WEATHER DATA
-    let weather = weatherResult.data;
+    // 2026-12-04 — read by lands.cell_key from the persistent tables. Rain is
+    // the measured 24-hour total or null; a missing value is never turned into 0.
+    const cellWeather: LandCellWeather | null = (weatherResult as any)?.data ?? null;
+    let weather: any = null;
     let weatherAgeHours: number | null = null;
     let weatherDataFresh = false;
-    let weatherSource = 'weather_observations';
-    
-    // If no weather_observations for this land, fallback to weather_current via location_key
-    if (!weather && land.center_lat && land.center_lon) {
-      const lat = Number(land.center_lat);
-      const lon = Number(land.center_lon);
-      const locationKey = `${lat.toFixed(2)},${lon.toFixed(2)}`;
-      console.log(`🌤️ [AuthoritativeStateLoader] No weather_observations for land ${landId}, falling back to weather_current (location_key: ${locationKey})`);
-      
-      // Strategy 1: Exact location_key match
-      let { data: currentWeather } = await supabase
-        .from('weather_current')
-        .select('temperature_celsius, humidity_percent, wind_speed_kmh, rain_1h_mm, rain_24h_mm, weather_main, uv_index, observation_time')
-        .eq('location_key', locationKey)
-        .order('observation_time', { ascending: false })
-        .limit(1)
-        .maybeSingle();
-      
-      // Strategy 2: Proximity search - find nearest within ~50km
-      if (!currentWeather) {
-        console.log(`⚠️ [AuthoritativeStateLoader] No exact match for ${locationKey}, searching nearby...`);
-        const latRange = 0.5;
-        const lonRange = 0.5;
-        const { data: nearbyRecords } = await supabase
-          .from('weather_current')
-          .select('temperature_celsius, humidity_percent, wind_speed_kmh, rain_1h_mm, rain_24h_mm, weather_main, uv_index, observation_time, latitude, longitude')
-          .gte('latitude', lat - latRange)
-          .lte('latitude', lat + latRange)
-          .gte('longitude', lon - lonRange)
-          .lte('longitude', lon + lonRange)
-          .order('observation_time', { ascending: false })
-          .limit(5);
-        
-        if (nearbyRecords && nearbyRecords.length > 0) {
-          let closest = nearbyRecords[0];
-          let minDist = Infinity;
-          for (const rec of nearbyRecords) {
-            const d = Math.sqrt(Math.pow((rec.latitude || 0) - lat, 2) + Math.pow((rec.longitude || 0) - lon, 2));
-            if (d < minDist) { minDist = d; closest = rec; }
-          }
-          currentWeather = closest;
-          console.log(`✅ [AuthoritativeStateLoader] Found nearby weather (dist: ${(minDist * 111).toFixed(1)}km)`);
+    const weatherSource: string = cellWeather?.source ?? 'UNKNOWN';
+
+    if (cellWeather && (cellWeather.current || cellWeather.rain_24h_mm !== null)) {
+      weather = {
+        temperature_celsius: cellWeather.current?.temperature_celsius ?? null,
+        humidity_percent: cellWeather.current?.humidity_percent ?? null,
+        rainfall_mm: cellWeather.rain_24h_mm,
+        wind_speed_kmh: cellWeather.current?.wind_speed_kmh ?? null,
+        observation_date: cellWeather.observed_at,
+        land_id: landId,
+        metadata: {
+          humidity: cellWeather.current?.humidity_percent ?? null,
+          rainfall: cellWeather.rain_24h_mm,
+          rainfall_last_24h: cellWeather.rain_24h_mm,
+          rain_probability: null,
+          wind_speed: cellWeather.current?.wind_speed_kmh ?? null,
+          uv_index: cellWeather.current?.uv_index ?? null,
+          weather_main: cellWeather.current?.weather_main ?? null,
+          source: cellWeather.source,
+          cell_key: cellWeather.cell_key,
+          status: cellWeather.status,
+          reason: cellWeather.reason,
+          rain_status: cellWeather.rain_status,
+          rain_reason: cellWeather.rain_reason,
+          rain_as_of: cellWeather.rain_as_of,
         }
-      }
-      
-      if (currentWeather) {
-        weatherSource = 'weather_current';
-        weather = {
-          temperature_celsius: currentWeather.temperature_celsius,
-          humidity_percent: currentWeather.humidity_percent,
-          rainfall_mm: currentWeather.rain_24h_mm ?? currentWeather.rain_1h_mm ?? 0,
-          wind_speed_kmh: currentWeather.wind_speed_kmh,
-          observation_date: currentWeather.observation_time?.split('T')[0] ?? null,
-          land_id: landId,
-          metadata: {
-            humidity: currentWeather.humidity_percent,
-            rainfall: currentWeather.rain_24h_mm ?? currentWeather.rain_1h_mm ?? 0,
-            rainfall_last_24h: currentWeather.rain_24h_mm ?? 0,
-            rain_probability: null,
-            wind_speed: currentWeather.wind_speed_kmh,
-            uv_index: currentWeather.uv_index,
-            weather_main: currentWeather.weather_main,
-            source: 'weather_current_proximity'
-          }
-        } as any;
-        console.log(`✅ [AuthoritativeStateLoader] Got weather from weather_current: ${currentWeather.temperature_celsius}°C, ${currentWeather.humidity_percent}% humidity`);
-      }
+      };
+    } else {
+      console.log(`🌤️ [AuthoritativeStateLoader] Weather unknown for land ${landId} (reason: ${cellWeather?.reason ?? 'WEATHER_READ_FAILED'})`);
     }
     
     // Parse metadata for humidity, rainfall, wind etc. if available

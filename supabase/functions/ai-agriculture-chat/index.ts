@@ -1,4 +1,6 @@
 // CHANGE LOG (newest first)
+// 2026-12-04 12:45 UTC — Safety-net audit insert maps response_source to the four values the
+//   ai_chat_audit_logs check constraint accepts (same mapping as agents/audit-logger.ts); no decision changes.
 // 2026-10-29 16:20 UTC — Pass verified tenant into photo ownership guards; no decision changes.
 // 2026-10-06 10:05 UTC — forceTranslate: neutral voice (no persona/self-intro), script-purity gate rejects garbled rewrites.
 // 2026-10-06 09:30 UTC — Persist data_audit in stored assistant metadata; forward dataAudit on
@@ -399,6 +401,17 @@ async function persistRuntimeTraceSafetyNet(params: {
 
     if (_auditUpdateError || !_auditRows || _auditRows.length === 0) {
       const _safeLang = ['mr', 'hi', 'en'].includes(params.detectedLanguage) ? params.detectedLanguage : 'en';
+      // 2026-12-04: ai_chat_audit_logs.response_source accepts only four values (DB check constraint).
+      // Sources such as KNOWLEDGE_PLANE were written raw here and the whole audit row was rejected.
+      // Same mapping as normalizeAuditResponseSource in agents/audit-logger.ts.
+      const _rawSource = String(params.responseSource || '').toUpperCase();
+      const _safeSource: 'SYMBOLIC_TEMPLATE' | 'LLM_FORMATTED' | 'CLARIFICATION' | 'ERROR' =
+        !_rawSource
+          ? (params.responseType === 'CLARIFICATION_QUESTION' || params.responseType === 'clarification' ? 'CLARIFICATION' : 'SYMBOLIC_TEMPLATE')
+          : _rawSource === 'LLM_FORMATTED' ? 'LLM_FORMATTED'
+          : _rawSource.includes('CLARIF') ? 'CLARIFICATION'
+          : (_rawSource.includes('ERROR') || _rawSource.includes('FAILED')) ? 'ERROR'
+          : 'SYMBOLIC_TEMPLATE';
       const _auditInsertData: Record<string, any> = {
         turn_id: `runtime_trace_${_rtc.header.execution_id}`,
         session_id: params.sessionId || `runtime_trace_${_rtc.header.execution_id}`,
@@ -425,9 +438,7 @@ async function persistRuntimeTraceSafetyNet(params: {
         actions_filtered_out: [],
         validation_passed: true,
         validation_errors: [],
-        response_source:
-          params.responseSource ||
-          (params.responseType === 'CLARIFICATION_QUESTION' || params.responseType === 'clarification' ? 'CLARIFICATION' : 'SYMBOLIC_TEMPLATE'),
+        response_source: _safeSource,
         response_language_match: true,
         processing_time_ms: Date.now() - params.startTime,
         agents_used: params.agentsUsed ?? [],
