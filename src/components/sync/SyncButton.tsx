@@ -31,7 +31,7 @@ export function SyncButton() {
   useEffect(() => {
     const checkPendingChanges = async () => {
       const metadata = await localDB.getSyncMetadata();
-      setPendingChanges(metadata.pendingChanges);
+      setPendingChanges(metadata?.pendingChanges || 0);
     };
 
     checkPendingChanges();

@@ -32,7 +32,8 @@ export function SyncStatus() {
 
   const loadSyncMetadata = async () => {
     const metadata = await localDB.getSyncMetadata();
-    setSyncMetadata(metadata);
+    // No record (it is cleared at sign-out): keep the defaults instead of storing nothing.
+    if (metadata) setSyncMetadata(metadata);
   };
 
   const handleManualSync = async () => {

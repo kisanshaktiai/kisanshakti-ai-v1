@@ -288,3 +288,7 @@ Two links corrected (2026-11-30):
 - `living/living.css`: `.lf-inner` (sets `--app-header-h` to the phone's top inset), `.lf-pagebar` (a top row keeps the buttons' corner free; sticky rows do it by themselves), `.lf-pagetop` (a page with no top row starts below the buttons).
 - `components/header/BrandLoader.tsx`: the loading state between pages is a small pill with the tenant's logo and name (`PageLoader` in `App.tsx`).
 - Not changed: the provider and customer workspaces (`WorkspaceLayout`), chat and the land-map screens.
+
+## Sign-out no longer leaves the app without a sync record
+- `services/localDB.ts` `clearAll()`: after clearing the stores it writes the default sync record again (before, the record came back only on the next app start).
+- `components/sync/SyncStatus.tsx`, `components/ConnectionStatusIcon.tsx`, `components/sync/SyncButton.tsx`: keep their defaults when there is no record. Test: `components/sync/__tests__/SyncStatus.test.tsx`.

@@ -1980,11 +1980,20 @@ class LocalDatabase {
       
       await tx.done;
 
-      // Reset pending changes counter
-      await this.updateSyncMetadata({ 
-        pendingChanges: 0,
-        lastSyncTime: null
-      });
+      // The clear above also removed the sync record. It is otherwise written only when the
+      // app starts, so without this the next farmer who signs in on the same open app has no
+      // record at all: screens that read it failed, and his sync times were never saved.
+      if (storesToClear.includes('syncMetadata')) {
+        await this.db!.put('syncMetadata', {
+          key: 'main',
+          lastSyncTime: null,
+          lastSchemaCheck: Date.now(),
+          pendingChanges: 0,
+          syncInProgress: false,
+          schemaVersion: SCHEMA_VERSION,
+          cacheBuildHash: null,
+        });
+      }
 
       console.log('✅ [LocalDB] All data cleared successfully');
     } catch (error) {
