@@ -42,6 +42,10 @@
  *   ships question.options, regardless of response type string.
  * 2026-08-02 18:02 UTC — PERF: start farmer-profile read alongside orchestrator
  *   and share request-local market-product promises with formatter fallbacks.
+ * 2026-12-04 14:45 UTC — Session crop context is saved from this turn's land data audit first;
+ *   the day count is recomputed from the ACTIVE schedule only.
+ * 2026-12-04 14:30 UTC — CONFIRMED_LEDGER_RESET: a fresh question no longer inherits the
+ *   observations confirmed in earlier questions of the same session (ledger was grow-only).
  * 2026-07-28 14:35 UTC — FIX E2: fresh-query clarification state reset
  *   (round counter + asked keys cleared when no pending options, no option
  *   tap and intent is not CLARIFICATION_REPLY/OPTION_SELECTED).
@@ -1390,6 +1394,11 @@ serve(async (req) => {
     let _priorAskedObservationKeys: string[] = Array.isArray((sessionState as any)?.asked_observation_keys)
       ? ((sessionState as any).asked_observation_keys as string[]).map((k) => String(k).trim().toLowerCase()).filter(Boolean)
       : [];
+    // 2026-12-04: confirmed-observation ledger loaded the same way, so the fresh-question
+    // reset below can bound it to the current question (see CONFIRMED_LEDGER_RESET).
+    let _priorConfirmedObservationKeys: string[] = Array.isArray((sessionState as any)?.confirmed_observation_keys)
+      ? ((sessionState as any).confirmed_observation_keys as string[]).map((k) => String(k).trim().toLowerCase()).filter(Boolean)
+      : [];
 
     // FIX E2 (2026-07-28): Fresh-query state reset.
     {
@@ -1423,6 +1432,20 @@ serve(async (req) => {
         _clarificationRoundCounter = 0;
         _priorAskedObservationKeys = [];
         // Do NOT clear pending_clarification_observation_keys itself — that
+      }
+      // 2026-12-04 — CONFIRMED_LEDGER_RESET. The confirmed-observation ledger only ever grew:
+      // every observation the farmer confirmed in any earlier question of this session was
+      // carried into each later option tap as if confirmed now (live case: 2 observations
+      // tapped, 80 old ones counted, and the prescription gate's low-confidence block was
+      // overridden as "strong confirmed evidence"). A fresh question starts a new evidence
+      // set, by the same test FIX E2 already uses for the asked-keys ledger. The ledger is
+      // read only by option-tap continuation turns, which are never "fresh".
+      if (_isFreshDiagnosticQuery && _priorConfirmedObservationKeys.length > 0) {
+        console.log(
+          `[CONFIRMED_LEDGER_RESET] trace=${traceId} reason=fresh_diagnostic_query ` +
+          `prior_confirmed=${_priorConfirmedObservationKeys.length} intent=${_intentCodeForReset || 'UNKNOWN'}`,
+        );
+        _priorConfirmedObservationKeys = [];
       }
     }
     try {
@@ -3106,14 +3129,18 @@ serve(async (req) => {
       (orchestratorResponse.decision_output as any)?.metadata?.clarification_resolved === true;
     
     // P0-3 FIX: Extract lockedCropContext for session persistence.
+    // 2026-12-04: this turn's land data audit comes first. The response metadata only echoes
+    // the context the session sent in, so preferring it re-saved an old stage on every turn
+    // (live case: session kept "nursery / day 20" while the land was "transplanting / day 27").
     const candidateLockedCropContextFromResponse =
-      (orchestratorResponse.decision_output as any)?.metadata?.lockedCropContext ||
-      (orchestratorResponse.metadata as any)?.lockedCropContext ||
       (orchestratorResponse.dataAudit?.land?.found ? {
         crop_name: orchestratorResponse.dataAudit.land.current_crop,
         growth_stage: orchestratorResponse.dataAudit.land.growth_stage,
         days_since_sowing: orchestratorResponse.dataAudit.land.days_since_sowing
-      } : null);
+      } : null) ||
+      (orchestratorResponse.decision_output as any)?.metadata?.lockedCropContext ||
+      (orchestratorResponse.metadata as any)?.lockedCropContext ||
+      null;
 
     const priorLockedCropContext = sessionState?.lockedCropContext || null;
 
@@ -3136,6 +3163,7 @@ serve(async (req) => {
           .from('crop_schedules')
           .select('sowing_date')
           .eq('land_id', landId)
+          .eq('is_active', true) // 2026-12-04: only the active schedule; an inactive one gave a wrong day count
           .not('sowing_date', 'is', null)
           .order('sowing_date', { ascending: false })
           .limit(1);
@@ -3297,7 +3325,7 @@ serve(async (req) => {
       ? ((orch as any)._lastRealObservations as any[]).map((o) => String(o ?? '').trim().toLowerCase()).filter(Boolean)
       : [];
     const cumulativeConfirmedObservationKeys = Array.from(new Set([
-      ...(((sessionState as any)?.confirmed_observation_keys ?? []) as string[]).map((k) => String(k).trim().toLowerCase()),
+      ..._priorConfirmedObservationKeys,
       ..._turnConfirmedKeys,
     ])).filter(Boolean);
     const cumulativeAskedObservationKeys = Array.from(new Set([

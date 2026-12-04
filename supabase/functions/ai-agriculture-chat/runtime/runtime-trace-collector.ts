@@ -1,4 +1,7 @@
 // CHANGE LOG (newest first)
+//   2026-12-04 14:10 UTC — Request-scoped collector: held in the request's async context
+//     (AsyncLocalStorage) instead of one module variable, so concurrent requests in one
+//     worker cannot read each other's trace. No change to what is collected or persisted.
 //   2026-08-29 — FIX 6: explicit RULE_ACTION_DECISION_TYPE map so rule action
 //     types resolve to real ai_decision_log decision_type values instead of
 //     falling through to 'unknown'/blanket 'prescription'.
@@ -11,6 +14,8 @@
 //     now flushes still-open spans, sorts stages, warns [RUNTIME_TRACE_EMPTY], and
 //     new recordStage()/ingestLayerTimings() fold orchestrator layer timings in.
 // PHASE Y — RuntimeTraceCollector
+
+import { AsyncLocalStorage } from 'node:async_hooks';
 
 export const RUNTIME_VERSION  = '1.0.0';
 export const PIPELINE_VERSION = '2026.06.Y';
@@ -611,17 +616,47 @@ export class RuntimeTraceCollector {
 
 
 // ─── request-scoped singleton ──────────────────────────────────────────────
+// 2026-12-04: the collector belongs to ONE request. It used to live in a single
+// module variable, so two requests running in the same worker at the same time
+// could read each other's collector (a decision log written with another
+// request's trace). It is now held in the request's async context, the same
+// mechanism already used for the cultivation lane (utils/stage-knowledge-cache.ts)
+// and the turn memo (agents/orchestrator.ts). The holder object is shared by the
+// whole request and is tied to that request's trace_id: a later reset with the
+// SAME trace_id (the orchestrator, after index.ts) replaces the collector in the
+// same holder, so index.ts still sees it exactly as before; a reset with a
+// different trace_id is another request and always gets its own holder. The
+// module variable remains only as the fallback for code that runs outside any
+// request context.
+const _traceALS = new AsyncLocalStorage<{ trace_id: string; collector: RuntimeTraceCollector | null }>();
 let _current: RuntimeTraceCollector | null = null;
 
 export function resetRuntimeTraceCollector(header: Partial<RuntimeTraceHeader> & { trace_id: string }): RuntimeTraceCollector {
-  _current = new RuntimeTraceCollector(header);
-  return _current;
+  const collector = new RuntimeTraceCollector(header);
+  const holder = _traceALS.getStore();
+  if (holder && holder.trace_id === header.trace_id) {
+    holder.collector = collector;
+    return collector;
+  }
+  try {
+    _traceALS.enterWith({ trace_id: header.trace_id, collector });
+  } catch (e) {
+    console.warn(`[RUNTIME_TRACE_SCOPE_FAILED] err=${(e as Error).message} → collector kept in module scope`);
+    _current = collector;
+  }
+  return collector;
 }
 
 export function getRuntimeTraceCollector(): RuntimeTraceCollector | null {
-  return _current;
+  const holder = _traceALS.getStore();
+  return holder ? holder.collector : _current;
 }
 
 export function clearRuntimeTraceCollector(): void {
+  const holder = _traceALS.getStore();
+  if (holder) {
+    holder.collector = null;
+    return;
+  }
   _current = null;
 }
