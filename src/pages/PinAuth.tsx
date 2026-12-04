@@ -243,7 +243,7 @@ export default function PinAuth() {
       setStep('dashboard');
       console.log('🚀 [PinAuth] Navigating to dashboard');
       navigate('/app', { replace: true });
-    } catch (err: any) {
+    } catch (err: unknown) {
       setPin('');
       const code = authErrorCode(err);
       // Wrong PINs and lockouts are handled form outcomes, not runtime crashes.
@@ -252,7 +252,7 @@ export default function PinAuth() {
         console.error('Error verifying PIN:', err);
       }
       if (code === 'locked_out') {
-        const secs = Number(err?.retryAfterSeconds) || LOCK_MS / 1000;
+        const secs = (err instanceof FarmerAuthError ? Number(err.retryAfterSeconds) : 0) || LOCK_MS / 1000;
         startLock(secs * 1000);
         setAttempts(MAX_ATTEMPTS);
         setError(t('auth.pinLocked', 'Too many wrong PINs. Login is locked for 5 minutes.'));
