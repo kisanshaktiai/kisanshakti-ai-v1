@@ -372,3 +372,9 @@ Two links corrected (2026-11-30):
 - `CropChips.tsx`, `MarketCropDetailSheet.tsx`: crop names in the app language (value sent to the server unchanged).
 - `MarketPriceIntelligence.tsx`: crop lists start loading at once instead of waiting for the lands call; no animation library on the stats strip; dates in the app language.
 - Audit evidence (2026-12-06): `market-price-intelligence` edge function, last 24 h: 28 calls, median 4.95 s, p95 15.7 s. `market_prices`: 188,647 rows, 2025-12-08 → 2026-12-06, months with data: Dec, Jan, Feb, May, Jun, Jul, Nov, Dec (Mar, Apr, Aug, Sep, Oct missing). Only 44 of 186 feed crop names match the crop table. Units mixed (quintal 174,689 rows, pieces 13,958). History call caps at 1000 newest rows per period. Server-side fixes NOT applied — waiting for approval.
+
+## 2026-12-06 — Market: crop price record analysis (app side; server part STAGED, not applied)
+- `market-intelligence/AISellingAdvisor.tsx`: rebuilt. Shows the selected crop's month-wise usual rate as bars (highest and lowest month marked, months without data shown), latest 7-day direction, best markets now, and how much record stands behind it. All numbers come from the server; the AI text is only the explanation. An answer in the old shape shows "not available right now".
+- `hooks/useMarketPriceIntelligence.ts`: `AIAnalysis` is the new calculated shape; `getAIAnalysis` sends the app language. Raw history is no longer sent to the server.
+- `market.analysis.*` keys in en/hi/mr.
+- STAGED, waiting for approval: `supabase/migrations/STAGED_20261206153000_market_crop_price_profile.sql` (read-only function, service role only) and the matching `market-price-intelligence/index.ts` change (NOT in this branch yet; handed to the owner as a file).

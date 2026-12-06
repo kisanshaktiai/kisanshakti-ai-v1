@@ -272,6 +272,22 @@
       "add_product_soon": "Adding products will be available soon",
       "no_products_seller": "No products yet. Add your first product to start.",
       "stock": "Stock: {{count}}"
+    },
+    "analysis": {
+      "start": "Read the price record of {{crop}}",
+      "what": "See in which month this crop sold highest and lowest, how the rate is moving now, and where it is highest.",
+      "not_ready": "The analysis for this crop is not available right now.",
+      "month_title": "Rate month by month",
+      "month_hint": "Usual rate of each month, ₹ per {{unit}}",
+      "no_data": "no data",
+      "best_month": "Highest rate",
+      "weak_month": "Lowest rate",
+      "days": "{{count}} trading days",
+      "too_thin": "The record is too thin to name a best month.",
+      "recent_title": "Last 7 trading days",
+      "vs_prev": "{{pct}}% against the 7 days before",
+      "coverage": "Record from {{from}} to {{to}}: {{months}} months with data, {{missing}} months without.",
+      "one_year_note": "This is about one year of prices. One year cannot show a sure pattern for deciding when to grow."
     }
   },
   "__qa": {

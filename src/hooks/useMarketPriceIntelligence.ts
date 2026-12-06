@@ -30,15 +30,28 @@ export interface FarmerLocation {
   lon?: number;
 }
 
+/** One calendar month of a crop's stored prices, as the server calculated it. */
+export interface PriceMonth { month: string; median: number; q1: number; q3: number; days: number; markets: number; rows: number; arrival: number | null }
+
+/**
+ * The crop's price record read for the farmer. Every number is calculated on the server from stored
+ * prices; `summary` is the only part written by the AI model. `kind` is absent on answers from the
+ * server before 2026-12-06, which the screen treats as "not available yet".
+ */
 export interface AIAnalysis {
-  recommendation: 'SELL_NOW' | 'WAIT' | 'HOLD';
-  confidence: number;
-  reasoning: string;
-  bestMarkets: string[];
-  priceOutlook: 'up' | 'down' | 'stable';
-  expectedPriceRange?: { min: number; max: number };
-  bestTimeToSell?: string;
-  tips: string[];
+  kind?: 'profile';
+  crop?: string;
+  empty?: boolean;
+  unit?: string | null;
+  yearMedian?: number | null;
+  months?: PriceMonth[];
+  bestMonth?: PriceMonth | null;
+  weakMonth?: PriceMonth | null;
+  minDaysForRanking?: number;
+  recent?: { last7Avg: number | null; prev7Avg: number | null; changePct: number | null; direction: 'up' | 'down' | 'stable' | null; asOf: string | null };
+  bestMarkets?: Array<{ market: string; district: string | null; price: number; date: string }>;
+  coverage?: { from: string | null; to: string | null; spanDays: number; tradingDays: number; monthsWithData: number; missingMonths: string[]; seasonsCovered: number };
+  summary?: string | null;
 }
 
 export interface HistoricalStats {
@@ -282,10 +295,8 @@ export function useMarketPriceIntelligence(farmerId?: string, scope: MarketScope
 
   const getAIAnalysis = useCallback(async (params: {
     crop?: string;
-    district?: string;
-    market?: string;
-    currentPrice?: number;
-    historicalData?: unknown;
+    /** app language code, so the explanation comes in the farmer's language */
+    language?: string;
   }) => {
     setIsLoading(true);
     setError(null);
