@@ -89,6 +89,12 @@ export interface ContextRuleQuery {
 
 /** PostgREST `or` filter: farmer-servable rows, plus block rows (see rule-repository). */
 const SERVABILITY_OR = 'is_farmer_servable.eq.true,rule_intent.eq.block,is_safety_block.eq.true';
+/** PostgREST `or` filter: PHI INVARIANT, same string as data/rule-repository.ts (2026-09-06). A row that
+ *  carries an input passes only when its waiting period is label-verified or explicitly not applicable.
+ *  2026-12-06: the direct lane read decision_rules without it, so a schedule rule with an unverified
+ *  waiting period could be served here while the symptom lane already withheld it. Block rows carry no
+ *  active_ingredient, so they still pass. */
+const PHI_INVARIANT_OR = 'active_ingredient.is.null,phi_status.in.(PHI_REQUIRED_VERIFIED,PHI_NOT_APPLICABLE)';
 
 /**
  * REGION GATE (2026-09-03). decision_rules.region_code null/'' = global (passes);
@@ -184,6 +190,7 @@ export async function selectContextRules(
       .select('*')
       .eq('is_active', true)
       .or(SERVABILITY_OR) // SERVABILITY GATE (2026-09-03)
+      .or(PHI_INVARIANT_OR) // PHI INVARIANT (2026-12-06) — same gate as the symptom-lane snapshot
       .in('trigger_class', ['CONTEXT_SCHEDULE', 'CONTEXT_BLOCK'])
       .in('crop_code', cropVariants)
       .order('priority', { ascending: false })
