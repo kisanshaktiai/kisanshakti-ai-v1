@@ -1,4 +1,13 @@
 // CHANGE LOG (newest first)
+// 2026-12-06 — Crop history and analysis from the whole stored record, computed in the database
+//   (public.market_crop_price_profile): getHistoricalComparison with a crop now returns one row per
+//   day for the full period (was the newest 1,000 raw rows, about 20 days for a busy crop);
+//   getAIAnalysis returns calculated facts — month-wise median rate, best and weakest month, recent
+//   7-day direction, best markets, data coverage — and the AI model only words them in the farmer's
+//   language (was: the model invented recommendation, confidence and price range from 20 raw rows at
+//   temperature 0.7, with a made-up HOLD/50% answer on failure). Crop filters match the crop name
+//   exactly (was a contains-match that pulled in other crops). The crop/market catalogue reads the
+//   latest 45 days of rows (was the whole table on every cold start).
 // 2026-11-11 13:10 UTC — Ranked feed: markets placed at their own town; road distance/time via Google Routes (distanceKind road|approx).
 // 2026-11-11 12:50 UTC — Cursor-page price reads, share public catalogs, and classify transient timeout responses.
 // 2026-11-11 — Separate source-coded livestock across market queries; complete catalogs and paged ranked results.
@@ -43,7 +52,7 @@ async function pageRows(build: () => any): Promise<any[]> {
 // deno-lint-ignore no-explicit-any
 async function latestDate(supabase: any, crop?: string, scope = marketScope(undefined)): Promise<string | null> {
   let q = scopeQuery(supabase.from('market_prices').select('price_date'), scope).order('price_date', { ascending: false }).limit(1);
-  if (crop && crop !== 'all') q = q.ilike('crop_name', `%${crop}%`);
+  if (crop && crop !== 'all') q = q.eq('crop_name', crop);
   const { data, error } = await q;
   if (error) throw error;
   return data?.[0]?.price_date ?? null;
@@ -55,12 +64,19 @@ const supabaseUrl = Deno.env.get('SUPABASE_URL');
 const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
 if (!supabaseUrl || !supabaseKey) throw new Error('Supabase configuration missing');
 const supabase = createClient(supabaseUrl, supabaseKey);
+const CATALOG_DAYS = 45;
 const publicCatalog = cachedRead(async () => {
+  // What is being traded now: rows of the latest CATALOG_DAYS days, not the whole table.
+  const { data: newest, error: newestError } = await supabase.from('market_prices').select('price_date').order('price_date', { ascending: false }).limit(1);
+  if (newestError) throw newestError;
+  const since = newest?.[0]?.price_date ? daysBefore(newest[0].price_date, CATALOG_DAYS) : null;
   // Disjoint UUID ranges keep cold catalog reads bounded without deep offsets.
   // Each range advances serially; concurrent selectors reuse this same load.
   const partitions = await Promise.all(Array.from({ length: 4 }, (_, i) => pageRows(() => {
     let query = supabase.from('market_prices')
-      .select('id,crop_name,commodity_category,commodity_code,market_location')
+      .select('id,crop_name,commodity_category,commodity_code,market_location');
+    if (since) query = query.gte('price_date', since);
+    query = query
       .gte('id', `${(i * 4).toString(16)}0000000-0000-0000-0000-000000000000`);
     if (i < 3) query = query.lt('id', `${((i + 1) * 4).toString(16)}0000000-0000-0000-0000-000000000000`);
     return query;
@@ -73,6 +89,66 @@ const publicCatalog = cachedRead(async () => {
 });
 async function catalog(scope: ReturnType<typeof marketScope>) {
   return (await publicCatalog()).filter(row => matchesScope(row.commodity_code, scope));
+}
+
+// ── Crop price profile (database-computed) ──────────────────────────────────────────────────
+interface ProfileDay { d: string; avg: number; lo: number; hi: number; n: number; markets: number; arrival: number | null }
+interface ProfileMonth { m: string; median: number; q1: number; q3: number; days: number; markets: number; n: number; arrival: number | null }
+interface CropProfile { crop: string; unit: string | null; rows: number; first_date: string | null; last_date: string | null; median: number | null; daily: ProfileDay[]; monthly: ProfileMonth[] }
+
+async function cropProfile(crop: string): Promise<CropProfile> {
+  const { data, error } = await retryDatabaseRead(() => supabase.rpc('market_crop_price_profile', { p_crop: crop }));
+  if (error) throw error;
+  return data as CropProfile;
+}
+
+/** Same trend arithmetic the history action always used (first half against second half), now over one value per day. */
+function periodStats(values: number[]) {
+  if (values.length < 2) return null;
+  const avgPrice = values.reduce((a, b) => a + b, 0) / values.length;
+  const firstHalf = values.slice(0, Math.floor(values.length / 2));
+  const secondHalf = values.slice(Math.floor(values.length / 2));
+  const firstAvg = firstHalf.reduce((a, b) => a + b, 0) / firstHalf.length || 0;
+  const secondAvg = secondHalf.reduce((a, b) => a + b, 0) / secondHalf.length || 0;
+  return {
+    avgPrice: Math.round(avgPrice), minPrice: Math.min(...values), maxPrice: Math.max(...values),
+    trend: secondAvg > firstAvg ? 'up' : secondAvg < firstAvg ? 'down' : 'stable',
+    changePercent: firstAvg > 0 ? ((secondAvg - firstAvg) / firstAvg * 100).toFixed(1) : '0',
+    dataPoints: values.length,
+  };
+}
+
+/** Calculated facts about one crop. Every number comes from stored prices; nothing here is estimated by a model. */
+function profileFacts(p: CropProfile) {
+  const months = p.monthly.map((x) => ({ month: x.m, median: Number(x.median), q1: Number(x.q1), q3: Number(x.q3), days: Number(x.days), markets: Number(x.markets), rows: Number(x.n), arrival: x.arrival === null ? null : Number(x.arrival) }));
+  // A month needs enough trading days to stand for the month; thinner months are shown but never ranked.
+  const MIN_DAYS = 8;
+  const rankable = months.filter((x) => x.days >= MIN_DAYS);
+  const best = rankable.length ? rankable.reduce((a, b) => (b.median > a.median ? b : a)) : null;
+  const weak = rankable.length ? rankable.reduce((a, b) => (b.median < a.median ? b : a)) : null;
+  const yearMedian = p.median === null ? null : Number(p.median);
+  const last7 = p.daily.slice(-7).map((x) => Number(x.avg));
+  const prev7 = p.daily.slice(-14, -7).map((x) => Number(x.avg));
+  const mean = (v: number[]) => (v.length ? v.reduce((a, b) => a + b, 0) / v.length : null);
+  const l7 = mean(last7), p7 = mean(prev7);
+  const changePct = l7 !== null && p7 ? ((l7 - p7) / p7) * 100 : null;
+  // Calendar months inside the stored span that have no rows at all.
+  const missing: string[] = [];
+  if (p.first_date && p.last_date) {
+    const have = new Set(months.map((x) => x.month.slice(0, 7)));
+    const cur = new Date(`${p.first_date.slice(0, 7)}-01T00:00:00Z`);
+    const end = new Date(`${p.last_date.slice(0, 7)}-01T00:00:00Z`);
+    while (cur <= end) { const k = cur.toISOString().slice(0, 7); if (!have.has(k)) missing.push(k); cur.setUTCMonth(cur.getUTCMonth() + 1); }
+  }
+  const spanDays = p.first_date && p.last_date ? Math.round((new Date(p.last_date).getTime() - new Date(p.first_date).getTime()) / 86400000) + 1 : 0;
+  return {
+    unit: p.unit, yearMedian, months,
+    bestMonth: best && weak && best.month !== weak.month ? best : null,
+    weakMonth: best && weak && best.month !== weak.month ? weak : null,
+    minDaysForRanking: MIN_DAYS,
+    recent: { last7Avg: l7 === null ? null : Math.round(l7), prev7Avg: p7 === null ? null : Math.round(p7), changePct: changePct === null ? null : Number(changePct.toFixed(1)), direction: changePct === null ? null : Math.abs(changePct) < 1 ? 'stable' : changePct > 0 ? 'up' : 'down', asOf: p.last_date },
+    coverage: { from: p.first_date, to: p.last_date, spanDays, tradingDays: p.daily.length, monthsWithData: months.length, missingMonths: missing, seasonsCovered: spanDays / 365 },
+  };
 }
 
 // Haversine formula to calculate distance between two points in km
@@ -246,7 +322,7 @@ serve(async (req) => {
             .select('id,crop_name,variety,price_per_unit,unit,market_location,district,state,price_date,min_price,max_price,modal_price,arrival,commodity_category,commodity_code')
             .gte('price_date', daysBefore(anchor, 7));
           q = scopeQuery(q, scope);
-          if (crop && crop !== 'all') q = q.ilike('crop_name', `%${crop}%`);
+          if (crop && crop !== 'all') q = q.eq('crop_name', crop);
           if (group && group !== 'all') q = q.eq('commodity_category', group);
           return q;
         });
@@ -370,6 +446,20 @@ serve(async (req) => {
         // FIXED: Removed state filter
         const { crop, district, market, periods = ['week', 'month', 'year'] } = params;
         
+        // One crop, no place filter: the whole period from the database summary, one row per day.
+        if (crop && crop !== 'all' && !district && !market) {
+          const profile = await cropProfile(crop);
+          const comparisons: Record<string, any> = {};
+          for (const period of periods) {
+            const daysBack = period === 'year' ? 365 : period === 'month' ? 30 : 7;
+            const since = profile.last_date ? daysBefore(profile.last_date, daysBack) : '';
+            const days = profile.daily.filter((x) => x.d >= since);
+            const data = days.map((x) => ({ crop_name: crop, price_per_unit: Number(x.avg), modal_price: Number(x.avg), min_price: Number(x.lo), max_price: Number(x.hi), price_date: x.d, unit: profile.unit, arrival: x.arrival, market_location: '', district: '' }));
+            comparisons[period] = { data, stats: periodStats(days.map((x) => Number(x.avg))) };
+          }
+          return new Response(JSON.stringify({ success: true, comparisons }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+        }
+
         const anchor = await latestDate(supabase, crop, scope);
         const today = anchor ? new Date(anchor) : new Date();
         const comparisons: Record<string, any> = {};
@@ -390,7 +480,7 @@ serve(async (req) => {
             .order('price_date', { ascending: false });
 
           query = scopeQuery(query, scope);
-        if (crop && crop !== 'all') query = query.ilike('crop_name', `%${crop}%`);
+        if (crop && crop !== 'all') query = query.eq('crop_name', crop);
           if (district) query = query.ilike('district', `%${district}%`);
           if (market) query = query.ilike('market_location', `%${market}%`);
 
@@ -434,107 +524,68 @@ serve(async (req) => {
       }
 
       case 'getAIAnalysis': {
-        const { crop, district, market, currentPrice, historicalData } = params;
+        const { crop, language } = params;
+        if (!crop || crop === 'all') {
+          return new Response(JSON.stringify({ success: false, error: 'CROP_REQUIRED' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+        }
+        const profile = await cropProfile(crop);
+        if (!profile.rows) {
+          return new Response(JSON.stringify({ success: true, analysis: { kind: 'profile', crop, empty: true } }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+        }
+        const facts = profileFacts(profile);
 
-        // Fetch recent market data for context - FIXED: removed state filter
-        let query = supabase
-          .from('market_prices')
-          .select('*')
-          .order('price_date', { ascending: false })
-          .limit(50);
+        // Where the crop sold highest on the latest trading days (same unit), one row per market.
+        const since = profile.last_date ? daysBefore(profile.last_date, 6) : null;
+        let recentQuery = supabase.from('market_prices')
+          .select('market_location, district, modal_price, price_date, arrival')
+          .eq('crop_name', crop).gt('modal_price', 0)
+          .order('price_date', { ascending: false }).limit(1000);
+        if (since) recentQuery = recentQuery.gte('price_date', since);
+        recentQuery = profile.unit === null ? recentQuery.is('unit', null) : recentQuery.eq('unit', profile.unit);
+        const { data: recentRows, error: recentError } = await recentQuery;
+        if (recentError) throw recentError;
+        const newestPerMarket = new Map<string, { market: string; district: string | null; price: number; date: string }>();
+        for (const r of recentRows || []) {
+          if (!newestPerMarket.has(r.market_location)) newestPerMarket.set(r.market_location, { market: r.market_location, district: r.district || null, price: Number(r.modal_price), date: r.price_date });
+        }
+        const bestMarkets = [...newestPerMarket.values()].sort((x, y) => y.price - x.price).slice(0, 3);
 
-        query = scopeQuery(query, scope);
-        if (crop && crop !== 'all') query = query.ilike('crop_name', `%${crop}%`);
+        const analysis: Record<string, unknown> = { kind: 'profile', crop, ...facts, bestMarkets, summary: null };
 
-        const { data: marketData } = await query;
-
-        const prompt = `You are an expert agricultural market analyst for Indian farmers, especially Maharashtra. 
-        
-Analyze this market data and provide selling recommendations:
-
-Crop: ${crop || 'General'}
-State: Maharashtra (MSAMB data)
-District: ${district || 'Not specified'}
-Market: ${market || 'Not specified'}
-Current Price: ₹${currentPrice || 'Not available'}
-
-Recent Market Data:
-${JSON.stringify(marketData?.slice(0, 20) || [], null, 2)}
-
-Historical Context:
-${JSON.stringify(historicalData || {}, null, 2)}
-
-Provide analysis in JSON format with these fields:
-{
-  "recommendation": "SELL_NOW" | "WAIT" | "HOLD",
-  "confidence": 0-100,
-  "reasoning": "Brief explanation in simple farmer-friendly language",
-  "bestMarkets": ["List of 3 best markets to sell"],
-  "priceOutlook": "up" | "down" | "stable",
-  "expectedPriceRange": { "min": number, "max": number },
-  "bestTimeToSell": "When to sell (e.g., 'within 2 weeks')",
-  "tips": ["3 actionable tips for the farmer"]
-}
-
-Respond ONLY with valid JSON, no markdown.`;
-
-        // 2026-09-27 — AI model SSOT: model from registry task market.advice (was 'gpt-4o-mini').
-        // Same request: max 1000 output tokens, temperature 0.7.
+        // The model only puts the calculated facts into words. It gets no raw rows and may not add numbers.
+        const lang = typeof language === 'string' && /^[a-z]{2,3}(-[A-Za-z0-9]+)*$/.test(language) ? language : 'en';
         const aiResponse = await callAITask({
           db: supabase,
           task: 'market.advice',
           functionName: 'market-price-intelligence',
           messages: [
-            { role: 'system', content: 'You are an agricultural market analyst. Always respond with valid JSON only.' },
-            { role: 'user', content: prompt }
+            { role: 'system', content: 'You explain mandi price facts to a farmer. You never invent, estimate or forecast a number, a month or a market. You use only the facts given.' },
+            { role: 'user', content: `Write 3 to 5 short sentences for a farmer, in the language with code "${lang}", in that language's own script, in plain village words.
+
+Say, from the facts only:
+1. in which month this crop's rate was highest and in which month lowest, with the rates;
+2. whether the rate went up, down or stayed level in the latest 7 trading days against the 7 before;
+3. in which markets the rate is highest now.
+Then one sentence on how much to trust this: say that the record covers the period given in coverage, name how many months have no data, and, when seasonsCovered is under 3, say that one year cannot show a sure pattern for choosing when to grow.
+
+If bestMonth is null, say the record is too thin to name a best month. Do not give sowing or selling instructions. Do not add any number that is not in the facts. Write the crop name exactly as given. Plain text only, no lists, no headings.
+
+Facts (JSON):
+${JSON.stringify({ crop, unit: facts.unit, yearMedian: facts.yearMedian, bestMonth: facts.bestMonth, weakMonth: facts.weakMonth, recent: facts.recent, bestMarkets, coverage: facts.coverage })}` },
           ],
           farmerId: null,
-          maxOutputTokens: 1000,
-          temperature: 0.7,
-          metadata: { caller: 'market-price-intelligence' },
+          maxOutputTokens: 500,
+          temperature: 0.2,
+          metadata: { caller: 'market-price-intelligence', action: 'getAIAnalysis' },
         });
-
-        if (!aiResponse.ok) {
-          // Every model skipped for a missing provider key ⇒ the old "not configured" response.
-          if (aiResponse.errorClass === 'no_provider_available' && aiResponse.attempts.every((a) => a.outcome === 'skipped_no_key')) {
-            return new Response(JSON.stringify({ 
-              success: false, 
-              error: 'OpenAI API key not configured' 
-            }), {
-              status: 500,
-              headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-            });
-          }
-          console.error('[market-price-intelligence] AI call failed:', aiResponse.httpStatus ?? '-', aiResponse.errorClass, aiResponse.detail);
-          // No HTTP response at all was a thrown fetch before ⇒ the 500 catch. An HTTP error
-          // or an empty reply was parsed as '{}' below, unchanged.
-          if (!aiResponse.httpStatus && aiResponse.errorClass !== 'empty_output') {
-            throw new Error(`AI API error: ${aiResponse.errorClass}`);
-          }
-        }
-        let analysis;
-        
-        try {
-          const content = (aiResponse.ok ? aiResponse.content : '') || '{}';
-          analysis = JSON.parse(content.replace(/```json\n?|\n?```/g, ''));
-        } catch (e) {
-          console.error('Failed to parse AI response:', e);
-          analysis = {
-            recommendation: 'HOLD',
-            confidence: 50,
-            reasoning: 'Unable to analyze current market conditions. Please check individual market prices.',
-            bestMarkets: [],
-            priceOutlook: 'stable',
-            tips: ['Monitor daily prices', 'Compare multiple markets', 'Consider storage costs']
-          };
+        if (aiResponse.ok && aiResponse.content && aiResponse.content.trim()) {
+          analysis.summary = aiResponse.content.trim();
+        } else {
+          // No wording available: the calculated facts still go to the farmer; nothing is made up in their place.
+          console.error('[market-price-intelligence] AI wording unavailable:', aiResponse.httpStatus ?? '-', aiResponse.errorClass, aiResponse.detail);
         }
 
-        return new Response(JSON.stringify({ 
-          success: true, 
-          analysis 
-        }), {
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        });
+        return new Response(JSON.stringify({ success: true, analysis }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
       }
 
       case 'getFarmerLocation': {
