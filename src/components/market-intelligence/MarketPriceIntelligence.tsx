@@ -38,7 +38,7 @@ const CORRIDORS: { id: Corridor }[] = [{ id: 'all' }, { id: 'near' }, { id: 'reg
 const TIER_ORDER: Tier[] = ['near', 'regional', 'major', 'other'];
 
 export function MarketPriceIntelligence() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { user } = useAuthStore();
   const [scope, setScope] = useState<MarketScope>('produce');
   const [selectedGroup, setSelectedGroup] = useState<string | null>(null);
@@ -92,6 +92,8 @@ export function MarketPriceIntelligence() {
   useEffect(() => {
     let cancelled = false;
     const init = async () => {
+      // The crop lists do not depend on the land, so they start at once instead of waiting for it.
+      const lists = Promise.all([fetchCropGroups(), fetchCrops()]);
       // Location comes from the farmer's own verified lands, never from a client-chosen id.
       let loc: typeof land = null;
       try {
@@ -103,7 +105,7 @@ export function MarketPriceIntelligence() {
       }
       if (cancelled) return;
       setLand(loc);
-      await Promise.all([fetchCropGroups(), fetchCrops(), loadFeed({ loc, crop: '', group: null })]);
+      await Promise.all([lists, loadFeed({ loc, crop: '', group: null })]);
     };
     init();
     return () => { cancelled = true; };
@@ -179,11 +181,7 @@ export function MarketPriceIntelligence() {
         </TabsList>
       </Tabs>
       {/* Quick stats strip */}
-      <motion.div
-        initial={{ opacity: 0, y: -8 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="grid grid-cols-3 gap-2"
-      >
+      <div className="grid grid-cols-3 gap-2">
         <StatPill
           icon={<TrendingUp className="w-4 h-4 text-success" />}
           value={totalRecords}
@@ -199,7 +197,7 @@ export function MarketPriceIntelligence() {
           value={crops.length}
           label={t('market.intelligence.items')}
         />
-      </motion.div>
+      </div>
 
       <div className="grid grid-cols-2 gap-2">
         <CropGroupButtons groups={cropGroups} selectedGroup={selectedGroup} onSelectGroup={handleGroupChange} isLoading={isLoading} />
@@ -213,7 +211,7 @@ export function MarketPriceIntelligence() {
           </Button>
         ))}
       </div>
-      {land?.lat == null && !isLoading && <p className="text-xs text-muted-foreground">{t('market.intelligence.missingLocation')}</p>}
+      {land?.lat == null && !isLoading && <p className="lf-cap text-muted-foreground">{t('market.intelligence.missingLocation')}</p>}
 
       {/* Search + refresh row */}
       <div className="flex gap-2 items-center">
@@ -226,14 +224,14 @@ export function MarketPriceIntelligence() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               onBlur={() => !searchQuery && setSearchOpen(false)}
-              className="h-11 pl-9 rounded-lg bg-card border-border/60 text-sm"
+              className="h-11 pl-9 rounded-full bg-card border-border/60 text-sm"
             />
           </div>
         ) : (
           <Button
             variant="surface"
             onClick={() => setSearchOpen(true)}
-            className="flex-1 h-11 rounded-lg bg-card border-border/60 justify-start text-muted-foreground font-normal"
+            className="flex-1 h-11 rounded-full bg-card border-border/60 justify-start text-muted-foreground font-normal"
           >
             <Search className="w-4 h-4 mr-2" />
             {t('market.intelligence.search')}
@@ -244,7 +242,7 @@ export function MarketPriceIntelligence() {
           onClick={handleRefresh}
           variant="surface"
           size="icon"
-          className="h-11 w-11 rounded-lg bg-card border-border/60 flex-shrink-0"
+          className="h-11 w-11 rounded-full bg-card border-border/60 flex-shrink-0"
           disabled={isLoading}
           aria-label={t('market.intelligence.refresh')}
         >
@@ -259,7 +257,7 @@ export function MarketPriceIntelligence() {
       {/* Section: Today's prices, nearest markets first */}
       <Section
         title={t('market.intelligence.latestPrices')}
-        subtitle={latestDate ? t('market.intelligence.latestRecord', { date: latestDate }) : t('market.intelligence.nearestFirst')}
+        subtitle={latestDate ? t('market.intelligence.latestRecord', { date: new Date(latestDate).toLocaleDateString(`${i18n.language || 'en'}-u-nu-latn`, { day: 'numeric', month: 'short', year: 'numeric' }) }) : t('market.intelligence.nearestFirst')}
         icon={<TrendingUp className="w-4 h-4 text-primary" />}
         open={openSections.today}
         onToggle={() => toggle('today')}
@@ -275,7 +273,7 @@ export function MarketPriceIntelligence() {
               <div key={tier}>
                 <div className="mb-2 px-1 flex items-center gap-1.5">
                   <MapPin className="w-3.5 h-3.5 text-primary" />
-                  <h4 className="text-xs font-bold text-foreground">{t(`market.intelligence.tiers.${tier}`)}</h4>
+                  <h4 className="lf-cap font-bold text-foreground">{t(`market.intelligence.tiers.${tier}`)}</h4>
 
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -288,8 +286,8 @@ export function MarketPriceIntelligence() {
           </div>
         )}
         <div className="mt-3 flex flex-col items-center gap-2">
-          <p className="text-xs text-muted-foreground">{t('market.intelligence.showing', { count: prices.length, total: totalRecords })}</p>
-          {hasMore && <Button variant="surface" onClick={() => loadFeed({ offset: prices.length })} disabled={isLoading} className="w-full rounded-lg">
+          <p className="lf-cap text-muted-foreground">{t('market.intelligence.showing', { count: prices.length, total: totalRecords })}</p>
+          {hasMore && <Button variant="surface" onClick={() => loadFeed({ offset: prices.length })} disabled={isLoading} className="w-full rounded-full">
             {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{t('market.intelligence.loadMore')}
           </Button>}
         </div>
@@ -374,7 +372,7 @@ function StatPill({
         <div className="text-sm font-bold text-foreground leading-tight tabular-nums">
           {value}
         </div>
-        <div className="text-xs text-muted-foreground leading-snug break-words">
+        <div className="lf-cap text-muted-foreground leading-snug break-words">
           {label}
         </div>
       </div>
@@ -406,7 +404,7 @@ function Section({
         onClick={onToggle}
         className="h-auto w-full justify-start gap-2 whitespace-normal px-0 py-2"
       >
-        <div className="p-2 rounded-lg bg-muted flex-shrink-0">{icon}</div>
+        <div className="p-2 rounded-full bg-muted flex-shrink-0">{icon}</div>
         <div className="flex-1 text-left min-w-0">
           <div className="text-sm font-bold text-foreground leading-tight truncate">
             {title}

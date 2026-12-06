@@ -366,3 +366,9 @@ Two links corrected (2026-11-30):
 - `components/market-intelligence/PriceComparisonChart.tsx`: now plots one point per day through the existing `aggregateDaily` (average rate, min–max band), the same summary the sheet draws.
 - `pages/Profile.tsx`, `pages/ProfileEdit.tsx`, `components/profile/*`: text and corner tokens only.
 - Video reels left as is: white text on the dark video is intended.
+
+## 2026-12-06 — Market prices tab: crop pictures, compact rate rows, faster start (app side)
+- `market-intelligence/MarketPriceCard.tsx`: compact row with the crop's own picture and name from the app's crop table (`resolveCrop`, `CropImage`, `useCropNames`); the Marathi-category emoji map removed.
+- `CropChips.tsx`, `MarketCropDetailSheet.tsx`: crop names in the app language (value sent to the server unchanged).
+- `MarketPriceIntelligence.tsx`: crop lists start loading at once instead of waiting for the lands call; no animation library on the stats strip; dates in the app language.
+- Audit evidence (2026-12-06): `market-price-intelligence` edge function, last 24 h: 28 calls, median 4.95 s, p95 15.7 s. `market_prices`: 188,647 rows, 2025-12-08 → 2026-12-06, months with data: Dec, Jan, Feb, May, Jun, Jul, Nov, Dec (Mar, Apr, Aug, Sep, Oct missing). Only 44 of 186 feed crop names match the crop table. Units mixed (quintal 174,689 rows, pieces 13,958). History call caps at 1000 newest rows per period. Server-side fixes NOT applied — waiting for approval.

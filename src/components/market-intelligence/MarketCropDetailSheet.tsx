@@ -4,6 +4,7 @@ import {
   Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerDescription,
 } from '@/components/ui/drawer';
 import { TrendChart } from '@/components/charts/TrendChart';
+import { useCropNames } from '@/hooks/useCropNames';
 import { TrendingUp, TrendingDown, Minus, Loader2, Package, MapPin } from 'lucide-react';
 import type { MarketPrice, HistoricalComparison, AIAnalysis } from '@/hooks/useMarketPriceIntelligence';
 import { AISellingAdvisor } from './AISellingAdvisor';
@@ -57,6 +58,7 @@ export function MarketCropDetailSheet({
   open, onOpenChange, price, allPrices, historicalData, historicalCrop, aiAnalysis, isLoading, onLoadHistory, onGetAdvice,
 }: Props) {
   const { t, i18n } = useTranslation();
+  const nameOf = useCropNames();
   const dayText = (iso: string) => new Intl.DateTimeFormat(`${i18n.language || 'en'}-u-nu-latn`, { day: 'numeric', month: 'short' }).format(new Date(iso));
   const [period, setPeriod] = useState<Period>('month');
   const crop = price?.crop_name || '';
@@ -110,7 +112,7 @@ export function MarketCropDetailSheet({
       <DrawerContent className="max-h-[92dvh] bg-background">
         <div className="overflow-y-auto px-4 pb-8">
           <DrawerHeader className="px-0 text-left">
-            <DrawerTitle className="text-xl font-bold">{crop}{price.variety ? ` • ${price.variety}` : ''}</DrawerTitle>
+            <DrawerTitle className="text-xl font-bold">{nameOf(crop)}{price.variety ? ` • ${price.variety}` : ''}</DrawerTitle>
             <DrawerDescription className="flex flex-wrap items-center gap-1">
               <MapPin className="w-3.5 h-3.5 text-primary" /> {price.market_location} • {price.price_date ? dayText(price.price_date) : ""}
             </DrawerDescription>
