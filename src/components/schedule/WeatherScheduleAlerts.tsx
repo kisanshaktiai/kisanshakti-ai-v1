@@ -124,7 +124,7 @@ export default function WeatherScheduleAlerts({ className, maxAlerts = 3 }: Weat
           <CloudRain className="h-4 w-4 text-primary" />
           {lang === 'hi' ? 'मौसम अलर्ट' : lang === 'mr' ? 'हवामान अलर्ट' : 'Weather Alerts'}
         </h3>
-        <Badge variant="outline" className="text-xs bg-warning/10 text-warning border-warning/30">
+        <Badge variant="outline" className="lf-cap bg-warning/10 text-warning border-warning/30">
           {alerts.length} {lang === 'hi' ? 'नए' : lang === 'mr' ? 'नवीन' : 'new'}
         </Badge>
       </div>
@@ -139,7 +139,7 @@ export default function WeatherScheduleAlerts({ className, maxAlerts = 3 }: Weat
             transition={{ delay: index * 0.1 }}
           >
             <Card 
-              className="relative overflow-hidden border-2 border-warning/30 bg-warning/5 cursor-pointer hover:bg-warning/10 transition-colors"
+              className="relative overflow-hidden border border-warning/30 bg-warning/5 cursor-pointer hover:bg-warning/10 transition-colors"
               onClick={() => markAsRead(alert.id)}
             >
               {/* Priority indicator */}
@@ -153,13 +153,13 @@ export default function WeatherScheduleAlerts({ className, maxAlerts = 3 }: Weat
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2">
                     {getWeatherIcon(alert.data?.weather_condition)}
-                    <span className="text-xs font-medium text-foreground line-clamp-1">
+                    <span className="lf-cap font-medium text-foreground line-clamp-1">
                       {alert.data?.task_name || alert.title}
                     </span>
                   </div>
                   <Badge 
                     variant="outline" 
-                    className="text-xs px-1.5 py-0 bg-info/10 text-info border-info/30 shrink-0"
+                    className="lf-cap px-1.5 py-0 bg-info/10 text-info border-info/30 shrink-0"
                   >
                     {getConditionLabel(alert.data?.weather_condition)}
                   </Badge>
@@ -167,7 +167,7 @@ export default function WeatherScheduleAlerts({ className, maxAlerts = 3 }: Weat
 
                 {/* Date change info */}
                 {alert.data?.old_date && alert.data?.new_date && (
-                  <div className="flex items-center gap-2 text-xs">
+                  <div className="flex items-center gap-2 lf-cap">
                     <Calendar className="h-3 w-3 text-muted-foreground" />
                     <span className="text-muted-foreground line-through">
                       {formatDate(alert.data.old_date)}
@@ -176,7 +176,7 @@ export default function WeatherScheduleAlerts({ className, maxAlerts = 3 }: Weat
                     <span className="text-primary font-medium">
                       {formatDate(alert.data.new_date)}
                     </span>
-                    <span className="text-xs text-warning">
+                    <span className="lf-cap text-warning">
                       ({lang === 'hi' ? 'पुनर्निर्धारित' : lang === 'mr' ? 'पुन्हा निश्चित' : 'rescheduled'})
                     </span>
                   </div>
@@ -184,7 +184,7 @@ export default function WeatherScheduleAlerts({ className, maxAlerts = 3 }: Weat
 
                 {/* Weather data */}
                 {alert.data?.weather_data && (
-                  <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                  <div className="flex items-center gap-3 lf-cap text-muted-foreground">
                     {alert.data.weather_data.rain_mm && alert.data.weather_data.rain_mm > 0 && (
                       <span>🌧️ {alert.data.weather_data.rain_mm}mm</span>
                     )}

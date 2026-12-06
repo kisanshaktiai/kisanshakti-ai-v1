@@ -61,7 +61,7 @@ export default function FarmingTypeDialog({ open, onOpenChange, onSelect, cropNa
           <DialogTitle className="text-base font-semibold text-foreground">
             {t('schedule.method.title')}
           </DialogTitle>
-          <p className="text-xs text-muted-foreground mt-0.5">{cropName}</p>
+          <p className="lf-cap text-muted-foreground mt-0.5">{cropName}</p>
         </DialogHeader>
 
         <div className="px-4 pb-5 space-y-2 overflow-y-auto mobile-scroll-container min-h-0">
@@ -73,8 +73,8 @@ export default function FarmingTypeDialog({ open, onOpenChange, onSelect, cropNa
               transition={{ delay: index * 0.05 }}
               onClick={() => onSelect(option.mode)}
               className={cn(
-                'w-full flex items-center gap-3 p-3 rounded-xl min-h-[64px]',
-                'border-2 transition-all duration-200 active:scale-[0.98]',
+                'w-full flex items-center gap-3 p-3 rounded-2xl min-h-[64px]',
+                'border transition-colors',
                 'focus:outline-none focus:ring-2 focus:ring-offset-2',
                 option.bgColor,
                 option.borderColor,
@@ -83,7 +83,7 @@ export default function FarmingTypeDialog({ open, onOpenChange, onSelect, cropNa
             >
               <div
                 className={cn(
-                  'shrink-0 w-10 h-10 rounded-xl flex items-center justify-center',
+                  'shrink-0 w-10 h-10 rounded-2xl flex items-center justify-center',
                   'bg-card border',
                   option.borderColor,
                   option.color,
@@ -96,10 +96,10 @@ export default function FarmingTypeDialog({ open, onOpenChange, onSelect, cropNa
                 <span className={cn('font-semibold text-sm', option.color)}>
                   {t(`schedule.method.${option.mode}_title`)}
                 </span>
-                <p className="text-xs text-muted-foreground mt-0.5">
+                <p className="lf-cap text-muted-foreground mt-0.5">
                   {t(`schedule.method.${option.mode}_subtitle`)}
                 </p>
-                <p className="text-xs text-muted-foreground/80 mt-0.5">
+                <p className="lf-cap text-muted-foreground/80 mt-0.5">
                   {t(`schedule.method.${option.mode}_tradeoff`)}
                 </p>
               </div>

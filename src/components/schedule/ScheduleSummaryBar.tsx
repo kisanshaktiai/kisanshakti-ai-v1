@@ -22,9 +22,9 @@ export default function ScheduleSummaryBar({ cropName, cropId, landName, variety
   return (
     <section aria-label={t('schedule.title')} className="flex min-w-0 items-center gap-2.5">
       {cropId ? (
-        <CropImage thumbOnly cropId={cropId} cropName={cropName} className="h-10 w-10 rounded-xl border border-border text-lg" />
+        <CropImage thumbOnly cropId={cropId} cropName={cropName} className="h-10 w-10 rounded-2xl border border-border text-lg" />
       ) : (
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-border bg-primary/10 text-primary">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl border border-border bg-primary/10 text-primary">
           <Sprout className="h-5 w-5" aria-hidden />
         </span>
       )}

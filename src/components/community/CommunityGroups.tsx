@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { 
@@ -104,90 +103,53 @@ export const CommunityGroups: React.FC<CommunityGroupsProps> = ({ viewLanguage, 
   return (
     <div className="px-4 pb-8">
       {/* Search Bar */}
-      <motion.div 
-        initial={{ opacity: 0, y: -10 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="relative mb-6"
+      <div 
+        className="relative mb-3"
       >
         <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
         <Input
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder={t('social.groups.search')}
-          className="pl-12 h-12 rounded-2xl bg-card border-border/50"
+          className="pl-12 h-12 rounded-full bg-card border-border text-base"
         />
-      </motion.div>
+      </div>
 
       {/* Create Group Button - Big and Prominent */}
-      <motion.button
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        whileTap={{ scale: 0.98 }}
+      <button
         onClick={() => handleModalStateChange(true)}
-        className={cn(
-          "w-full p-4 mb-6 rounded-3xl",
-          "bg-primary",
-          "flex items-center justify-center gap-3",
-          "text-primary-foreground font-semibold text-lg",
-          "border border-border"
-        )}
+        className="mb-5 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-primary text-base font-semibold text-primary-foreground"
       >
-        <div className="w-12 h-12 rounded-2xl bg-primary-foreground/20 flex items-center justify-center">
-          <Plus className="w-6 h-6" />
-        </div>
+        <Plus className="h-5 w-5" aria-hidden />
         <span>{t('social.groups.create')}</span>
-      </motion.button>
+      </button>
 
       {/* Crop-Based Groups Section */}
-      <div className="mb-8">
-        <h2 className="text-lg font-semibold text-foreground mb-4 flex items-center gap-2">
+      <div className="mb-5">
+        <h2 className="lf-lab mb-2 flex items-center gap-2 text-foreground">
           <Sprout className="w-5 h-5 text-primary" />
           {t('social.groups.crop_groups')}
         </h2>
         
-        <div className="grid grid-cols-2 gap-3">
-          {filteredCropGroups.map((group, index) => (
-            <motion.div
+        <div className="grid grid-cols-2 gap-2">
+          {filteredCropGroups.map((group) => (
+            <button
               key={group.id}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: index * 0.05 }}
-              whileTap={{ scale: 0.98 }}
-              className={cn(
-                "bg-card rounded-3xl p-4",
-                "border border-border/50",
-                "flex flex-col items-center text-center",
-                "transition-shadow cursor-pointer"
-              )}
+              type="button"
               onClick={() => handleDiscussCropGroup(group)}
+              className="flex min-h-[60px] min-w-0 items-center gap-2.5 rounded-2xl border border-border bg-card p-2.5 text-left"
             >
-              <motion.div 
-                className="text-4xl mb-2"
-                whileHover={{ scale: 1.1, rotate: 5 }}
-              >
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-primary/10 text-xl" aria-hidden>
                 {getGroupIcon(group.group_key, group.group_icon)}
-              </motion.div>
-              <h3 className="font-semibold text-foreground text-sm mb-1">
-                {getGroupName(group, viewLanguage)}
-              </h3>
-              {group.description && (
-                <p className="text-xs text-muted-foreground line-clamp-2 mb-3">
-                  {group.description}
-                </p>
-              )}
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleDiscussCropGroup(group);
-                }}
-                className="rounded-full text-xs w-full bg-primary/5 border-primary/20 hover:bg-primary/10"
-              >
-                <MessageCircle className="w-3 h-3 mr-1" />
-                {t('social.groups.discuss')}
-              </Button>
-            </motion.div>
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-semibold text-foreground">{getGroupName(group, viewLanguage)}</span>
+                <span className="lf-cap flex items-center gap-1 text-primary">
+                  <MessageCircle className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                  <span className="truncate">{t('social.groups.discuss')}</span>
+                </span>
+              </span>
+            </button>
           ))}
         </div>
 
@@ -200,26 +162,23 @@ export const CommunityGroups: React.FC<CommunityGroupsProps> = ({ viewLanguage, 
 
       {/* Community Groups Section */}
       <div>
-        <h2 className="text-lg font-semibold text-foreground mb-4 flex items-center gap-2">
+        <h2 className="lf-lab mb-2 flex items-center gap-2 text-foreground">
           <Users className="w-5 h-5 text-primary" />
           {t('social.groups.community_groups')}
         </h2>
 
-        <div className="space-y-3">
+        <div className="space-y-2">
           {filteredUserGroups.map((group, index) => (
-            <motion.div
+            <div
               key={group.id}
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: index * 0.05 }}
               className={cn(
-                "bg-card rounded-3xl p-4",
-                "border border-border/50",
-                "flex items-center gap-4"
+                "bg-card rounded-2xl p-3",
+                "border border-border",
+                "flex items-center gap-3"
               )}
             >
               {/* Group Avatar */}
-              <div className="w-14 h-14 rounded-2xl bg-primary/20 flex items-center justify-center text-2xl flex-shrink-0">
+              <div className="w-11 h-11 rounded-2xl bg-primary/10 flex items-center justify-center text-xl flex-shrink-0">
                 {group.avatar_url || '👥'}
               </div>
 
@@ -229,12 +188,12 @@ export const CommunityGroups: React.FC<CommunityGroupsProps> = ({ viewLanguage, 
                   {group.name}
                 </h3>
                 {group.description && (
-                  <p className="text-xs text-muted-foreground line-clamp-1">
+                  <p className="lf-cap text-muted-foreground line-clamp-1">
                     {group.description}
                   </p>
                 )}
                 <div className="flex items-center gap-2 mt-1">
-                  <span className="text-xs text-muted-foreground flex items-center gap-1">
+                  <span className="lf-cap text-muted-foreground flex items-center gap-1">
                     <Users className="w-3 h-3" />
                     {group.member_count} {t('social.groups.members')}
                   </span>
@@ -246,7 +205,7 @@ export const CommunityGroups: React.FC<CommunityGroupsProps> = ({ viewLanguage, 
                 <Button 
                   size="sm" 
                   variant="secondary"
-                  className="rounded-full"
+                  className="h-11 w-11 shrink-0 rounded-full p-0"
                 >
                   <ChevronRight className="w-4 h-4" />
                 </Button>
@@ -255,7 +214,7 @@ export const CommunityGroups: React.FC<CommunityGroupsProps> = ({ viewLanguage, 
                   size="sm"
                   onClick={() => handleJoinGroup(group.id)}
                   disabled={joinGroupMutation.isPending}
-                  className="rounded-full"
+                  className="h-11 shrink-0 rounded-full px-4"
                 >
                   {joinGroupMutation.isPending ? (
                     <Loader2 className="w-4 h-4 animate-spin" />
@@ -264,15 +223,13 @@ export const CommunityGroups: React.FC<CommunityGroupsProps> = ({ viewLanguage, 
                   )}
                 </Button>
               )}
-            </motion.div>
+            </div>
           ))}
         </div>
 
         {filteredUserGroups.length === 0 && (
-          <motion.div
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-            className="text-center py-12"
+          <div
+            className="text-center py-8"
           >
             <div className="text-6xl mb-4">👥</div>
             <h3 className="text-lg font-semibold text-foreground mb-2">
@@ -288,7 +245,7 @@ export const CommunityGroups: React.FC<CommunityGroupsProps> = ({ viewLanguage, 
               <Plus className="w-4 h-4" />
               {t('social.groups.create')}
             </Button>
-          </motion.div>
+          </div>
         )}
       </div>
 

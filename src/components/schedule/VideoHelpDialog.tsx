@@ -65,7 +65,7 @@ export function VideoHelpDialog({
               </DialogTitle>
             </div>
             {!selectedVideo && (
-              <Badge variant="outline" className="text-xs">
+              <Badge variant="outline" className="lf-cap">
                 {category}
               </Badge>
             )}
@@ -85,7 +85,7 @@ export function VideoHelpDialog({
             <ScrollArea className="h-full">
               <div className="p-6 space-y-6">
                 {/* Video Player */}
-                <div className="relative aspect-video rounded-lg overflow-hidden border border-border bg-black">
+                <div className="relative aspect-video rounded-2xl overflow-hidden border border-border bg-black">
                   <iframe
                     src={selectedVideo.video_url}
                     className="w-full h-full"

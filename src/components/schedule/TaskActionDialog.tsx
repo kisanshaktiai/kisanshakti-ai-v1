@@ -38,18 +38,18 @@ const TaskActionDialog: React.FC<TaskActionDialogProps> = ({ task, isOpen, onClo
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="max-w-md mx-auto bg-background border-border/50">
         <DialogHeader>
-          <DialogTitle className="text-xl font-bold flex items-center gap-3"><div className={`p-3 rounded-xl ${config.bg}`}><Icon className={`h-6 w-6 ${config.color}`} /></div><span className="text-foreground">{t('schedule.taskDetails')}</span></DialogTitle>
+          <DialogTitle className="text-xl font-bold flex items-center gap-3"><div className={`p-3 rounded-2xl ${config.bg}`}><Icon className={`h-6 w-6 ${config.color}`} /></div><span className="text-foreground">{t('schedule.taskDetails')}</span></DialogTitle>
           <DialogDescription className="text-muted-foreground">{t('schedule.dialog.update_status')}</DialogDescription>
         </DialogHeader>
         <div className="space-y-4 py-4">
-          <div className={`p-4 rounded-xl ${config.bg} border border-border/30`}>
+          <div className={`p-4 rounded-2xl ${config.bg} border border-border/30`}>
             <h3 className="font-semibold text-lg text-foreground mb-2">{farmerTask?.what}</h3>
             {farmerTask?.how[0] && <p className="text-sm text-muted-foreground mb-3">{farmerTask.how[0]}</p>}
             {farmerTask?.howMuch.map((line: string, i: number) => <p key={i} className="text-sm text-muted-foreground mb-2">{line}</p>)}
-            <div className="flex items-center gap-2 text-xs text-muted-foreground"><Calendar className="h-3 w-3" /><span>{format(new Date(task.task_date), 'dd MMM yyyy')}</span><Badge variant={task.priority === 'high' ? 'destructive' : 'secondary'} className="text-xs">{t(`schedule.${task.priority}`)}</Badge>{task.weather_dependent && <Badge variant="outline" className="text-xs">{t('schedule.weather')}</Badge>}</div>
+            <div className="flex items-center gap-2 lf-cap text-muted-foreground"><Calendar className="h-3 w-3" /><span>{format(new Date(task.task_date), 'dd MMM yyyy')}</span><Badge variant={task.priority === 'high' ? 'destructive' : 'secondary'} className="lf-cap">{t(`schedule.${task.priority}`)}</Badge>{task.weather_dependent && <Badge variant="outline" className="lf-cap">{t('schedule.weather')}</Badge>}</div>
           </div>
 
-          {task.required_resources && typeof task.required_resources === 'string' && <div className="bg-muted/30 p-3 rounded-lg border border-border/30"><p className="text-xs font-semibold text-muted-foreground mb-2">{t('schedule.dialog.resources_needed_label')}</p><p className="text-sm text-foreground">{task.required_resources}</p></div>}
+          {task.required_resources && typeof task.required_resources === 'string' && <div className="bg-muted/30 p-3 rounded-2xl border border-border/30"><p className="lf-cap font-semibold text-muted-foreground mb-2">{t('schedule.dialog.resources_needed_label')}</p><p className="text-sm text-foreground">{task.required_resources}</p></div>}
 
           {!readOnly && onAction && <>
             <div className="grid grid-cols-2 gap-3">

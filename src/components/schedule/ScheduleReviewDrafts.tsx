@@ -16,7 +16,7 @@ export function ScheduleReviewDrafts({drafts, onEdit, onRecheck, busy}: {
   return <section className="space-y-3 p-4">
     <h2 className="flex items-center gap-2 text-base font-semibold"><FileClock className="h-5 w-5 text-primary" />{t('schedule.review.title')}</h2>
     <p className="text-sm text-muted-foreground">{t('schedule.review.inactive')}</p>
-    {drafts.map(draft => <article key={draft.id} className="space-y-3 rounded-lg border border-border bg-card p-3">
+    {drafts.map(draft => <article key={draft.id} className="space-y-3 rounded-2xl border border-border bg-card p-3">
       <h3 className="font-semibold break-words">{draft.crop_name}</h3>
       <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
         {draft.blockers.map(reason => <li key={reason}>{t(`schedule.review.reasons.${reason}`, {defaultValue:t('schedule.review.generic')})}</li>)}

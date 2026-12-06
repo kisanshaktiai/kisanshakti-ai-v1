@@ -248,7 +248,7 @@ export const QuickPostCreator: React.FC<QuickPostCreatorProps> = ({
           </motion.button>
         </div>
 
-        <p className="text-center text-xs text-muted-foreground mt-2">
+        <p className="text-center lf-cap text-muted-foreground mt-2">
           {isRecording
             ? `${t('social.post.recording') || 'Recording'} ${recordSeconds}s · ${t('social.post.tap_to_stop') || 'Tap to stop'}`
             : isTranscribing
@@ -310,7 +310,7 @@ export const QuickPostCreator: React.FC<QuickPostCreatorProps> = ({
                     variant="ghost"
                     size="icon"
                     onClick={() => fileInputRef.current?.click()}
-                    className="rounded-full h-9 w-9 text-muted-foreground"
+                    className="rounded-full h-11 w-11 text-muted-foreground"
                     aria-label={t('social.post.add_photo') || 'Add photo'}
                   >
                     <Image className="w-5 h-5" />
@@ -318,7 +318,7 @@ export const QuickPostCreator: React.FC<QuickPostCreatorProps> = ({
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="rounded-full h-9 w-9 text-muted-foreground"
+                    className="rounded-full h-11 w-11 text-muted-foreground"
                     aria-label="Camera"
                   >
                     <Camera className="w-5 h-5" />
@@ -328,10 +328,10 @@ export const QuickPostCreator: React.FC<QuickPostCreatorProps> = ({
                     size="sm"
                     onClick={handleAISuggest}
                     disabled={isSuggesting}
-                    className="rounded-full gap-1.5 text-primary h-9 px-2"
+                    className="rounded-full gap-1.5 text-primary h-11 px-3"
                   >
                     {isSuggesting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
-                    <span className="text-xs">{t('social.post.improve_ai') || 'AI'}</span>
+                    <span className="lf-cap">{t('social.post.improve_ai') || 'AI'}</span>
                   </Button>
                 </div>
 
@@ -339,7 +339,7 @@ export const QuickPostCreator: React.FC<QuickPostCreatorProps> = ({
                   variant="ghost"
                   size="sm"
                   onClick={handleClear}
-                  className="text-muted-foreground h-9 px-3"
+                  className="text-muted-foreground h-11 px-3"
                 >
                   {t('social.post.clear') || 'Clear'}
                 </Button>

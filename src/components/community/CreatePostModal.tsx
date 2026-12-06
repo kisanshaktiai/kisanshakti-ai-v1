@@ -209,7 +209,7 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
               />
 
               {isTranscribing && (
-                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex items-center gap-2 mt-3 p-3 bg-primary/10 rounded-xl">
+                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex items-center gap-2 mt-3 p-3 bg-primary/10 rounded-2xl">
                   <Sparkles className="w-4 h-4 text-primary animate-spin" />
                   <span className="text-sm text-primary">{t('social.post.converting')}</span>
                 </motion.div>
@@ -225,7 +225,7 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
               )}
 
               {voiceNoteUrl && (
-                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mt-4 p-3 bg-muted/50 rounded-xl flex items-center gap-3">
+                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mt-4 p-3 bg-muted/50 rounded-2xl flex items-center gap-3">
                   <div className="w-10 h-10 bg-primary/20 rounded-full flex items-center justify-center"><Mic className="w-5 h-5 text-primary" /></div>
                   <div className="flex-1">
                     <p className="text-sm font-medium">{t('social.post.voice')}</p>
@@ -252,7 +252,7 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
                 </motion.button>
                 <div className="text-sm text-muted-foreground">{content.length}/2000</div>
               </div>
-              <p className="text-center text-xs text-muted-foreground mt-3">
+              <p className="text-center lf-cap text-muted-foreground mt-3">
                 {isRecording ? t('social.post.release_to_stop') : t('social.post.hold_mic')}
               </p>
             </div>

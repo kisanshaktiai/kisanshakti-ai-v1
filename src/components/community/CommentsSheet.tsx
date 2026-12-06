@@ -3,7 +3,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sh
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Loader2, Send } from 'lucide-react';
-import { formatDistanceToNow } from 'date-fns';
+import { relativeTime } from '@/lib/relativeTime';
 import { usePostComments, useCreateComment } from '@/hooks/useCommunityComments';
 import { useTranslation } from 'react-i18next';
 
@@ -14,7 +14,7 @@ interface CommentsSheetProps {
 }
 
 export const CommentsSheet: React.FC<CommentsSheetProps> = ({ postId, isOpen, onClose }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [draft, setDraft] = useState('');
   const { data: comments = [], isLoading } = usePostComments(isOpen ? postId : null);
   const createComment = useCreateComment();
@@ -55,7 +55,7 @@ export const CommentsSheet: React.FC<CommentsSheetProps> = ({ postId, isOpen, on
                       {c.farmer?.farmer_name || 'Farmer'}
                     </span>
                     <span className="lf-fs-cap text-muted-foreground">
-                      {c.created_at ? formatDistanceToNow(new Date(c.created_at), { addSuffix: true }) : ''}
+                      {relativeTime(c.created_at, i18n.language)}
                     </span>
                   </div>
                   <p className="text-sm text-foreground whitespace-pre-wrap">{c.content}</p>

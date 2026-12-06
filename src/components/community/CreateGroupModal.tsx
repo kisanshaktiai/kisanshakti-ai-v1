@@ -187,7 +187,7 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
                       key={emoji}
                       onClick={() => setSelectedEmoji(emoji)}
                       className={cn(
-                        "w-12 h-12 rounded-xl text-2xl flex items-center justify-center",
+                        "w-12 h-12 rounded-2xl text-2xl flex items-center justify-center",
                         "transition-all duration-200",
                         selectedEmoji === emoji
                           ? "bg-primary/20 ring-2 ring-primary scale-110"
@@ -210,7 +210,7 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder={t('social.groups.name_placeholder')}
-                    className="flex-1 h-12 rounded-xl"
+                    className="flex-1 h-12 rounded-2xl"
                   />
                   <motion.button
                     whileTap={{ scale: 0.9 }}
@@ -221,7 +221,7 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
                     onMouseLeave={() => isRecording && recordingField === 'name' && stopRecording()}
                     disabled={isTranscribing}
                     className={cn(
-                      "w-12 h-12 rounded-xl flex items-center justify-center",
+                      "w-12 h-12 rounded-2xl flex items-center justify-center",
                       "transition-all duration-200",
                       isRecording && recordingField === 'name'
                         ? "bg-destructive text-destructive-foreground" 
@@ -249,7 +249,7 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
                     placeholder={t('social.groups.description_placeholder')}
-                    className="flex-1 min-h-[80px] rounded-xl resize-none"
+                    className="flex-1 min-h-[80px] rounded-2xl resize-none"
                   />
                   <motion.button
                     whileTap={{ scale: 0.9 }}
@@ -260,7 +260,7 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
                     onMouseLeave={() => isRecording && recordingField === 'description' && stopRecording()}
                     disabled={isTranscribing}
                     className={cn(
-                      "w-12 h-20 rounded-xl flex items-center justify-center",
+                      "w-12 h-20 rounded-2xl flex items-center justify-center",
                       "transition-all duration-200",
                       isRecording && recordingField === 'description'
                         ? "bg-destructive text-destructive-foreground" 
@@ -279,7 +279,7 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
               </div>
 
               {/* Voice Hint */}
-              <p className="text-center text-xs text-muted-foreground">
+              <p className="text-center lf-cap text-muted-foreground">
                 {isRecording 
                   ? t('social.post.release_to_stop')
                   : t('social.groups.voice_hint')}

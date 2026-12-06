@@ -63,11 +63,11 @@ export const CommunityHeader: React.FC<CommunityHeaderProps> = ({
         <div className="flex items-center gap-1">
           <button
             onClick={() => setShowLangs(true)}
-            className="flex items-center gap-1 px-2.5 h-9 rounded-full bg-muted text-foreground text-sm font-medium"
+            className="flex items-center gap-1 px-3 h-11 rounded-full bg-muted text-foreground text-sm font-medium"
             aria-label="Change language"
           >
             <Globe className="w-3.5 h-3.5 text-primary" />
-            <span className="text-xs">{currentLang.native}</span>
+            <span className="lf-cap">{currentLang.native}</span>
           </button>
 
           <Button

@@ -63,7 +63,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
       </motion.button>
 
       {/* Auto-translate hint */}
-      <span className="ml-2 text-xs text-muted-foreground">
+      <span className="ml-2 lf-cap text-muted-foreground">
         ✨ {t('social.language.auto_translate')}
       </span>
 
@@ -89,7 +89,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
               className="absolute top-full left-0 mt-2 w-64 z-50 bg-card/95 backdrop-blur-xl rounded-2xl border border-border shadow-2xl overflow-hidden"
             >
               <div className="p-3 border-b border-border">
-                <p className="text-xs text-muted-foreground font-medium">
+                <p className="lf-cap text-muted-foreground font-medium">
                   🌐 {t('social.language.select_hint')}
                 </p>
               </div>
@@ -105,7 +105,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
                       setIsOpen(false);
                     }}
                     className={cn(
-                      "w-full flex items-center gap-3 px-3 py-2.5 rounded-xl",
+                      "w-full flex items-center gap-3 px-3 py-2.5 rounded-2xl",
                       "transition-all duration-200",
                       selectedLanguage === lang.code
                         ? "bg-primary/15 text-primary"
@@ -115,7 +115,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
                     <span className="text-lg">{lang.flag}</span>
                     <div className="flex-1 text-left">
                       <p className="font-medium text-sm">{lang.nativeName}</p>
-                      <p className="text-xs text-muted-foreground">{lang.name}</p>
+                      <p className="lf-cap text-muted-foreground">{lang.name}</p>
                     </div>
                     {selectedLanguage === lang.code && (
                       <Check className="w-4 h-4 text-primary" />
@@ -125,7 +125,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
               </div>
 
               <div className="p-3 border-t border-border bg-muted/30">
-                <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                <div className="flex items-center gap-2 lf-cap text-muted-foreground">
                   <Volume2 className="w-3.5 h-3.5" />
                   <span>{t('social.language.listen_hint')}</span>
                 </div>

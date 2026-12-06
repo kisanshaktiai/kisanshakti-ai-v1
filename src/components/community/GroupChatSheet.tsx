@@ -9,7 +9,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuthStore } from '@/stores/authStore';
 import { toast } from 'sonner';
 import { useGroupMessages, useSendGroupMessage, useCreateWelcomeMessage, GroupMessage } from '@/hooks/useGroupChat';
-import { formatDistanceToNow } from 'date-fns';
+import { relativeTime } from '@/lib/relativeTime';
 
 interface GroupChatSheetProps {
   isOpen: boolean;
@@ -29,7 +29,7 @@ export const GroupChatSheet: React.FC<GroupChatSheetProps> = ({
   group,
   language,
 }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { user } = useAuthStore();
   const [inputValue, setInputValue] = useState('');
   const [isRecording, setIsRecording] = useState(false);
@@ -127,13 +127,7 @@ export const GroupChatSheet: React.FC<GroupChatSheetProps> = ({
     }
   };
 
-  const formatMessageTime = (timestamp: string) => {
-    try {
-      return formatDistanceToNow(new Date(timestamp), { addSuffix: false });
-    } catch {
-      return '';
-    }
-  };
+  const formatMessageTime = (timestamp: string) => relativeTime(timestamp, i18n.language);
 
   const isOwnMessage = (message: GroupMessage) => {
     return message.farmer_id === user?.id;
@@ -176,7 +170,7 @@ export const GroupChatSheet: React.FC<GroupChatSheetProps> = ({
               </div>
               <div>
                 <h2 className="font-semibold text-foreground">{group.name}</h2>
-                <p className="text-xs text-muted-foreground flex items-center gap-1">
+                <p className="lf-cap text-muted-foreground flex items-center gap-1">
                   <Users className="w-3 h-3" />
                   {group.memberCount || 0} {t('social.groups.members')}
                 </p>
@@ -223,7 +217,7 @@ export const GroupChatSheet: React.FC<GroupChatSheetProps> = ({
                         : "bg-secondary text-secondary-foreground rounded-bl-lg"
                   )}>
                     {!isOwnMessage(message) && message.message_type !== 'system' && (
-                      <p className="text-xs font-medium opacity-70 mb-1">
+                      <p className="lf-cap font-medium opacity-70 mb-1">
                         {getSenderName(message)}
                       </p>
                     )}

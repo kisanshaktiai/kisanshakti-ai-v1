@@ -183,7 +183,7 @@ export const PostCard: React.FC<PostCardProps> = ({
                   </span>
                 )}
               </div>
-              <p className="text-xs text-muted-foreground truncate">
+              <p className="lf-cap text-muted-foreground truncate">
                 {[post.authorLocation, post.timestamp].filter(Boolean).join(' • ')}
               </p>
             </div>
@@ -209,7 +209,7 @@ export const PostCard: React.FC<PostCardProps> = ({
           {needsTranslation && (
             <div className="flex items-center gap-2 mb-2">
               {isTranslating ? (
-                <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                <div className="flex items-center gap-2 lf-cap text-muted-foreground">
                   <motion.div
                     animate={{ rotate: 360 }}
                     transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
@@ -221,7 +221,7 @@ export const PostCard: React.FC<PostCardProps> = ({
               ) : (
                 <button
                   onClick={() => setShowOriginal(!showOriginal)}
-                  className="flex min-h-9 items-center gap-1.5 text-xs text-primary"
+                  className="flex min-h-11 items-center gap-1.5 lf-cap text-primary"
                 >
                   <Globe className="w-3.5 h-3.5" />
                   <span>
@@ -263,7 +263,7 @@ export const PostCard: React.FC<PostCardProps> = ({
                 <button
                   key={i}
                   onClick={() => onHashtagTap?.(tag)}
-                  className="min-h-9 max-w-full truncate px-3 py-1 bg-muted text-foreground text-xs rounded-full active:scale-95 transition-transform"
+                  className="min-h-11 max-w-full truncate px-3 py-1 bg-muted text-foreground lf-cap rounded-full active:scale-95 transition-transform"
                 >
                   #{tag}
                 </button>
@@ -303,12 +303,12 @@ export const PostCard: React.FC<PostCardProps> = ({
                     onClick={() => handleReaction(reaction.key)}
                     aria-label={t(`social.reactions.${reaction.key}`)}
                     className={cn(
-                      'flex min-h-9 items-center gap-1 px-2 py-1.5 rounded-full text-sm transition-colors',
+                      'flex min-h-11 items-center gap-1 px-2 py-1.5 rounded-full text-sm transition-colors',
                       active ? 'bg-primary/15 text-primary' : 'text-muted-foreground'
                     )}
                   >
                     <span className="text-base leading-none">{reaction.emoji}</span>
-                    <span className="font-medium text-xs">{localReactions[reaction.key]}</span>
+                    <span className="font-medium lf-cap">{localReactions[reaction.key]}</span>
                   </motion.button>
                 );
               })}
@@ -320,10 +320,10 @@ export const PostCard: React.FC<PostCardProps> = ({
                 variant="ghost"
                 size="sm"
                 onClick={() => setCommentsOpen(true)}
-                className="rounded-full gap-1 px-2 text-muted-foreground h-9"
+                className="rounded-full gap-1 px-2 text-muted-foreground h-11"
               >
                 <MessageCircle className="w-4 h-4" />
-                <span className="text-xs">{post.commentCount}</span>
+                <span className="lf-cap">{post.commentCount}</span>
               </Button>
 
               <Button
@@ -332,7 +332,7 @@ export const PostCard: React.FC<PostCardProps> = ({
                 onClick={handleTTS}
                 disabled={ttsLoading}
                 className={cn(
-                  'rounded-full h-9 w-9',
+                  'rounded-full h-11 w-10',
                   isSpeaking ? 'text-primary' : 'text-muted-foreground'
                 )}
                 aria-label={t('social.post.listen')}
@@ -350,7 +350,7 @@ export const PostCard: React.FC<PostCardProps> = ({
                 variant="ghost"
                 size="icon"
                 onClick={handleShare}
-                className="rounded-full h-9 w-9 text-muted-foreground"
+                className="rounded-full h-11 w-10 text-muted-foreground"
                 aria-label={t('social.post.share')}
               >
                 <Share2 className="w-4 h-4" />
@@ -361,7 +361,7 @@ export const PostCard: React.FC<PostCardProps> = ({
                 size="icon"
                 onClick={handleSave}
                 className={cn(
-                  'rounded-full h-9 w-9',
+                  'rounded-full h-11 w-10',
                   isSaved ? 'text-primary' : 'text-muted-foreground'
                 )}
                 aria-label={t('social.post.save')}

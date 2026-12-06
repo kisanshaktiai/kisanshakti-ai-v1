@@ -91,7 +91,7 @@ export const CommunityFeed: React.FC<CommunityFeedProps> = ({
           className="flex items-center justify-center gap-2 py-2"
         >
           <Loader2 className="w-4 h-4 animate-spin text-primary" />
-          <span className="text-xs text-muted-foreground">
+          <span className="lf-cap text-muted-foreground">
             {t('social.feed.refreshing')}
           </span>
         </motion.div>
@@ -103,7 +103,7 @@ export const CommunityFeed: React.FC<CommunityFeedProps> = ({
           size="sm"
           onClick={handleRefresh}
           disabled={isRefetching}
-          className="rounded-full gap-2 bg-card h-10 text-xs"
+          className="rounded-full gap-2 bg-card h-10 lf-cap"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${isRefetching ? 'animate-spin' : ''}`} />
           {t('social.feed.refresh')}

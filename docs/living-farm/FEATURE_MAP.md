@@ -321,3 +321,11 @@ Two links corrected (2026-11-30):
 - `components/land/ModernLandWizard.tsx`: animation library removed; short step bars + step name; ownership tiles are buttons with theme icons (no emoji); 48px pill buttons; review rows wrap.
 - `components/land/CropSelectionCard.tsx` (used only by the wizard): animation library removed; compact one-row chooser.
 - `MapControls.tsx`, `FieldChip.tsx`, `GoogleMapBoundaryDrawer.tsx`: small text and corner tokens only.
+
+## 2026-12-06 — Community page, schedule small cards
+- `components/community/CommunityTabs.tsx`: five equal tabs, each with icon and name (was name only on the open tab); real tab roles; no animation library.
+- `pages/CommunityPage.tsx`: tab change is instant (slide animation removed).
+- `components/community/CommunityGroups.tsx`: compact — pill search and create button, crop groups as two-column rows, group rows smaller; no animation library.
+- `PostCard`, `QuickPostCreator`, `CommunityHeader`: 44px tap sizes. `lib/relativeTime.ts`: Latin digits. `CommentsSheet`, `GroupChatSheet`: time via `relativeTime` in the app language (was English from date-fns).
+- NOT changed: `TrendingTopics.tsx` shows a fixed sample list (MOCK_TRENDING), not real data — waiting for the owner's decision.
+- Schedule small cards/dialogs (VideoCard, VideoHelpDialog, FarmingTypeDialog, RescheduledNotice, TaskActionDialog, WeatherScheduleAlerts, BackdatedConsentDialog, ScheduleLoadingOverlay, ScheduleSummaryBar, ScheduleReviewDrafts): text/corner tokens, typed colours to theme tokens. Not rendered: ModernTaskCard, ModernScheduleCard, TaskCard, IntercropSelector (unused).

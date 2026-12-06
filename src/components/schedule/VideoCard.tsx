@@ -27,14 +27,14 @@ export function VideoCard({ video, onClick }: VideoCardProps) {
           ) : (
             <div className="flex flex-col items-center justify-center text-muted-foreground">
               <PlayCircle className="h-12 w-12 mb-2 text-primary group-hover:scale-110 transition-transform" />
-              <span className="text-xs">Video Tutorial</span>
+              <span className="lf-cap">Video Tutorial</span>
             </div>
           )}
           
           {/* Play Overlay */}
           <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-all duration-300 flex items-center justify-center">
             <div className="opacity-0 group-hover:opacity-100 transition-opacity">
-              <div className="w-16 h-16 rounded-full bg-white/90 flex items-center justify-center border border-border">
+              <div className="w-16 h-16 rounded-full bg-background/90 flex items-center justify-center border border-border">
                 <PlayCircle className="h-8 w-8 text-primary" />
               </div>
             </div>
@@ -43,7 +43,7 @@ export function VideoCard({ video, onClick }: VideoCardProps) {
           {/* Featured Badge */}
           {video.is_featured && (
             <div className="absolute top-2 right-2">
-              <Badge className="bg-accent text-white border-0">
+              <Badge className="bg-accent text-accent-foreground border-0">
                 Featured
               </Badge>
             </div>
@@ -57,13 +57,13 @@ export function VideoCard({ video, onClick }: VideoCardProps) {
           </h4>
           
           {video.description && (
-            <p className="text-xs text-muted-foreground line-clamp-2 mb-3">
+            <p className="lf-cap text-muted-foreground line-clamp-2 mb-3">
               {video.description}
             </p>
           )}
 
           {/* Metadata */}
-          <div className="flex items-center gap-3 text-xs text-muted-foreground">
+          <div className="flex items-center gap-3 lf-cap text-muted-foreground">
             {video.duration_minutes && (
               <div className="flex items-center gap-1">
                 <Clock className="h-3 w-3" />
@@ -84,7 +84,7 @@ export function VideoCard({ video, onClick }: VideoCardProps) {
                 <Badge 
                   key={idx} 
                   variant="secondary" 
-                  className="text-xs h-5"
+                  className="lf-cap h-5"
                 >
                   {tag}
                 </Badge>

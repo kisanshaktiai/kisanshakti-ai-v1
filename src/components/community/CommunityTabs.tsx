@@ -1,5 +1,4 @@
 import React from 'react';
-import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { Home, TrendingUp, Bookmark, User, Users } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -18,44 +17,31 @@ const tabs: { id: CommunityTab; icon: React.ElementType; labelKey: string }[] = 
   { id: 'my-posts', icon: User, labelKey: 'social.tabs.my_posts' },
 ];
 
-export const CommunityTabs: React.FC<CommunityTabsProps> = ({
-  activeTab,
-  onTabChange,
-}) => {
+/** Five equal tabs, each with its icon and its name, so no tab is a bare icon. */
+export const CommunityTabs: React.FC<CommunityTabsProps> = ({ activeTab, onTabChange }) => {
   const { t } = useTranslation();
 
   return (
-    <div className="sticky top-14 z-30 px-3 py-2 bg-background border-b border-border">
-      <div className="flex items-center gap-1 p-1 bg-muted rounded-2xl">
+    <div className="sticky top-14 z-30 border-b border-border bg-background px-3 py-2">
+      <div role="tablist" className="grid grid-cols-5 gap-1 rounded-2xl bg-muted p-1">
         {tabs.map((tab) => {
           const isActive = activeTab === tab.id;
           const Icon = tab.icon;
-
           return (
-            <motion.button
+            <button
               key={tab.id}
-              whileTap={{ scale: 0.96 }}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
               onClick={() => onTabChange(tab.id)}
-              aria-label={t(tab.labelKey)}
               className={cn(
-                'relative flex min-h-11 items-center justify-center gap-1.5 py-2 rounded-xl',
-                'text-sm font-medium transition-all duration-200',
-                isActive
-                  ? 'flex-[2] bg-primary text-primary-foreground'
-                  : 'flex-1 text-muted-foreground'
+                'flex min-h-[52px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-2xl px-0.5 py-1 transition-colors',
+                isActive ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'
               )}
             >
-              <Icon className="w-5 h-5 flex-shrink-0" />
-              {isActive && (
-                <motion.span
-                  initial={{ opacity: 0, width: 0 }}
-                  animate={{ opacity: 1, width: 'auto' }}
-                  className="text-xs whitespace-nowrap overflow-hidden"
-                >
-                  {t(tab.labelKey)}
-                </motion.span>
-              )}
-            </motion.button>
+              <Icon className="h-5 w-5 shrink-0" aria-hidden />
+              <span className="lf-cap line-clamp-2 w-full break-words text-center font-semibold leading-tight">{t(tab.labelKey)}</span>
+            </button>
           );
         })}
       </div>

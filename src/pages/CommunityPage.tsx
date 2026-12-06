@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { useLanguageStore } from '@/stores/languageStore';
 import { CommunityHeader } from '@/components/community/CommunityHeader';
@@ -76,60 +75,35 @@ const CommunityPage: React.FC = () => {
 
       {/* Main Content Area */}
       <main className="pb-32 pt-2">
-        <AnimatePresence mode="wait">
+        <>
           {activeTab === 'feed' && (
-            <motion.div
-              key="feed"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -20 }}
-              transition={{ duration: 0.3 }}
-            >
+            <div>
               {/* Quick Post Creator - Voice First */}
               <QuickPostCreator 
                 language={viewLanguage}
                 onExpandToFull={() => setIsCreatePostOpen(true)}
               />
               <CommunityFeed viewLanguage={viewLanguage} />
-            </motion.div>
+            </div>
           )}
 
           {activeTab === 'groups' && (
-            <motion.div
-              key="groups"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -20 }}
-              transition={{ duration: 0.3 }}
-            >
+            <div>
               <CommunityGroups 
                 viewLanguage={viewLanguage}
                 onModalStateChange={setIsGroupModalOpen}
               />
-            </motion.div>
+            </div>
           )}
 
           {activeTab === 'trending' && (
-            <motion.div
-              key="trending"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -20 }}
-              transition={{ duration: 0.3 }}
-            >
+            <div>
               <TrendingTopics viewLanguage={viewLanguage} />
-            </motion.div>
+            </div>
           )}
 
           {activeTab === 'saved' && (
-            <motion.div
-              key="saved"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -20 }}
-              transition={{ duration: 0.3 }}
-              className="px-4 py-4"
-            >
+            <div className="px-4 py-4">
               {savedLoading ? (
                 <PostCardSkeletonList count={3} />
               ) : transformedSavedPosts.length > 0 ? (
@@ -156,25 +130,19 @@ const CommunityPage: React.FC = () => {
                   </p>
                 </div>
               )}
-            </motion.div>
+            </div>
           )}
 
           {activeTab === 'my-posts' && (
-            <motion.div
-              key="my-posts"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -20 }}
-              transition={{ duration: 0.3 }}
-            >
+            <div>
               <QuickPostCreator 
                 language={viewLanguage}
                 onExpandToFull={() => setIsCreatePostOpen(true)}
               />
               <CommunityFeed viewLanguage={viewLanguage} filterByUser />
-            </motion.div>
+            </div>
           )}
-        </AnimatePresence>
+        </>
       </main>
 
       {/* FAB only on tabs that don't already show QuickPostCreator inline */}
