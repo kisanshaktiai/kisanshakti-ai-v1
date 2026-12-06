@@ -12,6 +12,9 @@ import { useToast } from '@/hooks/use-toast';
 import { useAuthStore } from '@/stores/authStore';
 import { useOfflineStatus } from '@/hooks/useOfflineStatus';
 import { useLands } from '@/hooks/useLands';
+import { useLandActiveCrops } from '@/hooks/useLandActiveCrops';
+import { matchesLandCropFilter } from '@/lib/landActiveCrops';
+import { Button } from '@/components/ui/button';
 import { ModernLandCard } from '@/components/land/ModernLandCard';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { LandsSkeleton } from '@/components/skeletons';
@@ -28,6 +31,8 @@ interface Land {
   district?: string;
   state?: string;
   current_crop?: string;
+  current_crop_id?: string | null;
+  active_schedule_id?: string | null;
   previous_crop?: string;
   crop_stage?: string;
   soil_type?: string;
@@ -65,9 +70,21 @@ export default function LandManagement() {
   const [sortBy, setSortBy] = useState('name');
 
   // PERFORMANCE: Use React Query data directly instead of duplicate state
-  const lands = useMemo(() => {
+  const savedLands = useMemo(() => {
     return (fetchedLands || []).filter(land => land.id) as Land[];
   }, [fetchedLands]);
+  const landIds = useMemo(() => savedLands.map(land => land.id), [savedLands]);
+  const { activeCrops, isLoading: cropsLoading, isError: cropsError, refetch: refetchCrops } = useLandActiveCrops(landIds);
+  // Presentation only: never write schedule crop names back to the land record.
+  const lands = useMemo(() => savedLands.map(land => {
+    const schedule = activeCrops.get(land.id);
+    return {
+      ...land,
+      current_crop: schedule?.crop_name,
+      current_crop_id: schedule?.crop_id,
+      crop_stage: schedule && schedule.id === land.active_schedule_id ? land.crop_stage : undefined,
+    };
+  }), [savedLands, activeCrops]);
 
   // PERFORMANCE: Memoize helper functions
   const getSoilHealthColor = useCallback((ph?: number, organic?: number, source?: string | null) => {
@@ -103,10 +120,7 @@ export default function LandManagement() {
                              land.village?.toLowerCase().includes(searchQuery.toLowerCase()) ||
                              land.survey_number?.toLowerCase().includes(searchQuery.toLowerCase());
         
-        if (filterBy === 'all') return matchesSearch;
-        if (filterBy === 'withCrop') return matchesSearch && land.current_crop;
-        if (filterBy === 'noCrop') return matchesSearch && !land.current_crop;
-        return matchesSearch;
+        return matchesSearch && (cropsError || matchesLandCropFilter(land.id, filterBy, activeCrops));
       })
       .sort((a, b) => {
         switch (sortBy) {
@@ -116,11 +130,11 @@ export default function LandManagement() {
           default: return 0;
         }
       });
-  }, [lands, searchQuery, filterBy, sortBy]);
+  }, [lands, searchQuery, filterBy, sortBy, activeCrops, cropsError]);
 
   // PERFORMANCE: Memoize computed values
   const totalArea = useMemo(() => lands.reduce((sum, land) => sum + land.area_acres, 0), [lands]);
-  const cultivatedLands = useMemo(() => lands.filter(land => land.current_crop).length, [lands]);
+  const cultivatedLands = useMemo(() => lands.filter(land => activeCrops.has(land.id)).length, [lands, activeCrops]);
 
   const exportData = () => {
     const dataStr = JSON.stringify(filteredLands, null, 2);
@@ -167,7 +181,7 @@ export default function LandManagement() {
     </button>
   );
 
-  if (isLoading) {
+  if (isLoading || cropsLoading) {
     return <LandsSkeleton />;
   }
 
@@ -192,7 +206,7 @@ export default function LandManagement() {
         {[
           { icon: MapPin, value: String(lands.length), label: t('lands.stats.count', { count: lands.length }).replace(String(lands.length), '').trim() },
           { icon: Grid3x3, value: totalArea.toFixed(1), label: t('common.acres') },
-          { icon: Sprout, value: String(cultivatedLands), label: t('lands.stats.cultivated', { count: cultivatedLands }).replace(String(cultivatedLands), '').trim() },
+          { icon: Sprout, value: cropsError ? '—' : String(cultivatedLands), label: t('lands.stats.cultivated', { count: cultivatedLands }).replace(String(cultivatedLands), '').trim() },
         ].map((stat, index) => (
           <div key={index} className="flex min-w-0 flex-col items-center rounded-[var(--lf-r)] border border-border bg-card text-center" style={{ padding: 'clamp(8px, 2.6vw, 14px) 4px' }}>
             <stat.icon size={20} className="text-primary" aria-hidden />
@@ -261,18 +275,27 @@ export default function LandManagement() {
 
         <div className="flex flex-wrap gap-2" role="group" aria-label={t('lands.filter.by_label')}>
           {filters.map((filter) => (
-            <button key={filter.id} type="button" onClick={() => setFilterBy(filter.id)} aria-pressed={filterBy === filter.id} className={chip(filterBy === filter.id)} style={{ minHeight: 44 }}>{filter.label}</button>
+            <button key={filter.id} type="button" disabled={cropsError && filter.id !== 'all'} onClick={() => setFilterBy(filter.id)} aria-pressed={(cropsError ? 'all' : filterBy) === filter.id} className={`${chip((cropsError ? 'all' : filterBy) === filter.id)} disabled:opacity-50`} style={{ minHeight: 44 }}>{filter.label}</button>
           ))}
         </div>
       </div>
 
       <div style={gut}>
+        {cropsError && (
+          <div role="alert" className="flex items-center justify-between gap-2 py-2 text-destructive">
+            <span>{t('common.somethingWentWrong')}</span>
+            <Button variant="outline" onClick={() => void refetchCrops()}>{t('common.retry')}</Button>
+          </div>
+        )}
         {filteredLands.length === 0 ? (
           <div className="mt-6 flex flex-col items-center gap-2 rounded-[var(--lf-r)] border border-dashed border-border px-4 py-10 text-center">
             <span className="grid h-20 w-20 place-items-center rounded-[32%] bg-primary/10 text-primary"><MapPin className="h-10 w-10" aria-hidden /></span>
             <h2 className="lf-head mt-2">{t('lands.empty.title')}</h2>
-            <p className="lf-lab font-normal text-muted-foreground">{searchQuery ? t('lands.empty.search_message') : t('lands.empty.add_first')}</p>
-            {!searchQuery && (
+            <p className="lf-lab font-normal text-muted-foreground">{searchQuery || filterBy !== 'all' ? t('common.noResults') : t('lands.empty.add_first')}</p>
+            {filterBy !== 'all' && (
+              <Button variant="outline" onClick={() => { setFilterBy('all'); setSearchQuery(''); }}>{t('common.reset')}</Button>
+            )}
+            {!searchQuery && filterBy === 'all' && (
               <button type="button" onClick={() => navigate('/app/lands/add')} className="lf-lab mt-3 flex items-center justify-center gap-2 rounded-full bg-primary px-6 text-primary-foreground" style={{ minHeight: 'var(--lf-tap)' }}>
                 <Plus size={20} aria-hidden />{t('lands.cta.add_first')}
               </button>

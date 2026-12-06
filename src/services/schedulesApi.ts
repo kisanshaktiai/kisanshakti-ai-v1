@@ -12,6 +12,7 @@ export interface ScheduleData {
   land_id: string;
   tenant_id: string;
   crop_name: string;
+  crop_id?: string | null;
   crop_variety?: string;
   sowing_date: string;
   expected_harvest_date?: string;

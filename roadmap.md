@@ -1,3 +1,8 @@
+# Land crop filter repair
+- [x] Audit filters, active count, grid/list crop labels and empty-filter state; replace retained crop text with active owner-scoped schedules without database or agronomy changes.
+- [x] Four crop-presence regressions pass; simulated filters and schedule crop labels verified at 394×732; new modules lint clean and preview build OK. Existing lint errors remain in page/service any types.
+- [ ] Verify filters against a real signed-in farmer's schedules: user-managed Supabase cannot mint a sandbox session. No database changes or deployment performed.
+
 # Chat empty-response repair
 - [x] Identify the short DB knowledge reply rejected by the observation contract; preserve it without changing agronomy or database data.
 - [x] Replace the empty-decision throw with existing DB rescue and safe escalation.
