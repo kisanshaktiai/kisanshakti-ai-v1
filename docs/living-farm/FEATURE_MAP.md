@@ -344,3 +344,11 @@ Two links corrected (2026-11-30):
 - `components/subscription/UpgradePrompt.tsx` (not rendered anywhere today): flat card, all words from `profile.subscription.locked_*` / `view_plans`; the fixed "Plans starting at ₹99/month" line removed.
 - Small subscription chips/banners: text and corner tokens.
 - Not changed: plan names 'Kisan' / 'Shakti' / 'AI PRO' are typed in code for icons and tones; payment status and method show the stored text.
+
+## 2026-12-06 — Weather page: data as pictures
+- New `components/weather/WeatherCharts.tsx` (plain SVG, no chart library): `HourlyCurve` (temperature curve + rain-chance bars, tap an hour), `SunArc` (sun's position between sunrise and sunset), `LevelMeter` (three steps), `MmBars` (millimetre values on one scale).
+- `components/weather/SevenDayForecast.tsx`: the week as one chart (seven columns: icon, high–low bar on a shared scale, rain bar, rain chance; tap a day for details). Day de-duplication and date labels unchanged. The separate rainfall card is merged into it.
+- `components/weather/LandAgronomyPanel.tsx`: watering verdict with water loss / useful rain / rain bars; disease risk and crop stress as level meters. Same stored values and the same tone rules as before.
+- `components/weather/FarmingRecommendations.tsx`: three tiles in one row (was a sideways row). No animation library in these files.
+- `pages/Weather.tsx`: uses the pieces above; no data or location logic touched (`useWeather`, `useLandWeatherState` calls unchanged).
+- `weather.farming.unavailable` added to en/hi/mr (the key was missing, so English showed in every language).

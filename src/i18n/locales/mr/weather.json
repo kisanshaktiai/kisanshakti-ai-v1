@@ -140,7 +140,8 @@
       "avoid": "टाळा",
       "favorable": "अनुकूल",
       "ok": "ठीक",
-      "not_recommended": "सल्ला नाही"
+      "not_recommended": "सल्ला नाही",
+      "unavailable": "अजून उपलब्ध नाही"
     },
     "voice": {
       "read": "ऐका",

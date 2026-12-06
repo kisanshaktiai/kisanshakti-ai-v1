@@ -1,8 +1,5 @@
 import React from 'react';
-import { motion } from 'framer-motion';
 import { Droplets, Bug, Sprout, AlertTriangle, CheckCircle } from 'lucide-react';
-import { Card, CardContent } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { useTranslation } from 'react-i18next';
 
@@ -80,81 +77,19 @@ export const FarmingRecommendations: React.FC<FarmingRecommendationsProps> = ({
 
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: 0.3 }}
-      className="px-4 py-3"
-    >
-      <h3 className="text-base font-bold mb-3 flex items-center gap-2">
-        <Sprout className="h-4 w-4 text-primary" />
-        {t('weather.farming.title')}
-
-      </h3>
-
-      {/* FIX: Improved horizontal scroll with better snap and touch handling */}
-      <div 
-        className="flex gap-3 overflow-x-auto pb-2 scrollbar-hide snap-x snap-mandatory -mx-4 px-4"
-        style={{
-          scrollSnapType: 'x mandatory',
-          WebkitOverflowScrolling: 'touch',
-          scrollBehavior: 'smooth'
-        }}
-      >
-        {recommendations.map((rec, index) => (
-          <motion.div
-            key={rec.title}
-            initial={{ opacity: 0, x: -20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 0.4 + index * 0.1 }}
-            className="flex-none w-[140px] snap-center"
-          >
-            <Card className={cn(
-              "relative overflow-hidden border h-full transition-all",
-              "bg-card",
-              rec.color === 'text-success' && "border-success/30",
-              rec.color === 'text-destructive' && "border-destructive/30",
-              rec.color === 'text-warning' && "border-warning/30",
-              rec.color === 'text-info' && "border-info/30"
-            )}>
-              <div className={cn(
-                "absolute top-0 right-0 w-20 h-20 rounded-full -translate-y-10 translate-x-10 opacity-20",
-                rec.bgColor
-              )} />
-              
-              <CardContent className="p-4 space-y-2 relative">
-                <div className="flex items-center justify-between">
-                  <rec.icon className={cn("h-8 w-8", rec.color)} />
-                  {rec.fromField && (
-                    <span className="lf-cap font-semibold px-1.5 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">
-                      {t('weather.farming.field_badge')}
-                    </span>
-                  )}
-
-                </div>
-                
-                <div>
-                  <p className="text-sm font-semibold mb-1.5">{rec.title}</p>
-                  <Badge
-                    variant="secondary"
-                    className={cn(
-                      "text-xs font-bold px-2.5 py-0.5 rounded-full",
-                      rec.color,
-                      rec.bgColor
-                    )}
-                  >
-                    {rec.label}
-                  </Badge>
-                  {rec.sub && (
-                    <p className="lf-cap text-muted-foreground mt-1">{rec.sub}</p>
-                  )}
-                </div>
-              </CardContent>
-
-            </Card>
-          </motion.div>
+    <section style={{ padding: '0 var(--lf-gut)' }} aria-label={t('weather.farming.title')}>
+      <h2 className="lf-head mb-2 flex items-center gap-2"><Sprout size={20} className="text-primary" aria-hidden />{t('weather.farming.title')}</h2>
+      <div className="grid grid-cols-3 gap-2">
+        {recommendations.map((rec) => (
+          <div key={rec.title} className="flex min-w-0 flex-col items-center gap-1 rounded-[var(--lf-r)] border border-border bg-card px-1.5 py-2.5 text-center">
+            <span className={cn('grid h-10 w-10 place-items-center rounded-2xl', rec.bgColor)}><rec.icon className={cn('h-5 w-5', rec.color)} aria-hidden /></span>
+            <p className="lf-cap w-full font-semibold leading-tight text-foreground" style={{ overflowWrap: 'anywhere' }}>{rec.title}</p>
+            <p className={cn('lf-cap w-full font-bold leading-tight', rec.color)} style={{ overflowWrap: 'anywhere' }}>{rec.label}</p>
+            {rec.sub && <p className="lf-cap w-full leading-tight text-muted-foreground">{rec.sub}</p>}
+            {rec.fromField && <span className="lf-cap rounded-full border border-primary/30 px-1.5 font-semibold text-primary">{t('weather.farming.field_badge')}</span>}
+          </div>
         ))}
       </div>
-    </motion.div>
+    </section>
   );
 };

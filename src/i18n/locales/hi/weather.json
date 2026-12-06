@@ -140,7 +140,8 @@
       "avoid": "बचें",
       "favorable": "अनुकूल",
       "ok": "ठीक",
-      "not_recommended": "सलाह नहीं"
+      "not_recommended": "सलाह नहीं",
+      "unavailable": "अभी उपलब्ध नहीं"
     },
     "voice": {
       "read": "सुनें",

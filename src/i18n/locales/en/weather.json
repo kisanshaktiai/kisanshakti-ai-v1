@@ -140,7 +140,8 @@
       "avoid": "AVOID",
       "favorable": "FAVORABLE",
       "ok": "OK",
-      "not_recommended": "NOT RECOMMENDED"
+      "not_recommended": "NOT RECOMMENDED",
+      "unavailable": "Decision unavailable"
     },
     "voice": {
       "read": "Read Aloud",

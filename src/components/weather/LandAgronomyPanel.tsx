@@ -1,8 +1,6 @@
 import React from 'react';
-import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
-import { Card, CardContent } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+import { LevelMeter, MmBars } from './WeatherCharts';
 import {
   Droplets, Sprout, Bug, Thermometer, Waves, Gauge, MapPin, AlertTriangle, Info,
 } from 'lucide-react';
@@ -54,36 +52,24 @@ export const LandAgronomyPanel: React.FC<LandAgronomyPanelProps> = ({
     return v.replace(/_/g, ' ').toLowerCase().replace(/^\w/, (c) => c.toUpperCase());
   };
 
+  const gut = { padding: '0 var(--lf-gut)' } as const;
+  const box = 'rounded-[var(--lf-r)] border border-border bg-card';
   if (isLoading) {
-    return (
-      <div className="px-4 py-3">
-        <Card className="bg-card border-border/50">
-          <CardContent className="p-4">
-            <div className="h-20 animate-pulse rounded-xl bg-muted/50" />
-          </CardContent>
-        </Card>
-      </div>
-    );
+    return <div style={gut}><div className={`${box} p-3`}><div className="h-20 animate-pulse rounded-2xl bg-muted" /></div></div>;
   }
-
   if (!state) {
     return (
-      <div className="px-4 py-3">
-        <Card className="bg-card border-border/50">
-          <CardContent className="p-4 flex items-start gap-3">
-            <Info className="h-4 w-4 text-muted-foreground mt-0.5 shrink-0" />
-            <div>
-              <p className="text-sm font-semibold">{t('weather.field.not_ready_title')}</p>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                {t('weather.field.not_ready_desc')}
-              </p>
-            </div>
-          </CardContent>
-        </Card>
+      <div style={gut}>
+        <div className={`${box} flex items-start gap-3 p-3`}>
+          <Info className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
+          <div>
+            <p className="lf-lab text-foreground">{t('weather.field.not_ready_title')}</p>
+            <p className="lf-cap mt-0.5 text-muted-foreground">{t('weather.field.not_ready_desc')}</p>
+          </div>
+        </div>
       </div>
     );
   }
-
   const metrics = [
     {
       icon: Droplets,
@@ -141,61 +127,78 @@ export const LandAgronomyPanel: React.FC<LandAgronomyPanelProps> = ({
     },
   ];
 
-  const localeTag = i18n.language === 'en' ? 'en-IN' : `${i18n.language}-IN`;
 
+  const by = (key: string) => metrics.find((m) => m.key === key)!;
+  const water = by('irrigation');
+  const risks = [by('disease'), by('stress')];
+  const small = [by('vpd'), by('gdd')];
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="px-4 py-3"
-    >
-      <div className="flex items-center justify-between mb-2">
-        <h3 className="text-base font-bold flex items-center gap-2">
-          <MapPin className="h-4 w-4 text-primary" />
-          {t('weather.field.title')}
-          {landName && <span className="text-xs font-medium text-muted-foreground">· {landName}</span>}
-        </h3>
-        <Badge variant="secondary" className="lf-cap">
-          {isToday
-            ? t('weather.field.today')
-            : t('weather.field.as_of', { date: state.metric_date?.slice(0, 10) })}
-        </Badge>
-      </div>
-
-      {!isToday && (
-        <div className="flex items-center gap-2 mb-2 rounded-xl border border-warning/30 bg-warning/10 px-3 py-2">
-          <AlertTriangle className="h-3.5 w-3.5 text-warning shrink-0" />
-          <p className="lf-cap text-foreground/80">
-            {t('weather.field.stale_note')}
-          </p>
+    <section style={gut} aria-label={t('weather.field.title')}>
+      <div className={box} style={{ padding: 'clamp(12px, 3.6vw, 18px)' }}>
+        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+          <h2 className="lf-head flex min-w-0 items-center gap-2">
+            <MapPin size={20} className="shrink-0 text-primary" aria-hidden />
+            <span className="min-w-0 truncate">{t('weather.field.title')}{landName ? ` · ${landName}` : ''}</span>
+          </h2>
+          <span className="lf-cap rounded-full border border-border px-2.5 py-0.5 font-semibold text-foreground">
+            {isToday ? t('weather.field.today') : t('weather.field.as_of', { date: state.metric_date?.slice(0, 10) })}
+          </span>
         </div>
-      )}
 
-      <div className="grid grid-cols-3 gap-2">
-        {metrics.map((m) => (
-          <div
-            key={m.key}
-            className="rounded-2xl border border-border/60 bg-card p-2.5"
-          >
-            <div className="flex flex-col items-center text-center gap-0.5">
-              <m.icon className={cn('h-4 w-4', m.tone)} />
-              <span className={cn('text-sm font-bold leading-tight', m.tone)}>{m.value}</span>
-              <span className="lf-cap text-muted-foreground font-medium leading-tight">{m.label}</span>
-              <span className="lf-cap text-muted-foreground/80 leading-tight">{m.sub}</span>
+        {!isToday && (
+          <p className="lf-cap mt-2 flex items-start gap-2 rounded-2xl border border-warning/30 bg-warning/10 px-3 py-2 text-foreground">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden />{t('weather.field.stale_note')}
+          </p>
+        )}
+
+        {/* Water: the verdict, then water going out against useful rain coming in, on one millimetre scale */}
+        <div className="mt-3 rounded-2xl bg-muted/60 p-3">
+          <div className="flex items-center gap-3">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-card"><Droplets className={cn('h-6 w-6', water.tone)} aria-hidden /></span>
+            <div className="min-w-0 flex-1">
+              <p className="lf-cap text-muted-foreground">{water.label}</p>
+              <p className={cn('lf-head leading-tight', water.tone)}>{water.value}</p>
             </div>
+            <p className="lf-cap shrink-0 text-right font-semibold text-foreground">{water.sub}</p>
           </div>
-        ))}
-      </div>
+          <div className="mt-2.5">
+            <MmBars rows={[
+              { key: 'et0', label: `${t('weather.field.et0')} · ${num(state.et0_mm)} ${t('weather.units.mm')}`, mm: state.et0_mm, fill: 'bg-warning' },
+              { key: 'rain', label: t('weather.field.eff_rain', { value: num(state.effective_rainfall_mm) }), mm: state.effective_rainfall_mm, fill: 'bg-info' },
+              { key: 'total', label: t('weather.field.rain', { value: num(state.total_rainfall_mm) }), mm: state.total_rainfall_mm, fill: 'bg-info/50' },
+            ]} />
+          </div>
+        </div>
 
-      <p className="lf-cap text-muted-foreground mt-2">
-        {t('weather.field.footer')}
-        {state.computed_at
-          ? ` · ${new Date(state.computed_at).toLocaleString(localeTag, { hour: '2-digit', minute: '2-digit', day: '2-digit', month: 'short' })}`
-          : ''}
-        {state.confidence !== null && state.confidence !== undefined
-          ? ` · ${t('weather.field.confidence', { value: Math.round(Number(state.confidence) * 100) })}`
-          : ''}
-      </p>
-    </motion.div>
+        {/* Risks: three steps, lit up to the level the field calculation gave */}
+        <div className="mt-2 grid grid-cols-2 gap-2">
+          {risks.map((m) => (
+            <div key={m.key} className="min-w-0 rounded-2xl border border-border p-2.5">
+              <p className="lf-cap flex items-center gap-1.5 text-muted-foreground"><m.icon className={cn('h-4 w-4 shrink-0', m.tone)} aria-hidden /><span className="min-w-0 truncate">{m.label}</span></p>
+              <p className={cn('lf-lab mt-0.5 leading-tight', m.tone)}>{m.value}</p>
+              <div className="mt-1.5"><LevelMeter tone={m.tone} /></div>
+              <p className="lf-cap mt-1 text-muted-foreground">{m.sub}</p>
+            </div>
+          ))}
+          {small.map((m) => (
+            <div key={m.key} className="min-w-0 rounded-2xl border border-border p-2.5">
+              <p className="lf-cap flex items-center gap-1.5 text-muted-foreground"><m.icon className="h-4 w-4 shrink-0 text-primary" aria-hidden /><span className="min-w-0 truncate">{m.label}</span></p>
+              <p className="lf-head mt-0.5 leading-tight text-foreground" style={{ fontFamily: 'Inter, system-ui, sans-serif' }}>{m.value}</p>
+              {m.key === 'gdd' && <p className="lf-cap mt-1 text-muted-foreground">{m.sub}</p>}
+            </div>
+          ))}
+        </div>
+
+        <p className="lf-cap mt-2 text-muted-foreground">
+          {t('weather.field.footer')}
+          {state.computed_at
+            ? ` · ${new Date(state.computed_at).toLocaleString(`${i18n.language || 'en'}-u-nu-latn`, { hour: '2-digit', minute: '2-digit', day: '2-digit', month: 'short' })}`
+            : ''}
+          {state.confidence !== null && state.confidence !== undefined
+            ? ` · ${t('weather.field.confidence', { value: Math.round(Number(state.confidence) * 100) })}`
+            : ''}
+        </p>
+      </div>
+    </section>
   );
 };

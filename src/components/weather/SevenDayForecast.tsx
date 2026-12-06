@@ -1,25 +1,15 @@
 /**
- * SevenDayForecast - Modern 2030-ready 7-day forecast UI
- * 
- * Design Philosophy for Rural Farmers:
- * - Large, colorful weather icons for instant recognition
- * - Visual temperature bars instead of just numbers
- * - Clear day labels with "Today" highlighted
- * - Rain probability shown with droplet fill indicator
- * - High contrast colors for outdoor visibility
- * - Swipeable horizontal scroll for mobile
+ * The week as one picture instead of seven cards.
+ *
+ * Each day is a column: sky icon, the day's high and low joined by a bar placed on one shared
+ * temperature scale (so a hot day sits higher than a cool one), and the rain for that day as a
+ * bar with its millimetres. Tapping a day reads its details out in the line under the title.
+ * No chart library and no animation library; colours are theme tokens.
  */
-
 import React from 'react';
-import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
-import { isToday, isTomorrow, addDays } from 'date-fns';
-import { 
-  Sun, Cloud, CloudRain, CloudSnow, CloudLightning, 
-  CloudDrizzle, Droplets, Wind, Calendar, Thermometer,
-  TrendingUp, TrendingDown
-} from 'lucide-react';
-import { Card } from '@/components/ui/card';
+import { isToday, isTomorrow } from 'date-fns';
+import { Sun, Cloud, CloudRain, CloudSnow, CloudLightning, CloudDrizzle, Droplets, Wind, Calendar } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface ForecastDay {
@@ -42,10 +32,14 @@ interface ForecastDay {
 
 interface SevenDayForecastProps {
   forecast: ForecastDay[];
+  /** Rain totals as the page already works them out (text with unit), shown beside the title. */
+  rainToday?: string;
+  rainWeek?: string;
 }
 
-export const SevenDayForecast: React.FC<SevenDayForecastProps> = ({ forecast }) => {
+export const SevenDayForecast: React.FC<SevenDayForecastProps> = ({ forecast, rainToday, rainWeek }) => {
   const { t, i18n } = useTranslation();
+  const [picked, setPicked] = React.useState(0);
 
   /**
    * DEFENSIVE DE-DUPLICATION.
@@ -129,160 +123,77 @@ export const SevenDayForecast: React.FC<SevenDayForecastProps> = ({ forecast }) 
     return { left: `${left}%`, width: `${Math.max(width, 15)}%` };
   };
 
-  if (!forecast || forecast.length === 0) return null;
+  if (!forecast || forecast.length === 0 || days.length === 0) return null;
+
+  const numLocale = `${i18n.language || 'en'}-u-nu-latn`;
+  const maxRain = Math.max(...days.map((d) => d.rain || 0), 0);
+  const sel = days[Math.min(picked, days.length - 1)];
+  const selDate = new Date(sel.dt * 1000);
+  const cols = { gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` } as const;
+  const numFont = { fontFamily: 'Inter, system-ui, sans-serif' } as const;
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: 0.5 }}
-      className="px-4 py-3"
-    >
-      {/* Header */}
-      <div className="flex items-center justify-between mb-3">
-        <h3 className="text-base font-bold flex items-center gap-2">
-          <Calendar className="h-4 w-4 text-primary" />
-          {t('weather.forecast.title')}
-        </h3>
-        <span className="text-xs text-muted-foreground">{t('weather.forecast.days_7')}</span>
-      </div>
-
-      {/* Modern Vertical List Layout */}
-      <div className="space-y-2">
-        {days.map((day, index) => {
-          const weatherConfig = getWeatherIcon(day.weather[0]?.main || 'Clear');
-          const IconComponent = weatherConfig.icon;
-          const isFirstDay = isToday(new Date(day.dt * 1000));
-          const barStyle = getTempBarStyle(day.temp.min, day.temp.max);
-
-
-          return (
-            <motion.div
-              key={day.dt}
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: 0.5 + index * 0.05 }}
-            >
-              <Card 
-                className={cn(
-                  "relative overflow-hidden transition-all duration-300",
-                  "bg-card/90 border-border/50",
-                  "hover:scale-[1.01]",
-                  isFirstDay && "ring-2 ring-primary/30 bg-primary/5"
-                )}
-              >
-                <div className="flex items-center p-3 gap-3">
-                  {/* Day Label */}
-                  <div className="w-12 flex-shrink-0">
-                    <p className={cn(
-                      "text-sm font-bold",
-                      isFirstDay ? "text-primary" : "text-foreground"
-                    )}>
-                      {getDayLabel(day.dt)}
-                    </p>
-                    <p className="lf-cap text-muted-foreground">
-                      {new Intl.DateTimeFormat(i18n.language === 'en' ? 'en-IN' : `${i18n.language}-IN`, { day: 'numeric', month: 'short' }).format(new Date(day.dt * 1000))}
-                    </p>
-                  </div>
-
-                  {/* Weather Icon with Background */}
-                  <div className={cn(
-                    "w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0",
-                    weatherConfig.bg
-                  )}>
-                    <IconComponent className={cn("h-5 w-5", weatherConfig.color)} />
-                  </div>
-
-                  {/* Temperature Bar Visualization */}
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between mb-1">
-                      <span className={cn("text-xs font-medium", getTemperatureColor(day.temp.min))}>
-                        {Math.round(day.temp.min)}°
-                      </span>
-                      <span className={cn("text-sm font-bold", getTemperatureColor(day.temp.max))}>
-                        {Math.round(day.temp.max)}°
-                      </span>
-                    </div>
-                    
-                    {/* Visual Temperature Bar */}
-                    <div className="relative h-2 bg-muted/50 rounded-full overflow-hidden">
-                      <motion.div
-                        initial={{ width: 0 }}
-                        animate={{ width: barStyle.width }}
-                        transition={{ delay: 0.6 + index * 0.05, duration: 0.4 }}
-                        className={cn(
-                          "absolute h-full rounded-full",
-                          getTemperatureBarGradient(day.temp.min, day.temp.max)
-                        )}
-                        style={{ left: barStyle.left }}
-                      />
-                    </div>
-                  </div>
-
-                  {/* Rain Probability Indicator */}
-                  {day.pop > 0 && (
-                    <div className="flex flex-col items-center w-10 flex-shrink-0">
-                      <div className="relative">
-                        <Droplets className={cn(
-                          "h-4 w-4",
-                          day.pop > 0.6 ? "text-info" : 
-                          day.pop > 0.3 ? "text-info" : "text-info"
-                        )} />
-                        {/* Fill indicator based on probability */}
-                        <div 
-                          className="absolute bottom-0 left-0 right-0 bg-info/30 rounded-b"
-                          style={{ height: `${day.pop * 100}%` }}
-                        />
-                      </div>
-                      <span className={cn(
-                        "lf-cap font-semibold mt-0.5",
-                        day.pop > 0.6 ? "text-info" : "text-info"
-                      )}>
-                        {Math.round(day.pop * 100)}%
-                      </span>
-                    </div>
-                  )}
-                </div>
-
-                {/* Subtle condition indicator for high-impact days */}
-                {(day.pop > 0.7 || day.temp.max >= 40 || day.weather[0]?.main === 'Thunderstorm') && (
-                  <div className={cn(
-                    "absolute top-0 right-0 w-1 h-full",
-                    day.weather[0]?.main === 'Thunderstorm' ? "bg-primary" :
-                    day.pop > 0.7 ? "bg-info" : "bg-warning"
-                  )} />
-                )}
-              </Card>
-            </motion.div>
-          );
-        })}
-      </div>
-
-      {/* Weekly Summary Footer */}
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 0.9 }}
-        className="mt-3 flex items-center justify-between px-2"
-      >
-        <div className="flex items-center gap-4 text-xs text-muted-foreground">
-          <div className="flex items-center gap-1">
-            <TrendingDown className="h-3 w-3 text-info" />
-            <span>{t('weather.forecast.low_short')}: {Math.round(minTemp)}°</span>
-          </div>
-          <div className="flex items-center gap-1">
-            <TrendingUp className="h-3 w-3 text-warning" />
-            <span>{t('weather.forecast.high_short')}: {Math.round(maxTemp)}°</span>
-          </div>
+    <section style={{ padding: '0 var(--lf-gut)' }} aria-label={t('weather.forecast.title')}>
+      <div className="rounded-[var(--lf-r)] border border-border bg-card" style={{ padding: 'clamp(12px, 3.6vw, 18px)' }}>
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+          <h2 className="lf-head flex items-center gap-2"><Calendar size={20} className="text-primary" aria-hidden />{t('weather.forecast.title')}</h2>
+          {(rainToday || rainWeek) && (
+            <p className="lf-cap flex flex-wrap items-center gap-x-3 text-muted-foreground">
+              {rainToday && <span><Droplets size={13} className="me-1 inline text-info" aria-hidden />{t('weather.rainfall.today')} <b className="text-foreground" style={numFont}>{rainToday}</b></span>}
+              {rainWeek && <span>{t('weather.rainfall.week')} <b className="text-foreground" style={numFont}>{rainWeek}</b></span>}
+            </p>
+          )}
         </div>
-        <div className="flex items-center gap-1 text-xs text-muted-foreground">
-          <Droplets className="h-3 w-3 text-info" />
-          <span>
-            {t('weather.forecast.rainy_days', { count: days.filter(d => d.pop > 0.3).length })}
 
-          </span>
+        {/* the tapped day, read out */}
+        <p className="lf-cap mt-2 rounded-2xl bg-muted px-3 py-2 text-foreground" aria-live="polite">
+          <b>{getDayLabel(sel.dt)}</b>, {new Intl.DateTimeFormat(numLocale, { day: 'numeric', month: 'short' }).format(selDate)}
+          {sel.weather[0]?.description ? <> · <span className="capitalize">{sel.weather[0].description}</span></> : null}
+          <br />
+          {t('weather.forecast.temp_max')} <b style={numFont}>{Math.round(sel.temp.max)}°</b> · {t('weather.forecast.temp_min')} <b style={numFont}>{Math.round(sel.temp.min)}°</b>
+          {' · '}{t('weather.forecast.rain_chance')} <b style={numFont}>{Math.round((sel.pop || 0) * 100)}%</b>
+          {sel.rain ? <> · <b style={numFont}>{sel.rain.toFixed(sel.rain < 10 ? 1 : 0)}</b> {t('weather.units.mm')}</> : null}
+          {' · '}<Wind size={13} className="inline" aria-hidden /> <b style={numFont}>{Math.round(sel.wind_speed * 3.6)}</b> {t('weather.units.kmh')}
+        </p>
+
+        <div className="mt-2 grid gap-1" style={cols}>
+          {days.map((day, index) => {
+            const weatherConfig = getWeatherIcon(day.weather[0]?.main || 'Clear');
+            const IconComponent = weatherConfig.icon;
+            const today = isToday(new Date(day.dt * 1000));
+            const on = index === Math.min(picked, days.length - 1);
+            const bar = getTempBarStyle(day.temp.min, day.temp.max);
+            const mm = day.rain || 0;
+            const chance = Math.round((day.pop || 0) * 100);
+            const strong = day.pop > 0.7 || day.temp.max >= 40 || day.weather[0]?.main === 'Thunderstorm';
+            return (
+              <button key={day.dt} type="button" onClick={() => setPicked(index)} aria-pressed={on}
+                aria-label={`${getDayLabel(day.dt)} ${Math.round(day.temp.max)}° ${Math.round(day.temp.min)}° ${t('weather.forecast.rain_chance')} ${chance}%`}
+                className={cn('relative flex min-w-0 flex-col items-center gap-1 rounded-2xl px-0.5 py-2', on ? 'bg-primary/10 ring-1 ring-inset ring-primary' : today && 'bg-muted')}>
+                {strong && <span className={cn('absolute right-1 top-1 h-1.5 w-1.5 rounded-full', day.weather[0]?.main === 'Thunderstorm' ? 'bg-primary' : day.pop > 0.7 ? 'bg-info' : 'bg-warning')} aria-hidden />}
+                <span className={cn('lf-cap w-full truncate text-center font-semibold', today ? 'text-primary' : 'text-foreground')}>{today ? t('weather.forecast.today') : new Intl.DateTimeFormat(numLocale, { weekday: 'short' }).format(new Date(day.dt * 1000))}</span>
+                <IconComponent className={cn('h-5 w-5', weatherConfig.color)} aria-hidden />
+                <b className={cn('lf-cap', getTemperatureColor(day.temp.max))} style={numFont}>{Math.round(day.temp.max)}°</b>
+                {/* high and low on the week's shared scale: top of the box = hottest reading of the week */}
+                <span className="relative h-16 w-2.5 rounded-full bg-muted" aria-hidden>
+                  <span className={cn('absolute inset-x-0 rounded-full bg-gradient-to-t', getTemperatureBarGradient(day.temp.min, day.temp.max))} style={{ bottom: bar.left, height: bar.width }} />
+                </span>
+                <span className="lf-cap text-muted-foreground" style={numFont}>{Math.round(day.temp.min)}°</span>
+                <span className="flex h-8 w-full items-end justify-center" aria-hidden>
+                  <span className="w-3 rounded-t-md bg-info" style={{ height: maxRain > 0 && mm > 0 ? `${Math.max(12, (mm / maxRain) * 100)}%` : 0 }} />
+                </span>
+                <span className={cn('lf-cap', chance > 0 ? 'text-info' : 'text-muted-foreground')} style={{ ...numFont, fontSize: 12 }}>{chance}%</span>
+              </button>
+            );
+          })}
         </div>
-      </motion.div>
-    </motion.div>
+
+        <p className="lf-cap mt-2 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-muted-foreground" aria-hidden>
+          <span className="flex items-center gap-1"><span className="h-3 w-1.5 rounded-full bg-gradient-to-t from-success to-warning" />{t('weather.forecast.temp_min')}–{t('weather.forecast.temp_max')}</span>
+          <span className="flex items-center gap-1"><span className="h-2.5 w-2 rounded-t-sm bg-info" />{t('weather.rainfall.chart_label')}</span>
+          {maxRain <= 0 && <span>{t('weather.rainfall.no_rain')}</span>}
+        </p>
+      </div>
+    </section>
   );
 };
