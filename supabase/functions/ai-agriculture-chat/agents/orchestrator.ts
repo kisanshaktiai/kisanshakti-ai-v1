@@ -6103,6 +6103,10 @@ export class AIAgentOrchestrator {
           .from(allObservationsForPreAuth)
           .filter((c) => isRealObservation(String(c)));
         (this as any)._lastRealObservations = _rc;
+        // 2026-12-06: the CONFIRMED+EXTRACTED set of this turn, for the session evidence ledger.
+        // _lastRealObservations above also counts CANDIDATE / SYNTHETIC codes and must not be
+        // persisted as farmer-confirmed evidence.
+        (this as any)._lastConfirmedObservationCodes = Array.from(confirmedObsCodes as Iterable<string>);
         try { ((this as any).__graphRuntimeState as GraphRuntimeState | undefined)?.setLastRealObservations(_rc); } catch {}
       } catch { /* audit-only, never throw */ }
       const cropDamageResult = detectCropDamageWithAuthority(

@@ -2682,6 +2682,11 @@ serve(async (req) => {
     // a confident-looking generic answer. Emit an honest, DB-sourced message
     // ALREADY IN THE FARMER'S LANGUAGE (system_config not_understood_<lang>)
     // so forceTranslate never has to run. No agronomy is asserted here.
+    // 2026-12-06 — English rule texts (decision_rules.action_text) rendered by the schedule-position
+    // reply below. They are database text, so the dosage provenance gate further down counts them as
+    // DB-backed; without this any Latin-digit dose in that reply was "unbacked" and the reply was
+    // replaced by the validation-failure fallback.
+    let _schedulePositionDbText = '';
     try {
       const _zc: any = orchestratorResponse as any;
       const _noActions = !Array.isArray(actions_returned) || actions_returned.length === 0;
@@ -2714,14 +2719,23 @@ serve(async (req) => {
               traceId,
             });
             if (_pos.in_scope) {
-              const _en = buildSchedulePositionReply(_zs, _pos);
-              // English-only text — forceTranslateResponse() handles localization; a rewrite that
-              // drops or changes any number is rejected and the English text is kept.
-              let _out = _en;
-              if (_lang !== 'en') {
-                const _tr = await forceTranslateResponse(_en, _lang, { db: supabase, farmerId: finalFarmerId, traceId });
-                _out = verifyKnowledgeTranslationFidelity(_en, _tr) ? _tr : _en;
-              }
+              const _blocks = buildSchedulePositionReply(_zs, _pos);
+              // English-only text — forceTranslateResponse() handles localization. Each block is
+              // translated on its own (in parallel) and kept only when every number survives as a
+              // whole token; a failed block is retried once, then left in English.
+              const _trOne = async (_b: string): Promise<string> => {
+                if (_lang === 'en') return _b;
+                for (let _try = 0; _try < 2; _try++) {
+                  const _t = await forceTranslateResponse(_b, _lang, { db: supabase, farmerId: finalFarmerId, traceId });
+                  if (_t !== _b && verifyKnowledgeTranslationFidelity(_b, _t)) return _t;
+                }
+                console.warn(`[UNDERSTOOD_NO_RULE][${traceId}] block kept in English (translation failed the number check twice)`);
+                return _b;
+              };
+              const _outBlocks = await Promise.all(_blocks.map(_trOne));
+              const _en = _blocks.join('\n\n');
+              _schedulePositionDbText = _en;
+              const _out = _outBlocks.join('\n\n');
               _positionReply = _out;
               console.warn(
                 `[UNDERSTOOD_NO_RULE][${traceId}] intent=${_zs.intent_code} crop=${_zs.crop_code} stage=${_zs.growth_stage} ` +
@@ -2737,6 +2751,9 @@ serve(async (req) => {
         if (_positionReply) {
           responseContent = _positionReply;
           try { (orchestratorResponse as any)._skipForceTranslate = true; } catch { /* noop */ }
+          // The text is an advisory note. The orchestrator's own type for an empty turn can be
+          // PHOTO_REQUEST (seen live), which would present this reply as a request for a photo.
+          (orchestratorResponse as any).type = 'ADVISORY_RESPONSE';
         } else {
         try {
           const { data: _rows } = await supabase
@@ -2811,6 +2828,7 @@ serve(async (req) => {
     try {
       const _dbCorpus = JSON.stringify(actions_returned ?? [])
         .concat(JSON.stringify(orchestratorResponse.decision_output ?? {}))
+        .concat(JSON.stringify(_schedulePositionDbText))
         .toLowerCase()
         .replace(/\s+/g, '');
       const _doseRe = /(\d+(?:[.,]\d+)?)\s*(ml|l|litre|liter|g|kg|gm|gram)\b/gi;
@@ -3371,8 +3389,15 @@ serve(async (req) => {
     ].slice(-10); // Keep last 10 problems
 
     // ── CUMULATIVE SYMBOLIC EVIDENCE LEDGERS (2026-07-27) ──────────────────
-    const _turnConfirmedKeys: string[] = Array.isArray((orch as any)?._lastRealObservations)
-      ? ((orch as any)._lastRealObservations as any[]).map((o) => String(o ?? '').trim().toLowerCase()).filter(Boolean)
+    // 2026-12-06 — _lastRealObservations also holds CANDIDATE and SYNTHETIC codes (it is an audit
+    // count). Saving it here recorded codes the farmer never confirmed as "confirmed" (live case: a
+    // fertiliser question with no symptom words saved confirmed=11). When the orchestrator exposes
+    // its CONFIRMED+EXTRACTED set for this turn, that set is the one persisted.
+    const _turnConfirmedSource: any[] | null = Array.isArray((orch as any)?._lastConfirmedObservationCodes)
+      ? (orch as any)._lastConfirmedObservationCodes
+      : (Array.isArray((orch as any)?._lastRealObservations) ? (orch as any)._lastRealObservations : null);
+    const _turnConfirmedKeys: string[] = _turnConfirmedSource
+      ? _turnConfirmedSource.map((o) => String(o ?? '').trim().toLowerCase()).filter(Boolean)
       : [];
     const cumulativeConfirmedObservationKeys = Array.from(new Set([
       ..._priorConfirmedObservationKeys,
@@ -3650,11 +3675,14 @@ function verifyTranslationFidelity(
   const norm = (s: string) => toAsciiDigits(s).toLowerCase().replace(/\s+/g, '');
   const translatedNorm = norm(translated);
 
+  // 2026-12-06 — the number is compared as a WHOLE token. The substring test used before accepted
+  // "200 g" rewritten as "2000 g" (live case: Azotobacter 200 g per acre shown as 2000 g).
+  const translatedNumbers = new Set(numberTokensOf(translated));
   for (const dose of originalDoses) {
-    if (!translatedNorm.includes(norm(dose))) {
+    {
       // Unit words may legitimately localize; the NUMBER must never change.
-      const num = dose.match(/\d+(?:[.,]\d+)?/)?.[0];
-      if (!num || !translatedNorm.includes(num)) {
+      const num = numberTokensOf(dose)[0];
+      if (!num || !translatedNumbers.has(num)) {
         console.error(`🚨 [TRANSLATION_FIDELITY] dosage token lost/mutated: "${dose}" — falling back to untranslated advisory`);
         return false;
       }
@@ -3679,44 +3707,61 @@ function verifyTranslationFidelity(
 
 // 2026-12-06 — reply for a direct question that was understood but has no rule for today's stage.
 // English-only — forceTranslateResponse() handles localization at runtime. Every agronomic sentence
-// is a decision_rules.action_text; this function adds field facts and labels only.
+// is a decision_rules.action_text; this function adds field facts, labels and the timing reason
+// (how far the rule's own stage is from today, from crop_stage_master / the rule's age window).
+// Returned as separate blocks so each one is translated and number-checked on its own.
 function buildSchedulePositionReply(
   ssot: { crop_code?: string | null; growth_stage?: string | null; days_since_sowing?: number | null },
   pos: SchedulePosition,
-): string {
+): string[] {
   const label = (v: unknown) => String(v ?? '').replace(/_/g, ' ').trim();
-  const when = (stage: string | null, das: number) =>
-    [label(stage), das > 0 ? `from about day ${das}` : ''].filter(Boolean).join(', ');
-  const lines: string[] = [];
-  const facts = [label(ssot.crop_code), ssot.growth_stage ? `stage ${label(ssot.growth_stage)}` : '',
-    typeof ssot.days_since_sowing === 'number' ? `day ${ssot.days_since_sowing}` : ''].filter(Boolean).join(', ');
-  lines.push(`Your field: ${facts}.`);
-  lines.push('There is no verified advice in our records for this stage of the crop today, so no dose is given for today.');
-  if (pos.previous.length > 0) {
-    lines.push('');
-    lines.push(`Earlier in the schedule (${when(pos.previous[0].stage, pos.previous[0].position_das)}):`);
-    for (const i of pos.previous) lines.push(`- ${i.action_text}`);
+  const das = typeof ssot.days_since_sowing === 'number' ? ssot.days_since_sowing : null;
+  const nowStage = label(ssot.growth_stage);
+  const blocks: string[] = [];
+  const facts = [label(ssot.crop_code), nowStage ? `stage ${nowStage}` : '',
+    das !== null ? `day ${das}` : ''].filter(Boolean).join(', ');
+  blocks.push(`Your field: ${facts}.\nThere is no verified advice in our records for this stage of the crop today, so no dose is given for today.`);
+  for (const i of pos.previous) {
+    const ago = das !== null ? das - i.position_das : null;
+    const why = [
+      `Earlier in the schedule, at the ${label(i.stage)} stage.`,
+      ago !== null && ago > 0 ? `Its recommended time started about ${ago} days ago.` : '',
+      nowStage ? `Your crop is now at the ${nowStage} stage.` : '',
+    ].filter(Boolean).join(' ');
+    blocks.push(`${why}\n${i.action_text}`);
   }
-  lines.push('');
-  if (pos.next.length > 0) {
-    lines.push(`Next in the schedule (${when(pos.next[0].stage, pos.next[0].position_das)}):`);
-    for (const i of pos.next) lines.push(`- ${i.action_text}`);
-  } else {
-    lines.push('Verified advice for a later stage is not in our records yet.');
+  for (const i of pos.next) {
+    const ahead = das !== null ? i.position_das - das : null;
+    const why = [
+      `Next in the schedule, at the ${label(i.stage)} stage, from about day ${i.position_das}.`,
+      ahead !== null && ahead > 0 ? `Your crop reaches it in about ${ahead} days, so it is not due yet.` : '',
+    ].filter(Boolean).join(' ');
+    blocks.push(`${why}\n${i.action_text}`);
   }
+  if (pos.next.length === 0) blocks.push('Verified advice for a later stage is not in our records yet.');
   if (pos.previous.length > 0 || pos.next.length > 0) {
-    lines.push('');
-    lines.push('These schedule lines are shown for reference only. They are not advice to apply today.');
+    blocks.push('These schedule lines are shown for reference only. They are not advice to apply today.');
   }
-  return lines.join('\n');
+  return blocks;
+}
+
+// Every number in a text as a normalised whole token: native digits → ASCII, thousands commas
+// removed, "4.0" and "4" equal. Used so a translated number is matched exactly, never as a substring.
+function numberTokensOf(text: string): string[] {
+  const raw = toAsciiDigits(String(text ?? '')).match(/\d+(?:,\d{3})*(?:\.\d+)?/g) ?? [];
+  return raw.map((t) => {
+    const n = Number(t.replace(/,/g, ''));
+    return Number.isFinite(n) ? String(n) : t.replace(/,/g, '');
+  });
 }
 
 function verifyKnowledgeTranslationFidelity(original: string, translated: string): boolean {
   if (typeof original !== 'string' || typeof translated !== 'string' || !translated.trim()) return false;
-  const numberTokens = toAsciiDigits(original).match(/\d+(?:[.,]\d+)?/g) ?? [];
-  const translatedNorm = toAsciiDigits(translated).replace(/[\s,]/g, '');
+  // 2026-12-06 — whole-token comparison (see numberTokensOf); a substring test let 200 pass as 2000.
+  const numberTokens = numberTokensOf(original);
+  const translatedNumbers = new Set(numberTokensOf(translated));
   for (const token of numberTokens) {
-    if (!translatedNorm.includes(token.replace(/,/g, ''))) {
+    if (!translatedNumbers.has(token)) {
       console.error(`[KNOWLEDGE_TRANSLATION_FIDELITY] numeric token lost: ${token}`);
       return false;
     }
