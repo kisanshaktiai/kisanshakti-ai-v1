@@ -378,3 +378,7 @@ Two links corrected (2026-11-30):
 - `hooks/useMarketPriceIntelligence.ts`: `AIAnalysis` is the new calculated shape; `getAIAnalysis` sends the app language. Raw history is no longer sent to the server.
 - `market.analysis.*` keys in en/hi/mr.
 - STAGED, waiting for approval: `supabase/migrations/STAGED_20261206153000_market_crop_price_profile.sql` (read-only function, service role only) and the matching `market-price-intelligence/index.ts` change (NOT in this branch yet; handed to the owner as a file).
+
+## 2026-12-07 — Market prices tab: compact top bar
+- `market-intelligence/MarketPriceIntelligence.tsx`: the top is two short rows — produce/livestock switch + search + refresh, then the crop chooser + one Filters button. Crop type and market distance moved into a bottom sheet; what is switched on shows as removable chips. The three-number strip is gone (total stays on the list header, each distance group shows its own count). Same handlers and server calls as before.
+- `CropGroupButtons.tsx`: `variant="pills"` for the sheet.

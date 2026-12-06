@@ -22,9 +22,12 @@ import {
   BarChart3,
   ChevronDown,
   Fence,
+  SlidersHorizontal,
+  X,
 } from 'lucide-react';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 
 // The two chart views carry the chart library; they are fetched when the farmer first opens them.
 const PriceComparisonChart = lazy(() => import('./PriceComparisonChart').then((m) => ({ default: m.PriceComparisonChart })));
@@ -49,6 +52,7 @@ export function MarketPriceIntelligence() {
   const [selectedCrop, setSelectedCrop] = useState<string>('');
   const [searchQuery, setSearchQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [detail, setDetail] = useState<MarketPrice | null>(null);
   const [detailLoaded, setDetailLoaded] = useState(false);
   useEffect(() => { if (detail) setDetailLoaded(true); }, [detail]);
@@ -159,92 +163,95 @@ export function MarketPriceIntelligence() {
     tier,
     items: visible.filter((p) => (p.tier || 'other') === tier),
   })).filter((g) => g.items.length > 0);
-  const nearCount = prices.filter((p) => p.tier === 'near').length;
+
+  const activeFilters = (selectedGroup ? 1 : 0) + (corridor !== 'all' ? 1 : 0);
+  // group names come from the server in three languages; the same rule the group chooser uses
+  const groupName = (name: string) => { const g = cropGroups.find((x) => x.name === name); return !g ? name : i18n.language.startsWith('mr') ? g.name : i18n.language.startsWith('hi') ? g.hi : g.en; };
 
   const toggle = (s: Section) =>
     setOpenSections((prev) => ({ ...prev, [s]: !prev[s] }));
 
   return (
     <div className="min-w-0 space-y-3 pb-6">
-      <Tabs value={scope} onValueChange={handleScopeChange}>
-        <TabsList className="grid h-auto w-full grid-cols-2 rounded-2xl">
-          <TabsTrigger value="produce" className="h-11 gap-2 rounded-2xl text-sm"><Wheat className="h-4 w-4" />{t('market.intelligence.produce')}</TabsTrigger>
-          <TabsTrigger value="livestock" className="h-11 gap-2 rounded-2xl text-sm"><Fence className="h-4 w-4" />{t('market.intelligence.livestock')}</TabsTrigger>
-        </TabsList>
-      </Tabs>
-      {/* Quick stats strip */}
-      <div className="grid grid-cols-3 gap-2">
-        <StatPill
-          icon={<TrendingUp className="w-4 h-4 text-success" />}
-          value={totalRecords}
-          label={t('market.intelligence.prices')}
-        />
-        <StatPill
-          icon={<MapPin className="w-4 h-4 text-primary" />}
-          value={nearCount}
-          label={t('market.intelligence.nearby')}
-        />
-        <StatPill
-          icon={<Wheat className="w-4 h-4 text-primary" />}
-          value={crops.length}
-          label={t('market.intelligence.items')}
-        />
-      </div>
-
-      <div className="grid grid-cols-2 gap-2">
-        <CropGroupButtons groups={cropGroups} selectedGroup={selectedGroup} onSelectGroup={handleGroupChange} isLoading={isLoading} />
-        <CropChips crops={crops} selectedCrop={selectedCrop} onSelectCrop={handleCropChange} isLoading={isLoading} />
-      </div>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label={t('market.intelligence.marketDistance')}>
-        {CORRIDORS.map(c => (
-          <Button key={c.id} variant="filter" aria-pressed={corridor === c.id} onClick={() => handleCorridorChange(c.id)} disabled={isLoading}
-            className="h-auto min-h-11 min-w-0 whitespace-normal rounded-full px-2 py-2 lf-cap">
-            {t(`market.intelligence.corridors.${c.id}`)}
-          </Button>
-        ))}
-      </div>
-      {land?.lat == null && !isLoading && <p className="lf-cap text-muted-foreground">{t('market.intelligence.missingLocation')}</p>}
-
-      {/* Search + refresh row */}
-      <div className="flex gap-2 items-center">
-        {searchOpen ? (
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <Input
-              autoFocus
-              placeholder={t('market.intelligence.search')}
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              onBlur={() => !searchQuery && setSearchOpen(false)}
-              className="h-11 pl-9 rounded-full bg-card border-border/60 text-sm"
-            />
-          </div>
-        ) : (
-          <Button
-            variant="surface"
-            onClick={() => setSearchOpen(true)}
-            className="flex-1 h-11 rounded-full bg-card border-border/60 justify-start text-muted-foreground font-normal"
-          >
-            <Search className="w-4 h-4 mr-2" />
-            {t('market.intelligence.search')}
-          </Button>
-        )}
-
-        <Button
-          onClick={handleRefresh}
-          variant="surface"
-          size="icon"
-          className="h-11 w-11 rounded-full bg-card border-border/60 flex-shrink-0"
-          disabled={isLoading}
-          aria-label={t('market.intelligence.refresh')}
-        >
-          {isLoading ? (
-            <Loader2 className="w-4 h-4 animate-spin" />
-          ) : (
-            <RefreshCw className="w-4 h-4" />
-          )}
+      {/* Top bar: two short rows. What kind of market + search + refresh; then the crop and one Filters button. */}
+      <div className="flex items-center gap-2">
+        <Tabs value={scope} onValueChange={handleScopeChange} className="min-w-0 flex-1">
+          <TabsList className="grid h-auto w-full grid-cols-2 rounded-full p-0.5">
+            <TabsTrigger value="produce" className="h-10 min-w-0 gap-1.5 rounded-full px-2 text-sm"><Wheat className="h-4 w-4 shrink-0" /><span className="truncate">{t('market.intelligence.produce')}</span></TabsTrigger>
+            <TabsTrigger value="livestock" className="h-10 min-w-0 gap-1.5 rounded-full px-2 text-sm"><Fence className="h-4 w-4 shrink-0" /><span className="truncate">{t('market.intelligence.livestock')}</span></TabsTrigger>
+          </TabsList>
+        </Tabs>
+        <Button variant="surface" size="icon" onClick={() => setSearchOpen((o) => !o)} aria-expanded={searchOpen} aria-label={t('market.intelligence.search')}
+          className={cn('h-11 w-11 flex-shrink-0 rounded-full border-border bg-card', (searchOpen || searchQuery) && 'border-primary text-primary')}>
+          <Search className="h-4 w-4" />
+        </Button>
+        <Button onClick={handleRefresh} variant="surface" size="icon" className="h-11 w-11 flex-shrink-0 rounded-full border-border bg-card" disabled={isLoading} aria-label={t('market.intelligence.refresh')}>
+          {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
         </Button>
       </div>
+
+      <div className="flex items-center gap-2">
+        <div className="min-w-0 flex-1"><CropChips crops={crops} selectedCrop={selectedCrop} onSelectCrop={handleCropChange} isLoading={isLoading} /></div>
+        <Button variant="surface" onClick={() => setFiltersOpen(true)} aria-haspopup="dialog"
+          className={cn('h-11 flex-shrink-0 gap-1.5 rounded-full border-border bg-card px-3.5 text-sm font-semibold', activeFilters > 0 && 'border-primary text-primary')}>
+          <SlidersHorizontal className="h-4 w-4" />
+          {t('common.filter')}
+          {activeFilters > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1 lf-cap font-bold text-primary-foreground" style={{ fontSize: 12 }}>{activeFilters}</span>}
+        </Button>
+      </div>
+
+      {searchOpen && (
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input autoFocus placeholder={t('market.intelligence.search')} value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)}
+            onBlur={() => !searchQuery && setSearchOpen(false)} className="h-11 rounded-full border-border bg-card pl-9 text-base" />
+        </div>
+      )}
+
+      {/* What is switched on, each removable with one tap */}
+      {activeFilters > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {selectedGroup && (
+            <button type="button" onClick={() => handleGroupChange('all')} disabled={isLoading} className="flex min-h-10 items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-3 lf-cap font-semibold text-foreground">
+              {groupName(selectedGroup)}<X className="h-3.5 w-3.5" aria-hidden /><span className="sr-only">{t('common.clear')}</span>
+            </button>
+          )}
+          {corridor !== 'all' && (
+            <button type="button" onClick={() => handleCorridorChange('all')} disabled={isLoading} className="flex min-h-10 items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-3 lf-cap font-semibold text-foreground">
+              {t(`market.intelligence.corridors.${corridor}`)}<X className="h-3.5 w-3.5" aria-hidden /><span className="sr-only">{t('common.clear')}</span>
+            </button>
+          )}
+        </div>
+      )}
+      {land?.lat == null && !isLoading && <p className="lf-cap text-muted-foreground">{t('market.intelligence.missingLocation')}</p>}
+
+      <Sheet open={filtersOpen} onOpenChange={setFiltersOpen}>
+        <SheetContent side="bottom">
+          <SheetHeader>
+            <SheetTitle>{t('common.filter')}</SheetTitle>
+          </SheetHeader>
+          <div className="mt-3 space-y-4">
+            <div>
+              <p className="lf-lab mb-2 text-foreground">{t('market.intelligence.cropType')}</p>
+              <CropGroupButtons variant="pills" groups={cropGroups} selectedGroup={selectedGroup} onSelectGroup={handleGroupChange} isLoading={isLoading} />
+            </div>
+            <div>
+              <p className="lf-lab mb-2 text-foreground">{t('market.intelligence.marketDistance')}</p>
+              <div className="grid grid-cols-2 gap-2" role="group" aria-label={t('market.intelligence.marketDistance')}>
+                {CORRIDORS.map(c => (
+                  <Button key={c.id} variant="filter" aria-pressed={corridor === c.id} onClick={() => handleCorridorChange(c.id)} disabled={isLoading}
+                    className="h-auto min-h-11 min-w-0 whitespace-normal rounded-full px-2 py-2 lf-cap">
+                    {t(`market.intelligence.corridors.${c.id}`)}
+                  </Button>
+                ))}
+              </div>
+            </div>
+            <Button className="h-12 w-full rounded-full text-base font-semibold" onClick={() => setFiltersOpen(false)}>
+              {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{t('common.done')} · {totalRecords}
+            </Button>
+          </div>
+        </SheetContent>
+      </Sheet>
 
       {/* Section: Today's prices, nearest markets first */}
       <Section
@@ -266,6 +273,7 @@ export function MarketPriceIntelligence() {
                 <div className="mb-2 px-1 flex items-center gap-1.5">
                   <MapPin className="w-3.5 h-3.5 text-primary" />
                   <h4 className="lf-cap font-bold text-foreground">{t(`market.intelligence.tiers.${tier}`)}</h4>
+                  <span className="lf-cap text-muted-foreground tabular-nums">· {items.length}</span>
 
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -344,30 +352,6 @@ export function MarketPriceIntelligence() {
       />
       </Suspense>
       )}
-    </div>
-  );
-}
-
-function StatPill({
-  icon,
-  value,
-  label,
-}: {
-  icon: React.ReactNode;
-  value: number | string;
-  label: string;
-}) {
-  return (
-    <div className="flex min-w-0 items-center gap-2 px-2 py-2">
-      <div className="flex-shrink-0">{icon}</div>
-      <div className="min-w-0">
-        <div className="text-sm font-bold text-foreground leading-tight tabular-nums">
-          {value}
-        </div>
-        <div className="lf-cap text-muted-foreground leading-snug break-words">
-          {label}
-        </div>
-      </div>
     </div>
   );
 }
