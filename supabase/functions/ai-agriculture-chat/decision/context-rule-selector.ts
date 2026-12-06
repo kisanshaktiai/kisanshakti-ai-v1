@@ -872,3 +872,169 @@ export async function applyContextBlockGate(
     blocks: [...hardBlocks, ...overlays, ...advisories],
   };
 }
+
+// ═══════════════════════════════════════════════════════════════════════
+// SCHEDULE POSITION (2026-12-06)
+// A direct question that the brain understood can still find no CONTEXT_SCHEDULE
+// row for today's stage/DAS (live case: wheat at germination day 6 — every
+// nutrition row is authored for pre_sowing / sowing). The turn then ended in the
+// "not understood" message. This helper answers "where is the field in the
+// schedule": the nearest in-scope row(s) before today and the nearest after.
+// It is DISCOVERY ONLY — it never marks a row applicable today.
+//   • scope      : direct_intent_rule_scope (intent → rule category)
+//   • rows       : same gates as selectContextRules (active, servable, PHI
+//                  invariant, cultivation, region)
+//   • position   : the row's own crop_age_days_min, else crop_stage_master.das_min
+//                  of the row's authored stage. A row with neither is skipped.
+// NO agronomy is encoded here: every value comes from a DB row.
+// ═══════════════════════════════════════════════════════════════════════
+export interface SchedulePositionItem {
+  rule_id: string;
+  category: string;
+  stage: string | null;
+  position_das: number;
+  action_text: string;
+}
+
+export interface SchedulePosition {
+  /** true when direct_intent_rule_scope maps this intent to at least one rule category. */
+  in_scope: boolean;
+  categories: string[];
+  rows_in_scope: number;
+  previous: SchedulePositionItem[];
+  next: SchedulePositionItem[];
+}
+
+const SCHEDULE_POSITION_MAX_ITEMS = 2;
+
+export async function selectSchedulePosition(
+  supabase: any,
+  q: ContextRuleQuery & { intentCode: string | null | undefined },
+): Promise<SchedulePosition> {
+  const empty: SchedulePosition = { in_scope: false, categories: [], rows_in_scope: 0, previous: [], next: [] };
+  const crop = norm(q.cropCode);
+  const das = typeof q.das === 'number' && isFinite(q.das) ? Math.floor(q.das) : null;
+  const method = norm(q.cultivationMethod);
+  const intent = String(q.intentCode ?? '').trim().toUpperCase();
+  const landRegion = String(q.regionCode ?? '').trim().toUpperCase();
+  const trace = q.traceId ?? 'n/a';
+  if (!crop || !intent) return empty;
+
+  try {
+    const { data: scopeRows, error: scopeErr } = await supabase
+      .from('direct_intent_rule_scope')
+      .select('rule_category')
+      .eq('intent_code', intent)
+      .eq('is_active', true);
+    if (scopeErr) throw new Error(scopeErr.message);
+    const categories = Array.from(new Set((scopeRows ?? []).map((r: any) => norm(r?.rule_category)).filter(Boolean))) as string[];
+    if (categories.length === 0) {
+      console.log(`[SCHEDULE_POSITION] trace=${trace} intent=${intent} in_scope=false reason=no_direct_intent_rule_scope`);
+      return empty;
+    }
+    const out: SchedulePosition = { in_scope: true, categories, rows_in_scope: 0, previous: [], next: [] };
+    if (das === null) {
+      console.log(`[SCHEDULE_POSITION] trace=${trace} intent=${intent} crop=${crop} das=null → no position`);
+      return out;
+    }
+
+    const cropVariants = Array.from(new Set([
+      crop, crop.toUpperCase(),
+      ...UNIVERSAL, ...UNIVERSAL.map((u) => u.toUpperCase()),
+    ]));
+    const [rulesRes, stagesRes] = await Promise.all([
+      supabase
+        .from('decision_rules')
+        .select('rule_id,category,growth_stage,stage_applicable,crop_age_days_min,crop_age_days_max,cultivation_method_applicable,region_code,priority,action_text')
+        .eq('is_active', true)
+        .or(SERVABILITY_OR)
+        .or(PHI_INVARIANT_OR)
+        .eq('trigger_class', 'CONTEXT_SCHEDULE')
+        .in('crop_code', cropVariants)
+        .in('category', categories)
+        .order('priority', { ascending: false })
+        .limit(200),
+      supabase
+        .from('crop_stage_master')
+        .select('growth_stage,das_min,cultivation_method,is_active')
+        .in('crop_code', [crop, crop.toUpperCase()])
+        .limit(200),
+    ]);
+    if (rulesRes?.error) throw new Error(rulesRes.error.message);
+    if (stagesRes?.error) throw new Error(stagesRes.error.message);
+
+    // Stage → earliest authored das_min. A row for the land's own cultivation
+    // method wins over a method-neutral row; other methods' rows are ignored.
+    const stageStart = new Map<string, number>();
+    const stageStartIsMethodRow = new Map<string, boolean>();
+    for (const s of (stagesRes?.data ?? [])) {
+      if (s?.is_active === false || s?.das_min == null) continue;
+      const key = norm(s?.growth_stage);
+      const rowMethod = norm(s?.cultivation_method);
+      if (!key) continue;
+      if (rowMethod && !UNIVERSAL.includes(rowMethod) && rowMethod !== method) continue;
+      const isMethodRow = !!rowMethod && rowMethod === method;
+      const v = Number(s.das_min);
+      if (!isFinite(v)) continue;
+      const had = stageStart.has(key);
+      if (!had || (isMethodRow && !stageStartIsMethodRow.get(key)) ||
+          (isMethodRow === !!stageStartIsMethodRow.get(key) && v < (stageStart.get(key) as number))) {
+        stageStart.set(key, v);
+        stageStartIsMethodRow.set(key, isMethodRow);
+      }
+    }
+
+    const items: Array<SchedulePositionItem & { priority: number }> = [];
+    const unplaced: string[] = [];
+    for (const r of (Array.isArray(rulesRes?.data) ? rulesRes.data : [])) {
+      if (!cultivationMatches(r, method)) continue;
+      if (!regionMatches(r, landRegion)) continue;
+      const text = String(r?.action_text ?? '').trim();
+      if (!text) continue;
+      const ruleStages = [norm(r?.growth_stage), ...arr(r?.stage_applicable)].filter((s) => s && !UNIVERSAL.includes(s));
+      let position: number | null = r?.crop_age_days_min != null && isFinite(Number(r.crop_age_days_min))
+        ? Number(r.crop_age_days_min) : null;
+      let stage: string | null = ruleStages[0] ?? null;
+      if (position === null) {
+        for (const s of ruleStages) {
+          if (stageStart.has(s)) { position = stageStart.get(s) as number; stage = s; break; }
+        }
+      }
+      if (position === null) { unplaced.push(String(r?.rule_id ?? '')); continue; }
+      items.push({
+        rule_id: String(r?.rule_id ?? ''), category: norm(r?.category), stage,
+        position_das: position, action_text: text, priority: Number(r?.priority ?? 0),
+      });
+    }
+    out.rows_in_scope = items.length;
+
+    const strip = (i: SchedulePositionItem & { priority: number }): SchedulePositionItem =>
+      ({ rule_id: i.rule_id, category: i.category, stage: i.stage, position_das: i.position_das, action_text: i.action_text });
+    // Deterministic order: priority DESC, then rule_id — equal-priority rows must not swap between turns.
+    const byPriorityThenId = (a: { priority: number; rule_id: string }, b: { priority: number; rule_id: string }) =>
+      (b.priority - a.priority) || a.rule_id.localeCompare(b.rule_id);
+    const before = items.filter((i) => i.position_das <= das);
+    const after = items.filter((i) => i.position_das > das);
+    if (before.length > 0) {
+      const nearest = Math.max(...before.map((i) => i.position_das));
+      out.previous = before.filter((i) => i.position_das === nearest)
+        .sort(byPriorityThenId).slice(0, SCHEDULE_POSITION_MAX_ITEMS).map(strip);
+    }
+    if (after.length > 0) {
+      const nearest = Math.min(...after.map((i) => i.position_das));
+      out.next = after.filter((i) => i.position_das === nearest)
+        .sort(byPriorityThenId).slice(0, SCHEDULE_POSITION_MAX_ITEMS).map(strip);
+    }
+    console.log(
+      `[SCHEDULE_POSITION] trace=${trace} intent=${intent} crop=${crop} das=${das} cultivation=${method || 'null'} ` +
+      `region=${landRegion || 'UNRESOLVED'} categories=${categories.join(',')} placed=${items.length} ` +
+      `unplaced=${unplaced.join(',') || 'none'} ` +
+      `previous=${out.previous.map((i) => `${i.rule_id}@${i.position_das}`).join(',') || 'none'} ` +
+      `next=${out.next.map((i) => `${i.rule_id}@${i.position_das}`).join(',') || 'none'}`,
+    );
+    return out;
+  } catch (e) {
+    console.warn(`[SCHEDULE_POSITION] trace=${trace} failed: ${(e as Error).message}`);
+    return empty;
+  }
+}

@@ -122,6 +122,7 @@ import { recordDecisionForDiagnosis } from './photo/perception-engine.ts';
 import { getRuntimeTraceCollector, resetRuntimeTraceCollector } from './runtime/runtime-trace-collector.ts';
 import { ensureObservationSelectorContract, attemptDbClarificationRescue } from './runtime/observation-selector-contract.ts';
 import { getSessionSSOT } from './runtime/session-ssot.ts';
+import { selectSchedulePosition, type SchedulePosition } from './decision/context-rule-selector.ts';
 
 
 // CANONICAL ADVISORY: Build structured advisory JSON for frontend rendering
@@ -1417,8 +1418,12 @@ serve(async (req) => {
 
         '',
       ).toUpperCase();
+      // 2026-12-06 — a typed question sent while old options were still pending is also fresh: the
+      // orchestrator's NewQueryDetector already cleared that stale clarification for this turn
+      // (live case: wheat, 4 options pending since 3 days, new fertiliser question, ledger kept at 30).
+      const _staleClarificationCleared = (orch as any)?.__staleClarificationClearedThisTurn === true;
       const _isFreshDiagnosticQuery =
-        (_loadedPendingOptions === 0) &&
+        (_loadedPendingOptions === 0 || _staleClarificationCleared) &&
         !Array.isArray(_tapKeys) &&
         (metadata as any)?.optionSelected !== true &&
         _intentCodeForReset !== 'CLARIFICATION_REPLY' &&
@@ -2689,6 +2694,50 @@ serve(async (req) => {
       if (_noActions && _noDecision && _noOptions && _noCodes) {
         const _lang = (detectedLanguage || 'en').toLowerCase();
         let _msg: string | null = null;
+        // 2026-12-06 — UNDERSTOOD, BUT NO RULE FOR TODAY'S STAGE. A direct question the brain
+        // classified (its intent has a direct_intent_rule_scope row) is NOT "not understood".
+        // Reply with the field facts and the schedule position read from decision_rules
+        // (nearest in-scope row before today, nearest after). Nothing is offered as today's action.
+        let _positionReply: string | null = null;
+        try {
+          const _zs: any = getSessionSSOT(orchestratorResponse, orch);
+          if (_zs?.crop_code && _zs?.intent_code && _zs?.land_id) {
+            const { data: _regRow } = await supabase
+              .from('v_land_region').select('region_code').eq('land_id', _zs.land_id).maybeSingle();
+            const _pos = await selectSchedulePosition(supabase, {
+              cropCode: _zs.crop_code,
+              growthStage: _zs.growth_stage,
+              das: _zs.days_since_sowing,
+              cultivationMethod: _zs.cultivation_method ?? null,
+              regionCode: (_regRow as any)?.region_code ?? null,
+              intentCode: _zs.intent_code,
+              traceId,
+            });
+            if (_pos.in_scope) {
+              const _en = buildSchedulePositionReply(_zs, _pos);
+              // English-only text — forceTranslateResponse() handles localization; a rewrite that
+              // drops or changes any number is rejected and the English text is kept.
+              let _out = _en;
+              if (_lang !== 'en') {
+                const _tr = await forceTranslateResponse(_en, _lang, { db: supabase, farmerId: finalFarmerId, traceId });
+                _out = verifyKnowledgeTranslationFidelity(_en, _tr) ? _tr : _en;
+              }
+              _positionReply = _out;
+              console.warn(
+                `[UNDERSTOOD_NO_RULE][${traceId}] intent=${_zs.intent_code} crop=${_zs.crop_code} stage=${_zs.growth_stage} ` +
+                  `das=${_zs.days_since_sowing} categories=${_pos.categories.join(',')} rows_in_scope=${_pos.rows_in_scope} ` +
+                  `previous=${_pos.previous.map((i) => i.rule_id).join(',') || 'none'} ` +
+                  `next=${_pos.next.map((i) => i.rule_id).join(',') || 'none'} lang=${_lang} translated=${_out !== _en}`,
+              );
+            }
+          }
+        } catch (_posErr) {
+          console.warn(`[UNDERSTOOD_NO_RULE_SKIP][${traceId}] err=${(_posErr as Error).message}`);
+        }
+        if (_positionReply) {
+          responseContent = _positionReply;
+          try { (orchestratorResponse as any)._skipForceTranslate = true; } catch { /* noop */ }
+        } else {
         try {
           const { data: _rows } = await supabase
             .from('system_config')
@@ -2710,6 +2759,7 @@ serve(async (req) => {
           try { (orchestratorResponse as any)._skipForceTranslate = true; } catch { /* noop */ }
         }
         (orchestratorResponse as any).type = 'CLARIFICATION_NEEDED';
+        }
       }
     } catch (_zcErr) {
       console.warn(`[ZERO_CODE_GUARD_SKIP][${traceId}] err=${(_zcErr as Error).message}`);
@@ -3626,6 +3676,40 @@ function verifyTranslationFidelity(
   return true;
 }
 
+
+// 2026-12-06 — reply for a direct question that was understood but has no rule for today's stage.
+// English-only — forceTranslateResponse() handles localization at runtime. Every agronomic sentence
+// is a decision_rules.action_text; this function adds field facts and labels only.
+function buildSchedulePositionReply(
+  ssot: { crop_code?: string | null; growth_stage?: string | null; days_since_sowing?: number | null },
+  pos: SchedulePosition,
+): string {
+  const label = (v: unknown) => String(v ?? '').replace(/_/g, ' ').trim();
+  const when = (stage: string | null, das: number) =>
+    [label(stage), das > 0 ? `from about day ${das}` : ''].filter(Boolean).join(', ');
+  const lines: string[] = [];
+  const facts = [label(ssot.crop_code), ssot.growth_stage ? `stage ${label(ssot.growth_stage)}` : '',
+    typeof ssot.days_since_sowing === 'number' ? `day ${ssot.days_since_sowing}` : ''].filter(Boolean).join(', ');
+  lines.push(`Your field: ${facts}.`);
+  lines.push('There is no verified advice in our records for this stage of the crop today, so no dose is given for today.');
+  if (pos.previous.length > 0) {
+    lines.push('');
+    lines.push(`Earlier in the schedule (${when(pos.previous[0].stage, pos.previous[0].position_das)}):`);
+    for (const i of pos.previous) lines.push(`- ${i.action_text}`);
+  }
+  lines.push('');
+  if (pos.next.length > 0) {
+    lines.push(`Next in the schedule (${when(pos.next[0].stage, pos.next[0].position_das)}):`);
+    for (const i of pos.next) lines.push(`- ${i.action_text}`);
+  } else {
+    lines.push('Verified advice for a later stage is not in our records yet.');
+  }
+  if (pos.previous.length > 0 || pos.next.length > 0) {
+    lines.push('');
+    lines.push('These schedule lines are shown for reference only. They are not advice to apply today.');
+  }
+  return lines.join('\n');
+}
 
 function verifyKnowledgeTranslationFidelity(original: string, translated: string): boolean {
   if (typeof original !== 'string' || typeof translated !== 'string' || !translated.trim()) return false;

@@ -2434,6 +2434,9 @@ export class AIAgentOrchestrator {
           
           // CLEAR pending options - this is a NEW query, not an option selection
           pendingOptionsCount = 0;
+          // 2026-12-06: tell index.ts this turn is a fresh question, so its evidence-ledger
+          // reset (FIX E2 / CONFIRMED_LEDGER_RESET) also runs when stale options were pending.
+          (this as any).__staleClarificationClearedThisTurn = true;
           if (options.sessionState) {
             options.sessionState.pendingClarificationOptions = undefined;
             (options.sessionState as any).pendingClarificationScope = undefined;
@@ -5136,8 +5139,24 @@ export class AIAgentOrchestrator {
       // PHASE-9.1-FIX PATCH 3: Use LOCKED crop context if available (from previous clarification)
       let cropContextAuthority: CropContextAuthority | null = null;
       
-      if (lockedCropContext && lockedCropContext.crop_name) {
-        // PATCH 3: Reuse locked context - this is the authoritative source during clarification
+      // 2026-12-06: this turn's land context is read from the database on every turn and is the
+      // authority. The session copy was preferred before, so a copy saved days ago kept feeding an
+      // old stage / day count into the pipeline (live cases: brinjal "nursery, DAS 20" for a
+      // transplanted crop at day 27; wheat DAS 3 at day 6). The session copy is now used only
+      // when this turn has no crop context of its own.
+      const _freshCropContextAuthority = landContext
+        ? buildCropContextFromLandContext({
+            current_crop: landContext.current_crop,
+            growth_stage: landContext.growth_stage,
+            days_since_sowing: landContext.days_since_sowing,
+            sowing_date: landContext.sowing_date,
+            expected_harvest_date: landContext.expected_harvest_date,
+            crop_variety: landContext.crop_variety,
+            crop_data_source: landContext.crop_data_source
+          })
+        : null;
+      if (!_freshCropContextAuthority && lockedCropContext && lockedCropContext.crop_name) {
+        // PATCH 3: Reuse locked context - only when this turn carries no land crop context
         console.log(`      🔐 Using LOCKED CropContext: ${lockedCropContext.crop_name}`);
         cropContextAuthority = {
           crop_name: lockedCropContext.crop_name,
@@ -5147,15 +5166,7 @@ export class AIAgentOrchestrator {
         };
       } else if (landContext) {
         // Build fresh from land context (crop_schedules is the authoritative source)
-        cropContextAuthority = buildCropContextFromLandContext({
-          current_crop: landContext.current_crop,
-          growth_stage: landContext.growth_stage,
-          days_since_sowing: landContext.days_since_sowing,
-          sowing_date: landContext.sowing_date,
-          expected_harvest_date: landContext.expected_harvest_date,
-          crop_variety: landContext.crop_variety,
-          crop_data_source: landContext.crop_data_source
-        });
+        cropContextAuthority = _freshCropContextAuthority;
         
         // PATCH 3: Lock this context for future clarification turns
         if (cropContextAuthority) {
