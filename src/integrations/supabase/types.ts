@@ -48909,6 +48909,7 @@ export type Database = {
       mark_invitation_accepted: { Args: { token: string }; Returns: boolean }
       mark_invitation_clicked: { Args: { token: string }; Returns: boolean }
       mark_invite_used: { Args: { invite_token: string }; Returns: boolean }
+      market_crop_price_profile: { Args: { p_crop: string }; Returns: Json }
       migrate_tenant_domains: {
         Args: Record<PropertyKey, never>
         Returns: undefined
