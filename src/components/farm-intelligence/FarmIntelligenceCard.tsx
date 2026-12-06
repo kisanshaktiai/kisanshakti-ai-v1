@@ -1,7 +1,6 @@
 import React, { lazy, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Sparkles } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useLandEnvState, useLandEnvTimeline } from '@/hooks/useFarmIntelligence';
 import { IrrigationGauge } from './IrrigationGauge';
 import { SprayWindowStrip } from './SprayWindowStrip';
@@ -20,7 +19,7 @@ export function FarmIntelligenceCard({ landId }: { landId: string }) {
   const timeline = useLandEnvTimeline(landId, ['ET0', 'RAIN'], 7, 5);
 
   if (isLoading) {
-    return <div className="h-56 animate-pulse rounded-2xl bg-muted" />;
+    return <div className="h-56 animate-pulse rounded-[var(--lf-r)] bg-muted" />;
   }
   if (isError || !data || (!data.state && data.active_episodes.length === 0)) {
     return null;
@@ -29,15 +28,14 @@ export function FarmIntelligenceCard({ landId }: { landId: string }) {
   const s = data.state ?? {};
 
   return (
-    <Card className="border-border/50">
-      <CardHeader className="pb-4">
-        <CardTitle className="flex items-center gap-2 text-xl font-bold text-foreground">
-          <Sparkles className="h-5 w-5 text-primary" />
+    <section className="space-y-2.5">
+      <div>
+        <h2 className="lf-head flex items-center gap-2 text-foreground">
+          <Sparkles className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
           {t('farmIntel.title')}
-        </CardTitle>
-        <p className="text-xs text-muted-foreground">{t('farmIntel.subtitle')}</p>
-      </CardHeader>
-      <CardContent className="space-y-3">
+        </h2>
+        <p className="lf-cap text-muted-foreground">{t('farmIntel.subtitle')}</p>
+      </div>
         <IrrigationGauge
           depletionMm={s.root_depletion_mm}
           rawMm={s.raw_mm}
@@ -51,7 +49,6 @@ export function FarmIntelligenceCard({ landId }: { landId: string }) {
         <Suspense fallback={null}>
           <EtoRainMiniTimeline series={timeline.data?.series} isLoading={timeline.isLoading} />
         </Suspense>
-      </CardContent>
-    </Card>
+    </section>
   );
 }

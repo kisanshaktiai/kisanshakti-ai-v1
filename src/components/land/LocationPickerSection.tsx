@@ -204,7 +204,7 @@ export function LocationPickerSection({
   return (
     <div>
       {!hideHeading && (
-        <h3 className="text-xs uppercase tracking-wide text-muted-foreground mb-2">
+        <h3 className="lf-cap uppercase tracking-wide text-muted-foreground mb-2">
           {t('lands.location.title', { defaultValue: 'Location' })} *
         </h3>
       )}
@@ -286,7 +286,7 @@ export function LocationPickerSection({
                     }
                   }}
                   placeholder={t('lands.location.searchPlaceholder', { defaultValue: 'Type to search…' })}
-                  className="h-12 pl-10 rounded-xl text-base"
+                  className="h-12 pl-10 rounded-2xl text-base"
                   autoFocus
                 />
               </div>
@@ -297,7 +297,7 @@ export function LocationPickerSection({
             {/* Missing-parent banner — instead of silently doing nothing, point the farmer at the right level. */}
             {missingParent && (
               <div className="mt-3 rounded-2xl border border-warning/50/60 bg-warning-soft dark:bg-warning/20 p-3 flex items-start gap-3">
-                <div className="flex-1 text-xs text-warning dark:text-warning">
+                <div className="flex-1 lf-cap text-warning dark:text-warning">
                   {missingParent === 'district' && t('lands.location.selectStateFirst', { defaultValue: 'Select State first to see districts.' })}
                   {missingParent === 'taluka'   && t('lands.location.selectDistrictFirst', { defaultValue: 'Select District first to see talukas.' })}
                   {missingParent === 'village'  && t('lands.location.selectTalukaFirst', { defaultValue: 'Select Taluka first to see villages.' })}
@@ -305,7 +305,7 @@ export function LocationPickerSection({
                 <Button
                   type="button"
                   size="sm"
-                  className="h-9 rounded-xl shrink-0"
+                  className="h-9 rounded-2xl shrink-0"
                   onClick={() => setPicker(parentLevel(missingParent))}
                 >
                   {missingParent === 'district' && t('lands.location.pickState', { defaultValue: 'Pick State' })}
@@ -318,7 +318,7 @@ export function LocationPickerSection({
             {/* Free-text fallback (works for district / taluka / village — sparse rows in DB) */}
             {!missingParent && (picker === 'village' || picker === 'district' || picker === 'taluka') && (
               <div className="mt-3 rounded-2xl border border-dashed border-border bg-muted/40 p-3 space-y-2">
-                <div className="text-xs text-muted-foreground">
+                <div className="lf-cap text-muted-foreground">
                   {picker === 'village' && t('lands.location.villageNotListed', { defaultValue: 'Not in the list? Type your village name and tap Use.' })}
                   {picker === 'district' && t('lands.location.districtNotListed', { defaultValue: 'Wrong district? Type the correct one and tap Use.' })}
                   {picker === 'taluka' && t('lands.location.talukaNotListed', { defaultValue: 'Wrong taluka? Type the correct one and tap Use.' })}
@@ -334,13 +334,13 @@ export function LocationPickerSection({
                           ? t('lands.location.districtTypeName', { defaultValue: 'Type district name' })
                           : t('lands.location.talukaTypeName', { defaultValue: 'Type taluka name' })
                     }
-                    className="h-11 rounded-xl"
+                    className="h-11 rounded-2xl"
                   />
                   <Button
                     type="button"
                     onClick={applyVillageFreeText}
                     disabled={!villageFreeText.trim()}
-                    className="h-11 rounded-xl shrink-0"
+                    className="h-11 rounded-2xl shrink-0"
                   >
                     {t('common.use', { defaultValue: 'Use' })}
                   </Button>
@@ -397,11 +397,11 @@ export function LocationPickerSection({
                           : t('common.noResults', { defaultValue: 'No matches' })}
                       </div>
                       {picker === 'state' ? (
-                        <div className="text-xs text-muted-foreground mt-2">
+                        <div className="lf-cap text-muted-foreground mt-2">
                           {t('lands.location.stateMustPick', { defaultValue: 'Try clearing the search — all 36 states are available.' })}
                         </div>
                       ) : (
-                        <div className="text-xs text-muted-foreground mt-2">
+                        <div className="lf-cap text-muted-foreground mt-2">
                           {t('lands.location.useTypedAbove', { defaultValue: 'Use the box above to enter it manually.' })}
                         </div>
                       )}

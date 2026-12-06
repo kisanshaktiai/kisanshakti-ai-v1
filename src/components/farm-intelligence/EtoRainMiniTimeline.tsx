@@ -56,14 +56,16 @@ export function EtoRainMiniTimeline({ series, isLoading }: EtoRainMiniTimelinePr
 
 
   return (
-    <div className="rounded-xl border border-border/60 bg-card p-4 space-y-2">
+    <div className="space-y-2 rounded-[var(--lf-r)] border border-border bg-card p-3">
       <div className="flex items-center gap-2">
-        <CloudRain className="h-4 w-4 text-primary" />
-        <span className="text-sm font-semibold text-foreground">{t('farmIntel.timeline.title')}</span>
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-2xl bg-primary/10 text-primary">
+          <CloudRain className="h-5 w-5" aria-hidden="true" />
+        </span>
+        <span className="lf-lab text-foreground">{t('farmIntel.timeline.title')}</span>
       </div>
 
       {isLoading ? (
-        <div className="h-32 animate-pulse rounded-lg bg-muted" />
+        <div className="h-32 animate-pulse rounded-2xl bg-muted" />
       ) : data.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t('farmIntel.no_data')}</p>
       ) : (
@@ -106,7 +108,7 @@ export function EtoRainMiniTimeline({ series, isLoading }: EtoRainMiniTimelinePr
         </div>
       )}
 
-      <div className="flex items-center gap-4 text-xs text-muted-foreground">
+      <div className="lf-cap flex flex-wrap items-center gap-x-4 gap-y-1 text-muted-foreground">
         <span className="flex items-center gap-1">
           <span className="h-2 w-2 rounded-sm bg-primary" />
           {t('farmIntel.timeline.rain')}

@@ -8,7 +8,6 @@ import {
   SheetTitle,
   SheetDescription,
 } from '@/components/ui/sheet';
-import { Badge } from '@/components/ui/badge';
 import { useQuery } from '@tanstack/react-query';
 import { envIntelligenceApi, type RiskEpisode, type LineageNode } from '@/services/envIntelligenceApi';
 import { useObservationLineage } from '@/hooks/useFarmIntelligence';
@@ -19,9 +18,10 @@ interface RiskEpisodeChipsProps {
 }
 
 const PHASE_STYLE: Record<string, string> = {
-  onset: 'bg-warning/15 text-warning border-warning/30',
-  active: 'bg-destructive/15 text-destructive border-destructive/30',
-  peak: 'bg-destructive/20 text-destructive border-destructive/40',
+  // Tint and border carry the level; the words stay in the page's text colour so they read on any tenant theme.
+  onset: 'bg-warning/15 text-foreground border-warning/40',
+  active: 'bg-destructive/10 text-foreground border-destructive/40',
+  peak: 'bg-destructive/20 text-foreground border-destructive/60',
   declining: 'bg-muted text-muted-foreground border-border',
 };
 
@@ -31,17 +31,19 @@ export function RiskEpisodeChips({ landId, episodes }: RiskEpisodeChipsProps) {
 
   if (!episodes.length) {
     return (
-      <div className="rounded-xl border border-border/60 bg-card p-4">
+      <div className="rounded-[var(--lf-r)] border border-border bg-card p-3">
         <p className="text-sm text-muted-foreground">{t('farmIntel.risk.none')}</p>
       </div>
     );
   }
 
   return (
-    <div className="rounded-xl border border-border/60 bg-card p-4 space-y-3">
+    <div className="space-y-2.5 rounded-[var(--lf-r)] border border-border bg-card p-3">
       <div className="flex items-center gap-2">
-        <AlertTriangle className="h-4 w-4 text-warning" />
-        <span className="text-sm font-semibold text-foreground">{t('farmIntel.risk.title')}</span>
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-2xl bg-warning/15 text-warning">
+          <AlertTriangle className="h-5 w-5" aria-hidden="true" />
+        </span>
+        <span className="lf-lab text-foreground">{t('farmIntel.risk.title')}</span>
       </div>
 
       <div className="flex flex-wrap gap-2">
@@ -53,22 +55,22 @@ export function RiskEpisodeChips({ landId, episodes }: RiskEpisodeChipsProps) {
               e.stopPropagation();
               setSelected(ep);
             }}
-            className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium ${
+            className={`lf-cap flex min-h-[44px] items-center gap-1.5 rounded-full border px-3.5 font-semibold ${
               PHASE_STYLE[ep.phase] ?? 'bg-muted text-muted-foreground border-border'
             }`}
           >
             <span>{t(`farmIntel.risk.codes.${ep.risk_code}`, { defaultValue: ep.risk_code })}</span>
             <span className="opacity-70">·</span>
             <span>{t(`farmIntel.risk.phase.${ep.phase}`, { defaultValue: ep.phase })}</span>
-            <Info className="h-3 w-3" />
+            <Info className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
           </button>
         ))}
       </div>
 
-      <p className="text-xs text-muted-foreground">{t('farmIntel.risk.tap_hint')}</p>
+      <p className="lf-cap text-muted-foreground">{t('farmIntel.risk.tap_hint')}</p>
 
       <Sheet open={!!selected} onOpenChange={(o) => !o && setSelected(null)}>
-        <SheetContent side="bottom" className="max-h-[85vh] overflow-y-auto bg-background">
+        <SheetContent side="bottom">
           {selected && <WhySheet landId={landId} episode={selected} />}
         </SheetContent>
       </Sheet>
@@ -98,11 +100,11 @@ function WhySheet({ landId, episode }: { landId: string; episode: RiskEpisode })
   return (
     <>
       <SheetHeader className="text-left">
-        <SheetTitle className="flex items-center gap-2">
+        <SheetTitle className="flex flex-wrap items-center gap-2">
           {t(`farmIntel.risk.codes.${episode.risk_code}`, { defaultValue: episode.risk_code })}
-          <Badge variant="outline">
+          <span className={`lf-cap rounded-full border px-2.5 py-0.5 font-semibold ${PHASE_STYLE[episode.phase] ?? 'bg-muted text-muted-foreground border-border'}`}>
             {t(`farmIntel.risk.phase.${episode.phase}`, { defaultValue: episode.phase })}
-          </Badge>
+          </span>
         </SheetTitle>
         <SheetDescription>{t('farmIntel.risk.why_desc')}</SheetDescription>
       </SheetHeader>
@@ -130,19 +132,19 @@ function WhySheet({ landId, episode }: { landId: string; episode: RiskEpisode })
               e.stopPropagation();
               setLineageObsId(p.obs_id === lineageObsId ? undefined : p.obs_id);
             }}
-            className="flex w-full items-center justify-between rounded-lg border border-border/60 bg-muted/40 px-3 py-2 text-left"
+            className="flex min-h-[48px] w-full items-center justify-between gap-2 rounded-2xl bg-muted/50 px-3 py-2 text-left"
           >
             <span className="text-sm text-foreground">{t(`farmIntel.properties.${p.property}`, { defaultValue: p.display_name })}</span>
-            <span className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+            <span className="flex shrink-0 items-center gap-2 text-sm font-semibold text-foreground">
               {p.value != null ? `${p.value.toFixed(1)}${p.unit ? ` ${p.unit}` : ''}` : '—'}
-              <ChevronRight className="h-4 w-4" />
+              <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
             </span>
           </button>
         ))}
       </div>
 
       {lineage?.tree && (
-        <div className="mt-4 rounded-lg border border-border/60 p-3">
+        <div className="mt-4 rounded-2xl border border-border p-3">
           <p className="mb-2 text-sm font-semibold text-foreground">{t('farmIntel.risk.how_computed')}</p>
           <LineageTree node={lineage.tree} depth={0} />
         </div>
@@ -156,13 +158,13 @@ function LineageTree({ node, depth }: { node: LineageNode; depth: number }) {
   return (
     <div style={{ paddingLeft: depth * 12 }} className="space-y-1">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs text-foreground">{t(`farmIntel.properties.${node.property}`, { defaultValue: node.display_name })}</span>
-        <span className="text-xs text-muted-foreground">
+        <span className="lf-cap text-foreground">{t(`farmIntel.properties.${node.property}`, { defaultValue: node.display_name })}</span>
+        <span className="lf-cap shrink-0 text-muted-foreground">
           {node.value != null ? `${node.value.toFixed(2)}${node.unit ? ` ${node.unit}` : ''}` : '—'}
         </span>
       </div>
       {node.method && (
-        <p className="text-xs text-muted-foreground">
+        <p className="lf-cap text-muted-foreground">
           {node.method.label}
           {node.method.authoritative_source ? ` · ${node.method.authoritative_source}` : ''}
         </p>
@@ -176,9 +178,9 @@ function LineageTree({ node, depth }: { node: LineageNode; depth: number }) {
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-lg bg-muted/50 py-2">
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="text-sm font-semibold text-foreground">{value}</p>
+    <div className="rounded-2xl bg-muted/50 px-1 py-2">
+      <p className="text-sm font-bold text-foreground">{value}</p>
+      <p className="lf-cap leading-tight text-muted-foreground">{label}</p>
     </div>
   );
 }

@@ -44,7 +44,7 @@ export function AreaDisplay({ area, pointsCount, title, onBack, mapType, onToggl
               <span className="truncate text-foreground">{title}</span>
             ) : (
               <>
-                <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-bold text-primary-foreground">
+                <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-primary px-1.5 lf-cap font-bold text-primary-foreground">
                   {pointsCount}
                 </span>
                 <span className="truncate text-muted-foreground">
@@ -83,9 +83,9 @@ export function AreaDisplay({ area, pointsCount, title, onBack, mapType, onToggl
               { value: area.guntha.toFixed(2), unit: t('lands.map.area.guntha') },
               { value: area.acres.toFixed(3), unit: t('lands.map.area.acres') },
             ].map(({ value, unit }) => (
-              <div key={unit} className="rounded-xl bg-primary/10 py-1.5">
+              <div key={unit} className="rounded-2xl bg-primary/10 py-1.5">
                 <div className="text-sm font-bold leading-tight text-primary tabular-nums">{value}</div>
-                <div className="text-xs text-muted-foreground">{unit}</div>
+                <div className="lf-cap text-muted-foreground">{unit}</div>
               </div>
             ))}
           </div>

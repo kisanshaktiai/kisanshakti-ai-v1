@@ -388,7 +388,7 @@ export function SmartLandConfirmCard({
               value={form.name}
               onChange={(e) => setForm(f => ({ ...f, name: e.target.value }))}
               placeholder={t('lands.smartConfirm.namePlaceholder', { defaultValue: 'Name this land' })}
-              className="h-11 rounded-xl text-sm font-semibold"
+              className="h-11 rounded-2xl text-sm font-semibold"
               aria-label={t('lands.smartConfirm.name', { defaultValue: 'Land name' })}
             />
             <p className="lf-fs-cap text-muted-foreground mt-1 truncate">
@@ -482,7 +482,7 @@ export function SmartLandConfirmCard({
           />
           <div className="rounded-2xl border border-border bg-card p-3 space-y-3">
             <div>
-              <Label className="text-xs">
+              <Label className="lf-cap">
                 {t('lands.smartConfirm.sowedOn', { defaultValue: 'When was it sowed?' })} *
               </Label>
               <div className="mt-2">
@@ -495,7 +495,7 @@ export function SmartLandConfirmCard({
             </div>
 
             <div>
-              <Label className="text-xs">
+              <Label className="lf-cap">
                 {t('lands.smartConfirm.landPrep', { defaultValue: 'Land prepared' })}
               </Label>
               <div className="grid grid-cols-3 gap-2 mt-1.5">
@@ -509,7 +509,7 @@ export function SmartLandConfirmCard({
                     type="button"
                     onClick={() => setForm(f => ({ ...f, land_prep_offset_days: opt.d }))}
                     className={cn(
-                      'rounded-xl px-2 py-2.5 text-xs border min-h-[44px] active:scale-[0.97]',
+                      'rounded-2xl px-2 py-2.5 lf-cap border min-h-[44px] active:scale-[0.97]',
                       form.land_prep_offset_days === opt.d
                         ? 'bg-primary text-primary-foreground border-primary'
                         : 'bg-card border-border',
@@ -522,7 +522,7 @@ export function SmartLandConfirmCard({
             </div>
 
             {cycle.expectedHarvestDate && (
-              <div className="text-xs text-muted-foreground bg-muted/60 rounded-xl p-2.5 space-y-1">
+              <div className="lf-cap text-muted-foreground bg-muted/60 rounded-2xl p-2.5 space-y-1">
                 <div>
                   <span className="font-medium text-foreground">
                     {t('lands.smartConfirm.expectedHarvest', { defaultValue: 'Expected harvest' })}:
@@ -602,12 +602,12 @@ export function SmartLandConfirmCard({
                 )}
               >
                 <span className="text-xl">{ownershipEmoji(kind)}</span>
-                <span className="text-xs font-medium mt-1">{ownershipLabel(kind, t)}</span>
+                <span className="lf-cap font-medium mt-1">{ownershipLabel(kind, t)}</span>
               </button>
             ))}
           </div>
           <div>
-            <Label htmlFor="survey" className="text-xs">
+            <Label htmlFor="survey" className="lf-cap">
               {t('lands.smartConfirm.survey', { defaultValue: 'Survey number (optional)' })}
             </Label>
             <Input
@@ -615,7 +615,7 @@ export function SmartLandConfirmCard({
               value={form.survey_number}
               onChange={(e) => setForm(f => ({ ...f, survey_number: e.target.value }))}
               placeholder="e.g. 123/A"
-              className="h-11 rounded-xl mt-1"
+              className="h-11 rounded-2xl mt-1"
             />
           </div>
         </ReviewCard>
@@ -639,7 +639,7 @@ export function SmartLandConfirmCard({
             onClick={() => setPicker('previous_crop')}
           />
           <div>
-            <Label className="text-xs">
+            <Label className="lf-cap">
               {t('lands.smartConfirm.lastHarvest', { defaultValue: 'Last harvest month' })}
             </Label>
             <div className="mt-2">
@@ -666,7 +666,7 @@ export function SmartLandConfirmCard({
             value={form.notes}
             onChange={(e) => setForm(f => ({ ...f, notes: e.target.value }))}
             rows={3}
-            className="rounded-xl"
+            className="rounded-2xl"
             placeholder={t('lands.smartConfirm.notesPlaceholder', { defaultValue: 'Anything else worth remembering…' })}
           />
           <label className="flex items-center justify-between rounded-2xl border border-border bg-background px-4 py-3">
@@ -739,7 +739,7 @@ export function SmartLandConfirmCard({
                     <Sparkles className="h-3 w-3" />
                     {t('lands.smartConfirm.suggestedCrops', { defaultValue: 'Suggested for your field' })}
                   </div>
-                  <div className="flex gap-2 overflow-x-auto -mx-1 px-1 pb-1">
+                  <div className="flex flex-wrap gap-2">
                     {crops.slice(0, 8).map((c) => (
                       <button
                         key={c.id}
@@ -748,7 +748,7 @@ export function SmartLandConfirmCard({
                           id: c.id, value: c.value, label: c.label,
                           duration_days: c.duration_days,
                         })}
-                        className="shrink-0 rounded-full border border-border bg-card px-3 py-1.5 text-xs active:scale-[0.97]"
+                        className="min-h-[44px] rounded-full border border-border bg-card px-3.5 lf-cap font-semibold active:scale-[0.97]"
                       >
                         {c.label_local || c.label_hi || c.label_mr || c.label}
                         {c.duration_days ? <span className="text-muted-foreground ml-1">· {c.duration_days}d</span> : null}

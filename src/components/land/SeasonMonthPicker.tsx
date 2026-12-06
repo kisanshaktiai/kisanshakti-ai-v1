@@ -81,14 +81,14 @@ export function SeasonMonthPicker({
   return (
     <div className="space-y-2.5" aria-label={ariaLabel}>
       {/* Year row */}
-      <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+      <div className="flex flex-wrap gap-1.5">
         {years.map(y => (
           <button
             key={y}
             type="button"
             onClick={() => setYear(y)}
             className={cn(
-              'shrink-0 px-3 h-9 rounded-full border text-sm font-medium min-w-[52px]',
+              'shrink-0 px-3.5 h-11 rounded-full border text-sm font-semibold min-w-[56px]',
               'transition-colors active:scale-[0.96]',
               parsed.year === y
                 ? 'bg-foreground text-background border-foreground'
@@ -110,7 +110,7 @@ export function SeasonMonthPicker({
               type="button"
               onClick={() => setMonth(m.idx)}
               className={cn(
-                'h-11 rounded-xl border text-sm font-medium',
+                'h-11 rounded-2xl border text-sm font-medium',
                 'transition-colors active:scale-[0.96]',
                 seasonClass(m.season, active),
               )}
@@ -136,7 +136,7 @@ export function SeasonMonthPicker({
           type="date"
           value={value || ''}
           onChange={(e) => onChange(e.target.value || undefined)}
-          className="h-11 rounded-xl"
+          className="h-11 rounded-2xl"
         />
       )}
     </div>

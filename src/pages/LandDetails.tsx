@@ -456,7 +456,7 @@ export default function LandDetails() {
       </section>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="flex flex-col gap-3">
-        <TabsList className="flex h-auto w-full justify-start gap-2 overflow-x-auto rounded-none bg-transparent" style={{ padding: '4px var(--lf-gut)' }}>
+        <TabsList className="flex h-auto w-full flex-wrap justify-start gap-2 rounded-none bg-transparent" style={{ padding: '4px var(--lf-gut)' }}>
           {tabs.map((tab) => (
             <TabsTrigger
               key={tab.id}
@@ -608,21 +608,21 @@ export default function LandDetails() {
 
       {/* Delete Confirmation Dialog */}
       <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
-        <AlertDialogContent className="max-w-md mx-4 rounded-2xl">
+        <AlertDialogContent>
           <AlertDialogHeader>
-            <div className="mx-auto w-16 h-16 rounded-full bg-destructive/10 flex items-center justify-center mb-4">
-              <AlertTriangle className="h-8 w-8 text-destructive" />
+            <div className="mb-1 grid h-12 w-12 place-items-center rounded-2xl bg-destructive/10">
+              <AlertTriangle className="h-6 w-6 text-destructive" aria-hidden="true" />
             </div>
-            <AlertDialogTitle className="text-xl text-center">{t('lands.details.delete.dialog_title')}</AlertDialogTitle>
-            <AlertDialogDescription className="text-center text-base">
+            <AlertDialogTitle>{t('lands.details.delete.dialog_title')}</AlertDialogTitle>
+            <AlertDialogDescription className="text-base">
               {t('lands.details.delete.dialog_description', { name: land.name })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="flex-col sm:flex-row gap-2">
-            <AlertDialogCancel className="min-h-[48px] rounded-xl font-medium">{t('lands.details.delete.cancel')}</AlertDialogCancel>
+            <AlertDialogCancel>{t('lands.details.delete.cancel')}</AlertDialogCancel>
             <AlertDialogAction 
               onClick={handleDelete} 
-              className="min-h-[48px] rounded-xl bg-destructive hover:bg-destructive/90 font-medium"
+              className="bg-destructive bg-none text-destructive-foreground hover:bg-destructive/90"
             >
               {t('lands.details.delete.confirm')}
             </AlertDialogAction>

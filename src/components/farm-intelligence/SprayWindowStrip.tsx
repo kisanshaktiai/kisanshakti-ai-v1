@@ -34,7 +34,7 @@ export function SprayWindowStrip({ window: windowData, score }: SprayWindowStrip
 
   if (slots.length === 0) {
     return (
-      <div className="rounded-xl border border-border/60 bg-card p-4">
+      <div className="rounded-[var(--lf-r)] border border-border bg-card p-3">
         <p className="text-sm text-muted-foreground">{t('farmIntel.no_data')}</p>
       </div>
     );
@@ -44,38 +44,43 @@ export function SprayWindowStrip({ window: windowData, score }: SprayWindowStrip
   const bestIdx = slots.findIndex((s) => s === 'good');
 
   return (
-    <div className="rounded-xl border border-border/60 bg-card p-4 space-y-3">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <SprayCan className="h-4 w-4 text-primary" />
-          <span className="text-sm font-semibold text-foreground">{t('farmIntel.spray.title')}</span>
+    <div className="space-y-2.5 rounded-[var(--lf-r)] border border-border bg-card p-3">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-2xl bg-primary/10 text-primary">
+            <SprayCan className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <span className="lf-lab text-foreground">{t('farmIntel.spray.title')}</span>
         </div>
         {score != null && (
-          <span className="text-xs font-medium text-muted-foreground">
+          <span className="lf-cap shrink-0 rounded-full border border-border bg-muted px-2.5 py-0.5 font-semibold text-muted-foreground">
             {t('farmIntel.spray.score', { value: Math.round(Number(score) * 100) })}
           </span>
         )}
       </div>
 
-      <div className="flex gap-1 overflow-x-auto pb-1">
-        {slots.map((s, i) => (
-          <div key={i} className="flex min-w-[28px] flex-col items-center gap-1">
-            <div className={`h-8 w-full rounded-sm ${CLASS_MAP[s]}`} aria-label={t(`farmIntel.spray.${s}`)} />
-            <span className="text-xs text-muted-foreground">{(startHour + i) % 24}</span>
-          </div>
-        ))}
-      </div>
-
-      <p className="text-xs text-muted-foreground">
+      <p className="text-sm font-semibold text-foreground">
         {bestIdx >= 0
           ? t('farmIntel.spray.best_window', { hour: (startHour + bestIdx) % 24 })
           : t('farmIntel.spray.no_window')}
       </p>
 
-      <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+      {/* Every hour fits the width; the hour is written under every third bar. */}
+      <div className="grid gap-0.5" style={{ gridTemplateColumns: `repeat(${slots.length}, minmax(0, 1fr))` }}>
+        {slots.map((s, i) => (
+          <div key={i} className="min-w-0">
+            <div className={`h-7 w-full rounded-[3px] ${CLASS_MAP[s]}`} role="img" aria-label={`${(startHour + i) % 24}:00 ${t(`farmIntel.spray.${s}`)}`} />
+            <span className="lf-cap block h-4 overflow-visible whitespace-nowrap text-muted-foreground" aria-hidden="true">
+              {i % 3 === 0 ? (startHour + i) % 24 : ''}
+            </span>
+          </div>
+        ))}
+      </div>
+
+      <div className="lf-cap flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground">
         {(['good', 'caution', 'avoid'] as Suitability[]).map((s) => (
-          <span key={s} className="flex items-center gap-1">
-            <span className={`h-2 w-2 rounded-full ${CLASS_MAP[s]}`} />
+          <span key={s} className="flex items-center gap-1.5">
+            <span className={`h-2.5 w-2.5 rounded-full ${CLASS_MAP[s]}`} aria-hidden="true" />
             {t(`farmIntel.spray.${s}`)}
           </span>
         ))}

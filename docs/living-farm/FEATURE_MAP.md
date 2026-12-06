@@ -301,3 +301,10 @@ Two links corrected (2026-11-30):
 - `components/provider/ProviderUi.tsx`: `TileGrid` (three across = icon over name, two across = icon beside name), the page footer (sticks at the end of the scroll area with the strip under it filled; the page drops its own bottom padding when it has a footer), `PrimaryAction` (48 px; grey when it cannot be pressed), `StatusBadge` busy tone (words in the page text colour), `Question`.
 - `pages/provider/ProviderServiceForm.tsx`: kinds of work three across, nine before "see all".
 - Used by every provider form and by the farmer's ask-for-work and provider-list screens.
+
+## Every popup and card; the land screens (2026-12-06)
+- `components/ui/dialog.tsx`, `alert-dialog.tsx`, `sheet.tsx`, `drawer.tsx`: one modern base for every popup. A dialog is a rounded card with a margin, never taller than the screen; buttons stack on a phone at 48 px; bottom sheets and drawers have rounded tops and respect the phone's bottom inset; the close label follows the language.
+- `components/ui/card.tsx`, `badge.tsx`: flatter, rounder cards with tighter padding; badges at 13 px with no shadow.
+- `components/farm-intelligence/*`: the land page's farm-intelligence block is a heading with flat panels (water bar with trigger mark, spray hours that fit the width, risk chips at 44 px, rain timeline). The irrigation urgency is shown in the farmer's language.
+- `pages/LandDetails.tsx` (tabs wrap; delete dialog), `pages/LandManagement.tsx` (filters wrap), `components/land/AnchorClarificationCard.tsx`, `ReviewCard.tsx`, `AreaDisplay.tsx`, `SmartLandConfirmCard.tsx`, `LocationPickerSection.tsx`, `SeasonMonthPicker.tsx`, `CropSelectionCard.tsx`: text sizes, tap sizes, corners, no sideways rows.
+- Not rendered anywhere (left untouched): `LandCard.tsx`, `CropManagementDialog.tsx`, `LandFormDialog.tsx`, `NDVIAlertBanner.tsx`, `SeasonPicker.tsx`.

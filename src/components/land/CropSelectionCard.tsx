@@ -252,7 +252,7 @@ export function CropSelectionCard({
           {/* Touch Ripple Effect Indicator */}
           {!value && (
             <div className="absolute bottom-2 left-1/2 transform -translate-x-1/2">
-              <span className="text-xs text-muted-foreground/50">{t('lands.wizard.tap_to_select')}</span>
+              <span className="lf-cap text-muted-foreground/50">{t('lands.wizard.tap_to_select')}</span>
             </div>
           )}
         </Card>
@@ -276,7 +276,7 @@ export function CropSelectionCard({
                       variant="ghost"
                       size="icon"
                       onClick={handleBack}
-                      className="h-10 w-10 rounded-xl"
+                      className="h-10 w-10 rounded-2xl"
                     >
                       <ChevronLeft className="h-5 w-5" />
                     </Button>
@@ -285,7 +285,7 @@ export function CropSelectionCard({
                       variant="ghost"
                       size="icon"
                       onClick={handleClose}
-                      className="h-10 w-10 rounded-xl"
+                      className="h-10 w-10 rounded-2xl"
                     >
                       <X className="h-5 w-5" />
                     </Button>
@@ -299,7 +299,7 @@ export function CropSelectionCard({
                         </span>
                       )}
                     </h2>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="lf-cap text-muted-foreground">
                       {step === 'groups' 
                         ? t('lands.wizard.select_crop_category')
                         : t('lands.wizard.select_crop')
@@ -319,7 +319,7 @@ export function CropSelectionCard({
                     placeholder={t('lands.wizard.search_crops')}
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="pl-10 h-12 rounded-xl bg-muted/30 border-border/50"
+                    className="pl-10 h-12 rounded-2xl bg-muted/30 border-border/50"
                   />
                 </div>
               </div>
@@ -357,13 +357,13 @@ export function CropSelectionCard({
                       )}
                     >
                       <motion.span 
-                        className="text-3xl sm:text-4xl filter drop-shadow-lg"
+                        className="text-3xl sm:text-4xl"
                         whileHover={{ rotate: [0, -5, 5, 0], scale: 1.1 }}
                         transition={{ duration: 0.4 }}
                       >
                         {group.group_icon}
                       </motion.span>
-                      <span className="text-xs font-semibold text-center text-foreground/80 group-hover:text-foreground leading-tight">
+                      <span className="lf-cap font-semibold text-center text-foreground/80 group-hover:text-foreground leading-tight">
                         {displayGroupName(group)}
                       </span>
                       <ChevronRight className="absolute bottom-2 right-2 w-4 h-4 text-muted-foreground/50 group-hover:text-primary transition-colors" />
@@ -416,13 +416,13 @@ export function CropSelectionCard({
                         
                         <div className="text-center space-y-0.5">
                           <p className={cn(
-                            "text-xs font-semibold leading-tight",
+                            "lf-cap font-semibold leading-tight",
                             isSelected ? "text-primary" : "text-foreground/80"
                           )}>
                             {displayCropName(crop)}
                           </p>
                           {crop.label !== displayCropName(crop) && (
-                            <p className="text-xs text-muted-foreground leading-tight">
+                            <p className="lf-cap text-muted-foreground leading-tight">
                               {crop.label}
                             </p>
                           )}
@@ -430,7 +430,7 @@ export function CropSelectionCard({
                         
                         {/* Badges */}
                         {crop.is_popular && (
-                          <Badge variant="secondary" className="text-xs px-1.5 py-0 bg-warning/20 text-warning border-warning/30">
+                          <Badge variant="secondary" className="lf-cap px-1.5 py-0 bg-warning/20 text-warning border-warning/30">
                             <Sparkles className="w-2 h-2 mr-0.5" />
                             {t('lands.wizard.popular')}
                           </Badge>

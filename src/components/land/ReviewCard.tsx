@@ -78,7 +78,7 @@ export function ReviewCard({
           </div>
           {summary && (
             <p className={cn(
-              'text-xs mt-0.5 truncate',
+              'lf-cap mt-0.5 truncate',
               state === 'empty' ? 'text-muted-foreground italic' : 'text-muted-foreground',
             )}>
               {summary}
@@ -97,14 +97,14 @@ export function ReviewCard({
 
       {/* AI confirm-by-tap row */}
       {state === 'ai' && !open && (
-        <div className="mt-3 flex items-center gap-2">
-          <p className="text-xs text-muted-foreground flex-1">
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <p className="lf-cap text-muted-foreground flex-1 min-w-0">
             {t('lands.smartConfirm.aiPrompt', { defaultValue: 'AI guessed this. Looks right?' })}
           </p>
           <button
             type="button"
             onClick={(e) => { e.stopPropagation(); onConfirm?.(); }}
-            className="h-9 px-3 rounded-full bg-success text-white text-xs font-semibold inline-flex items-center gap-1 active:scale-95"
+            className="h-11 px-4 rounded-full bg-success text-success-foreground lf-cap font-semibold inline-flex items-center gap-1.5 active:scale-95"
           >
             <Check className="h-3.5 w-3.5" />
             {t('common.yes', { defaultValue: 'Yes' })}
@@ -112,7 +112,7 @@ export function ReviewCard({
           <button
             type="button"
             onClick={(e) => { e.stopPropagation(); onEdit ? onEdit() : setOpen(true); }}
-            className="h-9 px-3 rounded-full bg-card border border-border text-xs font-semibold inline-flex items-center gap-1 active:scale-95"
+            className="h-11 px-4 rounded-full bg-card border border-border lf-cap font-semibold inline-flex items-center gap-1.5 active:scale-95"
           >
             <Pencil className="h-3.5 w-3.5" />
             {t('common.change', { defaultValue: 'Change' })}

@@ -29,7 +29,7 @@ export function IrrigationGauge({ depletionMm, rawMm, tawMm, etcMm, irrigationNe
 
   if (!taw) {
     return (
-      <div className="rounded-xl border border-border/60 bg-card p-4">
+      <div className="rounded-[var(--lf-r)] border border-border bg-card p-3">
         <p className="text-sm text-muted-foreground">{t('farmIntel.no_data')}</p>
       </div>
     );
@@ -49,40 +49,39 @@ export function IrrigationGauge({ depletionMm, rawMm, tawMm, etcMm, irrigationNe
   const urgencyLabel = urgency && urgency !== 'NONE' ? urgency : null;
 
   return (
-    <div className="rounded-xl border border-border/60 bg-card p-4 space-y-3">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Droplets className="h-4 w-4 text-primary" />
-          <span className="text-sm font-semibold text-foreground">
-            {t('farmIntel.irrigation.title')}
+    <div className="space-y-2.5 rounded-[var(--lf-r)] border border-border bg-card p-3">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-2xl bg-primary/10 text-primary">
+            <Droplets className="h-5 w-5" aria-hidden="true" />
           </span>
+          <span className="lf-lab text-foreground">{t('farmIntel.irrigation.title')}</span>
         </div>
         <span
-          className={`text-xs font-semibold ${needsIrrigation ? 'text-destructive' : 'text-muted-foreground'}`}
+          className={`lf-cap shrink-0 rounded-full border px-2.5 py-0.5 font-semibold ${needsIrrigation ? 'border-destructive/40 bg-destructive/10 text-foreground' : 'border-border bg-muted text-muted-foreground'}`}
         >
-          {urgencyLabel ?? t(statusKey, irrigationNeeded == null ? 'No decision' : undefined)}
+          {urgencyLabel
+            ? t(`alerts.water.urgency_${urgencyLabel}`, { defaultValue: urgencyLabel })
+            : t(statusKey, irrigationNeeded == null ? 'No decision' : undefined)}
         </span>
       </div>
 
-      {/* Bucket */}
-      <div className="relative h-24 w-full overflow-hidden rounded-lg border border-border/60 bg-muted">
-        <div
-          className={`absolute bottom-0 left-0 w-full transition-all duration-500 ${barColor}`}
-          style={{ height: `${fillPct}%` }}
-        />
-        {/* Trigger line */}
-        <div
-          className="absolute left-0 w-full border-t-2 border-dashed border-foreground/40"
-          style={{ bottom: `${triggerPct}%` }}
-        >
-          <span className="absolute -top-4 right-1 text-xs font-medium text-foreground/70">
-            {t('farmIntel.irrigation.trigger')}
-          </span>
-        </div>
-        <div className="absolute inset-0 flex items-center justify-center">
-          <span className="text-lg font-bold text-foreground drop-shadow">{fillPct}%</span>
+      {/* How full the root zone is, with the line below which the crop needs water */}
+      <div className="flex items-center gap-3">
+        <span className="text-2xl font-bold leading-none text-foreground">{fillPct}%</span>
+        <div className="relative h-4 flex-1 rounded-full bg-muted">
+          <div className={`h-full rounded-full transition-all duration-500 motion-reduce:transition-none ${barColor}`} style={{ width: `${fillPct}%` }} />
+          <div
+            className="absolute -bottom-1 -top-1 border-l-2 border-dashed border-foreground/60"
+            style={{ left: `${triggerPct}%` }}
+            aria-hidden="true"
+          />
         </div>
       </div>
+      <p className="lf-cap flex items-center gap-1.5 text-muted-foreground">
+        <span className="h-3 border-l-2 border-dashed border-foreground/60" aria-hidden="true" />
+        {t('farmIntel.irrigation.trigger')}
+      </p>
 
       <div className="grid grid-cols-3 gap-2 text-center">
         <Metric label={t('farmIntel.irrigation.available')} value={`${remaining.toFixed(0)} mm`} />
@@ -98,9 +97,9 @@ export function IrrigationGauge({ depletionMm, rawMm, tawMm, etcMm, irrigationNe
 
 function Metric({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-lg bg-muted/50 py-2">
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="text-sm font-semibold text-foreground">{value}</p>
+    <div className="rounded-2xl bg-muted/50 px-1 py-2">
+      <p className="text-sm font-bold text-foreground">{value}</p>
+      <p className="lf-cap leading-tight text-muted-foreground">{label}</p>
     </div>
   );
 }

@@ -259,7 +259,7 @@ export default function LandManagement() {
           </Sheet>
         </div>
 
-        <div className="flex gap-2 overflow-x-auto" role="group" aria-label={t('lands.filter.by_label')}>
+        <div className="flex flex-wrap gap-2" role="group" aria-label={t('lands.filter.by_label')}>
           {filters.map((filter) => (
             <button key={filter.id} type="button" onClick={() => setFilterBy(filter.id)} aria-pressed={filterBy === filter.id} className={chip(filterBy === filter.id)} style={{ minHeight: 44 }}>{filter.label}</button>
           ))}
