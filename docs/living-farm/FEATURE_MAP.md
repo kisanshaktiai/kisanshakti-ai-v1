@@ -382,3 +382,9 @@ Two links corrected (2026-11-30):
 ## 2026-12-07 — Market prices tab: compact top bar
 - `market-intelligence/MarketPriceIntelligence.tsx`: the top is two short rows — produce/livestock switch + search + refresh, then the crop chooser + one Filters button. Crop type and market distance moved into a bottom sheet; what is switched on shows as removable chips. The three-number strip is gone (total stays on the list header, each distance group shows its own count). Same handlers and server calls as before.
 - `CropGroupButtons.tsx`: `variant="pills"` for the sheet.
+
+## 2026-12-07 — First-run tour rebuilt; audit of what is still old
+- `components/onboarding/FeatureWalkthrough.tsx`: rebuilt for the Living Farm home. Six steps (welcome, weather chip, Day, Land, Ask, All), every word from `tour.*` in `en.json` / `hi.json` / `mr.json`, read aloud in the app language. Was ten steps written for the old Home page with the text of three languages typed in the code, English titles, and a Next button whose label was not visible. No animation library.
+- `mr` bundles: the letter in "ॲप" was stored as two code points that drew a dotted circle on screen; 18 strings corrected.
+- `subscription.gate.quota_exceeded` / `feature_unknown` added to en/hi/mr (the toast showed English).
+- Audit by import reachability (664 files reachable from `main.tsx`): `pages/Home.tsx` and its home cards are not routed (FieldHome is the home). Still old and live: chat cards (other session), `HindenburgMenu`, `PWAInstallBanner`, voice hint/mic overlays, `ReelsPage`/`VideoReelsViewer`, `AIScheduleDashboard` + `MarketingInsightsDashboard`, `ErrorBoundary` English strings, `VarietySubmitDialog`. `CropPhotoCapture` renders clean already (small text sizes only).

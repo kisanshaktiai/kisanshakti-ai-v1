@@ -502,6 +502,14 @@
       "feature_disabled": {
         "title": "Premium feature",
         "body": "Upgrade your plan to unlock this feature."
+      },
+      "quota_exceeded": {
+        "title": "Today's limit reached",
+        "body": "You have used today's limit for this feature. See the plans for more."
+      },
+      "feature_unknown": {
+        "title": "Not in your plan",
+        "body": "This feature is not available on your plan."
       }
     }
   },
@@ -515,7 +523,38 @@
     "listen": "Listen",
     "next": "Next",
     "skip": "Skip",
-    "done": "Done"
+    "done": "Done",
+    "steps": {
+      "welcome": {
+        "title": "Welcome",
+        "body": "Let us see how this app works. It takes less than a minute. Tap Next."
+      },
+      "weather": {
+        "title": "Today's weather",
+        "body": "The weather at your farm today. Tap it to see the coming hours and days."
+      },
+      "schedule": {
+        "title": "Today's work",
+        "body": "The work planned for your crops today, and what comes next."
+      },
+      "ndvi": {
+        "title": "Your fields",
+        "body": "All your fields: crop, soil, and how each field looks from the satellite."
+      },
+      "mic": {
+        "title": "Ask anything",
+        "body": "Tap here to ask a question by speaking or typing, or to show a photo of your crop."
+      },
+      "market": {
+        "title": "Everything else",
+        "body": "Market rates, schemes, community and all other pages are here."
+      }
+    },
+    "prev": "Back",
+    "mute": "Turn voice off",
+    "unmute": "Turn voice on",
+    "label": "App tour",
+    "step_of": "{{current}} / {{total}}"
   },
   "languageSelect": {
     "title": "Choose your language",
