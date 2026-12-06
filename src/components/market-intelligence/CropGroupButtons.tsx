@@ -14,7 +14,7 @@ export function CropGroupButtons({ groups, selectedGroup, onSelectGroup, isLoadi
   const label = (group: CropGroup) => i18n.language.startsWith('mr') ? group.name : i18n.language.startsWith('hi') ? group.hi : group.en;
   return (
     <Select value={selectedGroup || 'all'} onValueChange={onSelectGroup} disabled={isLoading}>
-      <SelectTrigger className="h-11 min-w-0 rounded-lg border-border bg-card text-sm" aria-label={t('market.intelligence.cropType')}>
+      <SelectTrigger className="h-11 min-w-0 rounded-full border-border bg-card text-sm" aria-label={t('market.intelligence.cropType')}>
         <SelectValue placeholder={t('market.intelligence.cropType')} />
       </SelectTrigger>
       <SelectContent className="max-h-80">
