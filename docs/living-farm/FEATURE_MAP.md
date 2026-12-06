@@ -352,3 +352,7 @@ Two links corrected (2026-11-30):
 - `components/weather/FarmingRecommendations.tsx`: three tiles in one row (was a sideways row). No animation library in these files.
 - `pages/Weather.tsx`: uses the pieces above; no data or location logic touched (`useWeather`, `useLandWeatherState` calls unchanged).
 - `weather.farming.unavailable` added to en/hi/mr (the key was missing, so English showed in every language).
+
+## 2026-12-06 — Shared trend chart; market price trend
+- New `components/charts/TrendChart.tsx`: one value over time as plain SVG (line, soft fill, optional low–high band, highest/lowest dots, slide or tap to read a point, arrow keys). No chart library.
+- `components/market-intelligence/PriceComparisonChart.tsx`: uses TrendChart (was recharts with 10px axis text); days sorted oldest to newest; the day's min–max rate shown as a band when stored; a typed state name removed from the non-embedded header; 44px buttons.
