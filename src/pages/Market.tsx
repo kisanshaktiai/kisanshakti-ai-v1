@@ -194,7 +194,7 @@ export default function Market() {
         {/* Four equal tabs, icon over word */}
         <div className="mx-auto max-w-screen-md" style={{ padding: '0 var(--lf-gut) 10px' }}>
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-            <TabsList className="grid h-auto w-full grid-cols-4 gap-1 rounded-[var(--lf-r)] border border-border bg-muted p-1">
+            <TabsList data-guide="market-tabs" className="grid h-auto w-full grid-cols-4 gap-1 rounded-[var(--lf-r)] border border-border bg-muted p-1">
               {tabs.map((tab) => (
                 <TabsTrigger
                   key={tab.id}

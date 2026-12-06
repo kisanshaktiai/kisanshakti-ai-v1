@@ -174,7 +174,7 @@ export function MarketPriceIntelligence() {
   return (
     <div className="min-w-0 space-y-3 pb-6">
       {/* Top bar: two short rows. What kind of market + search + refresh; then the crop and one Filters button. */}
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2" data-guide="market-kind">
         <Tabs value={scope} onValueChange={handleScopeChange} className="min-w-0 flex-1">
           <TabsList className="grid h-auto w-full grid-cols-2 rounded-full p-0.5">
             <TabsTrigger value="produce" className="h-10 min-w-0 gap-1.5 rounded-full px-2 text-sm"><Wheat className="h-4 w-4 shrink-0" /><span className="truncate">{t('market.intelligence.produce')}</span></TabsTrigger>
@@ -190,7 +190,7 @@ export function MarketPriceIntelligence() {
         </Button>
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2" data-guide="market-crop">
         <div className="min-w-0 flex-1"><CropChips crops={crops} selectedCrop={selectedCrop} onSelectCrop={handleCropChange} isLoading={isLoading} /></div>
         <Button variant="surface" onClick={() => setFiltersOpen(true)} aria-haspopup="dialog"
           className={cn('h-11 flex-shrink-0 gap-1.5 rounded-full border-border bg-card px-3.5 text-sm font-semibold', activeFilters > 0 && 'border-primary text-primary')}>
@@ -253,6 +253,7 @@ export function MarketPriceIntelligence() {
         </SheetContent>
       </Sheet>
 
+      <div data-guide="market-list">
       {/* Section: Today's prices, nearest markets first */}
       <Section
         title={t('market.intelligence.latestPrices')}
@@ -292,6 +293,7 @@ export function MarketPriceIntelligence() {
           </Button>}
         </div>
       </Section>
+      </div>
 
       {scope === 'produce' && <>
       {/* Section: Trend */}

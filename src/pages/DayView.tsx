@@ -103,7 +103,7 @@ export default function DayView() {
     <div className="lf-home">
       <LandBar lands={lands} land={land} onChoose={choose} />
 
-      <div className="lf-scene lf-scene-day">
+      <div className="lf-scene lf-scene-day" data-guide="day-arc">
         <div className="lf-stage" style={{ aspectRatio: `${ARC_W} / ${ARC_H}`, ['--lf-ar' as string]: `${ARC_W} / ${ARC_H}` }}>
           <svg viewBox={`0 0 ${ARC_W} ${ARC_H}`} role="img" aria-label={t('living.day.label')}>
             <path d={arcPath(0, 1)} fill="none" stroke="hsl(var(--foreground) / 0.08)" strokeWidth="22" strokeLinecap="round" />
@@ -134,7 +134,7 @@ export default function DayView() {
         </div>
       )}
 
-      <div className="flex gap-0.5" style={{ padding: '0 var(--lf-gut)' }} role="tablist" aria-label={t('living.day.week')}>
+      <div className="flex gap-0.5" style={{ padding: '0 var(--lf-gut)' }} role="tablist" aria-label={t('living.day.week')} data-guide="week">
         {days.map((d) => {
           const date = new Date(`${d}T12:00:00+05:30`);
           const list = byDay.get(d) ?? [];
@@ -167,12 +167,12 @@ export default function DayView() {
         )}
         {hasSchedule && !tasksLoading && !tasksError && dayTasks.length === 0 && <Notice tone="ok" text={t('living.day.nothing_this_day')} />}
 
-        {dayTasks.map((task) => {
+        {dayTasks.map((task, taskIndex) => {
           const done = task.status === 'completed';
           const Icon = task.task_type === 'irrigation' ? Droplets : CalendarCheck;
           const speakingThis = isSpeaking && speakingId === task.id;
           return (
-            <article key={task.id} className="rounded-[var(--lf-r)] border border-border bg-card" style={{ padding: 'clamp(12px, 3.6vw, 18px)' }}>
+            <article key={task.id} data-guide={taskIndex === 0 ? 'task' : undefined} className="rounded-[var(--lf-r)] border border-border bg-card" style={{ padding: 'clamp(12px, 3.6vw, 18px)' }}>
               <div className="flex items-start gap-3">
                 <span className={`lf-tile ${done ? 'bg-success/15 text-success' : 'bg-primary/10 text-primary'}`}>{done ? <Check size={26} aria-hidden /> : <Icon size={26} aria-hidden />}</span>
                 <div className="min-w-0 flex-1">
@@ -201,7 +201,7 @@ export default function DayView() {
           );
         })}
 
-        <button type="button" onClick={() => navigate(land ? `/app/schedule?landId=${land.id}` : '/app/schedule')} className="flex items-center justify-center gap-1 rounded-full border border-border bg-card font-bold text-primary" style={{ minHeight: 'var(--lf-tap)', fontSize: 'var(--lf-fs-lab)' }}>
+        <button type="button" data-guide="full-schedule" onClick={() => navigate(land ? `/app/schedule?landId=${land.id}` : '/app/schedule')} className="flex items-center justify-center gap-1 rounded-full border border-border bg-card font-bold text-primary" style={{ minHeight: 'var(--lf-tap)', fontSize: 'var(--lf-fs-lab)' }}>
           {t('living.day.full_schedule')}<ChevronRight size={18} aria-hidden />
         </button>
       </div>

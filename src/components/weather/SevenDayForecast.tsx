@@ -133,7 +133,7 @@ export const SevenDayForecast: React.FC<SevenDayForecastProps> = ({ forecast, ra
   const numFont = { fontFamily: 'Inter, system-ui, sans-serif' } as const;
 
   return (
-    <section style={{ padding: '0 var(--lf-gut)' }} aria-label={t('weather.forecast.title')}>
+    <section data-guide="weather-week" style={{ padding: '0 var(--lf-gut)' }} aria-label={t('weather.forecast.title')}>
       <div className="rounded-[var(--lf-r)] border border-border bg-card" style={{ padding: 'clamp(12px, 3.6vw, 18px)' }}>
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
           <h2 className="lf-head flex items-center gap-2"><Calendar size={20} className="text-primary" aria-hidden />{t('weather.forecast.title')}</h2>

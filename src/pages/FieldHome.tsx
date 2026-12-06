@@ -120,8 +120,8 @@ export default function FieldHome() {
     <div className="lf-home">
       <LandBar lands={lands} land={land} onChoose={choose} />
 
-      <div className={`lf-scene ${night ? 'lf-scene-night' : ''}`}>
-        <button type="button" className="lf-now" data-tour="weather" style={readingRight ? { insetInlineStart: 'auto', left: 'auto', right: 'var(--lf-gut)', textAlign: 'right' } : undefined} onClick={() => navigate('/app/weather')} aria-label={t('home.weather')}>
+      <div className={`lf-scene ${night ? 'lf-scene-night' : ''}`} data-guide="field">
+        <button type="button" className="lf-now" data-tour="weather" data-guide="weather" style={readingRight ? { insetInlineStart: 'auto', left: 'auto', right: 'var(--lf-gut)', textAlign: 'right' } : undefined} onClick={() => navigate('/app/weather')} aria-label={t('home.weather')}>
           {currentWeather?.temp != null
             ? <div className="lf-stat">{Math.round(Number(currentWeather.temp))}°</div>
             : <div className="lf-stat text-muted-foreground">{weatherLoading ? '…' : '–'}</div>}
@@ -145,7 +145,7 @@ export default function FieldHome() {
         />
       </div>
 
-      <div className="lf-brief">
+      <div className="lf-brief" data-guide="advice">
         <div className="flex items-start gap-3">
           <div className="min-w-0 flex-1">
             <div className="lf-who"><span className="lf-spark" aria-hidden />{t('living.brief.who')}</div>

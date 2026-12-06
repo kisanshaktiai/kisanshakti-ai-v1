@@ -388,3 +388,11 @@ Two links corrected (2026-11-30):
 - `mr` bundles: the letter in "ॲप" was stored as two code points that drew a dotted circle on screen; 18 strings corrected.
 - `subscription.gate.quota_exceeded` / `feature_unknown` added to en/hi/mr (the toast showed English).
 - Audit by import reachability (664 files reachable from `main.tsx`): `pages/Home.tsx` and its home cards are not routed (FieldHome is the home). Still old and live: chat cards (other session), `HindenburgMenu`, `PWAInstallBanner`, voice hint/mic overlays, `ReelsPage`/`VideoReelsViewer`, `AIScheduleDashboard` + `MarketingInsightsDashboard`, `ErrorBoundary` English strings, `VarietySubmitDialog`. `CropPhotoCapture` renders clean already (small text sizes only).
+
+## 2026-12-07 — Helper robot ("Farm Friend") and page guides for the Living Farm UI
+- New `src/living/helper/`: `RobotFace` (original SVG, theme colours, mouth opens while talking), `guides.ts` (page → parts to point at, by `data-guide` words), `helperStore` (voice on/off, pages already offered, home tour done; persisted as `ks_helper_v1`), `GuideOverlay` (dim + spotlight + robot card, spoken aloud), `HelperButton` (corner button, one-time offer bubble, help sheet).
+- The robot replaces the speaker button in the floating corner (inner pages) and in the home header. Help sheet: explain this page (when it has a guide), read this page aloud (same reader as the old speaker, now `hooks/usePageReader.ts`), ask a farming question (opens the dock's Ask panel via the `living:ask` event; chat page where there is no dock), show the whole app again, voice on/off. Greets aloud with the page name on open.
+- Home tour = the home page guide (robot, land picker, field picture, weather, today's advice, Ask, bottom bar, language), started by itself on a farmer's first home visit. Other pages with a guide: the robot offers once per page in a bubble.
+- Guides: home, day, land, all, market, weather. `data-guide` words added to FieldHome, LandBar, LivingDock, DayView, LandCore, AllFeatures, Market, MarketPriceIntelligence, Weather, SevenDayForecast, LandAgronomyPanel.
+- Removed: `components/onboarding/FeatureWalkthrough.tsx`, `hooks/useFeatureWalkthrough.ts` (old tour). Text: `helper.*` in en/hi/mr root bundles; `tour.steps` removed.
+- WorkspaceLayout (provider/customer workspaces) keeps the speaker button.

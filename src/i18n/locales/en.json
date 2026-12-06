@@ -524,32 +524,6 @@
     "next": "Next",
     "skip": "Skip",
     "done": "Done",
-    "steps": {
-      "welcome": {
-        "title": "Welcome",
-        "body": "Let us see how this app works. It takes less than a minute. Tap Next."
-      },
-      "weather": {
-        "title": "Today's weather",
-        "body": "The weather at your farm today. Tap it to see the coming hours and days."
-      },
-      "schedule": {
-        "title": "Today's work",
-        "body": "The work planned for your crops today, and what comes next."
-      },
-      "ndvi": {
-        "title": "Your fields",
-        "body": "All your fields: crop, soil, and how each field looks from the satellite."
-      },
-      "mic": {
-        "title": "Ask anything",
-        "body": "Tap here to ask a question by speaking or typing, or to show a photo of your crop."
-      },
-      "market": {
-        "title": "Everything else",
-        "body": "Market rates, schemes, community and all other pages are here."
-      }
-    },
     "prev": "Back",
     "mute": "Turn voice off",
     "unmute": "Turn voice on",
@@ -564,5 +538,161 @@
     "detecting": "Finding your area…",
     "enableLocation": "Turn on location",
     "groupLabel": "Languages"
+  },
+  "helper": {
+    "name": "Farm Friend",
+    "button": "Farm Friend: tap for help",
+    "greeting": "Hello! You are on the {{page}} page. How can I help you?",
+    "greeting_other": "Hello! How can I help you on this page?",
+    "pages": {
+      "home": "Field",
+      "day": "Today's work",
+      "land": "Your land",
+      "all": "All pages",
+      "market": "Market",
+      "weather": "Weather",
+      "other": "this"
+    },
+    "actions": {
+      "show": "Explain this page",
+      "show_sub": "I will point at each part, one by one",
+      "read": "Read this page aloud",
+      "read_sub": "I will read what is on the screen",
+      "stop_read": "Stop reading",
+      "ask": "Ask a farming question",
+      "ask_sub": "By speaking, by photo or by typing",
+      "tour": "Show me the whole app again"
+    },
+    "nudge": {
+      "text": "This page is new for you. Shall I show you how it works?",
+      "show": "Yes, show me",
+      "later": "Not now"
+    },
+    "guides": {
+      "home": {
+        "helper": {
+          "title": "I am your Farm Friend",
+          "body": "Whenever you need help on any page, tap me here in the top corner. I will explain the page and read it to you."
+        },
+        "land-picker": {
+          "title": "Your land",
+          "body": "The land you are looking at. If you have more than one, tap here to change it."
+        },
+        "field": {
+          "title": "Your field",
+          "body": "Your field as a picture. Crop days, water and today's work show here. Tap a sign on the field to open it."
+        },
+        "weather": {
+          "title": "Weather",
+          "body": "Temperature and chance of rain now. Tap to see the full weather."
+        },
+        "advice": {
+          "title": "Today's advice",
+          "body": "One line on what matters most today. Tap the green speaker to hear it."
+        },
+        "ask": {
+          "title": "Ask",
+          "body": "The big round button. Ask any farming question by speaking, by photo or by typing."
+        },
+        "dock": {
+          "title": "Bottom bar",
+          "body": "Field, Today's work, Land and All pages. Use these to move around the app."
+        },
+        "language": {
+          "title": "Language",
+          "body": "Change the app language here."
+        }
+      },
+      "day": {
+        "day-arc": {
+          "title": "Today",
+          "body": "The sun's path through today. Blue marks show when rain may come. The middle shows how much work is left today."
+        },
+        "week": {
+          "title": "This week",
+          "body": "Tap a day to see its work. Dots show work still to do."
+        },
+        "task": {
+          "title": "A job",
+          "body": "Tap Done when you finish. The speaker reads the job; the camera sends a photo of the work."
+        },
+        "full-schedule": {
+          "title": "Full schedule",
+          "body": "See the whole season's plan for this crop."
+        }
+      },
+      "land": {
+        "land-picker": {
+          "title": "Your land",
+          "body": "The land you are looking at. If you have more than one, tap here to change it."
+        },
+        "land-sky": {
+          "title": "Sky",
+          "body": "The weather over this land. Tap to open it."
+        },
+        "land-crop": {
+          "title": "Crop",
+          "body": "The bright plant shows where your crop is today. Tap for crop details."
+        },
+        "land-water": {
+          "title": "Water",
+          "body": "Is there enough water in the field? Tap for the satellite view."
+        },
+        "land-soil": {
+          "title": "Soil",
+          "body": "The soil report of this land, or add a soil test."
+        },
+        "land-actions": {
+          "title": "More",
+          "body": "All your lands, the satellite picture, edit this land, and listen."
+        }
+      },
+      "all": {
+        "features": {
+          "title": "All pages",
+          "body": "Every part of the app, in groups. Tap any picture to open it."
+        },
+        "account": {
+          "title": "Your account",
+          "body": "Profile, plan and settings are here."
+        }
+      },
+      "market": {
+        "market-tabs": {
+          "title": "Market",
+          "body": "Rates, buying, your orders and selling. Tap one to switch."
+        },
+        "market-kind": {
+          "title": "Crops or animals",
+          "body": "Choose crops or animals. The round buttons search and refresh."
+        },
+        "market-crop": {
+          "title": "Your crop",
+          "body": "Pick a crop to see only its rates. Filter sets the crop type and how far the market is."
+        },
+        "market-list": {
+          "title": "Today's rates",
+          "body": "Nearest markets come first. Tap a rate to see its trend and the price record."
+        }
+      },
+      "weather": {
+        "weather-now": {
+          "title": "Now",
+          "body": "The weather now at your land, and the sun's path today."
+        },
+        "weather-field": {
+          "title": "Your field today",
+          "body": "Does the field need water, and is there a risk of disease, worked out from the weather."
+        },
+        "weather-hours": {
+          "title": "Next hours",
+          "body": "Temperature as a line and rain chance as bars. Tap an hour to read it."
+        },
+        "weather-week": {
+          "title": "This week",
+          "body": "Highest and lowest temperature and rain for each day. Tap a day for details."
+        }
+      }
+    }
   }
 }

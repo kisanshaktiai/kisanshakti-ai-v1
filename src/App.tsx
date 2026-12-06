@@ -20,7 +20,7 @@ import { FarmerRoleGate } from "@/components/identity/FarmerRoleGate";
 import { WorkspaceRoute } from "@/components/identity/WorkspaceRoute";
 import { AccountResume } from "@/components/identity/AccountResume";
 import { ProviderFlagGate } from "@/components/provider/ProviderFlagGate";
-// FirstRunOnboardingController removed — replaced by PermissionOnboarding + FeatureWalkthrough
+// FirstRunOnboardingController removed — replaced by PermissionOnboarding + the helper robot's home guide
 import { OfflineIndicator } from "@/components/OfflineIndicator";
 import { PWAUpdatePrompt } from "@/components/PWAUpdatePrompt";
 import { PWAInstallBanner } from "@/components/PWAInstallBanner";
@@ -341,7 +341,7 @@ function AppInitializer({ children }: { children: React.ReactNode }) {
     <>
       <OfflineIndicator />
       <PWAUpdatePrompt />
-      {/* Onboarding popups removed — see PermissionOnboarding page + FeatureWalkthrough overlay */}
+      {/* Onboarding popups removed — see PermissionOnboarding page + helper robot guide */}
       {/* PHASE 2 FIX: Single PWA install component */}
       <PWAInstallBanner />
       {children}

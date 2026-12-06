@@ -14,13 +14,13 @@ import './living.css';
 // The photo flow carries the camera and QR code; it is fetched the first time the farmer opens it, not with the app shell.
 const InstaScanFlow = lazy(() => import('@/components/InstaScan/InstaScanFlow').then((m) => ({ default: m.InstaScanFlow })));
 
-interface DockItem { path: string; icon: LucideIcon; labelKey: string; tour?: string; match: (pathname: string) => boolean }
+interface DockItem { path: string; icon: LucideIcon; labelKey: string; tour?: string; guide: string; match: (pathname: string) => boolean }
 
 const ITEMS: DockItem[] = [
-  { path: '/app', icon: Sprout, labelKey: 'living.dock.field', match: (p) => p === '/app' || p === '/app/' || p === '/app/home' },
-  { path: '/app/day', icon: SunMedium, labelKey: 'living.dock.day', tour: 'schedule', match: (p) => p.startsWith('/app/day') || p.startsWith('/app/schedule') },
-  { path: '/app/land', icon: Layers, labelKey: 'living.dock.land', tour: 'ndvi', match: (p) => p.startsWith('/app/land') },
-  { path: '/app/all', icon: LayoutGrid, labelKey: 'living.dock.all', tour: 'market community', match: (p) => p.startsWith('/app/all') },
+  { path: '/app', icon: Sprout, labelKey: 'living.dock.field', guide: 'dock-field', match: (p) => p === '/app' || p === '/app/' || p === '/app/home' },
+  { path: '/app/day', icon: SunMedium, labelKey: 'living.dock.day', tour: 'schedule', guide: 'dock-day', match: (p) => p.startsWith('/app/day') || p.startsWith('/app/schedule') },
+  { path: '/app/land', icon: Layers, labelKey: 'living.dock.land', tour: 'ndvi', guide: 'dock-land', match: (p) => p.startsWith('/app/land') },
+  { path: '/app/all', icon: LayoutGrid, labelKey: 'living.dock.all', tour: 'market community', guide: 'dock-all', match: (p) => p.startsWith('/app/all') },
 ];
 
 /**
@@ -46,6 +46,13 @@ export function LivingDock({ hidden = false }: { hidden?: boolean }) {
   useEffect(() => { if (scanOpen) setScanLoaded(true); }, [scanOpen]);
 
   useEffect(() => { setAskOpen(false); setVoiceOpen(false); setTucked(false); }, [pathname]);
+
+  // The helper robot's "Ask a question" opens this same panel.
+  useEffect(() => {
+    const open = () => { setTucked(false); setAskOpen(true); };
+    window.addEventListener('living:ask', open);
+    return () => window.removeEventListener('living:ask', open);
+  }, []);
 
   useEffect(() => {
     if (hidden) return;
@@ -78,7 +85,7 @@ export function LivingDock({ hidden = false }: { hidden?: boolean }) {
     const Icon = it.icon;
     const active = it.match(pathname);
     return (
-      <button key={it.path} type="button" className="lf-dock-item" tabIndex={tucked ? -1 : undefined} data-tour={it.tour} aria-current={active ? 'page' : undefined} onClick={() => go(it.path)}>
+      <button key={it.path} type="button" className="lf-dock-item" tabIndex={tucked ? -1 : undefined} data-tour={it.tour} data-guide={it.guide} aria-current={active ? 'page' : undefined} onClick={() => go(it.path)}>
         <Icon size={24} aria-hidden />
         <span>{t(it.labelKey)}</span>
       </button>
@@ -114,12 +121,12 @@ export function LivingDock({ hidden = false }: { hidden?: boolean }) {
 
   return (
     <>
-      <nav className="lf-dock" data-tour="nav" data-tucked={tucked ? '' : undefined} aria-label={t('living.dock.label')}>
+      <nav className="lf-dock" data-tour="nav" data-guide="dock" data-tucked={tucked ? '' : undefined} aria-label={t('living.dock.label')}>
         <div className="lf-dock-bar">
           {item(ITEMS[0])}
           {item(ITEMS[1])}
           <div className="lf-orb-wrap">
-            <button type="button" className="lf-orb" data-tour="chat scan mic" aria-label={t('living.dock.ask')} aria-haspopup="dialog" onClick={() => setAskOpen(true)}>
+            <button type="button" className="lf-orb" data-tour="chat scan mic" data-guide="ask" aria-label={t('living.dock.ask')} aria-haspopup="dialog" onClick={() => setAskOpen(true)}>
               <Mic size={30} strokeWidth={2.2} aria-hidden />
             </button>
           </div>

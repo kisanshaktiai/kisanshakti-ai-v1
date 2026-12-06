@@ -63,8 +63,8 @@ export default function AllFeatures() {
         <WorkspaceSwitcher variant="header" />
       </div>
 
-      {GROUP_ORDER.filter((g) => g !== 'account' && groups.get(g)?.length).map((g) => (
-        <section key={g} aria-labelledby={`all-${g}`}>
+      {GROUP_ORDER.filter((g) => g !== 'account' && groups.get(g)?.length).map((g, gi) => (
+        <section key={g} aria-labelledby={`all-${g}`} data-guide={gi === 0 ? 'features' : undefined}>
           <h2 id={`all-${g}`} className="mb-2 px-1 lf-cap font-bold text-muted-foreground">{t(`living.all.group.${g}`)}</h2>
           <div className="lf-grid3 rounded-[var(--lf-r)] border border-border bg-card p-2">
             {groups.get(g)!.map((e) => (
@@ -118,7 +118,7 @@ export default function AllFeatures() {
 
       {/* Account: rows, because these are settings and not daily tools. */}
       {groups.get('account')?.length ? (
-        <section aria-labelledby="all-account">
+        <section aria-labelledby="all-account" data-guide="account">
           <h2 id="all-account" className="mb-2 px-1 lf-cap font-bold text-muted-foreground">{t('living.all.group.account')}</h2>
           <div className="divide-y divide-border overflow-hidden rounded-[var(--lf-r)] border border-border bg-card">
             {groups.get('account')!.map((e) => (

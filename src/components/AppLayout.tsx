@@ -18,7 +18,8 @@ import { StatusPill } from '@/components/header/StatusPill';
 import { SpeakPageButton } from '@/components/header/SpeakPageButton';
 import { LanguageSelector } from '@/components/LanguageSelector';
 import { ScrollContext } from './layout/ScrollContext';
-import { FeatureWalkthrough } from '@/components/onboarding/FeatureWalkthrough';
+import { GuideOverlay } from '@/living/helper/GuideOverlay';
+import { HelperButton } from '@/living/helper/HelperButton';
 import { HarvestConfirmPopup } from '@/components/proactive/HarvestConfirmPopup';
 
 export function AppLayout() {
@@ -76,8 +77,8 @@ export function AppLayout() {
             {/* 2030-ready compact glass header — 56px tall, single StatusPill */}
             {isInnerPage && (
               <div className="lf-util" data-hidden={utilHidden}>
-                <SpeakPageButton />
-                <LanguageSelector />
+                <HelperButton />
+                <span data-guide="language" className="inline-flex"><LanguageSelector /></span>
               </div>
             )}
             {!isFullScreenRoute && !isInnerPage && (
@@ -88,8 +89,8 @@ export function AppLayout() {
               >
                 <BrandBlock />
                 <div className="flex items-center gap-1.5 shrink-0">
-                  <SpeakPageButton />
-                  <LanguageSelector />
+                  <HelperButton />
+                  <span data-guide="language" className="inline-flex"><LanguageSelector /></span>
                   <StatusPill />
                 </div>
               </header>
@@ -154,7 +155,7 @@ export function AppLayout() {
             <HindenburgMenu isOpen={isMenuOpen} onClose={() => setIsMenuOpen(false)} />
 
             {/* First-run voice-narrated walkthrough — shows once per install */}
-            <FeatureWalkthrough />
+            <GuideOverlay />
 
             {/* Harvest card — on app open, after a crop's harvest date until its land is freed
                 (not over the land-boundary drawing screens) */}

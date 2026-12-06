@@ -55,11 +55,11 @@ export const LandAgronomyPanel: React.FC<LandAgronomyPanelProps> = ({
   const gut = { padding: '0 var(--lf-gut)' } as const;
   const box = 'rounded-[var(--lf-r)] border border-border bg-card';
   if (isLoading) {
-    return <div style={gut}><div className={`${box} p-3`}><div className="h-20 animate-pulse rounded-2xl bg-muted" /></div></div>;
+    return <div style={gut} data-guide="weather-field"><div className={`${box} p-3`}><div className="h-20 animate-pulse rounded-2xl bg-muted" /></div></div>;
   }
   if (!state) {
     return (
-      <div style={gut}>
+      <div style={gut} data-guide="weather-field">
         <div className={`${box} flex items-start gap-3 p-3`}>
           <Info className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
           <div>
@@ -133,7 +133,7 @@ export const LandAgronomyPanel: React.FC<LandAgronomyPanelProps> = ({
   const risks = [by('disease'), by('stress')];
   const small = [by('vpd'), by('gdd')];
   return (
-    <section style={gut} aria-label={t('weather.field.title')}>
+    <section data-guide="weather-field" style={gut} aria-label={t('weather.field.title')}>
       <div className={box} style={{ padding: 'clamp(12px, 3.6vw, 18px)' }}>
         <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
           <h2 className="lf-head flex min-w-0 items-center gap-2">

@@ -21,7 +21,7 @@ export function LandBar({ lands, land, onChoose }: { lands: BarLand[]; land: Bar
   return (
     <div className="lf-top">
       <WorkspaceSwitcher variant="header" />
-      <button type="button" className="lf-landsel" aria-haspopup={lands.length > 1 ? 'dialog' : undefined}
+      <button type="button" className="lf-landsel" data-guide="land-picker" aria-haspopup={lands.length > 1 ? 'dialog' : undefined}
         onClick={() => (lands.length > 1 ? setOpen(true) : navigate(land ? `/app/lands/${land.id}` : '/app/lands/add'))}>
         <MapPinned size={18} aria-hidden className="shrink-0 text-primary" />
         <span>{label}</span>

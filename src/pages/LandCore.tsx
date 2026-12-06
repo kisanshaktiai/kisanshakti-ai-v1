@@ -90,11 +90,11 @@ export default function LandCore() {
       <LandBar lands={lands} land={land} onChoose={choose} />
 
       <div className="flex min-h-0 flex-1 flex-col" style={{ padding: '6px var(--lf-gut) 0' }}>
-        <Band first flex={1.1} bg="hsl(var(--info) / 0.14)" onOpen={() => navigate('/app/weather')} label={t('living.land.sky')}
+        <Band guide="land-sky" first flex={1.1} bg="hsl(var(--info) / 0.14)" onOpen={() => navigate('/app/weather')} label={t('living.land.sky')}
           graphic={<Sun size={34} aria-hidden className="text-accent" style={{ fill: 'hsl(var(--accent))' }} />}
           head={skyText} pill={rainChance != null ? { tone: 'idle', icon: CloudRain, text: t('living.scene.rain', { percent: rainChance }) } : null} />
 
-        <Band flex={2} bg="hsl(var(--primary) / 0.08)" onOpen={() => navigate(`/app/lands/${land.id}`)} label={t('living.land.crop')}
+        <Band guide="land-crop" flex={2} bg="hsl(var(--primary) / 0.08)" onOpen={() => navigate(`/app/lands/${land.id}`)} label={t('living.land.crop')}
           graphic={(
             <svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMax meet" className="absolute inset-0 h-full w-full" aria-hidden>
               {(() => {
@@ -117,17 +117,17 @@ export default function LandCore() {
           head={cropHead} line={sky.cropActive ? cropLine : null}
           pill={sky.cropActive && sky.stage.next?.name ? { tone: cropTone === 'warn' ? 'warn' : 'idle', icon: ChevronRight, text: t('living.land.next_stage', { stage: t(stageKey(sky.stage.next.name), sky.stage.next.name) }) } : null} />
 
-        <Band flex={1} bg="hsl(var(--tertiary, var(--secondary)) / 0.45)" onOpen={() => navigate(`/app/lands/${land.id}/ndvi`)} label={t('living.land.water')}
+        <Band guide="land-water" flex={1} bg="hsl(var(--tertiary, var(--secondary)) / 0.45)" onOpen={() => navigate(`/app/lands/${land.id}/ndvi`)} label={t('living.land.water')}
           graphic={irrigation == null ? null : <div className="absolute inset-x-0 bottom-0 bg-info/75" style={{ height: irrigation ? '22%' : '70%' }} aria-hidden />}
           head={waterHead} pill={irrigation === true ? { tone: 'do', icon: Droplets, text: t('living.brief.water_needed') } : null} />
 
-        <Band last flex={1.4} bg="hsl(var(--tertiary, var(--secondary)) / 0.7)" onOpen={() => navigate(`/app/lands/${land.id}/soil`)} label={t('living.land.soil')}
+        <Band guide="land-soil" last flex={1.4} bg="hsl(var(--tertiary, var(--secondary)) / 0.7)" onOpen={() => navigate(`/app/lands/${land.id}/soil`)} label={t('living.land.soil')}
           graphic={<Layers size={30} aria-hidden className="text-card" />}
           head={soilHead} line={soilLines[1] ?? null}
           pill={!soil.isPending && !soil.isError ? { tone: anySoil ? 'idle' : 'do', icon: ChevronRight, text: t(anySoil ? 'lands.details.open_soil_report' : 'lands.details.add_soil_test') } : null} />
       </div>
 
-      <div className="flex items-center gap-2" style={{ padding: '12px var(--lf-gut) var(--lf-dock-pad)' }}>
+      <div className="flex items-center gap-2" data-guide="land-actions" style={{ padding: '12px var(--lf-gut) var(--lf-dock-pad)' }}>
         <button type="button" onClick={() => navigate('/app/lands')} className="flex min-w-0 flex-1 items-center justify-center gap-1 rounded-full bg-primary font-bold text-primary-foreground" style={{ minHeight: 'var(--lf-tap)', fontSize: 'var(--lf-fs-lab)' }}>
           <span className="truncate">{t('living.land.all_lands')}</span><ChevronRight size={18} aria-hidden />
         </button>
@@ -144,14 +144,16 @@ export default function LandCore() {
 interface BandProps {
   flex: number; bg: string; label: string; head: string; line?: string | null; graphic: ReactNode;
   pill?: { tone: Tone; icon: LucideIcon; text: string } | null; onOpen: () => void; first?: boolean; last?: boolean;
+  /** word the helper robot points at */
+  guide?: string;
 }
 
 /** One layer of the core: a slice of the column on the left, its plain-word reading on the right. The whole row opens the detail page. */
-function Band({ flex, bg, label, head, line, graphic, pill, onOpen, first, last }: BandProps) {
+function Band({ flex, bg, label, head, line, graphic, pill, onOpen, first, last, guide }: BandProps) {
   const edge = '2px solid hsl(var(--foreground) / 0.75)';
   const PillIcon = pill?.icon;
   return (
-    <button type="button" onClick={onOpen} className="flex w-full items-stretch text-start" style={{ flex: `${flex} 0 auto`, minHeight: 'calc(var(--lf-tap) + 20px)', gap: 'clamp(10px, 3.4vw, 16px)' }}>
+    <button type="button" data-guide={guide} onClick={onOpen} className="flex w-full items-stretch text-start" style={{ flex: `${flex} 0 auto`, minHeight: 'calc(var(--lf-tap) + 20px)', gap: 'clamp(10px, 3.4vw, 16px)' }}>
       <span className="relative grid shrink-0 place-items-center overflow-hidden" style={{ width: '30%', background: bg, borderLeft: edge, borderRight: edge, borderTop: first ? edge : undefined, borderBottom: last ? edge : undefined, borderRadius: first ? '28px 28px 0 0' : last ? '0 0 28px 28px' : undefined }}>
         {graphic}
       </span>
