@@ -213,7 +213,7 @@ export default function Profile() {
                   editable={true}
                 />
                 <div className="min-w-0 flex-1">
-                  <span className="inline-flex items-center gap-1 rounded-full bg-primary-foreground/15 px-2.5 py-1 text-xs font-semibold">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-primary-foreground/15 px-2.5 py-1 lf-cap font-semibold">
                     <Sprout className="h-3.5 w-3.5" aria-hidden="true" />
                     {t('profile.role.farmer')}
                   </span>

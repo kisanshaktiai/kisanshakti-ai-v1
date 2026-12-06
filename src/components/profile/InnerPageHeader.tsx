@@ -29,7 +29,7 @@ export function InnerPageHeader({ title, subtitle, onBack, action }: InnerPageHe
       </button>
       <div className="min-w-0 flex-1">
         <h1 className="truncate text-base font-bold leading-tight text-foreground">{title}</h1>
-        {subtitle && <p className="truncate text-xs leading-tight text-muted-foreground">{subtitle}</p>}
+        {subtitle && <p className="truncate lf-cap leading-tight text-muted-foreground">{subtitle}</p>}
       </div>
       {action}
     </div>

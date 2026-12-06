@@ -276,7 +276,7 @@ export function AvatarUpload({
           
           <div className="space-y-4">
             {/* Cropper */}
-            <div className="relative w-full h-64 bg-muted rounded-xl overflow-hidden">
+            <div className="relative w-full h-64 bg-muted rounded-2xl overflow-hidden">
               {imageSrc && (
                 <Cropper
                   image={imageSrc}

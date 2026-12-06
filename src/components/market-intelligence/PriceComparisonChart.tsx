@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { BarChart3, TrendingUp, TrendingDown, Minus, RefreshCw, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { TrendChart } from '@/components/charts/TrendChart';
+import { aggregateDaily } from './MarketCropDetailSheet';
 
 interface PriceComparisonChartProps {
   historicalData: HistoricalComparison;
@@ -26,21 +27,11 @@ export function PriceComparisonChart({
 
   const periodData = historicalData[activePeriod];
   const stats = periodData?.stats;
-  // Price as stored for each day; the day's lowest and highest rate make the shaded band when both are there.
-  const dayText = (iso?: string) => {
-    if (!iso) return '';
-    const d = new Date(iso);
-    return Number.isNaN(d.getTime()) ? iso : new Intl.DateTimeFormat(`${i18n.language || 'en'}-u-nu-latn`, { day: 'numeric', month: 'short' }).format(d);
-  };
+  // One point per day (average rate, with that day's lowest and highest as the band) — the same
+  // day-wise summary the crop detail sheet draws, so both charts of one crop agree.
+  const dayText = (iso: string) => new Intl.DateTimeFormat(`${i18n.language || 'en'}-u-nu-latn`, { day: 'numeric', month: 'short' }).format(new Date(iso));
   const rupees = (v: number) => `₹${Math.round(v).toLocaleString('en-IN')}`;
-  const chartData =
-    // oldest day on the left, newest on the right, whatever order the rows arrive in
-    [...(periodData?.data ?? [])].sort((x, y) => String(x.price_date ?? '').localeCompare(String(y.price_date ?? ''))).map((d) => ({
-      label: dayText(d.price_date),
-      value: Number(d.modal_price || d.price_per_unit || 0),
-      low: d.min_price ?? null,
-      high: d.max_price ?? null,
-    })) || [];
+  const chartData = aggregateDaily(periodData?.data ?? []).map((d) => ({ label: dayText(d.date), value: d.price, low: d.band[0], high: d.band[1] }));
 
   const getTrendIcon = () => {
     if (!stats) return <Minus className="w-4 h-4" />;

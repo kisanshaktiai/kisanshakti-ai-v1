@@ -22,9 +22,9 @@ import { PageShell } from '@/components/layout/PageShell';
 import { cn } from '@/lib/utils';
 
 // One look for every control on this form: 48px tall, 16px text (no zoom on focus).
-const inputClass = 'h-12 rounded-xl text-base md:text-base';
-const selectClass = 'h-12 rounded-xl text-base';
-const textareaClass = 'rounded-xl text-base';
+const inputClass = 'h-12 rounded-2xl text-base md:text-base';
+const selectClass = 'h-12 rounded-2xl text-base';
+const textareaClass = 'rounded-2xl text-base';
 
 interface FieldProps {
   id: string;
@@ -39,7 +39,7 @@ function Field({ id, label, hint, className, children }: FieldProps) {
     <div className={cn('space-y-2', className)}>
       <Label htmlFor={id} className="text-sm font-semibold leading-snug text-foreground">{label}</Label>
       {children}
-      {hint && <p className="text-xs leading-snug text-muted-foreground">{hint}</p>}
+      {hint && <p className="lf-cap leading-snug text-muted-foreground">{hint}</p>}
     </div>
   );
 }
@@ -57,7 +57,7 @@ function ToggleRow({ id, icon, label, checked, onCheckedChange }: ToggleRowProps
   return (
     <label
       htmlFor={id}
-      className="flex min-h-[56px] cursor-pointer items-center gap-3 rounded-xl border border-border bg-background px-3 py-2"
+      className="flex min-h-[56px] cursor-pointer items-center gap-3 rounded-2xl border border-border bg-background px-3 py-2"
     >
       <IconTile icon={icon} size="sm" tone={checked ? 'primary' : 'muted'} />
       <span className="min-w-0 flex-1 text-base font-medium leading-snug text-foreground">{label}</span>
@@ -543,7 +543,7 @@ export default function ProfileEdit() {
                     label={t('profile_edit.totalLandAcres')}
                     hint={t('profile_edit.totalLandFromLands', { count: lands.length })}
                   >
-                    <div id="totalLand" className="flex h-12 items-center rounded-xl border border-input bg-muted/40 px-3 text-base font-semibold text-foreground">
+                    <div id="totalLand" className="flex h-12 items-center rounded-2xl border border-input bg-muted/40 px-3 text-base font-semibold text-foreground">
                       {landsTotalAcres}
                     </div>
                   </Field>

@@ -3,10 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerDescription,
 } from '@/components/ui/drawer';
-import {
-  ResponsiveContainer, ComposedChart, Area, Line, XAxis, YAxis, Tooltip, CartesianGrid,
-  BarChart, Bar, Cell,
-} from 'recharts';
+import { TrendChart } from '@/components/charts/TrendChart';
 import { TrendingUp, TrendingDown, Minus, Loader2, Package, MapPin } from 'lucide-react';
 import type { MarketPrice, HistoricalComparison, AIAnalysis } from '@/hooks/useMarketPriceIntelligence';
 import { AISellingAdvisor } from './AISellingAdvisor';
@@ -59,7 +56,8 @@ const EMPTY_HISTORY: HistoricalComparison = {};
 export function MarketCropDetailSheet({
   open, onOpenChange, price, allPrices, historicalData, historicalCrop, aiAnalysis, isLoading, onLoadHistory, onGetAdvice,
 }: Props) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const dayText = (iso: string) => new Intl.DateTimeFormat(`${i18n.language || 'en'}-u-nu-latn`, { day: 'numeric', month: 'short' }).format(new Date(iso));
   const [period, setPeriod] = useState<Period>('month');
   const crop = price?.crop_name || '';
   // Never render another crop's history under this crop's name.
@@ -109,12 +107,12 @@ export function MarketCropDetailSheet({
 
   return (
     <Drawer open={open} onOpenChange={onOpenChange}>
-      <DrawerContent className="max-h-[92vh] bg-background">
+      <DrawerContent className="max-h-[92dvh] bg-background">
         <div className="overflow-y-auto px-4 pb-8">
           <DrawerHeader className="px-0 text-left">
             <DrawerTitle className="text-xl font-bold">{crop}{price.variety ? ` • ${price.variety}` : ''}</DrawerTitle>
             <DrawerDescription className="flex flex-wrap items-center gap-1">
-              <MapPin className="w-3.5 h-3.5 text-primary" /> {price.market_location} • {price.price_date}
+              <MapPin className="w-3.5 h-3.5 text-primary" /> {price.market_location} • {price.price_date ? dayText(price.price_date) : ""}
             </DrawerDescription>
           </DrawerHeader>
 
@@ -122,21 +120,21 @@ export function MarketCropDetailSheet({
           <div className="border-b border-border pb-4 space-y-3">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-xs text-muted-foreground">{t('market.ui.modal_rate')}</p>
+                <p className="lf-cap text-muted-foreground">{t('market.ui.modal_rate')}</p>
                 <p className="flex flex-wrap items-baseline gap-1 text-3xl font-extrabold tabular-nums text-foreground">{rupee(modal)}<span className="text-sm font-medium text-muted-foreground"> / {unit}</span></p>
               </div>
               {price.arrival != null && (
                 <div className="text-right">
-                  <p className="text-xs text-muted-foreground flex items-center gap-1 justify-end"><Package className="w-3.5 h-3.5" /> {t('market.ui.arrivals')}</p>
+                  <p className="lf-cap text-muted-foreground flex items-center gap-1 justify-end"><Package className="w-3.5 h-3.5" /> {t('market.ui.arrivals')}</p>
                   <p className="text-base font-bold tabular-nums">{Number(price.arrival).toLocaleString('en-IN')} {unit}</p>
                 </div>
               )}
             </div>
             <div>
               <div className="relative h-2.5 rounded-full bg-muted">
-                <div className="absolute -top-1 h-[18px] w-[18px] rounded-full bg-primary border-2 border-background shadow" style={{ left: `calc(${pos}% - 9px)` }} />
+                <div className="absolute -top-1 h-[18px] w-[18px] rounded-full bg-primary border-2 border-background" style={{ left: `calc(${pos}% - 9px)` }} />
               </div>
-              <div className="flex justify-between text-xs mt-1.5 tabular-nums">
+              <div className="flex justify-between lf-cap mt-1.5 tabular-nums">
                 <span className="text-muted-foreground">{t('market.ui.min')} <b className="text-foreground">{rupee(lo)}</b></span>
                 <span className="text-muted-foreground">{t('market.ui.max')} <b className="text-foreground">{rupee(hi)}</b></span>
               </div>
@@ -148,15 +146,15 @@ export function MarketCropDetailSheet({
             <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
               <h3 className="text-sm font-bold">{t('market.ui.chart_title')}</h3>
               {series.length > 1 && (
-                <span className={cn('flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-semibold', trendCls)}>
+                <span className={cn('flex items-center gap-1 px-2 py-1 rounded-2xl lf-cap font-semibold', trendCls)}>
                   <TrendIcon className="w-3.5 h-3.5" /> {change > 0 ? '+' : ''}{change.toFixed(1)}%
                 </span>
               )}
             </div>
-            <div className="grid grid-cols-3 gap-1 p-1 rounded-lg bg-muted mb-3">
+            <div className="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-muted mb-3">
               {(Object.keys(PERIOD_LABEL) as Period[]).map((p) => (
                 <Button variant="quiet" key={p} type="button" onClick={() => setPeriod(p)} aria-pressed={period === p}
-                  className={cn('h-10 rounded-md px-2 text-xs font-semibold', period === p ? 'bg-card text-foreground' : 'text-muted-foreground')}>
+                  className={cn('h-11 rounded-2xl px-2 lf-cap font-semibold', period === p ? 'bg-card text-foreground' : 'text-muted-foreground')}>
                   {t(PERIOD_LABEL[p])}
                 </Button>
               ))}
@@ -167,30 +165,12 @@ export function MarketCropDetailSheet({
               <p className="h-32 flex items-center justify-center text-sm text-muted-foreground text-center">{t('market.ui.not_enough')}</p>
             ) : (
               <>
-                <div className="h-52">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <ComposedChart data={series} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
-                      <defs>
-                        <linearGradient id="mktBand" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="0%" stopColor="hsl(var(--primary))" stopOpacity={0.25} />
-                          <stop offset="100%" stopColor="hsl(var(--primary))" stopOpacity={0.05} />
-                        </linearGradient>
-                      </defs>
-                      <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
-                      <XAxis dataKey="label" tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))' }} tickLine={false} axisLine={false} minTickGap={20} />
-                      <YAxis tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))' }} tickLine={false} axisLine={false} width={48}
-                        tickFormatter={(v) => (v >= 1000 ? `₹${(v / 1000).toFixed(1)}k` : `₹${v}`)} />
-                      <Tooltip
-                        contentStyle={{ background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: 12, fontSize: 12, color: 'hsl(var(--foreground))' }}
-                        formatter={(v: number | number[], name: string) =>
-                          name === 'band' && Array.isArray(v) ? [`${rupee(v[0])} – ${rupee(v[1])}`, t('market.ui.min_max')] : [rupee(v as number), t('market.ui.average')]}
-                      />
-                      <Area dataKey="band" stroke="none" fill="url(#mktBand)" />
-                      <Line dataKey="price" stroke="hsl(var(--primary))" strokeWidth={2.5} dot={false} activeDot={{ r: 5 }} />
-                    </ComposedChart>
-                  </ResponsiveContainer>
-                </div>
-                <p className="text-xs text-muted-foreground mt-2">{trendText} • {t('market.ui.chart_legend')}</p>
+                <TrendChart
+                  points={series.map((d) => ({ label: dayText(d.date), value: d.price, low: d.band[0], high: d.band[1] }))}
+                  format={rupee}
+                  ariaLabel={t('market.ui.chart_title')}
+                />
+                <p className="lf-cap text-muted-foreground mt-2">{trendText} • {t('market.ui.chart_legend')}</p>
               </>
             )}
           </div>
@@ -199,21 +179,23 @@ export function MarketCropDetailSheet({
           {mandis.length > 1 && (
             <div className="mt-4 border-b border-border pb-4">
               <h3 className="text-sm font-bold mb-1">{t('market.ui.which_market')}</h3>
-              <p className="text-xs text-muted-foreground mb-3">{t('market.ui.top_is_best')}</p>
-              <div style={{ height: mandis.length * 40 }}>
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={mandis.map((m) => ({ name: m.market_location, price: modalOf(m) }))} layout="vertical" margin={{ left: 0, right: 56 }}>
-                    <XAxis type="number" hide />
-                    <YAxis type="category" dataKey="name" width={96} tick={{ fontSize: 11, fill: 'hsl(var(--foreground))' }} tickLine={false} axisLine={false} />
-                    <Bar dataKey="price" radius={[0, 8, 8, 0]} barSize={22}
-                      label={{ position: 'right', fontSize: 11, fill: 'hsl(var(--foreground))', formatter: (v: number) => rupee(v) }}>
-                      {mandis.map((_, i) => (
-                        <Cell key={i} fill={i === 0 ? 'hsl(var(--success))' : 'hsl(var(--primary) / 0.45)'} />
-                      ))}
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
+              <p className="lf-cap text-muted-foreground mb-3">{t('market.ui.top_is_best')}</p>
+              <ul className="space-y-2">
+                {mandis.map((m, i) => {
+                  const top = modalOf(mandis[0]) || 1;
+                  return (
+                    <li key={m.market_location}>
+                      <p className="flex items-baseline justify-between gap-2">
+                        <span className="lf-cap min-w-0 truncate text-foreground">{m.market_location}</span>
+                        <b className="lf-cap shrink-0 tabular-nums text-foreground">{rupee(modalOf(m))}</b>
+                      </p>
+                      <span className="mt-0.5 block h-2.5 overflow-hidden rounded-full bg-muted" aria-hidden>
+                        <span className={cn('block h-full rounded-full', i === 0 ? 'bg-success' : 'bg-primary/50')} style={{ width: `${Math.max(4, (modalOf(m) / top) * 100)}%` }} />
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
             </div>
           )}
 

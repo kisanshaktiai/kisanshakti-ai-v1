@@ -360,3 +360,9 @@ Two links corrected (2026-11-30):
 ## 2026-12-06 — Analytics cards as pictures
 - New `components/charts/Ring.tsx` (share of a whole as a ring).
 - `components/analytics/AnalyticsSections.tsx`: money card draws cost (spent + still to spend) against the expected income range on one rupee scale, and the harvest estimate as a low–high bar with the estimate marked; water card draws crop use and rain today as bars (soil shortage stays a number, it is not a per-day value); tasks card shows completion as a ring. Same stored values; no calculation added beyond spent + remaining for the bar length.
+
+## 2026-12-06 — Crop price sheet on the shared chart; profile tokens
+- `components/market-intelligence/MarketCropDetailSheet.tsx`: price trend drawn by `TrendChart` (tap to read a day); market comparison as plain bars with the name and rate above each bar; dates in the app language with Latin digits. Chart library no longer imported in this folder.
+- `components/market-intelligence/PriceComparisonChart.tsx`: now plots one point per day through the existing `aggregateDaily` (average rate, min–max band), the same summary the sheet draws.
+- `pages/Profile.tsx`, `pages/ProfileEdit.tsx`, `components/profile/*`: text and corner tokens only.
+- Video reels left as is: white text on the dark video is intended.

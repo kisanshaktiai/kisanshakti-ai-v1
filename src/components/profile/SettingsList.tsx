@@ -31,7 +31,7 @@ export function IconTile({ icon: Icon, tone = 'primary', size = 'md', className 
     <span
       className={cn(
         'flex shrink-0 items-center justify-center',
-        size === 'md' ? 'h-11 w-11 rounded-2xl' : 'h-9 w-9 rounded-xl',
+        size === 'md' ? 'h-11 w-11 rounded-2xl' : 'h-9 w-9 rounded-2xl',
         toneClasses[tone],
         className,
       )}
