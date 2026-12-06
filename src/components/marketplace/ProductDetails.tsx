@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import { formatFarmerDate } from '@/lib/dateFormat';
 import { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -23,6 +25,7 @@ export function ProductDetails({
   isInWishlist,
   onToggleWishlist
 }: ProductDetailsProps) {
+  const { t, i18n } = useTranslation();
   const [product, setProduct] = useState<any>(null);
   const [quantity, setQuantity] = useState(1);
   const [selectedImage, setSelectedImage] = useState(0);
@@ -68,10 +71,10 @@ export function ProductDetails({
 
   return (
     <Dialog open={true} onOpenChange={onClose}>
-      <DialogContent className="max-w-4xl max-h-[90vh] overflow-hidden p-0">
-        <div className="grid md:grid-cols-2 h-full">
-          <div className="p-6 space-y-4">
-            <div className="aspect-square bg-muted rounded-lg overflow-hidden">
+      <DialogContent className="max-w-4xl p-0">
+        <div className="grid md:grid-cols-2">
+          <div className="space-y-3 p-4 pb-0 md:pb-4">
+            <div className="aspect-[4/3] overflow-hidden rounded-2xl bg-muted md:aspect-square">
               {product.images?.[selectedImage] ? (
                 <img
                   src={product.images[selectedImage]}
@@ -86,13 +89,13 @@ export function ProductDetails({
             </div>
             
             {product.images?.length > 1 && (
-              <div className="flex gap-2 overflow-x-auto">
+              <div className="flex flex-wrap gap-2">
                 {product.images.map((image: string, index: number) => (
                   <button
                     key={index}
                     onClick={() => setSelectedImage(index)}
                     className={cn(
-                      "w-16 h-16 rounded-md overflow-hidden border-2",
+                      "w-14 h-14 rounded-2xl overflow-hidden border-2",
                       selectedImage === index ? "border-primary" : "border-transparent"
                     )}
                   >
@@ -103,8 +106,8 @@ export function ProductDetails({
             )}
           </div>
 
-          <ScrollArea className="h-full">
-            <div className="p-6 space-y-4">
+          <ScrollArea>
+            <div className="space-y-4 p-4">
               <div>
                 <div className="flex items-start justify-between mb-2">
                   <h2 className="text-2xl font-bold">{product.name}</h2>
@@ -131,36 +134,36 @@ export function ProductDetails({
                 <div className="flex items-baseline gap-2 mt-3">
                   {product.discount_price ? (
                     <>
-                      <span className="text-3xl font-bold">₹{product.discount_price}</span>
+                      <span className="text-2xl font-bold">₹{product.discount_price}</span>
                       <span className="text-lg text-muted-foreground line-through">
                         ₹{product.price}
                       </span>
                     </>
                   ) : (
-                    <span className="text-3xl font-bold">₹{product.price}</span>
+                    <span className="text-2xl font-bold">₹{product.price}</span>
                   )}
                   <span className="text-muted-foreground">/{product.unit}</span>
                 </div>
               </div>
 
               <Tabs defaultValue="details" className="w-full">
-                <TabsList className="grid w-full grid-cols-3">
-                  <TabsTrigger value="details">Details</TabsTrigger>
-                  <TabsTrigger value="seller">Seller</TabsTrigger>
-                  <TabsTrigger value="reviews">Reviews</TabsTrigger>
+                <TabsList className="grid h-auto w-full grid-cols-3 rounded-2xl">
+                  <TabsTrigger value="details" className="min-h-11 min-w-0 whitespace-normal rounded-2xl px-1 leading-tight">{t('market.ui.details')}</TabsTrigger>
+                  <TabsTrigger value="seller" className="min-h-11 min-w-0 whitespace-normal rounded-2xl px-1 leading-tight">{t('market.product.seller')}</TabsTrigger>
+                  <TabsTrigger value="reviews" className="min-h-11 min-w-0 whitespace-normal rounded-2xl px-1 leading-tight">{t('market.product.reviews')}</TabsTrigger>
                 </TabsList>
                 
                 <TabsContent value="details" className="space-y-4">
                   <div>
-                    <h3 className="font-semibold mb-2">Description</h3>
+                    <h3 className="font-semibold mb-2">{t('market.product.description')}</h3>
                     <p className="text-muted-foreground">
-                      {product.description || "No description available"}
+                      {product.description || t('market.ui.no_description')}
                     </p>
                   </div>
                   
                   {product.specifications && Object.keys(product.specifications).length > 0 && (
                     <div>
-                      <h3 className="font-semibold mb-2">Specifications</h3>
+                      <h3 className="font-semibold mb-2">{t('market.ui.specifications')}</h3>
                       <dl className="space-y-1">
                         {Object.entries(product.specifications).map(([key, value]) => (
                           <div key={key} className="flex justify-between py-1 border-b">
@@ -187,7 +190,7 @@ export function ProductDetails({
                               <span className="ml-1">{product.seller.seller_rating.toFixed(1)}</span>
                             </div>
                             {product.seller.seller_verified && (
-                              <Badge variant="secondary">Verified Seller</Badge>
+                              <Badge variant="secondary">{t('market.ui.verified_seller')}</Badge>
                             )}
                           </div>
                         )}
@@ -201,7 +204,7 @@ export function ProductDetails({
                       
                       <Button variant="outline" className="w-full">
                         <MessageCircle className="w-4 h-4 mr-2" />
-                        Contact Seller
+                        {t('market.ui.contact_seller')}
                       </Button>
                     </>
                   )}
@@ -226,14 +229,14 @@ export function ProductDetails({
                             ))}
                           </div>
                           <span className="text-sm text-muted-foreground">
-                            {new Date(review.created_at).toLocaleDateString()}
+                            {formatFarmerDate(new Date(review.created_at), i18n.language)}
                           </span>
                         </div>
                         <p className="text-sm">{review.comment}</p>
                       </div>
                     ))
                   ) : (
-                    <p className="text-center text-muted-foreground">No reviews yet</p>
+                    <p className="text-center text-muted-foreground">{t('market.ui.no_reviews')}</p>
                   )}
                 </TabsContent>
               </Tabs>
@@ -242,13 +245,17 @@ export function ProductDetails({
                 <div className="flex items-center gap-2">
                   <Button
                     variant="outline"
+                    className="h-11 w-11 rounded-full p-0 text-lg"
+                    aria-label={t('market.ui.less')}
                     onClick={() => setQuantity(Math.max(1, quantity - 1))}
                   >
-                    -
+                    −
                   </Button>
                   <span className="w-12 text-center font-semibold">{quantity}</span>
                   <Button
                     variant="outline"
+                    className="h-11 w-11 rounded-full p-0 text-lg"
+                    aria-label={t('market.ui.more')}
                     onClick={() => setQuantity(quantity + 1)}
                   >
                     +
@@ -259,15 +266,14 @@ export function ProductDetails({
                 </div>
                 
                 <Button
-                  className="w-full"
-                  size="lg"
+                  className="h-12 w-full rounded-full text-base font-semibold"
                   onClick={() => {
                     onAddToCart(productId, quantity);
                     onClose();
                   }}
                 >
                   <ShoppingCart className="w-5 h-5 mr-2" />
-                  Add to Cart
+                  {t('market.product.add_to_cart')}
                 </Button>
               </div>
             </div>

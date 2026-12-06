@@ -173,9 +173,9 @@ export function MarketPriceIntelligence() {
   return (
     <div className="min-w-0 space-y-3 pb-6">
       <Tabs value={scope} onValueChange={handleScopeChange}>
-        <TabsList className="grid h-11 w-full grid-cols-2 rounded-lg">
-          <TabsTrigger value="produce" className="h-9 gap-2 rounded-md text-sm"><Wheat className="h-4 w-4" />{t('market.intelligence.produce')}</TabsTrigger>
-          <TabsTrigger value="livestock" className="h-9 gap-2 rounded-md text-sm"><Fence className="h-4 w-4" />{t('market.intelligence.livestock')}</TabsTrigger>
+        <TabsList className="grid h-auto w-full grid-cols-2 rounded-2xl">
+          <TabsTrigger value="produce" className="h-11 gap-2 rounded-2xl text-sm"><Wheat className="h-4 w-4" />{t('market.intelligence.produce')}</TabsTrigger>
+          <TabsTrigger value="livestock" className="h-11 gap-2 rounded-2xl text-sm"><Fence className="h-4 w-4" />{t('market.intelligence.livestock')}</TabsTrigger>
         </TabsList>
       </Tabs>
       {/* Quick stats strip */}
@@ -208,7 +208,7 @@ export function MarketPriceIntelligence() {
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label={t('market.intelligence.marketDistance')}>
         {CORRIDORS.map(c => (
           <Button key={c.id} variant="filter" aria-pressed={corridor === c.id} onClick={() => handleCorridorChange(c.id)} disabled={isLoading}
-            className="h-auto min-h-10 min-w-0 whitespace-normal rounded-lg px-2 py-2 text-xs">
+            className="h-auto min-h-11 min-w-0 whitespace-normal rounded-full px-2 py-2 lf-cap">
             {t(`market.intelligence.corridors.${c.id}`)}
           </Button>
         ))}

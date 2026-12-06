@@ -253,7 +253,25 @@
       "asap": "As soon as possible",
       "best_markets": "Best markets",
       "tips": "Tips",
-      "analyse_again": "Analyse again"
+      "analyse_again": "Analyse again",
+      "no_orders": "No orders yet",
+      "no_orders_hint": "Your orders will show here after you buy something",
+      "order_no": "Order {{number}}",
+      "tracking": "Tracking number",
+      "no_products": "No products found",
+      "featured": "Featured",
+      "wishlist": "Save for later",
+      "details": "Details",
+      "no_description": "No description given",
+      "specifications": "Specifications",
+      "verified_seller": "Verified seller",
+      "contact_seller": "Contact seller",
+      "no_reviews": "No reviews yet",
+      "less": "Less",
+      "more": "More",
+      "add_product_soon": "Adding products will be available soon",
+      "no_products_seller": "No products yet. Add your first product to start.",
+      "stock": "Stock: {{count}}"
     }
   },
   "__qa": {

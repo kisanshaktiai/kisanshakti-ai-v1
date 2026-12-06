@@ -124,9 +124,9 @@ export function SellerDashboard({ sellerId }: SellerDashboardProps) {
 
       <Tabs defaultValue="products" className="w-full">
         <TabsList>
-          <TabsTrigger value="products">{t('market.seller_dashboard.products_tab')}</TabsTrigger>
-          <TabsTrigger value="orders">{t('market.seller_dashboard.orders_tab')}</TabsTrigger>
-          <TabsTrigger value="analytics">{t('market.seller_dashboard.analytics_tab')}</TabsTrigger>
+          <TabsTrigger value="products" className="min-h-11">{t('market.seller_dashboard.products_tab')}</TabsTrigger>
+          <TabsTrigger value="orders" className="min-h-11">{t('market.seller_dashboard.orders_tab')}</TabsTrigger>
+          <TabsTrigger value="analytics" className="min-h-11">{t('market.seller_dashboard.analytics_tab')}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="products">

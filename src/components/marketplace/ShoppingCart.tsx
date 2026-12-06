@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetFooter } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -37,6 +38,7 @@ export function ShoppingCart({
   onUpdateQuantity,
   onRemoveItem
 }: ShoppingCartProps) {
+  const { t } = useTranslation();
   const navigate = useNavigate();
 
   const calculateTotal = () => {
@@ -55,15 +57,15 @@ export function ShoppingCart({
     <Sheet open={open} onOpenChange={onClose}>
       <SheetContent className="w-full sm:max-w-md">
         <SheetHeader>
-          <SheetTitle>Shopping Cart ({cartItems.length} items)</SheetTitle>
+          <SheetTitle>{t('market.cart.title')} · {cartItems.length}</SheetTitle>
         </SheetHeader>
 
         <ScrollArea className="flex-1 my-4 pr-4">
           {cartItems.length === 0 ? (
             <div className="text-center py-8">
-              <p className="text-muted-foreground">Your cart is empty</p>
+              <p className="text-muted-foreground">{t('market.cart.empty')}</p>
               <Button className="mt-4" onClick={onClose}>
-                Continue Shopping
+                {t('market.cart.continue_shopping')}
               </Button>
             </div>
           ) : (
@@ -136,11 +138,11 @@ export function ShoppingCart({
           <SheetFooter className="flex-col gap-4">
             <Separator />
             <div className="flex justify-between items-center w-full">
-              <span className="text-lg font-semibold">Total</span>
+              <span className="text-lg font-semibold">{t('market.cart.total')}</span>
               <span className="text-2xl font-bold">₹{calculateTotal().toFixed(2)}</span>
             </div>
-            <Button className="w-full" size="lg" onClick={handleCheckout}>
-              Proceed to Checkout
+            <Button className="h-12 w-full rounded-full text-base font-semibold" onClick={handleCheckout}>
+              {t('market.cart.checkout')}
             </Button>
           </SheetFooter>
         )}

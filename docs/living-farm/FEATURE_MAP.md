@@ -329,3 +329,11 @@ Two links corrected (2026-11-30):
 - `PostCard`, `QuickPostCreator`, `CommunityHeader`: 44px tap sizes. `lib/relativeTime.ts`: Latin digits. `CommentsSheet`, `GroupChatSheet`: time via `relativeTime` in the app language (was English from date-fns).
 - NOT changed: `TrendingTopics.tsx` shows a fixed sample list (MOCK_TRENDING), not real data — waiting for the owner's decision.
 - Schedule small cards/dialogs (VideoCard, VideoHelpDialog, FarmingTypeDialog, RescheduledNotice, TaskActionDialog, WeatherScheduleAlerts, BackdatedConsentDialog, ScheduleLoadingOverlay, ScheduleSummaryBar, ScheduleReviewDrafts): text/corner tokens, typed colours to theme tokens. Not rendered: ModernTaskCard, ModernScheduleCard, TaskCard, IntercropSelector (unused).
+
+## 2026-12-06 — Market: shop, orders, sell
+- `components/marketplace/ProductGrid.tsx`: two products per row on phones (was one), compact card; every word from i18n.
+- `OrderManagement.tsx`, `ProductList.tsx`: compact outlined rows; date via `formatFarmerDate`; status via `market.order.status.*`.
+- `ProductDetails.tsx`: popup scrolls on phones (the add-to-cart button was cut off), smaller picture, 44px tabs and quantity buttons; i18n.
+- `ShoppingCart.tsx`, `AddProductDialog.tsx`, `CategoryFilter.tsx` (wraps), `SellerDashboard.tsx` tabs 44px.
+- `market-intelligence/MarketPriceIntelligence.tsx`: 44px segment buttons. `hi`/`mr` `market.json`: Devanagari digits in six strings changed to Latin digits; 18 new `market.ui.*` keys in en/hi/mr.
+- Known, not changed: add-product popup has no form yet; Edit/Delete on a seller's product and "View details" on an order have no action.

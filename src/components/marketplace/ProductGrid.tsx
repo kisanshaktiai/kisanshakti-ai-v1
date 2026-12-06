@@ -1,8 +1,7 @@
-import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Heart, ShoppingCart, Star, MapPin } from 'lucide-react';
+import { Heart, ShoppingCart, Star } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface Product {
@@ -44,22 +43,17 @@ export function ProductGrid({
   onAddToCart,
   onToggleWishlist
 }: ProductGridProps) {
+  const { t } = useTranslation();
   if (loading) {
     return (
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-        {[...Array(8)].map((_, i) => (
-          <Card key={i}>
-            <CardHeader>
-              <Skeleton className="h-48 w-full" />
-            </CardHeader>
-            <CardContent>
-              <Skeleton className="h-4 w-3/4 mb-2" />
-              <Skeleton className="h-4 w-1/2" />
-            </CardContent>
-            <CardFooter>
-              <Skeleton className="h-8 w-full" />
-            </CardFooter>
-          </Card>
+      <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3 lg:grid-cols-4">
+        {[...Array(6)].map((_, i) => (
+          <div key={i} className="rounded-[var(--lf-r)] border border-border bg-card p-2.5">
+            <Skeleton className="aspect-[4/3] w-full rounded-2xl" />
+            <Skeleton className="mt-2 h-4 w-3/4" />
+            <Skeleton className="mt-1.5 h-4 w-1/2" />
+            <Skeleton className="mt-2.5 h-11 w-full rounded-full" />
+          </div>
         ))}
       </div>
     );
@@ -67,118 +61,66 @@ export function ProductGrid({
 
   if (products.length === 0) {
     return (
-      <div className="text-center py-12">
-        <p className="text-muted-foreground">No products found</p>
+      <div className="py-12 text-center">
+        <p className="text-muted-foreground">{t('market.ui.no_products')}</p>
       </div>
     );
   }
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-      {products.map((product) => (
-        <Card key={product.id} className="overflow-hidden transition-shadow cursor-pointer">
-          <div className="relative">
-            {product.featured && (
-              <Badge className="absolute top-2 left-2 z-10">Featured</Badge>
-            )}
-            <Button
-              variant="ghost"
-              size="icon"
-              className="absolute top-2 right-2 z-10"
-              onClick={(e) => {
-                e.stopPropagation();
-                onToggleWishlist(product.id);
-              }}
-            >
-              <Heart
-                className={cn(
-                  "w-5 h-5",
-                  wishlistItems.includes(product.id) && "fill-destructive text-destructive"
+    <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3 lg:grid-cols-4">
+      {products.map((product) => {
+        const wished = wishlistItems.includes(product.id);
+        return (
+          <article key={product.id} className="flex min-w-0 flex-col overflow-hidden rounded-[var(--lf-r)] border border-border bg-card">
+            <div className="relative">
+              <button type="button" onClick={() => onProductClick(product.id)} aria-label={product.name} className="block aspect-[4/3] w-full overflow-hidden bg-muted">
+                {product.images?.[0] ? (
+                  <img src={product.images[0]} alt="" loading="lazy" className="h-full w-full object-cover" />
+                ) : (
+                  <span className="grid h-full w-full place-items-center"><ShoppingCart className="h-8 w-8 text-muted-foreground" aria-hidden /></span>
                 )}
-              />
-            </Button>
-            
-            <div 
-              className="aspect-square bg-muted relative overflow-hidden"
-              onClick={() => onProductClick(product.id)}
-            >
-              {product.images?.[0] ? (
-                <img
-                  src={product.images[0]}
-                  alt={product.name}
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <div className="w-full h-full flex items-center justify-center">
-                  <ShoppingCart className="w-12 h-12 text-muted-foreground" />
-                </div>
+              </button>
+              {product.featured && (
+                <span className="lf-cap absolute left-2 top-2 rounded-full bg-primary px-2 py-0.5 font-semibold text-primary-foreground">{t('market.ui.featured')}</span>
               )}
+              <button
+                type="button"
+                onClick={() => onToggleWishlist(product.id)}
+                aria-pressed={wished}
+                aria-label={t('market.ui.wishlist')}
+                className="absolute right-1 top-1 grid h-11 w-11 place-items-center rounded-full bg-background/90 text-foreground"
+              >
+                <Heart className={cn('h-5 w-5', wished && 'fill-destructive text-destructive')} aria-hidden />
+              </button>
             </div>
-          </div>
 
-          <CardHeader className="pb-3">
-            <div className="flex items-start justify-between">
-              <div className="flex-1">
-                <h3 className="font-semibold text-lg line-clamp-1">{product.name}</h3>
-                {product.category && (
-                  <p className="text-sm text-muted-foreground flex items-center gap-1">
-                    {product.category.icon && <span>{product.category.icon}</span>}
-                    {product.category.name}
-                  </p>
-                )}
-              </div>
-            </div>
-          </CardHeader>
-
-          <CardContent className="pt-0 pb-3">
-            <div className="flex items-baseline gap-2">
-              {product.discount_price ? (
-                <>
-                  <span className="text-xl font-bold">₹{product.discount_price}</span>
-                  <span className="text-sm text-muted-foreground line-through">
-                    ₹{product.price}
-                  </span>
-                </>
-              ) : (
-                <span className="text-xl font-bold">₹{product.price}</span>
-              )}
-              <span className="text-sm text-muted-foreground">/{product.unit}</span>
-            </div>
-            
-            {product.seller && (
-              <div className="mt-2 space-y-1">
-                <p className="text-sm text-muted-foreground">
-                  {product.seller.store_name || product.seller.name}
+            <button type="button" onClick={() => onProductClick(product.id)} className="min-w-0 flex-1 px-2.5 pt-2 text-left">
+              <h3 className="line-clamp-2 text-sm font-semibold leading-snug text-foreground">{product.name}</h3>
+              <p className="mt-1 flex flex-wrap items-baseline gap-x-1.5">
+                <span className="text-base font-bold text-foreground">₹{product.discount_price || product.price}</span>
+                {product.discount_price ? <span className="lf-cap text-muted-foreground line-through">₹{product.price}</span> : null}
+                <span className="lf-cap text-muted-foreground">/{product.unit}</span>
+              </p>
+              {product.seller && (
+                <p className="lf-cap mt-0.5 flex min-w-0 items-center gap-1 text-muted-foreground">
+                  <span className="truncate">{product.seller.store_name || product.seller.name}</span>
+                  {product.seller.seller_rating && product.seller.seller_rating > 0 ? (
+                    <span className="flex shrink-0 items-center gap-0.5 text-foreground"><Star className="h-3.5 w-3.5 fill-warning text-warning" aria-hidden />{product.seller.seller_rating.toFixed(1)}</span>
+                  ) : null}
                 </p>
-                {product.seller.seller_rating && product.seller.seller_rating > 0 && (
-                  <div className="flex items-center gap-1">
-                    <Star className="w-3 h-3 fill-warning text-warning" />
-                    <span className="text-xs">{product.seller.seller_rating.toFixed(1)}</span>
-                    {product.seller.seller_verified && (
-                      <Badge variant="secondary" className="text-xs h-4 px-1">
-                        Verified
-                      </Badge>
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
-          </CardContent>
+              )}
+            </button>
 
-          <CardFooter>
-            <Button
-              className="w-full"
-              onClick={(e) => {
-                e.stopPropagation();
-                onAddToCart(product.id);
-              }}
-            >
-              <ShoppingCart className="w-4 h-4 mr-2" />
-              Add to Cart
-            </Button>
-          </CardFooter>
-        </Card>
-      ))}
+            <div className="p-2.5">
+              <Button className="h-11 w-full rounded-full px-2 text-sm font-semibold" onClick={() => onAddToCart(product.id)}>
+                <ShoppingCart className="mr-1.5 h-4 w-4 shrink-0" aria-hidden />
+                <span className="truncate">{t('market.product.add_to_cart')}</span>
+              </Button>
+            </div>
+          </article>
+        );
+      })}
     </div>
   );
 }

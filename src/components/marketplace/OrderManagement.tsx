@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { useTranslation } from 'react-i18next';
+import { numberLocale } from '@/lib/providerText';
+import { formatFarmerDate } from '@/lib/dateFormat';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
@@ -10,6 +12,7 @@ interface OrderManagementProps {
 }
 
 export function OrderManagement({ userId }: OrderManagementProps) {
+  const { t, i18n } = useTranslation();
   const [orders, setOrders] = useState<any[]>([]);
 
   useEffect(() => {
@@ -58,7 +61,7 @@ export function OrderManagement({ userId }: OrderManagementProps) {
   if (!userId) {
     return (
       <div className="text-center py-12">
-        <p className="text-muted-foreground">Please login to view your orders</p>
+        <p className="text-muted-foreground">{t('market.ui.login_orders')}</p>
       </div>
     );
   }
@@ -67,48 +70,40 @@ export function OrderManagement({ userId }: OrderManagementProps) {
     return (
       <div className="text-center py-12">
         <Package className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
-        <h3 className="text-lg font-semibold mb-2">No orders yet</h3>
-        <p className="text-muted-foreground">Start shopping to see your orders here</p>
+        <h3 className="text-lg font-semibold mb-2">{t('market.ui.no_orders')}</h3>
+        <p className="text-muted-foreground">{t('market.ui.no_orders_hint')}</p>
       </div>
     );
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-2.5">
       {orders.map((order) => (
-        <Card key={order.id}>
-          <CardHeader>
-            <div className="flex justify-between items-start">
-              <div>
-                <CardTitle className="text-lg">Order {order.order_number}</CardTitle>
-                <p className="text-sm text-muted-foreground">
-                  {new Date(order.created_at).toLocaleDateString()}
-                </p>
-              </div>
-              <Badge variant={getStatusColor(order.order_status)}>
-                <span className="flex items-center gap-1">
-                  {getStatusIcon(order.order_status)}
-                  {order.order_status}
-                </span>
-              </Badge>
+        <article key={order.id} className="rounded-[var(--lf-r)] border border-border bg-card p-3">
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <h3 className="truncate text-base font-semibold text-foreground">{t('market.ui.order_no', { number: order.order_number })}</h3>
+              <p className="lf-cap text-muted-foreground">{formatFarmerDate(new Date(order.created_at), i18n.language)}</p>
             </div>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-3">
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Total Amount</span>
-                <span className="font-semibold">₹{order.total_amount}</span>
-              </div>
-              {order.tracking_number && (
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Tracking</span>
-                  <span className="font-mono text-sm">{order.tracking_number}</span>
-                </div>
-              )}
-              <Button className="w-full" variant="outline">View Details</Button>
+            <Badge variant={getStatusColor(order.order_status)} className="shrink-0">
+              <span className="flex items-center gap-1">
+                {getStatusIcon(order.order_status)}
+                {t(`market.order.status.${order.order_status}`, { defaultValue: order.order_status })}
+              </span>
+            </Badge>
+          </div>
+          <div className="mt-2 flex items-center justify-between gap-3 border-t border-border pt-2">
+            <span className="lf-cap text-muted-foreground">{t('market.cart.total')}</span>
+            <span className="text-base font-bold text-foreground">₹{Number(order.total_amount).toLocaleString(numberLocale())}</span>
+          </div>
+          {order.tracking_number && (
+            <div className="mt-1 flex items-center justify-between gap-3">
+              <span className="lf-cap text-muted-foreground">{t('market.ui.tracking')}</span>
+              <span className="min-w-0 break-all text-right font-mono text-sm">{order.tracking_number}</span>
             </div>
-          </CardContent>
-        </Card>
+          )}
+          <Button className="mt-2.5 h-11 w-full rounded-full" variant="outline">{t('market.order.view_details')}</Button>
+        </article>
       ))}
     </div>
   );

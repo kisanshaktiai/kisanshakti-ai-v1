@@ -29,22 +29,22 @@ export function CategoryFilter({
         type="button"
         onClick={() => onCategorySelect(id)}
         className={cn(
-          'flex items-center gap-1.5 px-4 h-11 rounded-2xl flex-shrink-0 snap-start',
+          'flex min-w-0 max-w-full items-center gap-1.5 px-3.5 h-11 rounded-full',
           'border touch-manipulation transition-colors text-sm font-medium',
           active
             ? 'bg-primary text-primary-foreground border-primary'
-            : 'bg-card text-foreground border-border/60 active:bg-muted',
+            : 'bg-card text-foreground border-border',
         )}
       >
         {icon && <span className="text-base leading-none">{icon}</span>}
-        <span>{label}</span>
+        <span className="truncate">{label}</span>
       </button>
     );
   };
 
   return (
-    <div className="-mx-4 px-4 overflow-x-auto scrollbar-hide snap-x snap-mandatory">
-      <div className="flex gap-2 pb-1 pr-4">
+    <div>
+      <div className="flex flex-wrap gap-2">
         {chip(null, t('market.ui.all'), '🛒')}
         {categories.map((c) => chip(c.id, c.name, c.icon))}
       </div>
