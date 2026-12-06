@@ -20,7 +20,7 @@ export function SubscriptionCard() {
   if (isLoading) {
     return (
       <div className={cn(sectionCardClass, 'p-4')}>
-        <div className="h-14 animate-pulse rounded-xl bg-muted/50" />
+        <div className="h-14 animate-pulse rounded-2xl bg-muted/50" />
       </div>
     );
   }
@@ -64,19 +64,19 @@ export function SubscriptionCard() {
         <div className="mt-1 flex flex-wrap items-center gap-2">
           <PlanBadge planName={planName} size="md" />
           {isActive && (
-            <Badge variant="outline" className="gap-1 border-success/40 bg-success/10 text-xs text-success hover:bg-success/10">
+            <Badge variant="outline" className="gap-1 border-success/40 bg-success/10 lf-cap text-success hover:bg-success/10">
               <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
               {t('profile.subscription.active')}
             </Badge>
           )}
           {isInGracePeriod && (
-            <Badge variant="outline" className="gap-1 border-warning/50 bg-warning/15 text-xs text-foreground hover:bg-warning/15">
+            <Badge variant="outline" className="gap-1 border-warning/50 bg-warning/15 lf-cap text-foreground hover:bg-warning/15">
               <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
               {t('profile.subscription.grace')}
             </Badge>
           )}
           {isExpired && (
-            <Badge variant="destructive" className="text-xs">
+            <Badge variant="destructive" className="lf-cap">
               {t('profile.subscription.expired')}
             </Badge>
           )}

@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom';
-import { Card, CardContent } from '@/components/ui/card';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
-import { Lock, Sparkles, ArrowRight } from 'lucide-react';
+import { Lock, ArrowRight } from 'lucide-react';
 
 interface UpgradePromptProps {
   feature?: string;
@@ -13,47 +13,28 @@ interface UpgradePromptProps {
  * Friendly upgrade prompt shown when a feature is gated by SubscriptionGate.
  * Used as fallback inside <SubscriptionGate fallback={<UpgradePrompt />}>.
  */
-export function UpgradePrompt({
-  feature,
-  title = 'Premium Feature',
-  description = 'Upgrade your plan to unlock this feature and grow your farm smarter.',
-}: UpgradePromptProps) {
+export function UpgradePrompt({ feature, title, description }: UpgradePromptProps) {
   const navigate = useNavigate();
+  const { t } = useTranslation();
 
   return (
-    <div className="flex items-center justify-center min-h-[60vh] p-4">
-      <Card className="max-w-sm w-full border bg-gradient-to-br from-primary/10 to-accent/10 border-primary/20 shadow-xl">
-        <CardContent className="p-6 text-center space-y-4">
-          <div className="mx-auto w-16 h-16 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center shadow-lg">
-            <Lock className="w-7 h-7 text-primary-foreground" />
-          </div>
+    <div className="flex min-h-[60vh] items-center justify-center p-4">
+      <div className="w-full max-w-sm space-y-4 rounded-3xl border border-border bg-card p-5 text-center">
+        <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-primary/10 text-primary">
+          <Lock className="h-6 w-6" aria-hidden />
+        </span>
 
-          <div className="space-y-1">
-            <h3 className="text-lg font-bold text-foreground flex items-center gap-1.5 justify-center">
-              <Sparkles className="w-4 h-4 text-primary" />
-              {title}
-            </h3>
-            <p className="text-sm text-muted-foreground">{description}</p>
-            {feature && (
-              <p className="text-[10px] text-muted-foreground/70 uppercase tracking-wide pt-1">
-                Required feature: <span className="font-mono">{feature}</span>
-              </p>
-            )}
-          </div>
+        <div className="space-y-1">
+          <h3 className="text-lg font-bold text-foreground">{title ?? t('profile.subscription.locked_title')}</h3>
+          <p className="text-sm text-muted-foreground">{description ?? t('profile.subscription.locked_body')}</p>
+          {feature && <p className="lf-cap pt-1 font-mono text-muted-foreground">{feature}</p>}
+        </div>
 
-          <Button
-            className="w-full gap-2"
-            onClick={() => navigate('/app/subscription')}
-          >
-            View Plans
-            <ArrowRight className="w-4 h-4" />
-          </Button>
-
-          <p className="text-[10px] text-muted-foreground">
-            Plans starting at ₹99/month
-          </p>
-        </CardContent>
-      </Card>
+        <Button className="h-12 w-full gap-2 rounded-full text-base font-semibold" onClick={() => navigate('/app/subscription')}>
+          {t('profile.subscription.view_plans')}
+          <ArrowRight className="h-4 w-4 rtl:rotate-180" aria-hidden />
+        </Button>
+      </div>
     </div>
   );
 }

@@ -136,7 +136,10 @@
         "white_label_mobile_app": "व्हाइट-लेबल ऐप",
         "api_access": "API पहुँच"
       },
-      "days_left": "दिन बाकी"
+      "days_left": "दिन बाकी",
+      "locked_title": "यह सुविधा आपके प्लान में नहीं है",
+      "locked_body": "इस सुविधा के लिए प्लान देखें।",
+      "view_plans": "प्लान देखें"
     }
   },
   "__qa": {

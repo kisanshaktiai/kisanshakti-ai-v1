@@ -27,7 +27,7 @@ export function TenantSuspendedScreen() {
         })}
       </p>
       {branding?.company_name && (
-        <p className="text-xs text-muted-foreground">
+        <p className="lf-cap text-muted-foreground">
           {t('tenant_suspended.org', { defaultValue: 'Organisation' })}: <b>{branding.company_name}</b>
         </p>
       )}

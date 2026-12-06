@@ -34,7 +34,7 @@ export function ChatQuotaBanner() {
           ? t('quota.tenant_disabled_title', { defaultValue: 'AI Chat unavailable' })
           : t('quota.exceeded_title', { defaultValue: "Today's chats are over" })}
       </h3>
-      <p className="mt-1 text-xs text-muted-foreground">
+      <p className="mt-1 lf-cap text-muted-foreground">
         {isTenantDisabled
           ? t('quota.tenant_disabled_body', {
               defaultValue: 'AI Chat is not enabled for your organisation. Please contact your administrator.',

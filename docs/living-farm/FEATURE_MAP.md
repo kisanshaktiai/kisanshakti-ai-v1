@@ -337,3 +337,10 @@ Two links corrected (2026-11-30):
 - `ShoppingCart.tsx`, `AddProductDialog.tsx`, `CategoryFilter.tsx` (wraps), `SellerDashboard.tsx` tabs 44px.
 - `market-intelligence/MarketPriceIntelligence.tsx`: 44px segment buttons. `hi`/`mr` `market.json`: Devanagari digits in six strings changed to Latin digits; 18 new `market.ui.*` keys in en/hi/mr.
 - Known, not changed: add-product popup has no form yet; Edit/Delete on a seller's product and "View details" on an order have no action.
+
+## 2026-12-06 — Subscription page
+- `pages/SubscriptionPage.tsx`: plan cards collapse (name + price always visible; one open at a time, the farmer's own plan first); 44px cycle buttons; no shadows.
+- `components/subscription/UsageMeter.tsx`: bar track is `bg-muted` (was the secondary colour, which read as a full bar at zero use).
+- `components/subscription/UpgradePrompt.tsx` (not rendered anywhere today): flat card, all words from `profile.subscription.locked_*` / `view_plans`; the fixed "Plans starting at ₹99/month" line removed.
+- Small subscription chips/banners: text and corner tokens.
+- Not changed: plan names 'Kisan' / 'Shakti' / 'AI PRO' are typed in code for icons and tones; payment status and method show the stored text.

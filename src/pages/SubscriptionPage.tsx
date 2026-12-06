@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Check, Crown, Sparkles, Leaf, Calendar, MessageSquare, MapPin, Database, Loader2, Receipt } from 'lucide-react';
+import { Check, Crown, Sparkles, Leaf, Calendar, MessageSquare, MapPin, Database, Loader2, Receipt, ChevronDown } from 'lucide-react';
 import { useSubscriptionContext } from '@/contexts/SubscriptionContext';
 import { useAuthStore } from '@/stores/authStore';
 import { supabaseWithAuth } from '@/integrations/supabase/client';
@@ -58,6 +58,8 @@ export default function SubscriptionPage() {
   const [usage, setUsage] = useState<UsageRow[]>([]);
   const [payments, setPayments] = useState<PaymentRow[]>([]);
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'quarterly' | 'annually'>('monthly');
+  // one plan open at a time: the farmer's own plan first, else the first plan; '' = all closed
+  const [openPlanId, setOpenPlanId] = useState<string | null>(null);
 
   // Server-filtered, cached, RLS-protected farmer plans only
   const { data: plansData, isLoading: loadingPlans } = useFarmerPlans();
@@ -138,21 +140,21 @@ export default function SubscriptionPage() {
               <div className="mt-1.5 flex flex-wrap items-center gap-2">
                 <PlanBadge planName={planName} size="md" />
                 {isActive && (
-                  <Badge variant="outline" className="border-success/40 bg-success/10 text-xs text-success hover:bg-success/10">
+                  <Badge variant="outline" className="border-success/40 bg-success/10 lf-cap text-success hover:bg-success/10">
                     {t('profile.subscription.active')}
                   </Badge>
                 )}
                 {isInGracePeriod && (
-                  <Badge variant="outline" className="border-warning/50 bg-warning/15 text-xs text-foreground hover:bg-warning/15">
+                  <Badge variant="outline" className="border-warning/50 bg-warning/15 lf-cap text-foreground hover:bg-warning/15">
                     {t('profile.subscription.grace')}
                   </Badge>
                 )}
-                {isExpired && <Badge variant="destructive" className="text-xs">{t('profile.subscription.expired')}</Badge>}
+                {isExpired && <Badge variant="destructive" className="lf-cap">{t('profile.subscription.expired')}</Badge>}
               </div>
             </div>
-            <div className="shrink-0 rounded-2xl bg-card px-4 py-2 text-center shadow-soft">
+            <div className="shrink-0 rounded-2xl border border-border bg-card px-4 py-2 text-center">
               <p className="text-2xl font-bold leading-none text-primary">{daysRemaining}</p>
-              <p className="mt-1 text-xs text-muted-foreground">{t('profile.subscription.days_left')}</p>
+              <p className="mt-1 lf-cap text-muted-foreground">{t('profile.subscription.days_left')}</p>
             </div>
           </div>
 
@@ -197,7 +199,7 @@ export default function SubscriptionPage() {
                 aria-pressed={billingCycle === cycle}
                 onClick={() => setBillingCycle(cycle)}
                 className={cn(
-                  'h-10 rounded-full px-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none',
+                  'h-11 rounded-full px-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none',
                   billingCycle === cycle
                     ? 'bg-primary text-primary-foreground'
                     : 'text-muted-foreground'
@@ -225,6 +227,7 @@ export default function SubscriptionPage() {
               {plans.map((plan) => {
                 const Icon = PLAN_ICONS[plan.name] ?? Leaf;
                 const isCurrentPlan = planName === plan.name;
+                const open = (openPlanId ?? (plans.find((x) => x.name === planName) ?? plans[0])?.id) === plan.id;
                 const price =
                   billingCycle === 'monthly'
                     ? plan.price_monthly
@@ -239,37 +242,41 @@ export default function SubscriptionPage() {
                   <div
                     key={plan.id}
                     className={cn(
-                      'space-y-3 rounded-2xl border-2 p-4 text-card-foreground shadow-soft',
-                      isCurrentPlan ? 'border-primary bg-primary/5' : 'border-border bg-card'
+                      'rounded-2xl border p-3 text-card-foreground',
+                      isCurrentPlan ? 'border-primary bg-primary/5 ring-1 ring-inset ring-primary' : 'border-border bg-card'
                     )}
                   >
-                    <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      aria-expanded={open}
+                      onClick={() => setOpenPlanId(open ? '' : plan.id)}
+                      className="flex min-h-11 w-full items-center gap-3 text-left"
+                    >
                       <IconTile
                         icon={Icon}
                         tone={plan.name === 'AI PRO' ? 'warning' : plan.name === 'Shakti' ? 'primary' : 'success'}
                       />
-                      <div className="min-w-0 flex-1">
-                        <h3 className="text-base font-bold leading-snug text-foreground">{plan.name}</h3>
-                        <p className="text-sm capitalize leading-snug text-muted-foreground">
-                          {plan.plan_type}
-                        </p>
-                      </div>
-                      {isCurrentPlan && (
-                        <Badge className="shrink-0 bg-primary text-xs text-primary-foreground">
-                          {t('profile.subscription.current_plan')}
-                        </Badge>
-                      )}
-                    </div>
-
-                    <div className="flex items-baseline gap-1">
-                      <span className="text-2xl font-bold text-foreground">
-                        ₹{price?.toLocaleString('en-IN') ?? '—'}
+                      <span className="min-w-0 flex-1">
+                        <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                          <span className="text-base font-bold leading-snug text-foreground">{plan.name}</span>
+                          {isCurrentPlan && (
+                            <Badge className="shrink-0 bg-primary lf-cap text-primary-foreground">
+                              {t('profile.subscription.current_plan')}
+                            </Badge>
+                          )}
+                        </span>
+                        <span className="flex flex-wrap items-baseline gap-x-1">
+                          <span className="text-lg font-bold text-foreground">₹{price?.toLocaleString('en-IN') ?? '—'}</span>
+                          <span className="lf-cap text-muted-foreground">
+                            {t(billingCycle === 'monthly' ? 'profile.subscription.per_month' : billingCycle === 'quarterly' ? 'profile.subscription.per_quarter' : 'profile.subscription.per_year')}
+                          </span>
+                        </span>
                       </span>
-                      <span className="text-sm text-muted-foreground">
-                        {t(billingCycle === 'monthly' ? 'profile.subscription.per_month' : billingCycle === 'quarterly' ? 'profile.subscription.per_quarter' : 'profile.subscription.per_year')}
-                      </span>
-                    </div>
+                      <ChevronDown className={cn('h-5 w-5 shrink-0 text-muted-foreground transition-transform motion-reduce:transition-none', open && 'rotate-180')} aria-hidden="true" />
+                    </button>
 
+                    {open && (
+                    <div className="mt-3 space-y-3">
                     <ul className="space-y-2">
                       {featureKeys.slice(0, 6).map((key) => (
                         <li key={key} className="flex items-start gap-2 text-sm leading-snug">
@@ -287,24 +294,26 @@ export default function SubscriptionPage() {
                     </ul>
 
                     <div className="grid grid-cols-2 gap-2 border-t border-border pt-3 text-sm">
-                      <div className="rounded-xl bg-muted/50 px-3 py-2">
-                        <p className="text-xs leading-snug text-muted-foreground">{t('profile.subscription.ai_queries')}</p>
+                      <div className="rounded-2xl bg-muted/50 px-3 py-2">
+                        <p className="lf-cap leading-snug text-muted-foreground">{t('profile.subscription.ai_queries')}</p>
                         <p className="font-semibold text-foreground">{limitText(plan.limits.ai_queries_per_month)}</p>
                       </div>
-                      <div className="rounded-xl bg-muted/50 px-3 py-2">
-                        <p className="text-xs leading-snug text-muted-foreground">{t('profile.subscription.lands')}</p>
+                      <div className="rounded-2xl bg-muted/50 px-3 py-2">
+                        <p className="lf-cap leading-snug text-muted-foreground">{t('profile.subscription.lands')}</p>
                         <p className="font-semibold text-foreground">{limitText(plan.limits.land_limit)}</p>
                       </div>
                     </div>
 
                     {!isCurrentPlan && (
                       <Button
-                        className="h-12 w-full text-base"
+                        className="h-12 w-full rounded-full text-base font-semibold"
                         variant={plan.name === 'AI PRO' ? 'default' : 'outline'}
                         onClick={() => handleUpgrade(plan)}
                       >
                         {t('profile.subscription.upgrade_to', { plan: plan.name })}
                       </Button>
+                    )}
+                    </div>
                     )}
                   </div>
                 );
@@ -319,12 +328,12 @@ export default function SubscriptionPage() {
             {payments.map((p) => (
               <div
                 key={p.id}
-                className="flex items-center justify-between gap-3 rounded-xl bg-muted/50 p-3"
+                className="flex items-center justify-between gap-3 rounded-2xl bg-muted/50 p-3"
               >
                 <div className="min-w-0">
                   <p className="text-base font-semibold text-foreground">
                     ₹{p.amount.toLocaleString('en-IN')}{' '}
-                    <span className="text-xs font-normal text-muted-foreground">
+                    <span className="lf-cap font-normal text-muted-foreground">
                       {p.currency}
                     </span>
                   </p>
@@ -336,7 +345,7 @@ export default function SubscriptionPage() {
                 <Badge
                   variant={p.status === 'success' ? 'default' : 'outline'}
                   className={cn(
-                    'shrink-0 text-xs capitalize',
+                    'shrink-0 lf-cap capitalize',
                     p.status === 'success' && 'border-success/40 bg-success/10 text-success hover:bg-success/10'
                   )}
                 >

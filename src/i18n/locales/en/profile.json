@@ -136,7 +136,10 @@
         "white_label_mobile_app": "White-label app",
         "api_access": "API access"
       },
-      "days_left": "days left"
+      "days_left": "days left",
+      "locked_title": "This feature is not in your plan",
+      "locked_body": "See the plans to use this feature.",
+      "view_plans": "See plans"
     }
   },
   "__qa": {

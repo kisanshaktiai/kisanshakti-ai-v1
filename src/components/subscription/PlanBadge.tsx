@@ -31,7 +31,7 @@ export function PlanBadge({ planName = 'Free', className, size = 'sm' }: PlanBad
         config.gradient,
         config.text,
         config.border,
-        size === 'sm' ? 'text-xs px-2 py-0.5' : 'text-xs px-2.5 py-1',
+        size === 'sm' ? 'lf-cap px-2 py-0.5' : 'lf-cap px-2.5 py-1',
         className
       )}
     >

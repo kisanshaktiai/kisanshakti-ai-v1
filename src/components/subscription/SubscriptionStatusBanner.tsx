@@ -72,7 +72,7 @@ export function SubscriptionStatusBanner() {
     <div
       ref={ref}
       className={cn(
-        'flex items-center gap-2 px-3 py-2 border-b text-xs animate-fade-in',
+        'flex items-center gap-2 px-3 py-2 border-b lf-cap animate-fade-in',
         tone
       )}
     >
@@ -81,7 +81,7 @@ export function SubscriptionStatusBanner() {
       <Button
         size="sm"
         variant="default"
-        className="h-7 text-xs px-2.5"
+        className="h-7 lf-cap px-2.5"
         onClick={() => navigate('/app/subscription')}
       >
         Renew

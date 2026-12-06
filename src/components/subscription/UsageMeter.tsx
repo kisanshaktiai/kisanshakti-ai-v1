@@ -28,7 +28,7 @@ export function UsageMeter({ label, current, limit, icon, unit = '' }: UsageMete
 
   return (
     <div className="space-y-1.5">
-      <div className="flex items-center justify-between text-xs">
+      <div className="flex items-center justify-between lf-cap">
         <div className="flex items-center gap-1.5 text-muted-foreground">
           {icon}
           <span className="font-medium">{label}</span>
@@ -46,7 +46,7 @@ export function UsageMeter({ label, current, limit, icon, unit = '' }: UsageMete
       {!isUnlimited && (
         <Progress
           value={percent}
-          className={cn('h-1.5 [&>div]:transition-colors', barColorClass)}
+          className={cn('h-2 bg-muted [&>div]:transition-colors', barColorClass)}
         />
       )}
     </div>
