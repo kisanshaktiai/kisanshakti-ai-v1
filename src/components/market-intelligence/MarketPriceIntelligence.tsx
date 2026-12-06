@@ -145,15 +145,7 @@ export function MarketPriceIntelligence() {
 
   const handleGetAIAdvice = async () => {
     if (!selectedCrop) return;
-    const avgPrice = prices.length > 0
-      ? prices.reduce((s, p) => s + (p.modal_price || p.price_per_unit || 0), 0) / prices.length
-      : undefined;
-    await getAIAnalysis({
-      crop: selectedCrop,
-      market: selectedMarket === 'all' ? undefined : selectedMarket,
-      currentPrice: avgPrice,
-      historicalData,
-    });
+    await getAIAnalysis({ crop: selectedCrop, language: i18n.language });
   };
 
   const q = searchQuery.toLowerCase();
@@ -347,7 +339,7 @@ export function MarketPriceIntelligence() {
         onLoadHistory={(crop) => getHistoricalComparison({ crop })}
         onGetAdvice={async (crop) => {
           setSelectedCrop(crop);
-          await getAIAnalysis({ crop, currentPrice: detail ? (detail.modal_price || detail.price_per_unit) : undefined, historicalData });
+          await getAIAnalysis({ crop, language: i18n.language });
         }}
       />
       </Suspense>
