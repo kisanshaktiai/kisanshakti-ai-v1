@@ -66,7 +66,7 @@ export default function Analytics() {
   return (
     <div className="min-h-full">
       <header className="sticky top-0 z-20 border-b border-border bg-background">
-        <div className="flex items-center gap-1 pb-1.5 pl-1 pr-3 pt-[calc(var(--safe-top)+0.375rem)]">
+        <div className="lf-pagebar flex items-center gap-1 pb-1.5 pl-1 pr-3 pt-[calc(var(--safe-top)+0.375rem)]">
           <button type="button" onClick={() => navigate(-1)} aria-label={t('common.back', 'Back')}
             className="grid h-12 w-12 shrink-0 place-items-center rounded-full text-foreground hover:bg-muted">
             <ArrowLeft className="h-5 w-5" />

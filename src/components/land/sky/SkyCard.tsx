@@ -42,29 +42,29 @@ export function SkyCard({ sky }: { sky: FieldSky }) {
           <div className="h-11 w-11 rounded-2xl bg-info/15 grid place-items-center shrink-0"><Icon className="h-5 w-5 text-info" /></div>
           <div className="min-w-0">
             <p className="text-sm font-semibold">{headline}</p>
-            <p className="text-xs text-muted-foreground">{[seen, support].filter(Boolean).join(' · ')}</p>
-            {radarLine && <p className="text-xs text-muted-foreground mt-0.5">{radarLine}</p>}
+            <p className="lf-cap text-muted-foreground">{[seen, support].filter(Boolean).join(' · ')}</p>
+            {radarLine && <p className="lf-cap text-muted-foreground mt-0.5">{radarLine}</p>}
           </div>
         </div>
 
         {visits.length > 0 && (
           <div className="mt-3 pt-3 border-t border-border/40">
-            <p className="text-[12px] font-semibold text-muted-foreground mb-2">{t('sky.sky.visits', 'Satellite visits')}</p>
-            <ol className="flex gap-1.5 overflow-x-auto pb-1">
+            <p className="lf-cap font-semibold text-muted-foreground mb-2">{t('sky.sky.visits', 'Satellite visits')}</p>
+            <ol className="flex flex-wrap gap-1.5">
               {visits.map((v, i) => {
                 const newest = i === 0;
                 const VisitIcon = v.kind === 'clear' ? Sun : RadioTower;
                 return (
                   <motion.li key={`${v.date}-${v.kind}`} initial={reduceMotion ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: reduceMotion ? 0 : i * 0.04 }}
                     aria-label={`${formatSkyDay(v.date, i18n.language)} ${v.kind === 'clear' ? t('sky.sky.visit_clear', 'clear view') : t('sky.sky.visit_radar', 'radar')}`}
-                    className={cn('shrink-0 flex flex-col items-center gap-1 rounded-xl border px-2 py-1.5 min-w-[52px]',
+                    className={cn('flex flex-col items-center gap-1 rounded-2xl border px-2 py-1.5 min-w-[52px]',
                       newest ? 'border-primary bg-primary/10' : 'border-border/40 bg-muted/30')}>
                     <VisitIcon className={cn('h-4 w-4', v.kind === 'clear' ? 'text-warning' : 'text-info')} />
-                    <span className={cn('text-xs leading-none whitespace-nowrap', newest ? 'font-bold text-foreground' : 'font-medium text-muted-foreground')}>{formatSkyDay(v.date, i18n.language)}</span>
+                    <span className={cn('lf-cap leading-none whitespace-nowrap', newest ? 'font-bold text-foreground' : 'font-medium text-muted-foreground')}>{formatSkyDay(v.date, i18n.language)}</span>
                   </motion.li>);
               })}
             </ol>
-            <div className="flex items-center gap-3 mt-1.5 text-xs text-muted-foreground">
+            <div className="flex items-center gap-3 mt-1.5 lf-cap text-muted-foreground">
               <span className="inline-flex items-center gap-1"><Sun className="h-3.5 w-3.5 text-warning" />{t('sky.sky.visit_clear', 'clear view')}</span>
               <span className="inline-flex items-center gap-1"><RadioTower className="h-3.5 w-3.5 text-info" />{t('sky.sky.visit_radar', 'radar')}</span>
             </div>

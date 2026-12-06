@@ -174,7 +174,7 @@ export default function Market() {
     <div className="min-h-full bg-background" style={{ fontSize: 'var(--lf-fs-body)' }}>
       {/* Sticky header: title + cart */}
       <header className="sticky top-0 z-30 border-b border-border bg-background">
-        <div className="mx-auto flex max-w-screen-md items-center justify-between gap-3 py-2" style={{ padding: '8px var(--lf-gut)' }}>
+        <div className="lf-pagebar mx-auto flex max-w-screen-md items-center justify-between gap-3 py-2" style={{ padding: '8px var(--lf-gut)' }}>
           <h1 className="lf-head min-w-0 truncate">{t('market.ui.title')}</h1>
           <button
             type="button"

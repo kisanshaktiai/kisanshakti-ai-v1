@@ -153,7 +153,7 @@ export function FieldSkyMap(props: {
   }, [fullscreen, scrollRef]);
 
   const layerChips = layers.length > 1 && (
-    <div className={cn('flex gap-2 overflow-x-auto scrollbar-hide shrink-0', fullscreen && 'absolute top-2 left-2 right-2 z-[70] rounded-2xl bg-background/95 shadow p-1.5')}>
+    <div className={cn('flex gap-2 shrink-0', fullscreen ? 'overflow-x-auto scrollbar-hide' : 'flex-wrap', fullscreen && 'absolute top-2 left-2 right-2 z-[70] rounded-2xl bg-background/95 shadow p-1.5')}>
       {layers.map((l) => { const Icon = l.icon; const on = active.code === l.code; return (
         <button key={l.code} type="button" onClick={() => setLayer(l.code)} aria-pressed={on}
           className={cn('shrink-0 inline-flex items-center gap-1.5 min-h-11 px-4 rounded-full border text-[13px] font-semibold transition-colors', on ? 'bg-primary/10 border-primary text-foreground' : 'bg-card border-border/60 text-muted-foreground')}>
@@ -175,9 +175,9 @@ export function FieldSkyMap(props: {
       <div className="flex gap-2 overflow-x-auto scrollbar-hide min-w-0 flex-1" aria-label={t('sky.map.dates', 'Days the satellite saw the field')}>
         {active.frames.map((f, i) => { const on = i === dateIdx; return (
           <button key={f.date + i} ref={on ? activeChipRef : undefined} type="button" onClick={() => { setPlaying(false); setDateIdx(i); }} aria-pressed={on}
-            className={cn('shrink-0 min-h-11 px-3 py-1 rounded-xl border text-left leading-tight transition-colors', on ? 'bg-primary text-primary-foreground border-primary' : 'bg-card text-foreground border-border/60')}>
+            className={cn('shrink-0 min-h-11 px-3 py-1 rounded-2xl border text-left leading-tight transition-colors', on ? 'bg-primary text-primary-foreground border-primary' : 'bg-card text-foreground border-border/60')}>
             <span className="block text-[13px] font-semibold whitespace-nowrap">{formatSkyDay(f.date, i18n.language)}</span>
-            {on && frameAge != null && <span className="block text-xs opacity-90 whitespace-nowrap">{t('sky.map.days_ago', '{{days}} days ago', { days: frameAge })}</span>}
+            {on && frameAge != null && <span className="block lf-cap opacity-90 whitespace-nowrap">{t('sky.map.days_ago', '{{days}} days ago', { days: frameAge })}</span>}
           </button>); })}
       </div>
     </div>
@@ -195,7 +195,7 @@ export function FieldSkyMap(props: {
           )}
           <ul className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1">
             {legend.items.map((it) => (
-              <li key={it.label} className="flex items-center gap-1.5 text-[12px] font-medium">
+              <li key={it.label} className="flex items-center gap-1.5 lf-cap font-medium">
                 <i className="h-3 w-3 rounded-full shrink-0 border border-border/40" style={{ backgroundColor: it.color }} />
                 <span>{it.label}</span>
                 {it.sharePct != null && <span className="tabular-nums font-semibold">{it.sharePct}%</span>}
@@ -205,7 +205,7 @@ export function FieldSkyMap(props: {
       ) : (
         <>
           {legend.css && <div className="h-2.5 w-full rounded-full border border-border/40" style={{ backgroundImage: legend.css }} aria-hidden />}
-          <div className="flex justify-between text-[12px] font-medium mt-1"><span>{legend.low}</span><span>{legend.high}</span></div>
+          <div className="flex justify-between lf-cap font-medium mt-1"><span>{legend.low}</span><span>{legend.high}</span></div>
         </>
       )}
     </div>

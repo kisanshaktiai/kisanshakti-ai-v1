@@ -13,7 +13,7 @@ export interface SoilVerdictInput { ph: SoilReading; oc: SoilReading; n: SoilRea
 
 /** The few plain sentences a farmer hears first. Built only from the readings and their governed bands. */
 export function soilVerdictLines(r: SoilVerdictInput, t: TFunction, language: string): string[] {
-  const fmt = (v: number | null, d = 1) => (v === null ? '' : new Intl.NumberFormat(language, { maximumFractionDigits: d }).format(v));
+  const fmt = (v: number | null, d = 1) => (v === null ? '' : new Intl.NumberFormat(language, { maximumFractionDigits: d, numberingSystem: 'latn' }).format(v));
   const lines: string[] = [];
   const side = phSide(r.ph.value);
   if (side) lines.push(t(`soil.say.ph_${side}`, { value: fmt(r.ph.value) }));
@@ -48,11 +48,11 @@ export function SoilVerdictCard({ kind, landName, dateLabel, readings, onSpeak, 
       className="relative overflow-hidden rounded-3xl border border-primary/20 bg-primary/15 p-5">
       <div aria-hidden className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-primary/10 blur-2xl" />
       <div className="relative flex items-start justify-between gap-3">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-background/80 px-3 py-1.5 text-xs font-semibold text-foreground">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-background/80 px-3 py-1.5 lf-cap font-semibold text-foreground">
           <Icon className="h-3.5 w-3.5 text-primary" />{t(`soil.sourceTypes.${kind}`)}{dateLabel && <span className="font-normal text-muted-foreground">· {dateLabel}</span>}
         </span>
         {lines.length > 0 && (
-          <Button variant="ghost" size="icon" className="-mr-2 -mt-2 h-11 w-11 rounded-xl" aria-label={t('soil.readAloud')}
+          <Button variant="ghost" size="icon" className="-mr-2 -mt-2 h-11 w-11 rounded-2xl" aria-label={t('soil.readAloud')}
             onClick={() => onSpeak(`${landName}. ${lines.join(' ')}`)}>
             <Volume2 className={cn('h-5 w-5', isSpeaking && 'animate-pulse text-primary')} />
           </Button>

@@ -142,12 +142,12 @@ export function CropStageFigure({ sky }: { sky: FieldSky; compact?: boolean }) {
             transition={done && !reduce ? { duration: 1.6, repeat: Infinity, ease: 'easeInOut' } : { duration: 0 }} />
         </div>
         {/* the track's two ends: what the day count starts from (das_reference of the lane's first stage) and the last stage */}
-        <div className="flex items-start justify-between gap-3 text-[12px] text-muted-foreground mt-1">
+        <div className="flex items-start justify-between gap-3 lf-cap text-muted-foreground mt-1">
           {lane[0]?.dasReference && <span className="min-w-0 truncate">{t(stageKey(lane[0].dasReference), lane[0].dasReference)}</span>}
           <span className="min-w-0 truncate text-right ml-auto">{label(lane[lane.length - 1])}</span>
         </div>
         {(anyWater || anyHeat) && (
-          <div className="flex flex-wrap gap-x-3 gap-y-1 mt-1.5 text-xs text-muted-foreground">
+          <div className="flex flex-wrap gap-x-3 gap-y-1 mt-1.5 lf-cap text-muted-foreground">
             {anyWater && <span className="inline-flex items-center gap-1"><Droplets className="h-3 w-3 text-info" />{t('sky.season.figure_water_legend', 'stages where water matters most')}</span>}
             {anyHeat && <span className="inline-flex items-center gap-1"><Flame className="h-3 w-3 text-warning" />{t('sky.season.figure_heat_legend', 'stages where heat can harm the crop')}</span>}
           </div>
@@ -160,7 +160,7 @@ export function CropStageFigure({ sky }: { sky: FieldSky; compact?: boolean }) {
           variants={{ hidden: {}, shown: { transition: { staggerChildren: reduce ? 0 : 0.07 } } }}>
           {facts.map((f) => { const Icon = f.icon; return (
             <motion.li key={f.key} variants={{ hidden: { opacity: 0, y: 6 }, shown: { opacity: 1, y: 0 } }}
-              className={cn('inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[12px] font-medium',
+              className={cn('inline-flex items-center gap-1 rounded-full border px-2.5 py-1 lf-cap font-medium',
                 f.tone === 'info' ? 'bg-info/10 border-info/40 text-foreground' : f.tone === 'warning' ? 'bg-warning/10 border-warning/40 text-foreground' : 'bg-muted/40 border-border/40 text-foreground')}>
               {Icon && <Icon className={cn('h-3.5 w-3.5', f.tone === 'info' ? 'text-info' : 'text-warning')} />}{f.text}
             </motion.li>); })}
@@ -169,7 +169,7 @@ export function CropStageFigure({ sky }: { sky: FieldSky; compact?: boolean }) {
 
       <GreennessToday sky={sky} current={current} show={done} />
 
-      <p className="text-xs text-muted-foreground mt-3">{t('sky.season.figure_note', 'Illustration from the crop\'s stage table — not a photo of your field.')}</p>
+      <p className="lf-cap text-muted-foreground mt-3">{t('sky.season.figure_note', 'Illustration from the crop\'s stage table — not a photo of your field.')}</p>
     </div>
   );
 }
@@ -188,7 +188,7 @@ function GreennessToday({ sky, current, show }: { sky: FieldSky; current: StageS
   const lo = r.low ?? r.value, hi = r.high ?? r.value;
   return (
     <div className="mt-3 pt-3 border-t border-border/40">
-      <p className="text-[12px] font-semibold text-muted-foreground mb-2">{t('sky.season.figure_greenness', 'Greenness today')}</p>
+      <p className="lf-cap font-semibold text-muted-foreground mb-2">{t('sky.season.figure_greenness', 'Greenness today')}</p>
       <div className="relative h-4" aria-hidden>
         <div className="absolute inset-x-0 top-1.5 h-1 rounded-full bg-muted" />
         <div className="absolute top-0 h-4 rounded-md bg-success/25 border border-success/40" style={{ left: p(current.ndviMin), width: `calc(${p(current.ndviMax)} - ${p(current.ndviMin)})` }} />
@@ -197,7 +197,7 @@ function GreennessToday({ sky, current, show }: { sky: FieldSky; current: StageS
           initial={reduce ? false : { left: '0%', opacity: 0 }} animate={show ? { left: p(r.value), opacity: 1 } : { left: '0%', opacity: 0 }}
           transition={{ duration: reduce ? 0 : 0.6, ease: 'easeOut' }} />
       </div>
-      <div className="flex items-center gap-3 text-xs text-muted-foreground mt-1.5">
+      <div className="flex items-center gap-3 lf-cap text-muted-foreground mt-1.5">
         <span className="inline-flex items-center gap-1"><i className="h-2 w-4 rounded-sm bg-success/30 border border-success/40" />{t('sky.season.legend_band', 'expected now')}</span>
         <span className="inline-flex items-center gap-1"><i className="h-2.5 w-2.5 rounded-full bg-primary" />{t('sky.season.legend_seen', 'seen')}</span>
       </div>

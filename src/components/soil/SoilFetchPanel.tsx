@@ -48,7 +48,7 @@ export function SoilFetchPanel({ state, savedEstimate = null, requesting, error,
           {requesting || active ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : model ? <RefreshCw className="mr-2 h-4 w-4" /> : <ScanLine className="mr-2 h-4 w-4" />}
           {t(active ? 'soil.processing' : requesting ? 'soil.starting' : model ? 'soil.checkSoil' : 'soil.getSoil')}
         </Button>
-        {model && !stale && !active && <span className="flex items-center gap-1.5 text-xs text-muted-foreground"><CheckCircle2 className="h-4 w-4 text-success" />{t('soil.cachedHelp')}</span>}
+        {model && !stale && !active && <span className="flex items-center gap-1.5 lf-cap text-muted-foreground"><CheckCircle2 className="h-4 w-4 text-success" />{t('soil.cachedHelp')}</span>}
       </div>
       {!state.engine_available && !active && <p role="status" className="text-sm text-muted-foreground">{t(state.engine_status === 'SOURCE_NOT_CONFIGURED' ? 'soil.sourceNotConfigured' : state.engine_status === 'QUEUE_UNAVAILABLE' ? 'soil.queueUnavailable' : 'soil.engineOffline')}</p>}
       {state.engine_available && state.dispatch_mode === 'scheduled' && !active && <p role="status" className="text-sm text-muted-foreground">{t('soil.scheduledDispatch')}</p>}
@@ -62,7 +62,7 @@ export function SoilFetchPanel({ state, savedEstimate = null, requesting, error,
   return (
     <div className="space-y-4" aria-label={t('soil.report')}>
       <SoilVerdictCard kind="satellite" landName={state.land.name} readings={readings}
-        dateLabel={model ? new Date(model.retrieved_at).toLocaleDateString(i18n.language, { day: 'numeric', month: 'short', year: 'numeric' }) : null}
+        dateLabel={model ? new Date(model.retrieved_at).toLocaleDateString(i18n.language, { day: 'numeric', month: 'short', year: 'numeric', numberingSystem: 'latn' }) : null}
         onSpeak={onSpeak ?? (() => undefined)} isSpeaking={!!isSpeaking}>
         {!model && !savedEstimate && <p className="mb-3 text-sm text-muted-foreground">{t('soil.fetchIntro')}</p>}
         {action}
@@ -72,8 +72,8 @@ export function SoilFetchPanel({ state, savedEstimate = null, requesting, error,
         <section role="status" aria-live="polite" className="space-y-3 rounded-3xl border border-border bg-card p-5">
           <div className="flex justify-between text-sm font-medium"><span>{t(job?.status === 'queued' ? 'soil.queued' : 'soil.fetchingLayers')}</span><span className="tabular-nums">{job?.progress || 0}%</span></div>
           <Progress value={job?.progress || 0} className="h-2.5" />
-          <p className="text-xs text-muted-foreground">{t('soil.canLeave')}</p>
-          {job?.status === 'queued' && state.dispatch_mode === 'scheduled' && <p className="text-xs text-muted-foreground">{t('soil.scheduledQueueHelp')}</p>}
+          <p className="lf-cap text-muted-foreground">{t('soil.canLeave')}</p>
+          {job?.status === 'queued' && state.dispatch_mode === 'scheduled' && <p className="lf-cap text-muted-foreground">{t('soil.scheduledQueueHelp')}</p>}
         </section>
       )}
 
@@ -88,7 +88,7 @@ export function SoilFetchPanel({ state, savedEstimate = null, requesting, error,
               className="flex items-center gap-3 rounded-3xl border border-border bg-card p-4">
               <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-primary/10"><Icon className="h-5 w-5 text-primary" /></span>
               <span className="text-sm font-medium text-foreground">{t(label)}</span>
-              <span className="ml-auto text-xs font-semibold text-muted-foreground">{i + 1}</span>
+              <span className="ml-auto lf-cap font-semibold text-muted-foreground">{i + 1}</span>
             </motion.li>
           ))}
         </ol>
@@ -103,7 +103,7 @@ export function SoilFetchPanel({ state, savedEstimate = null, requesting, error,
           </div>
           <section className="rounded-3xl border border-border bg-card p-4">
             <h2 className="text-base font-semibold text-foreground">{t('soil.primaryNutrients')}</h2>
-            <p className="mb-3 mt-1 text-xs text-muted-foreground">{t('soil.npkSatelliteHelp')}</p>
+            <p className="mb-3 mt-1 lf-cap text-muted-foreground">{t('soil.npkSatelliteHelp')}</p>
             <NutrientTrio lockedLabel={t('soil.needsLab')} readings={[
               { letter: 'N', name: t('soil.nutrientName.n'), reading: readings.n, unit: 'kg/ha' },
               { letter: 'P', name: t('soil.nutrientName.p'), reading: readings.p, unit: 'kg/ha' },
@@ -113,7 +113,7 @@ export function SoilFetchPanel({ state, savedEstimate = null, requesting, error,
           {shares && (
             <section className="rounded-3xl border border-border bg-card p-4">
               <h2 className="mb-3 flex items-center gap-2 text-base font-semibold text-foreground">
-                <span className="grid h-8 w-8 place-items-center rounded-xl bg-primary/10"><Shapes className="h-4 w-4 text-primary" /></span>{t('soil.composition')}
+                <span className="grid h-8 w-8 place-items-center rounded-2xl bg-primary/10"><Shapes className="h-4 w-4 text-primary" /></span>{t('soil.composition')}
               </h2>
               <TextureBar shares={shares} />
             </section>

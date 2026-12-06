@@ -75,7 +75,7 @@ export default function CropGrowthTracking() {
     <div className="min-h-full">
       {/* Header: one row */}
       <header className="sticky top-0 z-40 border-b border-border bg-background">
-        <div className="flex items-center gap-1 py-1.5 pl-1 pr-3">
+        <div className="lf-pagebar flex items-center gap-1 py-1.5 pl-1 pr-3">
           <Button variant="ghost" size="icon" className="h-12 w-12 shrink-0 rounded-full" onClick={() => navigate(-1)} aria-label={t('common.back')}>
             <ArrowLeft className="h-5 w-5" />
           </Button>

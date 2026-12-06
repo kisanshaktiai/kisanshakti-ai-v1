@@ -38,10 +38,10 @@ export function LandSoilSummary({ landId }: { landId: string }) {
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <p className="flex items-center gap-1.5 text-sm font-bold text-foreground"><Sparkles className="h-4 w-4 text-primary" />{t('lands.details.soil_ai_title')}</p>
-            <p className="mt-1 text-xs text-muted-foreground">{t('lands.details.soil_ai_sub')}</p>
+            <p className="mt-1 lf-cap text-muted-foreground">{t('lands.details.soil_ai_sub')}</p>
           </div>
           {lines.length > 0 && (
-            <Button variant="ghost" size="icon" className="-mr-2 -mt-1 h-11 w-11 shrink-0 rounded-xl" aria-label={t('soil.readAloud')}
+            <Button variant="ghost" size="icon" className="-mr-2 -mt-1 h-11 w-11 shrink-0 rounded-2xl" aria-label={t('soil.readAloud')}
               onClick={() => (isSpeaking ? stop() : speak(lines.join(' ')))}>
               <Volume2 className={cn('h-5 w-5', isSpeaking && 'animate-pulse text-primary')} />
             </Button>

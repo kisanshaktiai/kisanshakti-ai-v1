@@ -44,7 +44,7 @@ export function NeighbourCard({ sky }: { sky: FieldSky }) {
           <Bar label={t('sky.nb.around', 'Crop around it')} value={around} />
         </div>
         <p className={cn('text-sm font-medium mt-3', tone)}>{sentence}</p>
-        {nb.asOf && <p className="text-xs text-muted-foreground mt-1">{t('sky.nb.as_of', 'Seen on {{date}}', { date: formatSkyDay(nb.asOf, i18n.language) })}</p>}
+        {nb.asOf && <p className="lf-cap text-muted-foreground mt-1">{t('sky.nb.as_of', 'Seen on {{date}}', { date: formatSkyDay(nb.asOf, i18n.language) })}</p>}
       </CardContent>
     </Card>
   );
@@ -55,7 +55,7 @@ function Bar({ label, value, strong }: { label: string; value: number | null; st
   const pct = value == null ? 0 : Math.max(0, Math.min(100, Math.round(((value + 0.2) / 1.2) * 100)));
   return (
     <div>
-      <div className="flex justify-between text-xs text-muted-foreground mb-1"><span>{label}</span>{value == null && <span>—</span>}</div>
+      <div className="flex justify-between lf-cap text-muted-foreground mb-1"><span>{label}</span>{value == null && <span>—</span>}</div>
       <div className="h-3 rounded-full bg-muted overflow-hidden">
         <motion.div className={cn('h-full rounded-full', strong ? 'bg-primary' : 'bg-primary/40')}
           initial={reduceMotion ? false : { width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 0.7, ease: 'easeOut' }} />

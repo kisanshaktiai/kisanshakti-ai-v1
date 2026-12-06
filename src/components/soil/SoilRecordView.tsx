@@ -22,7 +22,7 @@ export function SoilRecordView({ row, kind, landName, ratings, onSpeak, isSpeaki
     k: readSoil('available_potassium', kind === 'satellite' ? null : row.potassium_kg_per_ha, ratings, kind),
   };
   const shares = textureShares(row.sand_percent, row.silt_percent, row.clay_percent);
-  const date = row.test_date ? new Date(row.test_date).toLocaleDateString(i18n.language, { day: 'numeric', month: 'short', year: 'numeric' }) : null;
+  const date = row.test_date ? new Date(row.test_date).toLocaleDateString(i18n.language, { day: 'numeric', month: 'short', year: 'numeric', numberingSystem: 'latn' }) : null;
 
   return (
     <div className="space-y-4">
@@ -39,7 +39,7 @@ export function SoilRecordView({ row, kind, landName, ratings, onSpeak, isSpeaki
 
       <section className="rounded-3xl border border-border bg-card p-4">
         <h2 className="text-base font-semibold text-foreground">{t('soil.primaryNutrients')}</h2>
-        <p className="mb-3 mt-1 text-xs text-muted-foreground">{t(kind === 'satellite' ? 'soil.npkSatelliteHelp' : 'soil.npkHelp')}</p>
+        <p className="mb-3 mt-1 lf-cap text-muted-foreground">{t(kind === 'satellite' ? 'soil.npkSatelliteHelp' : 'soil.npkHelp')}</p>
         <NutrientTrio lockedLabel={t(kind === 'satellite' ? 'soil.needsLab' : 'soil.notInReport')} readings={[
           { letter: 'N', name: t('soil.nutrientName.n'), reading: readings.n, unit: 'kg/ha' },
           { letter: 'P', name: t('soil.nutrientName.p'), reading: readings.p, unit: 'kg/ha' },
@@ -50,7 +50,7 @@ export function SoilRecordView({ row, kind, landName, ratings, onSpeak, isSpeaki
       {(shares || row.texture) && (
         <section className="rounded-3xl border border-border bg-card p-4">
           <h2 className="mb-3 flex items-center gap-2 text-base font-semibold text-foreground">
-            <span className="grid h-8 w-8 place-items-center rounded-xl bg-primary/10"><Shapes className="h-4 w-4 text-primary" /></span>{t('soil.composition')}
+            <span className="grid h-8 w-8 place-items-center rounded-2xl bg-primary/10"><Shapes className="h-4 w-4 text-primary" /></span>{t('soil.composition')}
           </h2>
           {row.texture && <p className="mb-3 text-sm font-semibold text-foreground">{t('soil.texture')}: {row.texture}</p>}
           {shares && <TextureBar shares={shares} />}
@@ -69,7 +69,7 @@ export function SoilRecordView({ row, kind, landName, ratings, onSpeak, isSpeaki
         { key: 'completeness', label: t('soil.completeness'), value: soilNumber(row.data_completeness), unit: '%', digits: 0 },
       ]} />
 
-      {row.note && <p className="rounded-3xl border border-border bg-muted/40 p-4 text-xs text-muted-foreground"><span className="font-semibold text-foreground">{t('soil.notes')}: </span>{row.note}</p>}
+      {row.note && <p className="rounded-3xl border border-border bg-muted/40 p-4 lf-cap text-muted-foreground"><span className="font-semibold text-foreground">{t('soil.notes')}: </span>{row.note}</p>}
     </div>
   );
 }

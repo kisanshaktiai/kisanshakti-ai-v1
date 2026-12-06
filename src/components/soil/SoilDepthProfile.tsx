@@ -30,14 +30,14 @@ export function SoilDepthProfile({ model }: { model: SoilModel }) {
   return (
     <section className="rounded-3xl border border-border bg-card p-4">
       <h2 className="flex items-center gap-2 text-base font-semibold text-foreground">
-        <span className="grid h-8 w-8 place-items-center rounded-xl bg-primary/10"><Layers className="h-4 w-4 text-primary" /></span>
+        <span className="grid h-8 w-8 place-items-center rounded-2xl bg-primary/10"><Layers className="h-4 w-4 text-primary" /></span>
         {t('soil.depthProfile')}
       </h2>
-      <div className="mt-3 flex gap-1.5 overflow-x-auto pb-1" role="group" aria-label={t('soil.depthProfile')}>
+      <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label={t('soil.depthProfile')}>
         {PROPERTIES.map((p) => (
           <button key={p.key} type="button" onClick={() => setProp(p.key)} aria-pressed={prop === p.key}
-            className={cn('min-h-10 shrink-0 rounded-full border px-3.5 text-xs font-semibold transition-colors',
-              prop === p.key ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-background text-muted-foreground')}>
+            className={cn('min-h-11 rounded-full border px-3.5 lf-cap font-semibold transition-colors',
+              prop === p.key ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-background text-foreground')}>
             {t(`soil.${p.label}`)}
           </button>
         ))}
@@ -55,14 +55,14 @@ export function SoilDepthProfile({ model }: { model: SoilModel }) {
             return (
               <li key={d} className={cn(LAYER_HEIGHT[i], 'flex flex-col justify-center border-t border-dashed border-border')}>
                 <div className="flex items-baseline justify-between gap-2">
-                  <span className="text-xs text-muted-foreground">{t('soil.depthRange', { range: d.replace('cm', '').replace('-', '–') })}</span>
-                  <span className="text-sm font-bold tabular-nums text-foreground">{fmt(v, meta.digits)}{v !== null && meta.unit && <span className="ml-0.5 text-xs font-medium text-muted-foreground">{meta.unit}</span>}</span>
+                  <span className="lf-cap text-muted-foreground">{t('soil.depthRange', { range: d.replace('cm', '').replace('-', '–') })}</span>
+                  <span className="text-sm font-bold tabular-nums text-foreground">{fmt(v, meta.digits)}{v !== null && meta.unit && <span className="ml-0.5 lf-cap font-medium text-muted-foreground">{meta.unit}</span>}</span>
                 </div>
                 <div className="mt-1 h-2 w-full overflow-hidden rounded-full bg-muted">
                   {v !== null && <motion.div className="h-full rounded-full bg-primary" initial={{ width: reduceMotion ? `${(v / max) * 100}%` : '0%' }}
                     animate={{ width: `${(v / max) * 100}%` }} transition={{ duration: 0.6, delay: reduceMotion ? 0 : i * 0.1 }} />}
                 </div>
-                {layer && layer.quality !== 'complete' && <span className="mt-0.5 text-xs text-muted-foreground">{t('soil.limitedCoverage')}</span>}
+                {layer && layer.quality !== 'complete' && <span className="mt-0.5 lf-cap text-muted-foreground">{t('soil.limitedCoverage')}</span>}
               </li>
             );
           })}

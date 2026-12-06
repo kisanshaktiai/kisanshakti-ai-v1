@@ -23,9 +23,9 @@
 /* ---- inner pages: no brand bar ----
    The brand bar shows on the first screens only. On every other page the page's own row is the one top row, and the
    listen and language buttons float at its end; they leave on a downward scroll and return on an upward one.
-   A page's top row keeps that corner free: sticky rows do it by themselves, any other top row carries .lf-pagebar. */
+   A page's top row keeps that corner free by carrying .lf-pagebar (only that row: the rows under it keep the full width). */
 .lf-inner { --app-header-h: var(--safe-top); --lf-util-w: 5.25rem; }
-.lf-inner main .sticky.top-0, .lf-inner main .lf-pagebar { padding-inline-end: calc(var(--lf-util-w) + var(--lf-gut)); }
+.lf-inner main .lf-pagebar { padding-inline-end: calc(var(--lf-util-w) + var(--lf-gut)) !important; }
 /* A page with no top row of its own starts below the floating buttons. */
 .lf-inner main .lf-pagetop { padding-top: 3.25rem; }
 .lf-util { position: fixed; z-index: 45; top: calc(var(--safe-top) + var(--banner-h, 0px) + 0.625rem); inset-inline-end: var(--lf-gut); display: flex; align-items: center; gap: 6px; transition: transform .18s ease, opacity .18s ease; }

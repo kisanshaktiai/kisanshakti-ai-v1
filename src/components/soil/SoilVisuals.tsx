@@ -19,7 +19,7 @@ export const BAND_TONE: Record<SoilBand, { chip: string; fill: string; text: str
 export function useSoilNumber() {
   const { i18n } = useTranslation();
   return (v: number | null, digits = 1) =>
-    v === null ? '—' : new Intl.NumberFormat(i18n.language, { maximumFractionDigits: digits }).format(v);
+    v === null ? '—' : new Intl.NumberFormat(i18n.language, { maximumFractionDigits: digits, numberingSystem: 'latn' }).format(v);
 }
 
 /** Track with a marker. Banded: low / medium / high zones from the governed row. pH: the acid → alkaline colour run with neutral 7 marked. */
@@ -64,7 +64,7 @@ export function SoilScale({ reading, kind }: { reading: SoilReading; kind: 'band
         <motion.span aria-hidden className="absolute -top-[18px] h-[22px] w-[22px] -translate-x-1/2 rounded-full border-[3px] border-background bg-foreground"
           initial={{ left: reduceMotion ? `${pos}%` : '0%' }} animate={{ left: `${pos}%` }} transition={{ duration: 0.8, ease: 'easeOut' }} />
       </div>
-      <div className="mt-2 flex justify-between text-xs text-muted-foreground">
+      <div className="mt-2 flex justify-between lf-cap text-muted-foreground">
         {kind === 'ph' ? (
           <><span>{t('soil.acidic')}</span><span>{fmt(7, 0)}</span><span>{t('soil.alkaline')}</span></>
         ) : (
@@ -88,21 +88,21 @@ export function SoilReadingCard({ icon: Icon, title, reading, unit, scale, help,
     <div className={cn('rounded-3xl border border-border bg-card p-4', className)}>
       <div className="flex items-center justify-between gap-2">
         <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
-          <span className="grid h-8 w-8 place-items-center rounded-xl bg-primary/10"><Icon className="h-4 w-4 text-primary" /></span>
+          <span className="grid h-8 w-8 place-items-center rounded-2xl bg-primary/10"><Icon className="h-4 w-4 text-primary" /></span>
           {title}
         </p>
-        {reading.band && <span className={cn('rounded-full px-2.5 py-1 text-xs font-semibold', BAND_TONE[reading.band].chip)}>{t(`soil.${reading.band}`)}</span>}
+        {reading.band && <span className={cn('rounded-full px-2.5 py-1 lf-cap font-semibold', BAND_TONE[reading.band].chip)}>{t(`soil.${reading.band}`)}</span>}
       </div>
       <p className="mt-3 text-3xl font-bold tabular-nums text-foreground">
         {v === null ? <span className="text-lg text-muted-foreground">{t('soil.notMeasured')}</span> : fmt(v, digits)}
         {v !== null && unit && <span className="ml-1 text-sm font-medium text-muted-foreground">{unit}</span>}
       </p>
       {scale === 'ph' && v !== null && (
-        <p className="mt-1 text-xs text-muted-foreground">{t(`soil.phSay.${phSide(v)}`, { neutral: fmt(7, 0) })}</p>
+        <p className="mt-1 lf-cap text-muted-foreground">{t(`soil.phSay.${phSide(v)}`, { neutral: fmt(7, 0) })}</p>
       )}
       <SoilScale reading={reading} kind={scale} />
-      {why && <p className="mt-3 text-xs text-muted-foreground">{why}</p>}
-      {help && <p className="mt-2 text-xs text-muted-foreground">{help}</p>}
+      {why && <p className="mt-3 lf-cap text-muted-foreground">{why}</p>}
+      {help && <p className="mt-2 lf-cap text-muted-foreground">{help}</p>}
     </div>
   );
 }
@@ -130,16 +130,16 @@ export function NutrientTrio({ readings, lockedLabel }: { readings: Array<{ lett
                 {has ? letter : <Lock className="h-4 w-4" />}
               </span>
             </div>
-            <p className="mt-2 text-xs font-semibold text-foreground">{name}</p>
+            <p className="mt-2 lf-cap font-semibold text-foreground">{name}</p>
             {has ? (
               <>
-                <p className="text-sm font-bold tabular-nums text-foreground">{fmt(reading.value, 0)}<span className="ml-0.5 text-xs font-medium text-muted-foreground">{unit}</span></p>
+                <p className="text-sm font-bold tabular-nums text-foreground">{fmt(reading.value, 0)}<span className="ml-0.5 lf-cap font-medium text-muted-foreground">{unit}</span></p>
                 {reading.band
-                  ? <span className={cn('mt-1 rounded-full px-2 py-0.5 text-xs font-semibold', BAND_TONE[reading.band].chip)}>{t(`soil.${reading.band}`)}</span>
-                  : reading.noVerdictReason === 'rating_under_review' && <span className="mt-1 text-xs leading-tight text-muted-foreground">{t('soil.why.short_review')}</span>}
+                  ? <span className={cn('mt-1 rounded-full px-2 py-0.5 lf-cap font-semibold', BAND_TONE[reading.band].chip)}>{t(`soil.${reading.band}`)}</span>
+                  : reading.noVerdictReason === 'rating_under_review' && <span className="mt-1 lf-cap leading-tight text-muted-foreground">{t('soil.why.short_review')}</span>}
               </>
             ) : (
-              <p className="mt-1 text-xs leading-tight text-muted-foreground">{lockedLabel}</p>
+              <p className="mt-1 lf-cap leading-tight text-muted-foreground">{lockedLabel}</p>
             )}
           </div>
         );
@@ -172,7 +172,7 @@ export function TextureBar({ shares }: { shares: { sand: number; silt: number; c
           <div key={p.key} className="flex items-center gap-2">
             <span className={cn('h-3 w-3 shrink-0 rounded-full', p.cls)} />
             <div>
-              <p className="text-xs text-muted-foreground">{t(`soil.${p.key}`)}</p>
+              <p className="lf-cap text-muted-foreground">{t(`soil.${p.key}`)}</p>
               <p className="text-sm font-bold tabular-nums text-foreground">{fmt(p.value, 0)}%</p>
             </div>
           </div>

@@ -60,12 +60,12 @@ export function WaterCard({ sky }: { sky: FieldSky }) {
           {w.surfaceEvidencePx != null && w.surfaceEvidencePx > 0 && <Chip on label={t('sky.water.chip_standing', 'standing water seen')} />}
           {w.surfaceEvidencePx === 0 && <Chip on={false} label={t('sky.water.chip_no_standing', 'no standing water seen')} />}
         </div>
-        {w.asOf && <p className="text-xs text-muted-foreground mt-2">{t('sky.water.as_of', 'Weather balance as of {{date}}', { date: formatSkyDay(w.asOf.slice(0, 10), i18n.language) })}</p>}
+        {w.asOf && <p className="lf-cap text-muted-foreground mt-2">{t('sky.water.as_of', 'Weather balance as of {{date}}', { date: formatSkyDay(w.asOf.slice(0, 10), i18n.language) })}</p>}
       </CardContent>
     </Card>
   );
 }
 
 function Chip({ on, label }: { on: boolean; label: string }) {
-  return <span className={cn('text-xs px-2 py-0.5 rounded-full border', on ? 'bg-warning/15 border-warning/40 text-foreground' : 'bg-muted/40 border-border/40 text-muted-foreground')}>{label}</span>;
+  return <span className={cn('lf-cap px-2 py-0.5 rounded-full border', on ? 'bg-warning/15 border-warning/40 text-foreground' : 'bg-muted/40 border-border/40 text-muted-foreground')}>{label}</span>;
 }

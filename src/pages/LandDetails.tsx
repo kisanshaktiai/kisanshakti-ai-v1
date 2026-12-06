@@ -372,7 +372,7 @@ export default function LandDetails() {
   return (
     <div className="flex min-h-full flex-col gap-3 bg-background pb-4" style={{ fontSize: 'var(--lf-fs-body)', lineHeight: 1.55 }}>
       {/* This land: its name, and its own shape with today's crop and water */}
-      <div className="sticky top-0 z-20 flex items-center gap-2 border-b border-border bg-background py-2" style={gut}>
+      <div className="lf-pagebar sticky top-0 z-20 flex items-center gap-2 border-b border-border bg-background py-2" style={gut}>
         <button type="button" onClick={() => navigate('/app/lands')} aria-label={t('common.back')} className={`${round} text-foreground`}>
           <ArrowLeft size={22} className="rtl:rotate-180" aria-hidden />
         </button>

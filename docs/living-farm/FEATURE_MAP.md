@@ -308,3 +308,10 @@ Two links corrected (2026-11-30):
 - `components/farm-intelligence/*`: the land page's farm-intelligence block is a heading with flat panels (water bar with trigger mark, spray hours that fit the width, risk chips at 44 px, rain timeline). The irrigation urgency is shown in the farmer's language.
 - `pages/LandDetails.tsx` (tabs wrap; delete dialog), `pages/LandManagement.tsx` (filters wrap), `components/land/AnchorClarificationCard.tsx`, `ReviewCard.tsx`, `AreaDisplay.tsx`, `SmartLandConfirmCard.tsx`, `LocationPickerSection.tsx`, `SeasonMonthPicker.tsx`, `CropSelectionCard.tsx`: text sizes, tap sizes, corners, no sideways rows.
 - Not rendered anywhere (left untouched): `LandCard.tsx`, `CropManagementDialog.tsx`, `LandFormDialog.tsx`, `NDVIAlertBanner.tsx`, `SeasonPicker.tsx`.
+
+## 2026-12-06 — Satellite page, soil report, top-row reserve
+- `pages/NDVIAnalysis.tsx`: land chooser wraps (44px pills, first 4 lands with the chosen one, the rest behind one button — `common.showMore` / `common.showLess`); area unit from `alerts.acres_short`.
+- `components/land/sky/*`: satellite visits and map layer chips wrap; small text to `lf-cap`; corners to `rounded-2xl`. The map's day strip stays a sideways timeline.
+- `pages/SoilHealthReport.tsx`, `components/soil/*`: depth chips wrap at 44px; text/corner tokens; all numbers and dates in Latin digits (`numberingSystem: 'latn'`).
+- `living.css`: the floating-buttons reserve is now only on rows that carry `.lf-pagebar` (was every sticky header, which narrowed the rows under the title). `.lf-pagebar` added to the top row of Analytics, NDVI, Crop growth, Lands list, Land details, Market, Alerts, Community, Soil report header and PageShell sticky header.
+- Not rendered anywhere, left as is: `soil/SoilReportBanner.tsx`, `soil/NutrientCard.tsx`.

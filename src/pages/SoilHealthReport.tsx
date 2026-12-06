@@ -191,7 +191,7 @@ export default function SoilHealthReport() {
   const tabStatus = (key: SoilSourceKey) => {
     const row = sources[key];
     if (key === 'satellite' && state.model) return t('soil.saved');
-    if (row?.test_date) return new Date(row.test_date).toLocaleDateString(i18n.language, { day: 'numeric', month: 'short', year: '2-digit' });
+    if (row?.test_date) return new Date(row.test_date).toLocaleDateString(i18n.language, { day: 'numeric', month: 'short', year: '2-digit', numberingSystem: 'latn' });
     if (row) return t('soil.saved');
     return t(key === 'device' ? 'soil.comingSoon' : 'soil.notAdded');
   };
@@ -215,15 +215,15 @@ export default function SoilHealthReport() {
             const has = !!sources[key] || (key === 'satellite' && !!state.model);
             return (
               <button key={key} type="button" role="tab" aria-selected={selected} onClick={() => setTab(key)}
-                className={cn('relative flex min-h-[60px] flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 text-center transition-colors',
+                className={cn('relative flex min-h-[60px] flex-col items-center justify-center gap-0.5 rounded-2xl px-1 py-1.5 text-center transition-colors',
                   selected ? 'text-foreground' : 'text-muted-foreground')}>
-                {selected && <motion.span layoutId="soil-tab" className="absolute inset-0 rounded-xl bg-background" transition={{ type: 'spring', stiffness: 420, damping: 34 }} />}
+                {selected && <motion.span layoutId="soil-tab" className="absolute inset-0 rounded-2xl bg-background" transition={{ type: 'spring', stiffness: 420, damping: 34 }} />}
                 <span className="relative flex items-center gap-1.5">
                   <Icon className={cn('h-4 w-4', has ? 'text-primary' : 'text-muted-foreground')} />
                   <span className={cn('h-1.5 w-1.5 rounded-full', has ? 'bg-success' : 'bg-muted-foreground/30')} aria-hidden />
                 </span>
-                <span className="relative text-xs font-semibold leading-tight">{t(`soil.sourceTypes.${key}`)}</span>
-                <span className="relative text-xs leading-tight text-muted-foreground">{tabStatus(key)}</span>
+                <span className="relative lf-cap font-semibold leading-tight">{t(`soil.sourceTypes.${key}`)}</span>
+                <span className="relative lf-cap leading-tight text-muted-foreground">{tabStatus(key)}</span>
               </button>
             );
           })}

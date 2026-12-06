@@ -61,7 +61,7 @@ export function FieldStateCard({ sky, landName, landId, farmerId, tenantId, onSp
   const pictureLabel = picture ? t('sky.map.picture_from', 'Picture from {{date}}', { date: formatSkyDay(picture.date, i18n.language) }) : null;
 
   const speakButton = (
-    <Button variant="ghost" size="icon" aria-label={t('sky.read_aloud', 'Read aloud')} onClick={() => onSpeak(`${line} ${detail ?? ''}`)} className="h-11 w-11 rounded-xl shrink-0 -mr-2 -mt-2">
+    <Button variant="ghost" size="icon" aria-label={t('sky.read_aloud', 'Read aloud')} onClick={() => onSpeak(`${line} ${detail ?? ''}`)} className="h-11 w-11 rounded-2xl shrink-0 -mr-2 -mt-2">
       <Volume2 className={cn('h-5 w-5', isSpeaking && 'text-primary animate-pulse')} />
     </Button>
   );
@@ -88,14 +88,14 @@ export function FieldStateCard({ sky, landName, landId, farmerId, tenantId, onSp
         <div className="flex-1 min-w-0">
           {image.url && (
             <div className="flex items-start justify-between gap-2">
-              <span className={cn('inline-flex items-center gap-1 rounded-full px-2 py-1 text-[12px] font-semibold', ui.iconBg, ui.iconFg)}>
+              <span className={cn('inline-flex items-center gap-1 rounded-full px-2 py-1 lf-cap font-semibold', ui.iconBg, ui.iconFg)}>
                 <Icon className="h-3.5 w-3.5" />{pictureLabel}
               </span>
               {speakButton}
             </div>
           )}
           <p className={cn('text-[15px] leading-snug font-semibold', image.url && 'mt-0.5', ui.fg)}>{line}</p>
-          {detail && <p className="text-xs text-muted-foreground mt-1">{detail}</p>}
+          {detail && <p className="lf-cap text-muted-foreground mt-1">{detail}</p>}
         </div>
         {!image.url && speakButton}
       </div>

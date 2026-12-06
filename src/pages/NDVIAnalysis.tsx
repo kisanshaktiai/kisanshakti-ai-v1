@@ -43,11 +43,14 @@ const CARD_ITEM = { hidden: { opacity: 0, y: 10 }, shown: { opacity: 1, y: 0, tr
  * holds no agronomic thresholds and issues no recommendations — the ask-back
  * card hands the question to the farmer's own eyes and camera.
  */
+const LANDS_FIRST = 4;
+
 export default function NDVIAnalysis() {
   const { t } = useTranslation(); const navigate = useNavigate(); const { id: urlLandId } = useParams<{ id?: string }>();
   const { session } = useAuthStore(); const { tenant } = useTenant(); const { toast } = useToast(); const { speak, isSpeaking, stop } = useTextToSpeech(); const queryClient = useQueryClient(); const reduceMotion = useReducedMotion();
   const [selectedLandId, setSelectedLandId] = useState<string | null>(urlLandId || null);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [allLandsOpen, setAllLandsOpen] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const [tab, setTab] = useState<'today' | 'map' | 'season'>('today');
   // Cost: a Google map is billed when it is CREATED. Create it only when the farmer first opens
@@ -64,6 +67,8 @@ export default function NDVIAnalysis() {
   useEffect(() => { if (!selectedLandId && lands.length) { const chosen = readChosenLand(); setSelectedLandId((lands.find(l => l.id === chosen) ?? landsWithData[0] ?? lands[0]).id); } }, [lands, landsWithData, selectedLandId]);
   useEffect(() => { if (selectedLandId) rememberChosenLand(selectedLandId); }, [selectedLandId]);
   const selectedLand = lands.find(l => l.id === selectedLandId) || null;
+  // the land chooser stays short: the first few lands, always with the chosen one, the rest behind one button
+  const shownLands = useMemo(() => { if (allLandsOpen || lands.length <= LANDS_FIRST) return lands; const first = lands.slice(0, LANDS_FIRST); if (selectedLand && !first.includes(selectedLand)) first[LANDS_FIRST - 1] = selectedLand; return first; }, [lands, allLandsOpen, selectedLand]);
   // each land's crop icon comes from the crops master (crops.icon), not from a crop list in code
   const cropIcons = useLandCropIcons(lands);
   const cropIds = useLandCropIds(lands);
@@ -82,26 +87,31 @@ export default function NDVIAnalysis() {
   return <div className="min-h-full bg-background flex flex-col">
     <Tabs value={tab} onValueChange={v => setTab(v as SkyTab)} className="flex-1 flex flex-col">
     <header className="sticky top-0 z-30 bg-background border-b border-border/40">
-      <div className="flex items-center gap-1 px-2 h-12">
+      <div className="lf-pagebar flex items-center gap-1 px-2 h-12">
         <Button variant="ghost" size="icon" aria-label={t('common.back', 'Back')} onClick={goBack} className="h-10 w-10 rounded-full shrink-0 active:scale-95"><ArrowLeft className="h-5 w-5" /></Button>
         <div className="flex items-center gap-2 min-w-0 flex-1">
           <span className="relative h-8 w-8 rounded-full bg-primary/15 grid place-items-center shrink-0">
             <Satellite className="h-4 w-4 text-primary" />
           </span>
           <div className="min-w-0"><h1 className="lf-lab truncate leading-tight">{t('sky.title', 'My field from the sky')}</h1>
-            {selectedLand && <p className="lf-fs-cap text-muted-foreground truncate leading-tight">{selectedLand.name} · {selectedLand.area_acres} ac</p>}</div>
+            {selectedLand && <p className="lf-fs-cap text-muted-foreground truncate leading-tight">{selectedLand.name} · {selectedLand.area_acres} {t('alerts.acres_short')}</p>}</div>
         </div>
         <Button variant="ghost" size="icon" aria-label={t('ndvi.refresh.button', 'Refresh')} onClick={onRefresh} disabled={isRefreshing} className="h-10 w-10 rounded-full shrink-0"><RefreshCw className={cn('h-4 w-4', isRefreshing && 'animate-spin')} /></Button>
       </div>
-      <div className="flex gap-2 px-3 py-1.5 mb-1 scroll-px-3 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden snap-x">
-        {landsLoading ? [1, 2, 3].map(i => <Skeleton key={i} className="h-8 w-24 rounded-full shrink-0" />) : lands.map(land => {
+      <div className="flex flex-wrap gap-2 px-3 py-1.5 mb-1">
+        {landsLoading ? [1, 2, 3].map(i => <Skeleton key={i} className="h-11 w-24 rounded-full" />) : shownLands.map(land => {
           const active = land.id === selectedLandId;
-          return <button key={land.id} ref={active ? (el) => el?.scrollIntoView({ inline: 'nearest', block: 'nearest' }) : undefined} onClick={() => setSelectedLandId(land.id)} aria-pressed={active} className={cn('snap-start shrink-0 flex items-center gap-1.5 pl-1 pr-3 h-9 rounded-full border text-xs font-semibold transition active:scale-95', active ? 'bg-primary text-primary-foreground border-primary' : 'bg-card border-border/50 text-muted-foreground')}>
-            <span className={cn('h-6 w-6 rounded-full grid place-items-center text-sm', active ? 'bg-primary-foreground/20' : 'bg-muted')}>{cropIds[land.id] ? <CropImage thumbOnly cropId={cropIds[land.id]} cropName={land.name || ''} fallbackIcon={cropIcons[land.id]} className="h-6 w-6 rounded-full bg-transparent text-sm" /> : (cropIcons[land.id] ?? <Sprout className="h-3.5 w-3.5" aria-hidden />)}</span>
-            <span className="truncate max-w-[110px]">{land.name}</span>
-            {hasSatellite(land) && <span className={cn('h-1.5 w-1.5 rounded-full', active ? 'bg-primary-foreground' : 'bg-success')} aria-hidden />}
+          return <button key={land.id} onClick={() => setSelectedLandId(land.id)} aria-pressed={active} className={cn('min-w-0 flex items-center gap-1.5 pl-1.5 pr-3 h-11 rounded-full border lf-cap font-semibold transition-colors', active ? 'bg-primary text-primary-foreground border-primary' : 'bg-card border-border text-foreground')}>
+            <span className={cn('h-8 w-8 shrink-0 rounded-full grid place-items-center text-sm', active ? 'bg-primary-foreground/20' : 'bg-muted')}>{cropIds[land.id] ? <CropImage thumbOnly cropId={cropIds[land.id]} cropName={land.name || ''} fallbackIcon={cropIcons[land.id]} className="h-8 w-8 rounded-full bg-transparent text-sm" /> : (cropIcons[land.id] ?? <Sprout className="h-4 w-4" aria-hidden />)}</span>
+            <span className="truncate max-w-[9rem]">{land.name}</span>
+            {hasSatellite(land) && <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', active ? 'bg-primary-foreground' : 'bg-success')} aria-hidden />}
           </button>;
         })}
+        {!landsLoading && lands.length > LANDS_FIRST && (
+          <button type="button" onClick={() => setAllLandsOpen(o => !o)} aria-expanded={allLandsOpen} className="h-11 rounded-full border border-dashed border-border px-3.5 lf-cap font-semibold text-primary">
+            {allLandsOpen ? t('common.showLess') : `${t('common.showMore')} · ${lands.length - LANDS_FIRST}`}
+          </button>
+        )}
       </div>
       <div className="px-3 pb-2.5"><TabsList className="w-full grid grid-cols-3 h-12 rounded-full bg-muted/60 p-1">
         <TabsTrigger value="today" className="h-full rounded-full lf-fs-cap gap-1 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow"><Sun className="h-3.5 w-3.5" />{t('sky.tab.today', 'Today')}</TabsTrigger>

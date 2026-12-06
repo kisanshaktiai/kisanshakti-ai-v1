@@ -640,7 +640,7 @@ function Header({
 }: any) {
   return (
     <div className="sticky top-0 z-20 border-b border-border bg-background">
-      <div className="flex items-center gap-1 py-1.5 pl-1 pr-3">
+      <div className="lf-pagebar flex items-center gap-1 py-1.5 pl-1 pr-3">
         <Button variant="ghost" size="icon" onClick={() => navigate('/app/home')} aria-label={t('common.back')} className="h-12 w-12 shrink-0 rounded-full">
           <ArrowLeft className="h-5 w-5" />
         </Button>
