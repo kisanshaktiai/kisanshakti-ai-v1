@@ -3720,7 +3720,7 @@ function buildSchedulePositionReply(
   const blocks: string[] = [];
   const facts = [label(ssot.crop_code), nowStage ? `stage ${nowStage}` : '',
     das !== null ? `day ${das}` : ''].filter(Boolean).join(', ');
-  blocks.push(`Your field: ${facts}.\nThere is no verified advice in our records for this stage of the crop today, so no dose is given for today.`);
+  blocks.push(`Your field: ${facts}.\nThere is no verified advice in our records for this stage of the crop today, so nothing is advised for today.`);
   for (const i of pos.previous) {
     const ago = das !== null ? das - i.position_das : null;
     const why = [
