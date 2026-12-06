@@ -14,6 +14,8 @@ import {
 import { Wallet, Sprout, Droplets, TestTube, CheckCircle2, Eye, TrendingUp, TrendingDown, Minus, AlertTriangle } from 'lucide-react';
 import type { LandAnalytics, ExplanationItem } from '@/lib/analytics/reportEngine';
 import { formatNumber, formatMoney, formatRange, latnLocale } from '@/lib/analytics/formulas';
+import { Ring } from '@/components/charts/Ring';
+import { MmBars } from '@/components/weather/WeatherCharts';
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Tooltip, Filler);
 
@@ -71,6 +73,48 @@ function useWhy() {
 }
 
 // ─── 1. Money & harvest ────────────────────────────────────────────────────
+/** Cost (spent, then still to spend) and the expected income range on one rupee scale, so the two can be compared by eye. Draws only the values it is given. */
+function MoneyScale({ spent, remaining, incomeLow, incomeHigh, labels }: { spent: number | null; remaining: number | null; incomeLow?: number | null; incomeHigh?: number | null; labels: { cost: string; income: string } }) {
+  const cost = (spent ?? 0) + (remaining ?? 0);
+  const hasIncome = incomeLow != null && incomeHigh != null;
+  if (cost <= 0 && !hasIncome) return null;
+  const top = Math.max(cost, hasIncome ? Number(incomeHigh) : 0) || 1;
+  const pct = (v: number) => `${Math.max(0, Math.min(100, (v / top) * 100))}%`;
+  return (
+    <div className="space-y-1.5" aria-hidden>
+      {cost > 0 && (
+        <div>
+          <p className="lf-cap text-muted-foreground">{labels.cost}</p>
+          <span className="mt-0.5 flex h-3 overflow-hidden rounded-full bg-muted">
+            {spent != null && spent > 0 && <span className="h-full bg-warning" style={{ width: pct(spent) }} />}
+            {remaining != null && remaining > 0 && <span className="h-full bg-warning/40" style={{ width: pct(remaining) }} />}
+          </span>
+        </div>
+      )}
+      {hasIncome && (
+        <div>
+          <p className="lf-cap text-muted-foreground">{labels.income}</p>
+          <span className="relative mt-0.5 block h-3 overflow-hidden rounded-full bg-muted">
+            <span className="absolute inset-y-0 left-0 bg-primary/35" style={{ width: pct(Number(incomeHigh)) }} />
+            <span className="absolute inset-y-0 left-0 bg-primary" style={{ width: pct(Number(incomeLow)) }} />
+          </span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** A low–high range with the single estimate marked on it. */
+function RangeBar({ low, high, point }: { low?: number | null; high?: number | null; point?: number | null }) {
+  if (low == null || high == null || point == null || !(high > low)) return null;
+  const at = Math.max(0, Math.min(100, ((point - low) / (high - low)) * 100));
+  return (
+    <span className="relative my-1.5 block h-2.5 rounded-full bg-primary/25" aria-hidden>
+      <span className="absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-card bg-primary" style={{ left: `${at}%` }} />
+    </span>
+  );
+}
+
 export function MoneyHarvestCard({ a }: { a: LandAnalytics }) {
   const { t, i18n } = useTranslation();
   const why = useWhy();
@@ -107,6 +151,8 @@ export function MoneyHarvestCard({ a }: { a: LandAnalytics }) {
               </p>
             </div>
           </div>
+          <MoneyScale spent={e!.spent_rows > 0 ? e!.spent_confirmed : null} remaining={e!.estimate_rows > 0 ? e!.estimated_remaining : null} incomeLow={e!.income_low} incomeHigh={e!.income_high}
+            labels={{ cost: `${t('analytics.economics.spent_so_far', 'Spent so far')} + ${t('analytics.economics.more_till_harvest', 'More till harvest')}`, income: t('analytics.economics.expected_income', 'Expected income') }} />
           <div className="space-y-1 rounded-2xl border border-primary/30 bg-primary/5 p-3">
             <p className="lf-cap text-muted-foreground">{t('analytics.economics.expected_harvest', 'Expected harvest')}</p>
             <div className="flex items-baseline gap-2">
@@ -116,6 +162,7 @@ export function MoneyHarvestCard({ a }: { a: LandAnalytics }) {
               </p>
               {trend && <TrendIcon className={cn('h-5 w-5', trend === 'trend_down' ? 'text-destructive' : 'text-primary')} />}
             </div>
+            <RangeBar low={e!.predicted_total_low_qtl} high={e!.predicted_total_high_qtl} point={e!.predicted_total_qtl} />
             <p className="lf-cap text-muted-foreground">
               {t('analytics.economics.expected_income', 'Expected income')}:{' '}
               <span className="font-semibold text-foreground">
@@ -214,20 +261,16 @@ export function WaterCard({ a }: { a: LandAnalytics }) {
       {!w ? (
         <Hint>{t('analytics.water.no_data', 'Water data for this field is not in yet.')}</Hint>
       ) : (
-        <div className="grid grid-cols-3 gap-2">
-          <div className={tile}>
-            <p className="lf-cap text-muted-foreground">{t('analytics.water.crop_use_today', 'Crop used today')}</p>
-            <p className="lf-lab break-words text-foreground">{formatNumber(w.etc_mm, 1, latnLocale(i18n.language))} <span className="lf-cap font-normal">{t('analytics.units.mm', 'mm')}</span></p>
-          </div>
-          <div className={tile}>
-            <p className="lf-cap text-muted-foreground">{t('analytics.water.rain_today', 'Rain today')}</p>
-            <p className="lf-lab break-words text-foreground">{formatNumber(w.total_rainfall_mm, 1, latnLocale(i18n.language))} <span className="lf-cap font-normal">{t('analytics.units.mm', 'mm')}</span></p>
-          </div>
-          <div className={tile}>
-            <p className="lf-cap text-muted-foreground">{t('analytics.water.soil_short_by', 'Soil short by')}</p>
-            <p className="lf-lab break-words text-foreground">{formatNumber(w.root_depletion_mm, 0, latnLocale(i18n.language))} <span className="lf-cap font-normal">{t('analytics.units.mm', 'mm')}</span></p>
-          </div>
+        <>
+        <MmBars rows={[
+          { key: 'use', label: `${t('analytics.water.crop_use_today', 'Crop used today')} · ${formatNumber(w.etc_mm, 1, latnLocale(i18n.language))} ${t('analytics.units.mm', 'mm')}`, mm: w.etc_mm, fill: 'bg-warning' },
+          { key: 'rain', label: `${t('analytics.water.rain_today', 'Rain today')} · ${formatNumber(w.total_rainfall_mm, 1, latnLocale(i18n.language))} ${t('analytics.units.mm', 'mm')}`, mm: w.total_rainfall_mm, fill: 'bg-info' },
+        ]} />
+        <div className={tile}>
+          <p className="lf-cap text-muted-foreground">{t('analytics.water.soil_short_by', 'Soil short by')}</p>
+          <p className="lf-lab break-words text-foreground">{formatNumber(w.root_depletion_mm, 0, latnLocale(i18n.language))} <span className="lf-cap font-normal">{t('analytics.units.mm', 'mm')}</span></p>
         </div>
+        </>
       )}
       <Hint>{t('analytics.water.see_farm_today', 'Whether to irrigate is decided on the Farm Today screen.')}</Hint>
     </SectionCard>
@@ -267,18 +310,15 @@ export function TaskPerfCard({ a }: { a: LandAnalytics }) {
       {a.tasks.total === 0 ? (
         <Hint>{t('analytics.tasks_empty', 'No tasks yet')}</Hint>
       ) : (
-        <div className="space-y-2">
-          <div className="flex items-center justify-between gap-2">
-            <span className="lf-cap text-muted-foreground">{t('analytics.completion', 'Completion')}</span>
-            <span className="lf-lab text-foreground">{a.tasks.completionRate.toFixed(0)}%</span>
-          </div>
-          <span className="block h-2 overflow-hidden rounded-full bg-muted" aria-hidden>
-            <span className="block h-full rounded-full bg-primary" style={{ width: `${Math.max(0, Math.min(100, a.tasks.completionRate))}%` }} />
-          </span>
-          <div className="grid grid-cols-3 gap-2 text-center">
+        <div className="flex items-center gap-3">
+          <Ring percent={a.tasks.completionRate} label={t('analytics.completion', 'Completion')} />
+          <div className="min-w-0 flex-1 space-y-2">
+          <p className="lf-cap text-muted-foreground">{t('analytics.completion', 'Completion')}</p>
+          <div className="grid grid-cols-3 gap-1.5 text-center">
             <div className={tile}><p className="lf-cap text-muted-foreground">{t('analytics.on_time', 'On time')}</p><p className="lf-lab text-foreground">{a.tasks.onTimeRate.toFixed(0)}%</p></div>
             <div className={tile}><p className="lf-cap text-muted-foreground">{t('analytics.delayed', 'Delayed')}</p><p className={cn('lf-lab', a.tasks.delayed > 0 ? 'text-destructive' : 'text-foreground')}>{a.tasks.delayed}</p></div>
             <div className={tile}><p className="lf-cap text-muted-foreground">{t('analytics.pending', 'Pending')}</p><p className="lf-lab text-foreground">{a.tasks.pending}</p></div>
+          </div>
           </div>
         </div>
       )}

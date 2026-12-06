@@ -356,3 +356,7 @@ Two links corrected (2026-11-30):
 ## 2026-12-06 — Shared trend chart; market price trend
 - New `components/charts/TrendChart.tsx`: one value over time as plain SVG (line, soft fill, optional low–high band, highest/lowest dots, slide or tap to read a point, arrow keys). No chart library.
 - `components/market-intelligence/PriceComparisonChart.tsx`: uses TrendChart (was recharts with 10px axis text); days sorted oldest to newest; the day's min–max rate shown as a band when stored; a typed state name removed from the non-embedded header; 44px buttons.
+
+## 2026-12-06 — Analytics cards as pictures
+- New `components/charts/Ring.tsx` (share of a whole as a ring).
+- `components/analytics/AnalyticsSections.tsx`: money card draws cost (spent + still to spend) against the expected income range on one rupee scale, and the harvest estimate as a low–high bar with the estimate marked; water card draws crop use and rain today as bars (soil shortage stays a number, it is not a per-day value); tasks card shows completion as a ring. Same stored values; no calculation added beyond spent + remaining for the bar length.
