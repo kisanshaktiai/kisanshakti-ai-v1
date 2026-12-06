@@ -69,7 +69,7 @@ export function FieldChip({
         onClick={handle}
         aria-label={`Edit ${label}`}
         className={cn(
-          'shrink-0 h-11 w-11 rounded-xl inline-flex items-center justify-center',
+          'shrink-0 h-11 w-11 rounded-2xl inline-flex items-center justify-center',
           'text-muted-foreground hover:text-foreground hover:bg-muted active:scale-90 transition',
           isAi && 'text-warning dark:text-warning',
         )}

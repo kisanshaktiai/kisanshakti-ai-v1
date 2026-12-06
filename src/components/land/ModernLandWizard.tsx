@@ -1,5 +1,4 @@
 import { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { 
   ChevronRight, 
   ChevronLeft, 
@@ -13,7 +12,9 @@ import {
   TreePine,
   Droplets,
   Calendar,
-  Wheat
+  Wheat,
+  FileText,
+  Handshake
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -395,48 +396,23 @@ export function ModernLandWizard({ boundary, area, onComplete, onCancel }: Moder
   ];
 
   return (
-    <div className="min-h-full bg-primary/5 p-4 pb-24">
-      {/* Progress Bar */}
-      <div className="max-w-4xl mx-auto mb-6">
-        <div className="flex items-center justify-between mb-4">
-          {steps.map((step, index) => (
-            <div key={step.number} className="flex items-center flex-1">
-              <div className={cn(
-                "flex items-center justify-center w-12 h-12 rounded-full transition-all duration-300",
-                currentStep >= step.number 
-                  ? "bg-primary text-primary-foreground border border-border" 
-                  : "bg-muted text-muted-foreground"
-              )}>
-                <step.icon className="w-5 h-5" />
-              </div>
-              {index < steps.length - 1 && (
-                <div className={cn(
-                  "flex-1 h-1 mx-2 transition-all duration-500",
-                  currentStep > step.number ? "bg-primary" : "bg-muted"
-                )} />
-              )}
-            </div>
+    <div className="min-h-full bg-background px-[var(--lf-gut)] pb-24 pt-3">
+      {/* Progress: one short bar per step, and the step name */}
+      <div className="mx-auto mb-3 max-w-4xl">
+        <div className="mb-2 flex gap-1.5" aria-hidden>
+          {steps.map((step) => (
+            <span key={step.number} className={cn("h-1.5 flex-1 rounded-full", currentStep >= step.number ? "bg-primary" : "bg-muted")} />
           ))}
         </div>
-        <div className="text-center">
-          <h2 className="text-xl font-bold text-foreground">
-            {t('lands.wizard.step_of_total', { current: currentStep, total: 4, title: steps[currentStep - 1].title })}
-          </h2>
-        </div>
+        <h2 className="lf-head">
+          {t('lands.wizard.step_of_total', { current: currentStep, total: 4, title: steps[currentStep - 1].title })}
+        </h2>
       </div>
 
       {/* Main Content */}
       <div className="max-w-4xl mx-auto">
-        <Card className="bg-card border-border/50">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={currentStep}
-              initial={{ opacity: 0, x: 20 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -20 }}
-              transition={{ duration: 0.3 }}
-              className="p-6"
-            >
+        <Card className="border-border bg-card">
+            <div key={currentStep} className="p-4">
               {/* Step 1: Basic Info */}
               {currentStep === 1 && (
                 <div className="space-y-6">
@@ -445,14 +421,8 @@ export function ModernLandWizard({ boundary, area, onComplete, onCancel }: Moder
                       <Home className="w-5 h-5 text-primary" />
                       {t('lands.wizard.sections.basic_info')}
                     </h3>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => playVoiceGuide(t('lands.wizard.voice_guides.basic_info'))}
-                      className="gap-2"
-                    >
-                      <Volume2 className="w-4 h-4" />
-                      {t('lands.wizard.voice_guide')}
+                    <Button type="button" size="icon" variant="ghost" onClick={() => playVoiceGuide(t('lands.wizard.voice_guides.basic_info'))} aria-label={t('lands.wizard.voice_guide')} className="h-11 w-11 shrink-0 rounded-full">
+                      <Volume2 className="h-5 w-5" />
                     </Button>
                   </div>
 
@@ -487,28 +457,29 @@ export function ModernLandWizard({ boundary, area, onComplete, onCancel }: Moder
                       <Label className="text-base mb-3 block">
                         {t('lands.wizard.ownership.label')} <span className="text-destructive">*</span>
                       </Label>
-                      <div className="grid grid-cols-3 gap-3">
+                      <div className="grid grid-cols-3 gap-2">
                         {[
-                          { value: 'owned', label: t('lands.wizard.ownership.owned'), icon: '🏡' },
-                          { value: 'leased', label: t('lands.wizard.ownership.leased'), icon: '📝' },
-                          { value: 'shared', label: t('lands.wizard.ownership.shared'), icon: '🤝' },
-                        ].map((type) => (
-                          <Card
-                            key={type.value}
-                            className={cn(
-                              "p-4 cursor-pointer transition-all duration-200 border-2",
-                              formData.ownership_type === type.value
-                                ? "border-primary bg-primary/10"
-                                : "border-border hover:border-primary/50"
-                            )}
-                            onClick={() => handleInputChange('ownership_type', type.value as any)}
-                          >
-                            <div className="text-center">
-                              <div className="text-2xl mb-2">{type.icon}</div>
-                              <span className="text-sm font-medium">{type.label}</span>
-                            </div>
-                          </Card>
-                        ))}
+                          { value: 'owned', label: t('lands.wizard.ownership.owned'), icon: Home },
+                          { value: 'leased', label: t('lands.wizard.ownership.leased'), icon: FileText },
+                          { value: 'shared', label: t('lands.wizard.ownership.shared'), icon: Handshake },
+                        ].map((type) => {
+                          const on = formData.ownership_type === type.value;
+                          return (
+                            <button
+                              key={type.value}
+                              type="button"
+                              aria-pressed={on}
+                              onClick={() => handleInputChange('ownership_type', type.value as any)}
+                              className={cn(
+                                "flex min-h-[84px] flex-col items-center justify-center gap-1.5 rounded-2xl border p-2 text-center transition-colors",
+                                on ? "border-primary bg-primary/10 ring-1 ring-inset ring-primary" : "border-border bg-card"
+                              )}
+                            >
+                              <type.icon className={cn("h-6 w-6", on ? "text-primary" : "text-muted-foreground")} aria-hidden />
+                              <span className="lf-cap font-semibold leading-tight text-foreground">{type.label}</span>
+                            </button>
+                          );
+                        })}
                       </div>
                     </div>
                   </div>
@@ -523,14 +494,8 @@ export function ModernLandWizard({ boundary, area, onComplete, onCancel }: Moder
                       <MapPin className="w-5 h-5 text-primary" />
                       {t('lands.wizard.sections.location')}
                     </h3>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => playVoiceGuide(t('lands.wizard.voice_guides.location'))}
-                      className="gap-2"
-                    >
-                      <Volume2 className="w-4 h-4" />
-                      {t('lands.wizard.voice_guide')}
+                    <Button type="button" size="icon" variant="ghost" onClick={() => playVoiceGuide(t('lands.wizard.voice_guides.location'))} aria-label={t('lands.wizard.voice_guide')} className="h-11 w-11 shrink-0 rounded-full">
+                      <Volume2 className="h-5 w-5" />
                     </Button>
                   </div>
 
@@ -656,14 +621,8 @@ export function ModernLandWizard({ boundary, area, onComplete, onCancel }: Moder
                       <Sprout className="w-5 h-5 text-primary" />
                       {t('lands.wizard.sections.land_details')}
                     </h3>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => playVoiceGuide(t('lands.wizard.voice_guides.land_details'))}
-                      className="gap-2"
-                    >
-                      <Volume2 className="w-4 h-4" />
-                      {t('lands.wizard.voice_guide')}
+                    <Button type="button" size="icon" variant="ghost" onClick={() => playVoiceGuide(t('lands.wizard.voice_guides.land_details'))} aria-label={t('lands.wizard.voice_guide')} className="h-11 w-11 shrink-0 rounded-full">
+                      <Volume2 className="h-5 w-5" />
                     </Button>
                   </div>
 
@@ -787,14 +746,8 @@ export function ModernLandWizard({ boundary, area, onComplete, onCancel }: Moder
                       <Save className="w-5 h-5 text-primary" />
                       {t('lands.wizard.sections.review')}
                     </h3>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => playVoiceGuide(t('lands.wizard.voice_guides.review'))}
-                      className="gap-2"
-                    >
-                      <Volume2 className="w-4 h-4" />
-                      {t('lands.wizard.voice_guide')}
+                    <Button type="button" size="icon" variant="ghost" onClick={() => playVoiceGuide(t('lands.wizard.voice_guides.review'))} aria-label={t('lands.wizard.voice_guide')} className="h-11 w-11 shrink-0 rounded-full">
+                      <Volume2 className="h-5 w-5" />
                     </Button>
                   </div>
 
@@ -805,7 +758,7 @@ export function ModernLandWizard({ boundary, area, onComplete, onCancel }: Moder
                         <MapPin className="w-4 h-4" />
                         {t('lands.wizard.review.land_area')}
                       </h4>
-                      <div className="grid grid-cols-3 gap-4">
+                      <div className="grid grid-cols-3 gap-2">
                         <div>
                           <p className="text-sm text-muted-foreground">{t('lands.wizard.review_labels.acres')}</p>
                           <p className="text-lg font-bold">{area.acres.toFixed(2)}</p>
@@ -825,17 +778,17 @@ export function ModernLandWizard({ boundary, area, onComplete, onCancel }: Moder
                     <Card className="p-4">
                       <h4 className="font-semibold mb-3">{t('lands.wizard.review.basic_info')}</h4>
                       <div className="space-y-2 text-sm">
-                        <div className="flex justify-between">
+                        <div className="flex justify-between gap-3">
                           <span className="text-muted-foreground">{t('lands.wizard.review_labels.name')}:</span>
-                          <span className="font-medium">{formData.name || '-'}</span>
+                          <span className="min-w-0 break-words text-right font-medium">{formData.name || '-'}</span>
                         </div>
-                        <div className="flex justify-between">
+                        <div className="flex justify-between gap-3">
                           <span className="text-muted-foreground">{t('lands.wizard.review_labels.survey_number')}:</span>
-                          <span className="font-medium">{formData.survey_number || '-'}</span>
+                          <span className="min-w-0 break-words text-right font-medium">{formData.survey_number || '-'}</span>
                         </div>
-                        <div className="flex justify-between">
+                        <div className="flex justify-between gap-3">
                           <span className="text-muted-foreground">{t('lands.wizard.review_labels.ownership')}:</span>
-                          <span className="font-medium">{t(`lands.wizard.ownership.${formData.ownership_type}`)}</span>
+                          <span className="min-w-0 break-words text-right font-medium">{t(`lands.wizard.ownership.${formData.ownership_type}`)}</span>
                         </div>
                       </div>
                     </Card>
@@ -844,21 +797,21 @@ export function ModernLandWizard({ boundary, area, onComplete, onCancel }: Moder
                     <Card className="p-4">
                       <h4 className="font-semibold mb-3">{t('lands.wizard.review.location')}</h4>
                       <div className="space-y-2 text-sm">
-                        <div className="flex justify-between">
+                        <div className="flex justify-between gap-3">
                           <span className="text-muted-foreground">{t('lands.wizard.review_labels.state')}:</span>
-                          <span className="font-medium">{formData.state || '-'}</span>
+                          <span className="min-w-0 break-words text-right font-medium">{formData.state || '-'}</span>
                         </div>
-                        <div className="flex justify-between">
+                        <div className="flex justify-between gap-3">
                           <span className="text-muted-foreground">{t('lands.wizard.review_labels.district')}:</span>
-                          <span className="font-medium">{formData.district || '-'}</span>
+                          <span className="min-w-0 break-words text-right font-medium">{formData.district || '-'}</span>
                         </div>
-                        <div className="flex justify-between">
+                        <div className="flex justify-between gap-3">
                           <span className="text-muted-foreground">{t('lands.wizard.review_labels.taluka')}:</span>
-                          <span className="font-medium">{formData.taluka || '-'}</span>
+                          <span className="min-w-0 break-words text-right font-medium">{formData.taluka || '-'}</span>
                         </div>
-                        <div className="flex justify-between">
+                        <div className="flex justify-between gap-3">
                           <span className="text-muted-foreground">{t('lands.wizard.review_labels.village')}:</span>
-                          <span className="font-medium">{formData.village || '-'}</span>
+                          <span className="min-w-0 break-words text-right font-medium">{formData.village || '-'}</span>
                         </div>
                       </div>
                     </Card>
@@ -867,23 +820,23 @@ export function ModernLandWizard({ boundary, area, onComplete, onCancel }: Moder
                     <Card className="p-4">
                       <h4 className="font-semibold mb-3">{t('lands.wizard.review.land_details')}</h4>
                       <div className="space-y-2 text-sm">
-                        <div className="flex justify-between">
+                        <div className="flex justify-between gap-3">
                           <span className="text-muted-foreground">{t('lands.wizard.review_labels.soil_type')}:</span>
-                          <span className="font-medium">{formData.soil_type ? t(`lands.wizard.soil_types.${formData.soil_type}`) : '-'}</span>
+                          <span className="min-w-0 break-words text-right font-medium">{formData.soil_type ? t(`lands.wizard.soil_types.${formData.soil_type}`) : '-'}</span>
                         </div>
-                        <div className="flex justify-between">
+                        <div className="flex justify-between gap-3">
                           <span className="text-muted-foreground">{t('lands.wizard.review_labels.water_source')}:</span>
-                          <span className="font-medium">{formData.water_source ? t(`lands.wizard.water_sources.${formData.water_source}`) : '-'}</span>
+                          <span className="min-w-0 break-words text-right font-medium">{formData.water_source ? t(`lands.wizard.water_sources.${formData.water_source}`) : '-'}</span>
                         </div>
-                        <div className="flex justify-between">
+                        <div className="flex justify-between gap-3">
                           <span className="text-muted-foreground">{t('lands.wizard.review_labels.current_crop')}:</span>
-                          <span className="font-medium">{formData.current_crop || '-'}</span>
+                          <span className="min-w-0 break-words text-right font-medium">{formData.current_crop || '-'}</span>
                         </div>
                       </div>
                     </Card>
 
                     {/* Boundary Points */}
-                    <Card className="p-4 bg-secondary/5 border-secondary/20">
+                    <Card className="p-4">
                       <h4 className="font-semibold mb-2 flex items-center gap-2">
                         <MapPin className="w-4 h-4" />
                         {t('lands.wizard.review.boundary_points')}
@@ -895,15 +848,14 @@ export function ModernLandWizard({ boundary, area, onComplete, onCancel }: Moder
                   </div>
                 </div>
               )}
-            </motion.div>
-          </AnimatePresence>
+            </div>
 
           {/* Navigation Buttons */}
-          <div className="px-6 pb-6 flex justify-between items-center">
+          <div className="flex items-center gap-2 px-4 pb-4">
             <Button
               variant="outline"
               onClick={currentStep === 1 ? onCancel : prevStep}
-              className="gap-2"
+              className="h-12 flex-1 gap-2 rounded-full text-base font-semibold"
             >
               <ChevronLeft className="w-4 h-4" />
               {currentStep === 1 ? t('lands.wizard.buttons.cancel') : t('lands.wizard.buttons.previous')}
@@ -912,7 +864,7 @@ export function ModernLandWizard({ boundary, area, onComplete, onCancel }: Moder
             {currentStep < 4 ? (
               <Button
                 onClick={nextStep}
-                className="gap-2"
+                className="h-12 flex-1 gap-2 rounded-full text-base font-semibold disabled:bg-muted disabled:bg-none disabled:text-muted-foreground disabled:opacity-100"
                 disabled={
                   (currentStep === 1 && !formData.name) ||
                   (currentStep === 2 && (!formData.state || !formData.district))
@@ -925,7 +877,7 @@ export function ModernLandWizard({ boundary, area, onComplete, onCancel }: Moder
               <Button
                 onClick={handleSave}
                 disabled={isSaving}
-                className="gap-2 bg-success hover:bg-success/90"
+                className="h-12 flex-1 gap-2 rounded-full text-base font-semibold"
               >
                 {isSaving ? (
                   <>{t('lands.wizard.buttons.saving')}</>

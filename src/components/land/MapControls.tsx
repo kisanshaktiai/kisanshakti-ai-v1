@@ -67,7 +67,7 @@ export function MapControls({
           <div className="relative grid grid-cols-2 bg-muted/60 rounded-2xl p-1">
             <span
               className={cn(
-                'absolute top-1 bottom-1 w-[calc(50%-4px)] rounded-xl bg-background border border-border transition-transform duration-300 ease-out',
+                'absolute top-1 bottom-1 w-[calc(50%-4px)] rounded-2xl bg-background border border-border transition-transform duration-300 ease-out',
                 mode === 'walk' ? 'translate-x-[calc(100%+4px)]' : 'translate-x-0'
               )}
               style={{ left: 4 }}
@@ -80,7 +80,7 @@ export function MapControls({
                 onModeChange('draw');
               }}
               className={cn(
-                'relative z-10 min-h-11 flex items-center justify-center gap-1.5 rounded-xl px-2 text-sm font-medium leading-tight transition-colors',
+                'relative z-10 min-h-11 flex items-center justify-center gap-1.5 rounded-2xl px-2 text-sm font-medium leading-tight transition-colors',
                 mode === 'draw' ? 'text-foreground' : 'text-muted-foreground'
               )}
               aria-pressed={mode === 'draw'}
@@ -95,7 +95,7 @@ export function MapControls({
                 onModeChange('walk');
               }}
               className={cn(
-                'relative z-10 min-h-11 flex items-center justify-center gap-1.5 rounded-xl px-2 text-sm font-medium leading-tight transition-colors',
+                'relative z-10 min-h-11 flex items-center justify-center gap-1.5 rounded-2xl px-2 text-sm font-medium leading-tight transition-colors',
                 mode === 'walk' ? 'text-foreground' : 'text-muted-foreground'
               )}
               aria-pressed={mode === 'walk'}
@@ -120,7 +120,7 @@ export function MapControls({
                 ? t('lands.map.gps.stop_tracking')
                 : t('lands.map.gps.start_tracking')}
               {gpsAccuracy !== undefined && gpsAccuracy > 0 && (
-                <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-background/20 px-2 py-0.5 text-xs font-semibold tabular-nums">
+                <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-background/20 px-2 py-0.5 lf-cap font-semibold tabular-nums">
                   <LocateFixed className={cn('h-3 w-3', gpsAccuracy < 10 ? 'text-success' : gpsAccuracy < 20 ? 'text-warning' : 'text-destructive')} />
                   ±{gpsAccuracy.toFixed(0)} m
                 </span>

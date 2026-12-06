@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -165,106 +164,34 @@ export function CropSelectionCard({
     (crop.label_mr && crop.label_mr.toLowerCase().includes(searchQuery.toLowerCase()))
   );
 
-  const gradientColors = variant === 'current' 
-    ? 'from-primary/20 via-primary/10 to-accent/10' 
-    : 'from-secondary/20 via-secondary/10 to-muted/10';
-  
-  const selectedColor = variant === 'current' 
-    ? 'border-primary/50 bg-primary/10' 
-    : 'border-secondary/50 bg-secondary/10';
-
   return (
     <>
-      {/* Selection Card - Touch Friendly */}
-      <motion.div
-        whileTap={{ scale: 0.98 }}
+      {/* Selection row: opens the full-screen crop chooser */}
+      <button
+        type="button"
         onClick={() => setIsOpen(true)}
-        className={cn("cursor-pointer", className)}
+        className={cn(
+          "flex min-h-[64px] w-full items-center gap-3 rounded-2xl border bg-card p-3 text-left transition-colors",
+          value ? "border-primary bg-primary/10" : "border-border",
+          className
+        )}
       >
-        <Card className={cn(
-          "relative overflow-hidden transition-all duration-300",
-          "border-2 active:scale-[0.98]",
-          "min-h-[100px] p-4",
-          value ? selectedColor : "border-border/50 hover:border-primary/30"
-        )}>
-          {/* Background Gradient */}
-          <div className={cn(
-            "absolute inset-0 opacity-50 transition-opacity duration-300",
-            value ? `${gradientColors}` : "bg-transparent"
-          )} />
-          
-          <div className="relative flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              {/* Icon Container */}
-              <div className={cn(
-                "w-14 h-14 rounded-2xl flex items-center justify-center",
-                "transition-all duration-300",
-                value 
-                  ? variant === 'current' 
-                    ? "bg-primary/30 border border-border" 
-                    : "bg-secondary/30"
-                  : "bg-muted/50"
-              )}>
-                {icon || (variant === 'current' 
-                  ? <Wheat className={cn("w-7 h-7", value ? "text-primary" : "text-muted-foreground")} />
-                  : <TreePine className={cn("w-7 h-7", value ? "text-secondary" : "text-muted-foreground")} />
-                )}
-              </div>
-              
-              {/* Text Content */}
-              <div className="space-y-1">
-                <p className="text-sm font-medium text-muted-foreground">{label}</p>
-                {value ? (
-                  <p className={cn(
-                    "text-lg font-bold",
-                    variant === 'current' ? "text-primary" : "text-foreground"
-                  )}>
-                    {value}
-                  </p>
-                ) : (
-                  <p className="text-base text-muted-foreground/70">
-                    {t('lands.wizard.tap_to_select')}
-                  </p>
-                )}
-              </div>
-            </div>
-            
-            {/* Action Indicator */}
-            <div className={cn(
-              "w-10 h-10 rounded-full flex items-center justify-center transition-all duration-300",
-              value 
-                ? variant === 'current'
-                  ? "bg-primary/20"
-                  : "bg-secondary/20"
-                : "bg-muted/30"
-            )}>
-              {value ? (
-                <Check className={cn(
-                  "w-5 h-5",
-                  variant === 'current' ? "text-primary" : "text-secondary"
-                )} />
-              ) : (
-                <ChevronRight className="w-5 h-5 text-muted-foreground" />
-              )}
-            </div>
-          </div>
-          
-          {/* Touch Ripple Effect Indicator */}
-          {!value && (
-            <div className="absolute bottom-2 left-1/2 transform -translate-x-1/2">
-              <span className="lf-cap text-muted-foreground/50">{t('lands.wizard.tap_to_select')}</span>
-            </div>
-          )}
-        </Card>
-      </motion.div>
+        <span className={cn("grid h-11 w-11 shrink-0 place-items-center rounded-2xl", value ? "bg-primary/15 text-primary" : "bg-muted text-muted-foreground")}>
+          {icon || (variant === 'current' ? <Wheat className="h-5 w-5" aria-hidden /> : <TreePine className="h-5 w-5" aria-hidden />)}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="lf-cap block text-muted-foreground">{label}</span>
+          <span className={cn("block truncate text-base", value ? "font-bold text-foreground" : "text-muted-foreground")}>
+            {value || t('lands.wizard.tap_to_select')}
+          </span>
+        </span>
+        {value ? <Check className="h-5 w-5 shrink-0 text-primary" aria-hidden /> : <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground rtl:rotate-180" aria-hidden />}
+      </button>
 
       {/* Full Screen Crop Selector Overlay */}
-      <AnimatePresence>
+      <>
         {isOpen && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+          <div
             className="fixed inset-0 z-50 bg-background"
           >
             {/* Header */}
@@ -326,90 +253,74 @@ export function CropSelectionCard({
             )}
 
             {/* Content */}
-            <ScrollArea className="h-[calc(100vh-120px)]">
+            <ScrollArea className="h-[calc(100dvh-120px)]">
               {loading && (groups.length === 0 || crops.length === 0) ? (
                 <div className="flex items-center justify-center py-20">
                   <Loader2 className="h-8 w-8 animate-spin text-primary" />
                 </div>
               ) : step === 'groups' ? (
                 /* Group Selection Grid */
-                <motion.div 
+                <div 
                   className="grid grid-cols-3 gap-3 p-4"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
                 >
                   {groups.map((group, index) => (
-                    <motion.button
+                    <button
+                      type="button"
                       key={group.id}
-                      initial={{ opacity: 0, scale: 0.9, y: 20 }}
-                      animate={{ opacity: 1, scale: 1, y: 0 }}
-                      transition={{ delay: index * 0.03 }}
-                      whileTap={{ scale: 0.95 }}
                       onClick={() => handleGroupSelect(group)}
                       className={cn(
                         "relative aspect-square",
                         "bg-background",
-                        "border-2 border-border/50 hover:border-primary/50",
                         "rounded-2xl border border-border",
-                        "transition-all duration-300",
+                        "transition-colors",
                         "flex flex-col items-center justify-center gap-2",
                         "p-3 group"
                       )}
                     >
-                      <motion.span 
+                      <span 
                         className="text-3xl sm:text-4xl"
-                        whileHover={{ rotate: [0, -5, 5, 0], scale: 1.1 }}
-                        transition={{ duration: 0.4 }}
                       >
                         {group.group_icon}
-                      </motion.span>
+                      </span>
                       <span className="lf-cap font-semibold text-center text-foreground/80 group-hover:text-foreground leading-tight">
                         {displayGroupName(group)}
                       </span>
                       <ChevronRight className="absolute bottom-2 right-2 w-4 h-4 text-muted-foreground/50 group-hover:text-primary transition-colors" />
-                    </motion.button>
+                    </button>
                   ))}
-                </motion.div>
+                </div>
               ) : (
                 /* Crop Selection Grid */
-                <motion.div 
+                <div 
                   className="grid grid-cols-3 gap-3 p-4"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
                 >
                   {filteredCrops.map((crop, index) => {
                     const isSelected = cropId === crop.id;
                     
                     return (
-                      <motion.button
+                      <button
+                        type="button"
                         key={crop.id}
-                        initial={{ opacity: 0, scale: 0.9, y: 10 }}
-                        animate={{ opacity: 1, scale: 1, y: 0 }}
-                        transition={{ delay: index * 0.02 }}
-                        whileTap={{ scale: 0.95 }}
                         onClick={() => handleCropSelect(crop)}
                         className={cn(
                           "relative p-3",
                           "bg-background",
-                          "border-2",
                           isSelected 
                             ? "border-primary bg-primary/10" 
-                            : "border-border/50 hover:border-primary/50",
-                          "rounded-2xl border border-border",
-                          "transition-all duration-300",
+                            : "border-border",
+                          "rounded-2xl border",
+                          "transition-colors",
                           "flex flex-col items-center gap-2",
                           "min-h-[110px] group"
                         )}
                       >
                         {/* Selection indicator */}
                         {isSelected && (
-                          <motion.div
-                            initial={{ scale: 0 }}
-                            animate={{ scale: 1 }}
+                          <div
                             className="absolute top-2 right-2 w-5 h-5 rounded-full bg-primary flex items-center justify-center"
                           >
                             <Check className="w-3 h-3 text-primary-foreground" />
-                          </motion.div>
+                          </div>
                         )}
                         
                         <CropImage thumbOnly cropId={crop.id} cropName={crop.label} fallbackIcon={crop.icon} className="h-11 w-11 sm:h-14 sm:w-14 text-lg sm:text-xl border border-border/60" />
@@ -430,20 +341,20 @@ export function CropSelectionCard({
                         
                         {/* Badges */}
                         {crop.is_popular && (
-                          <Badge variant="secondary" className="lf-cap px-1.5 py-0 bg-warning/20 text-warning border-warning/30">
+                          <Badge variant="secondary" className="lf-cap px-1.5 py-0 bg-warning/20 text-foreground border-warning/30">
                             <Sparkles className="w-2 h-2 mr-0.5" />
                             {t('lands.wizard.popular')}
                           </Badge>
                         )}
-                      </motion.button>
+                      </button>
                     );
                   })}
-                </motion.div>
+                </div>
               )}
             </ScrollArea>
-          </motion.div>
+          </div>
         )}
-      </AnimatePresence>
+      </>
     </>
   );
 }

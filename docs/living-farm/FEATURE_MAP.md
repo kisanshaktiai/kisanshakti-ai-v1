@@ -315,3 +315,9 @@ Two links corrected (2026-11-30):
 - `pages/SoilHealthReport.tsx`, `components/soil/*`: depth chips wrap at 44px; text/corner tokens; all numbers and dates in Latin digits (`numberingSystem: 'latn'`).
 - `living.css`: the floating-buttons reserve is now only on rows that carry `.lf-pagebar` (was every sticky header, which narrowed the rows under the title). `.lf-pagebar` added to the top row of Analytics, NDVI, Crop growth, Lands list, Land details, Market, Alerts, Community, Soil report header and PageShell sticky header.
 - Not rendered anywhere, left as is: `soil/SoilReportBanner.tsx`, `soil/NutrientCard.tsx`.
+
+## 2026-12-06 — Add-land fallback wizard
+- `pages/AddLand.tsx` shows `SmartLandConfirmCard` to farmers; `ModernLandWizard` is only the rollback screen (`localStorage smartLandConfirm = off`).
+- `components/land/ModernLandWizard.tsx`: animation library removed; short step bars + step name; ownership tiles are buttons with theme icons (no emoji); 48px pill buttons; review rows wrap.
+- `components/land/CropSelectionCard.tsx` (used only by the wizard): animation library removed; compact one-row chooser.
+- `MapControls.tsx`, `FieldChip.tsx`, `GoogleMapBoundaryDrawer.tsx`: small text and corner tokens only.

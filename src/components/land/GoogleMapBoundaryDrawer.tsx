@@ -651,7 +651,7 @@ export function GoogleMapBoundaryDrawer({
           <p className="text-muted-foreground font-medium">
             {t('lands.map.loading.title')}
           </p>
-          <p className="text-xs text-muted-foreground">{t('lands.map.loading.hint')}</p>
+          <p className="lf-cap text-muted-foreground">{t('lands.map.loading.hint')}</p>
           {!isOnline && (
             <div className="flex items-center justify-center gap-2 mt-2 text-warning">
               <WifiOff className="h-4 w-4" />
@@ -715,7 +715,7 @@ export function GoogleMapBoundaryDrawer({
           <Card className="p-6 space-y-4 text-center">
             <Loader2 className="h-8 w-8 animate-spin mx-auto text-primary" />
             <p className="text-muted-foreground">{t('lands.map.loading.hybrid')}</p>
-            <p className="text-xs text-muted-foreground">{t('lands.map.loading.locating')}</p>
+            <p className="lf-cap text-muted-foreground">{t('lands.map.loading.locating')}</p>
           </Card>
         </div>
       )}
