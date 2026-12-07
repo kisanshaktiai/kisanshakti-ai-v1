@@ -4,12 +4,10 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
-import { Calendar } from '@/components/ui/calendar';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { DateField } from '@/living/DateField';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { CalendarIcon, Save, X, Loader2 } from 'lucide-react';
+import { Save, X, Loader2 } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
-import { cn } from '@/lib/utils';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { schedulesApi } from '@/services/schedulesApi';
@@ -40,7 +38,6 @@ const TaskEditDialog: React.FC<TaskEditDialogProps> = ({ task, open, onOpenChang
   const [taskDescription, setTaskDescription] = useState('');
   const [taskDate, setTaskDate] = useState<Date | undefined>();
   const [priority, setPriority] = useState<string>('medium');
-  const [calendarOpen, setCalendarOpen] = useState(false);
 
   useEffect(() => {
     if (task) {
@@ -110,33 +107,14 @@ const TaskEditDialog: React.FC<TaskEditDialogProps> = ({ task, open, onOpenChang
           {/* Task Date */}
           <div className="space-y-2">
             <Label className="text-sm font-medium">
-              {t('schedule.dialog.task_date') || 'Task Date'}
+              {t('schedule.dialog.task_date')}
             </Label>
-            <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
-              <PopoverTrigger asChild>
-                <Button
-                  variant="outline"
-                  className={cn(
-                    "w-full justify-start text-left font-normal",
-                    !taskDate && "text-muted-foreground"
-                  )}
-                >
-                  <CalendarIcon className="mr-2 h-4 w-4" />
-                  {taskDate ? format(taskDate, "PPP") : t('schedule.dialog.pick_date') || 'Pick a date'}
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-auto p-0" align="start">
-                <Calendar
-                  mode="single"
-                  selected={taskDate}
-                  onSelect={(date) => {
-                    setTaskDate(date);
-                    setCalendarOpen(false);
-                  }}
-                  initialFocus
-                />
-              </PopoverContent>
-            </Popover>
+            <DateField
+              value={taskDate}
+              onChange={setTaskDate}
+              placeholder={t('schedule.dialog.pick_date')}
+              title={t('schedule.dialog.task_date')}
+            />
           </div>
 
           {/* Priority */}

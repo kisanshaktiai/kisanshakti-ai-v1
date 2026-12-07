@@ -19,6 +19,8 @@ import {
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { DateField } from '@/living/DateField';
+import { format, parse } from 'date-fns';
 import { normalizeSoilType } from '@/lib/soilType';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -31,6 +33,9 @@ import { useTextToSpeech } from '@/hooks/useTextToSpeech';
 import { cn } from '@/lib/utils';
 import { beginPwaWork } from '@/utils/pwaActivity';
 import { CropSelectionCard } from '@/components/land/CropSelectionCard';
+
+/** A stored yyyy-MM-dd day as a local date (no time-zone shift), or nothing when empty. */
+const dayFromIso = (v: string) => (v ? parse(v, 'yyyy-MM-dd', new Date()) : undefined);
 
 interface LandFormData {
   // Basic Info
@@ -713,12 +718,12 @@ export function ModernLandWizard({ boundary, area, onComplete, onCancel }: Moder
                       <Label htmlFor="cultivation_date" className="text-base mb-2 block">
                         {t('lands.wizard.fields.cultivation_date')}
                       </Label>
-                      <Input
+                      <DateField
                         id="cultivation_date"
-                        type="date"
-                        value={formData.cultivation_date}
-                        onChange={(e) => handleInputChange('cultivation_date', e.target.value)}
-                        className="h-12 text-base"
+                        value={dayFromIso(formData.cultivation_date)}
+                        onChange={(d) => handleInputChange('cultivation_date', format(d, 'yyyy-MM-dd'))}
+                        placeholder={t('lands.crop_management.select_date')}
+                        title={t('lands.wizard.fields.cultivation_date')}
                       />
                     </div>
 
@@ -726,12 +731,12 @@ export function ModernLandWizard({ boundary, area, onComplete, onCancel }: Moder
                       <Label htmlFor="last_harvest_date" className="text-base mb-2 block">
                         {t('lands.wizard.fields.last_harvest_date')}
                       </Label>
-                      <Input
+                      <DateField
                         id="last_harvest_date"
-                        type="date"
-                        value={formData.last_harvest_date}
-                        onChange={(e) => handleInputChange('last_harvest_date', e.target.value)}
-                        className="h-12 text-base"
+                        value={dayFromIso(formData.last_harvest_date)}
+                        onChange={(d) => handleInputChange('last_harvest_date', format(d, 'yyyy-MM-dd'))}
+                        placeholder={t('lands.crop_management.select_date')}
+                        title={t('lands.wizard.fields.last_harvest_date')}
                       />
                     </div>
                   </div>

@@ -18,7 +18,7 @@ import { useTranslation } from 'react-i18next';
 import { CalendarCheck, Clock, Sprout, Wheat } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Calendar } from '@/components/ui/calendar';
+import { DateField } from '@/living/DateField';
 import { supabase, getSessionToken } from '@/integrations/supabase/client';
 import { useAuthStore } from '@/stores/authStore';
 import { useTenant } from '@/hooks/useTenant';
@@ -206,17 +206,18 @@ export function HarvestConfirmDialog({ card, open, onClose, onAnswered, onPutOff
                 })}
               </p>
             )}
-            <div className="flex justify-center rounded-2xl border border-border">
-              <Calendar
-                mode="single"
-                selected={picked}
-                onSelect={setPicked}
-                defaultMonth={defaultMonth}
-                disabled={(day) => mode === 'harvested'
-                  ? !harvestDateAllowed(day, q, todayIso)
-                  : !expectedDateAllowed(day, q, todayIso)}
-              />
-            </div>
+            <DateField
+              value={picked}
+              onChange={setPicked}
+              placeholder={t('schedule.dialog.pick_date')}
+              title={mode === 'harvested'
+                ? t('alerts.harvest.when_harvested', 'When did you harvest?')
+                : t('alerts.harvest.when_expected', 'When do you expect to harvest?')}
+              defaultMonth={defaultMonth}
+              disabled={(day) => mode === 'harvested'
+                ? !harvestDateAllowed(day, q, todayIso)
+                : !expectedDateAllowed(day, q, todayIso)}
+            />
             <div className="flex gap-2">
               <Button variant="outline" className="min-h-[48px] flex-1 rounded-full" disabled={saving}
                 onClick={() => { setMode('choose'); setPicked(undefined); }}>

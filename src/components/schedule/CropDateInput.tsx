@@ -10,8 +10,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { VarietySelector } from '@/components/crops/VarietySelector';
 import { useCropVarieties } from '@/hooks/useCropVarieties';
 import { useCropCultivationMethods } from '@/hooks/useCropCultivationMethods';
-import { Calendar } from '@/components/ui/calendar';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { DateField } from '@/living/DateField';
 import { CalendarIcon, ChevronLeft, Sparkles, AlertTriangle, Wheat, Sprout, Check } from 'lucide-react';
 
 /** Localizes a raw land attribute value through the shared lands.wizard.* keys. */
@@ -92,7 +91,6 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
   const [isReadyMadePlant, setIsReadyMadePlant] = useState(false);
   const [nurseryDays, setNurseryDays] = useState<number>(0);
   const [transplantDate, setTransplantDate] = useState<Date | undefined>(undefined);
-  const [sowingPickerOpen, setSowingPickerOpen] = useState(false);
   // Nursery-raised crop: the farmer answers with what he knows.
   //  - seedlings already in the field: transplanting date + seedling age -> nursery sowing date = transplanting date - age
   //  - seedlings still in the nursery: nursery sowing date (+ planned age) -> transplanting is still ahead
@@ -841,40 +839,27 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
                       })}
                     </div>
 
-                    <Popover open={sowingPickerOpen} onOpenChange={setSowingPickerOpen}>
-                      <PopoverTrigger asChild>
-                        <Button
-                          variant="outline"
-                          className={cn(
-                            "w-full justify-start text-left font-normal h-12 rounded-full px-4 text-base",
-                            "bg-card border-border",
-                            backdatedInfo.isBackdated && "border-warning/50",
-                            !anchorDate && "text-muted-foreground"
-                          )}
-                        >
-                          <CalendarIcon className="mr-2 h-4 w-4" />
-                          {anchorDate ? formatFarmerDate(anchorDate, appLang) : t('schedule.crop_input.quick_date.choose_date')}
-                        </Button>
-                      </PopoverTrigger>
-                      <PopoverContent className="w-auto p-0" align="start">
-                        <Calendar
-                          mode="single"
-                          selected={anchorDate}
-                          onSelect={(date) => { if (!date) return; setAnchorDate(date); setSowingPickerOpen(false); }}
-                          initialFocus
-                          // Allow past dates up to 180 days (6 months) for existing crops.
-                          // A transplanting that has happened cannot be in the future.
-                          disabled={(date) => {
-                            const today = new Date();
-                            const sixMonthsAgo = new Date();
-                            sixMonthsAgo.setMonth(today.getMonth() - 6);
-                            const oneYearFromNow = new Date();
-                            oneYearFromNow.setFullYear(today.getFullYear() + 1);
-                            return date < sixMonthsAgo || date > (seedlingsInField ? today : oneYearFromNow);
-                          }}
-                        />
-                      </PopoverContent>
-                    </Popover>
+                    <DateField
+                      value={anchorDate}
+                      onChange={setAnchorDate}
+                      placeholder={t('schedule.crop_input.quick_date.choose_date')}
+                      title={!isReadyMadePlant
+                        ? t('schedule.crop_input.sowing_date')
+                        : seedlingsInField
+                          ? t('schedule.crop_input.transplant_date_label', 'Transplanting date')
+                          : t('schedule.crop_input.nursery_sowing_date_label', 'Nursery seed sowing date')}
+                      warn={backdatedInfo.isBackdated}
+                      // Allow past dates up to 180 days (6 months) for existing crops.
+                      // A transplanting that has happened cannot be in the future.
+                      disabled={(date) => {
+                        const today = new Date();
+                        const sixMonthsAgo = new Date();
+                        sixMonthsAgo.setMonth(today.getMonth() - 6);
+                        const oneYearFromNow = new Date();
+                        oneYearFromNow.setFullYear(today.getFullYear() + 1);
+                        return date < sixMonthsAgo || date > (seedlingsInField ? today : oneYearFromNow);
+                      }}
+                    />
 
                     {sowingDate && !isReadyMadePlant && (
                       <p className="lf-cap text-muted-foreground">

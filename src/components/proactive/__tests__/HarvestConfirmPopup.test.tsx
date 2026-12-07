@@ -66,9 +66,12 @@ afterEach(() => {
   Object.defineProperty(navigator, 'onLine', { value: true, configurable: true });
 });
 
-/** The day cell of the month on show (the calendar also shows the neighbours' spill-over days). */
-const dayOfShownMonth = (day: string) =>
-  screen.getAllByRole('gridcell', { name: day }).find((el) => !String(el.className).includes('day-outside'))!;
+/** The day cell of the month on show (the calendar also shows the neighbours' spill-over days).
+ *  The calendar opens in a bottom sheet from the date field (2026-12-08), so the field is tapped first. */
+const dayOfShownMonth = (day: string) => {
+  fireEvent.click(screen.getByText('schedule.dialog.pick_date'));
+  return screen.getAllByRole('gridcell', { name: day }).find((el) => !String(el.className).includes('day-outside'))!;
+};
 
 describe('HarvestConfirmPopup', () => {
   it('opens on app open with the days left and both answers', async () => {

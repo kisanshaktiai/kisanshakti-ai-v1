@@ -413,3 +413,9 @@ Two links corrected (2026-11-30):
 - `components/ui/calendar.tsx`: 40 px round day buttons (fits a 320 px phone inside a popover), 40 px month arrows, today marked by a primary ring instead of the accent fill, ranges in primary at 15%.
 - `components/ui/input.tsx`, `textarea.tsx`: 48 px fields, rounded-2xl, 16 px text on every screen size.
 - Dialog, sheet, drawer, confirm box and toast were already in this look. Callers' own class names still win (same `cn` merge as before).
+
+## 2026-12-08 — Date fields in the Living Farm pattern
+- New `src/living/DateField.tsx`: the date is shown in a round pill like the land picker (`lf-landsel`), in the farmer's language with Latin digits (`formatFarmerDate`). Tapping opens a bottom sheet like the land picker sheet with the calendar; month and weekday names follow the app language (Intl). Choosing a day closes the sheet. Each caller keeps its own rule for which days can be picked.
+- Used in: Schedule crop date step (`CropDateInput`, was a floating popover), task edit popup (`TaskEditDialog`, was a floating popover showing the date in English through date-fns 'PPP'), harvest confirm popup (`HarvestConfirmDialog`, was a calendar always open inside the popup), Add land wizard planting and last harvest dates (`ModernLandWizard`, were the phone's plain date boxes; still stored as yyyy-MM-dd).
+- `CropManagementDialog` was not changed: no screen opens it (its only parent `LandCard` is not used).
+- Test `HarvestConfirmPopup.test.tsx`: taps the date field before choosing the day.
