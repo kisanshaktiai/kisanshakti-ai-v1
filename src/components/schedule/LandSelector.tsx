@@ -205,6 +205,7 @@ export default function LandSelector({ lands, onSelectLand, onViewSchedule, onEd
               <div
                 role="button"
                 tabIndex={0}
+                aria-label={hasSchedule ? undefined : `${land.name}. ${t('schedule.land_selector.create_schedule')}`}
                 onClick={() => handleLandClick(land)}
                 onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleLandClick(land); } }}
                 className={cn(
@@ -232,8 +233,16 @@ export default function LandSelector({ lands, onSelectLand, onViewSchedule, onEd
                         {[place, traits].filter(Boolean).join(' · ')}
                       </p>
                     )}
+                    {/* No schedule yet: the whole card (and the plus beside it) starts one. */}
+                    {!hasSchedule && !loading && <p className="lf-cap mt-0.5 font-semibold text-primary">{t('schedule.land_selector.create_schedule')}</p>}
                   </div>
-                  <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
+                  {hasSchedule ? (
+                    <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground rtl:rotate-180" aria-hidden />
+                  ) : (
+                    <span aria-hidden className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">
+                      <Plus className="h-5 w-5" />
+                    </span>
+                  )}
                 </div>
 
                 {/* What the farmer can do on this land now. */}
@@ -274,17 +283,7 @@ export default function LandSelector({ lands, onSelectLand, onViewSchedule, onEd
                       </Button>
                     </div>
                   </div>
-                ) : (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="mt-3 h-11 w-full rounded-full border-primary/50 font-semibold text-primary"
-                    onClick={(e) => { e.stopPropagation(); handleCreateSchedule(land); }}
-                  >
-                    <Plus className="h-4 w-4" aria-hidden />
-                    {t('schedule.land_selector.create_schedule')}
-                  </Button>
-                )}
+                ) : null}
               </div>
             </li>
           );

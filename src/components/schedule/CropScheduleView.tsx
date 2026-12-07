@@ -494,6 +494,10 @@ const CropScheduleView: React.FC<CropScheduleViewProps> = ({ landId, landName, c
           sowingDate={schedule.sowing_date}
           harvestDate={realHarvestDate}
           variety={varietyName}
+          marks={tasks.map((task) => ({
+            date: task.task_date,
+            state: task.status === 'completed' ? 'done' : isHistoricalUnconfirmed(task) ? 'idle' : task.status === 'pending' && isOverdueDate(task.task_date) ? 'overdue' : 'pending',
+          }))}
           onCropPhoto={() => setShowLandPhotoUpload(true)}
           onRefresh={() => refetchSchedules()}
         />
@@ -516,15 +520,16 @@ const CropScheduleView: React.FC<CropScheduleViewProps> = ({ landId, landName, c
               ))}
             </TabsList>
 
-            {/* Counts for the chosen tab. */}
-            <div className="mt-3 flex flex-wrap items-center gap-1.5">
+            {/* Counts for the chosen tab; the dots are the colours of the ticks on the season line. */}
+            <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 px-1">
               {[
-                { v: upcomingCount, l: i18n.t('schedule.upcoming'), c: 'border-primary/40 bg-primary/10 text-primary' },
-                { v: completedTasks.length, l: i18n.t('schedule.complete'), c: 'border-success/40 bg-success/10 text-success' },
-                { v: overdueCount, l: i18n.t('schedule.overdue'), c: 'border-destructive/40 bg-destructive/10 text-destructive' },
+                { v: upcomingCount, l: i18n.t('schedule.upcoming'), c: 'bg-primary' },
+                { v: completedTasks.length, l: i18n.t('schedule.complete'), c: 'bg-success' },
+                { v: overdueCount, l: i18n.t('schedule.overdue'), c: 'bg-destructive' },
               ].map((s) => (
-                <span key={s.l} className={cn('inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 lf-cap', s.v ? s.c : 'border-border bg-card text-muted-foreground')}>
-                  <span className="font-bold">{s.v}</span>{s.l}
+                <span key={s.l} className={cn('inline-flex items-center gap-1.5 lf-cap', s.v ? 'text-foreground' : 'text-muted-foreground')}>
+                  <span aria-hidden className={cn('h-2.5 w-2.5 rounded-full', s.v ? s.c : 'bg-muted-foreground/30')} />
+                  <span className="font-bold" style={{ fontVariantNumeric: 'tabular-nums' }}>{s.v}</span>{s.l}
                 </span>
               ))}
             </div>
