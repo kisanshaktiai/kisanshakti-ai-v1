@@ -5,6 +5,7 @@
  * `tenant-config`, which accepts the same action payloads on POST.
  *
  * CHANGE LOG
+ * 2026-12-07 07:09 UTC — Opt-in PIN form refusals retain denial without HTTP crash reports.
  * 2026-09-01 — Initial version. Replaces the client-side farmer lookup /
  *              registration / PIN write paths that were previously exposed
  *              through public RLS policies (account-takeover class bug).
@@ -97,6 +98,7 @@ import { corsHeaders } from "../_shared/cors.ts";
 import { isFlagEnabled } from "../_shared/featureFlags.ts";
 import { checkRateLimit } from "../_shared/rateLimiter.ts";
 import { preserveTriggerManagedProfileFields, validateFarmerProfilePayload } from "../_shared/farmer-profile.ts";
+import { pinFormResponse } from "./pin-form-response.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -1065,6 +1067,10 @@ async function accountVerifyPinReset(account: any, req: Request, body: any, code
 }
 
 export async function handleFarmerAuth(req: Request, body: any): Promise<Response> {
+  return await pinFormResponse(body, await handleFarmerAuthRequest(req, body));
+}
+
+async function handleFarmerAuthRequest(req: Request, body: any): Promise<Response> {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 
   try {

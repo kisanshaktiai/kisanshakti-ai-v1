@@ -1,3 +1,9 @@
+# PIN refusal reporting
+- [x] Reproduce handled wrong-PIN UI; trace recurrent crash report to the HTTP refusal rather than a blank screen.
+- [x] Add opt-in form failure envelopes in shared authentication response handling; retain all credential checks, lockouts, legacy statuses and actual service errors. No database changes.
+- [x] Deploy tenant-config and farmer-auth; both live form probes deny a nonexistent number without a session (200 success:false), while legacy probes remain 401. Real preview at 402×725 shows localized retry guidance, cleared/enabled PIN input and no runtime error.
+- [x] 12 UI regressions and 5 response tests pass; both Deno entry checks pass with automatic dependency resolution; preview build OK. Test-file lint passes; auth service retains the same 14 pre-existing lint errors.
+
 # Farm analytics data wiring
 - [x] Audit all active analytics sections; confirmed blocked direct reads, misleading empty state, truncated histories, stale crop pointers and unsupported timeliness; no financial transactions currently recorded.
 - [x] Wire read-only verified lands-api analytics action and recorded finance/harvest reporting; separate currencies, actuals, estimates, missing records and partial failures without DB/agronomy changes.

@@ -189,6 +189,31 @@ describe('PIN login failure messages', () => {
     expect(container.textContent).toContain(i18n.t('auth.attemptsRemaining', { count: 4 }));
   });
 
+  it('denies a handled PIN form refusal without retrying or opening the dashboard', async () => {
+    mocks.invoke.mockResolvedValue({ data: { success: false, error: 'invalid_credentials' }, error: null });
+    const { container } = renderPinAuth();
+    await enterPin(container);
+    expect(mocks.invoke).toHaveBeenCalledTimes(1);
+    expect(mocks.invoke).toHaveBeenCalledWith(expect.any(String), {
+      body: expect.objectContaining({ action: 'verifyPin', responseMode: 'form' }),
+    });
+    expect(screen.queryByText('FARMER-APP')).toBeNull();
+    expect((screen.getByLabelText('pin') as HTMLInputElement).value).toBe('');
+    expect((screen.getByLabelText('pin') as HTMLInputElement).disabled).toBe(false);
+    expect(console.error).not.toHaveBeenCalledWith('Error verifying PIN:', expect.anything());
+  });
+
+  it('keeps server lockout enforced for a handled PIN form result', async () => {
+    mocks.invoke.mockResolvedValue({ data: { success: false, error: 'locked_out', retryAfterSeconds: 300 }, error: null });
+    const { container } = renderPinAuth();
+    await enterPin(container);
+    expect((screen.getByLabelText('pin') as HTMLInputElement).disabled).toBe(true);
+    const remaining = Number(localStorage.getItem(`ks_pin_lock_${MOBILE}`)) - Date.now();
+    expect(remaining).toBeGreaterThan(290_000);
+    expect(remaining).toBeLessThanOrEqual(300_000);
+    expect(mocks.invoke).toHaveBeenCalledTimes(1);
+  });
+
   it('still locks the screen for the time the server gives on locked_out', async () => {
     serverRefuses(429, { error: 'locked_out', retryAfterSeconds: 120 });
     const { container } = renderPinAuth();

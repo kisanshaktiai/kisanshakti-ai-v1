@@ -176,6 +176,9 @@ export const farmerAuthService = {
   async verifyPin(mobile: string, tenantId: string | null, pin: string) {
     const result = await call<FarmerAuthResult>({
       action: 'verifyPin', mobile, tenantId: tenantId ?? undefined, pin,
+      // Expected form refusals carry success:false/error, not an HTTP crash.
+      // Older endpoints returning 401 remain supported by invokeOnce.
+      responseMode: 'form',
       // Flag on: open the workspace used last. Flag off: field not sent.
       ...(isMultiRoleEnabled() ? { role: 'AUTO' } : {}),
     });
