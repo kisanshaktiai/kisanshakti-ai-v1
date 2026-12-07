@@ -11,9 +11,14 @@ const Toaster = ({ ...props }: ToasterProps) => {
       theme={theme as ToasterProps["theme"]}
       className="toaster group"
       position="bottom-center"
-      // clears the bottom navigation: its h-20 bar plus its pb-safe padding (max(0.75rem, safe area))
-      offset="calc(5rem + max(0.75rem, var(--safe-bottom)) + 0.5rem)"
-      mobileOffset="calc(5rem + max(0.75rem, var(--safe-bottom)) + 0.5rem)"
+      // Bottom-only clearance keeps mobile centering intact; a string offset would also
+      // move the left/right edges inward and push the toast beyond the screen.
+      offset={{ bottom: "calc(5rem + max(0.75rem, var(--safe-bottom)) + 0.5rem)" }}
+      mobileOffset={{
+        bottom: "calc(5rem + max(0.75rem, var(--safe-bottom)) + 0.5rem)",
+        left: 12,
+        right: 12,
+      }}
       toastOptions={{
         classNames: {
           toast:
