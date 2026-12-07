@@ -1,3 +1,9 @@
+# Farm analytics data wiring
+- [ ] Audit every analytics card, chart and table against current data access and available farm records.
+- [ ] Wire verified farmer/tenant-scoped business metrics and trends; distinguish zero, unavailable and partial data without invented values.
+- [ ] Add focused metric/ownership regression tests and verify the page at mobile and desktop widths.
+- [x] Resolve the pre-existing market-price-intelligence Deno errors reported by the preview build without changing market behavior; `deno check index.ts` passes.
+
 # Land crop filter repair
 - [x] Audit filters, active count, grid/list crop labels and empty-filter state; replace retained crop text with active owner-scoped schedules without database or agronomy changes.
 - [x] Four crop-presence regressions pass; simulated filters and schedule crop labels verified at 394×732; new modules lint clean and preview build OK. Existing lint errors remain in page/service any types.

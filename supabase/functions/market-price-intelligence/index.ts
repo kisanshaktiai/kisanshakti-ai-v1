@@ -582,7 +582,11 @@ ${JSON.stringify({ crop, unit: facts.unit, yearMedian: facts.yearMedian, bestMon
           analysis.summary = aiResponse.content.trim();
         } else {
           // No wording available: the calculated facts still go to the farmer; nothing is made up in their place.
-          console.error('[market-price-intelligence] AI wording unavailable:', aiResponse.httpStatus ?? '-', aiResponse.errorClass, aiResponse.detail);
+          if (!aiResponse.ok) {
+            console.error('[market-price-intelligence] AI wording unavailable:', aiResponse.httpStatus ?? '-', aiResponse.errorClass, aiResponse.detail);
+          } else {
+            console.error('[market-price-intelligence] AI wording unavailable: empty model content');
+          }
         }
 
         return new Response(JSON.stringify({ success: true, analysis }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
