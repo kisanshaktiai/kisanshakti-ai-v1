@@ -29,7 +29,7 @@ export function ScheduleDebugPanel({ landId }: ScheduleDebugPanelProps) {
   const getTimestamp = () => new Date().toLocaleTimeString();
 
   return (
-    <div className="fixed bottom-20 right-4 z-50 w-80">
+    <div className="fixed bottom-20 right-4 z-50 w-[min(20rem,calc(100vw-2rem))]">
       <Card className="border-2 border-primary/20 shadow-lg">
         <Button
           variant="ghost"

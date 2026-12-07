@@ -544,7 +544,7 @@ export const SimpleVoiceMicButton: React.FC<SimpleVoiceMicButtonProps> = ({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.9, y: 10 }}
             transition={{ duration: 0.2 }}
-            className="fixed bottom-44 right-4 max-w-xs z-50"
+            className="fixed bottom-44 right-4 max-w-[min(20rem,calc(100vw-2rem))] z-50"
           >
             <div className="bg-background border-2 border-primary rounded-2xl p-4">
               <div className="flex items-center gap-2 mb-2">
@@ -571,7 +571,7 @@ export const SimpleVoiceMicButton: React.FC<SimpleVoiceMicButtonProps> = ({
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 20 }}
-            className="fixed bottom-44 right-4 max-w-xs z-50"
+            className="fixed bottom-44 right-4 max-w-[min(20rem,calc(100vw-2rem))] z-50"
           >
             <div className="px-4 py-3 rounded-2xl border-2 bg-destructive/10 border-destructive/30 text-destructive">
               <p className="text-sm font-medium">{error}</p>

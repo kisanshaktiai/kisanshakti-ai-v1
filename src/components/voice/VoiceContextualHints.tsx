@@ -120,7 +120,7 @@ export const VoiceContextualHints: React.FC<VoiceContextualHintsProps> = ({
       exit={{ opacity: 0, x: 20 }}
       className={cn(
         'fixed right-4 top-20 z-40',
-        'max-w-sm w-full',
+        'w-[calc(100vw-2rem)] max-w-sm',
         className
       )}
     >

@@ -6,7 +6,8 @@
  * or replays the whole-app tour. The first time a farmer opens a page that has a guide, the robot
  * offers once, in a small bubble, to explain it.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { BookOpen, Compass, Loader2, MessageCircleQuestion, Volume2, VolumeX, X } from 'lucide-react';
@@ -36,6 +37,29 @@ export function HelperButton() {
   const [open, setOpen] = useState(false);
   const [nudge, setNudge] = useState(false);
   const [reading, setReading] = useState(false);
+  const anchorRef = useRef<HTMLDivElement>(null);
+  const [bubble, setBubble] = useState<{ top: number; left: number; width: number; arrow: number } | null>(null);
+
+  /* The bubble is placed against the screen, not the button: the button's distance from the
+     screen edge changes with the header's other buttons, the screen width and text direction. */
+  useLayoutEffect(() => {
+    if (!nudge) { setBubble(null); return; }
+    const place = () => {
+      const el = anchorRef.current;
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      const vw = document.documentElement.clientWidth;
+      const margin = 12;
+      const width = Math.min(288, vw - margin * 2);
+      const left = Math.min(Math.max(r.right - width, margin), vw - width - margin);
+      const arrow = Math.min(Math.max(r.left + r.width / 2 - left - 6, 16), width - 28);
+      setBubble({ top: r.bottom + 8, left, width, arrow });
+    };
+    place();
+    window.addEventListener('resize', place);
+    window.addEventListener('orientationchange', place);
+    return () => { window.removeEventListener('resize', place); window.removeEventListener('orientationchange', place); };
+  }, [nudge]);
 
   const guide = guideFor(pathname);
   const pageName = t(`helper.pages.${guide?.key ?? 'other'}`);
@@ -89,7 +113,7 @@ export function HelperButton() {
   const talking = isSpeaking && !reading;
 
   return (
-    <div className="relative shrink-0">
+    <div ref={anchorRef} className="relative shrink-0">
       <button type="button" data-guide="helper" onClick={reading ? () => { stop(); setReading(false); } : openSheet}
         aria-haspopup="dialog" aria-label={reading ? t('helper.actions.stop_read') : t('helper.button')}
         className={cn('grid h-11 w-11 place-items-center rounded-full border bg-card', reading ? 'border-primary bg-primary/10' : 'border-primary/40')}>
@@ -98,9 +122,10 @@ export function HelperButton() {
           : <RobotFace size={34} talking={talking} />}
       </button>
 
-      {nudge && guide && (
-        <div className="absolute end-0 top-full z-50 mt-2 w-[min(18rem,calc(100vw-2rem))] rounded-3xl border border-border bg-card p-3 text-start" role="status">
-          <span className="absolute -top-1.5 end-4 h-3 w-3 rotate-45 border-s border-t border-border bg-card" aria-hidden />
+      {nudge && guide && bubble && createPortal(
+        <div data-helper-nudge className="fixed z-50 rounded-3xl border border-border bg-card p-3 text-start" role="status"
+          style={{ top: bubble.top, left: bubble.left, width: bubble.width }}>
+          <span className="absolute -top-1.5 h-3 w-3 rotate-45 border-l border-t border-border bg-card" style={{ left: bubble.arrow }} aria-hidden />
           <div className="flex items-start gap-2">
             <RobotFace size={32} className="shrink-0" />
             <p className="min-w-0 flex-1 text-sm leading-snug text-foreground">{t('helper.nudge.text')}</p>
@@ -112,7 +137,8 @@ export function HelperButton() {
             <button type="button" onClick={showPage} className="h-11 flex-1 rounded-full bg-primary px-3 text-sm font-semibold text-primary-foreground">{t('helper.nudge.show')}</button>
             <button type="button" onClick={() => setNudge(false)} className="h-11 flex-1 rounded-full border border-border px-3 text-sm font-semibold text-foreground">{t('helper.nudge.later')}</button>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
 
       <Drawer open={open} onOpenChange={(o) => { setOpen(o); if (!o) stop(); }}>

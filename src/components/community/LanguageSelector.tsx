@@ -86,7 +86,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -10, scale: 0.95 }}
               transition={{ type: "spring", duration: 0.3 }}
-              className="absolute top-full left-0 mt-2 w-64 z-50 bg-card/95 backdrop-blur-xl rounded-2xl border border-border shadow-2xl overflow-hidden"
+              className="absolute top-full left-0 mt-2 w-[min(16rem,calc(100vw-2rem))] z-50 bg-card/95 backdrop-blur-xl rounded-2xl border border-border shadow-2xl overflow-hidden"
             >
               <div className="p-3 border-b border-border">
                 <p className="lf-cap text-muted-foreground font-medium">
