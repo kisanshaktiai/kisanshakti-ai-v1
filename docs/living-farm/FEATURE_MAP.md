@@ -407,3 +407,9 @@ Two links corrected (2026-11-30):
 - `components/schedule/CropScheduleView.tsx`: passes the task ticks to the card (same done / overdue / unconfirmed rules as the list); the three counts under the tabs are a dot legend in the tick colours instead of three boxed chips.
 - `components/schedule/LandSelector.tsx`: a land with no schedule is one short row with a round plus and "Create schedule" under its details (was a full-width button under each land). Tapping does the same as before.
 - No new text keys. Not changed: task cards, the crop form, the growth (β) view with its sideways stage chips, popups.
+
+## 2026-12-07 — Shared menus, select lists, date picker and form fields in the Living Farm look
+- `components/ui/dropdown-menu.tsx`, `popover.tsx`, `select.tsx`, `tooltip.tsx`: the boxes are card colour with the Living Farm corner radius (rounded-2xl), border token, never wider than the screen less 1.5 rem. Menu and list rows are at least 44 px tall with 16 px text; the highlighted row is the theme's primary colour at 10% (was the accent colour, which some tenant themes make unreadable). Tick and radio marks in the primary colour. Select box 48 px tall.
+- `components/ui/calendar.tsx`: 40 px round day buttons (fits a 320 px phone inside a popover), 40 px month arrows, today marked by a primary ring instead of the accent fill, ranges in primary at 15%.
+- `components/ui/input.tsx`, `textarea.tsx`: 48 px fields, rounded-2xl, 16 px text on every screen size.
+- Dialog, sheet, drawer, confirm box and toast were already in this look. Callers' own class names still win (same `cn` merge as before).
