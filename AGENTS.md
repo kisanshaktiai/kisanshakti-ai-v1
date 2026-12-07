@@ -1,5 +1,9 @@
 # Project AGENTS.md — standing technical rules
 
+## Farm analytics
+- Analytics private reads use the guarded lands-api analytics action with verified farmer/tenant scope, authorized land/schedule IDs, paged records and independent section failures; why: browser grants and one failed evidence source must not erase the farm report.
+- Recorded cash flow uses only financial transactions, grouped by currency and reporting date; keep estimates and actual harvest outcomes separate and expose incomplete coverage; why: missing evidence is not zero or accounting profit.
+
 ## Soil fetch configuration
 - Block new soil requests only when the server explicitly reports missing source configuration or an unavailable queue; keep saved reports and navigation accessible. Why: retrying known setup failures cannot create a valid job, while unknown readiness may recover.
 - Soil source versions must match the operator-verified engine configuration; never invent a fallback version. Why: queued jobs and cached evidence are version-bound.

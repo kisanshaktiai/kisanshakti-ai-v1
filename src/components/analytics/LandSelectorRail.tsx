@@ -4,14 +4,15 @@ import { LayoutGrid, Sprout } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useCropNames } from '@/hooks/useCropNames';
 import { CropImage } from '@/components/crops/CropImage';
-import { resolveCrop } from '@/lib/cropNames';
+import { Button } from '@/components/ui/button';
 import { formatNumber, latnLocale } from '@/lib/analytics/formulas';
 
 interface Props {
   perLand: LandAnalytics[];
   selectedId: string | 'all';
   onSelect: (id: string | 'all') => void;
-  totalAreaAcres: number;
+  totalAreaAcres: number | null;
+  cropsUnavailable?: boolean;
 }
 
 const pill = (active: boolean) => cn(
@@ -20,24 +21,24 @@ const pill = (active: boolean) => cn(
 );
 
 /** Whole farm or one land: pills with the crop photo that wrap, so nothing scrolls sideways. */
-export function LandSelectorRail({ perLand, selectedId, onSelect, totalAreaAcres }: Props) {
+export function LandSelectorRail({ perLand, selectedId, onSelect, totalAreaAcres, cropsUnavailable = false }: Props) {
   const { t, i18n } = useTranslation();
   const cropNameOf = useCropNames();
   const locale = latnLocale(i18n.language);
   const acre = t('analytics.units.acre', 'ac');
   return (
     <div className="flex flex-wrap gap-2" role="group" aria-label={t('analytics.all_farm', 'All Farm')}>
-      <button type="button" aria-pressed={selectedId === 'all'} onClick={() => onSelect('all')} className={pill(selectedId === 'all')}>
+      <Button variant="quiet" type="button" aria-pressed={selectedId === 'all'} onClick={() => onSelect('all')} className={pill(selectedId === 'all')}>
         <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground"><LayoutGrid className="h-4 w-4" aria-hidden /></span>
         <span className="min-w-0 truncate lf-cap font-semibold text-foreground">{t('analytics.all_farm', 'All Farm')}</span>
         <span className="shrink-0 lf-cap text-muted-foreground">{formatNumber(totalAreaAcres, 1, locale)} {acre}</span>
-      </button>
+      </Button>
       {perLand.map((a) => {
         const active = selectedId === a.land.id;
-        const cropId = (a.land as { current_crop_id?: string | null }).current_crop_id ?? resolveCrop(a.land.current_crop)?.id ?? null;
-        const crop = a.land.current_crop ? cropNameOf(a.land.current_crop, cropId) : t('analytics.no_crop_short', 'fallow');
+        const cropId = a.land.current_crop_id ?? null;
+        const crop = cropsUnavailable ? '—' : a.land.current_crop ? cropNameOf(a.land.current_crop, cropId) : t('analytics.no_crop_short', 'fallow');
         return (
-          <button key={a.land.id} type="button" aria-pressed={active} onClick={() => onSelect(a.land.id)} className={pill(active)}>
+          <Button variant="quiet" key={a.land.id} type="button" aria-pressed={active} onClick={() => onSelect(a.land.id)} className={pill(active)}>
             {cropId ? (
               <CropImage thumbOnly cropId={cropId} cropName={crop} className="h-8 w-8 rounded-full border border-border text-sm" />
             ) : (
@@ -45,7 +46,7 @@ export function LandSelectorRail({ perLand, selectedId, onSelect, totalAreaAcres
             )}
             <span className="min-w-0 truncate lf-cap font-semibold text-foreground">{a.land.name || '—'}</span>
             <span className="min-w-0 truncate lf-cap text-muted-foreground">{crop}</span>
-          </button>
+          </Button>
         );
       })}
     </div>

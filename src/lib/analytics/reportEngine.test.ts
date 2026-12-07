@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { computeLandAnalytics, aggregateFarm, type LandEconomicsRow } from './reportEngine';
+import { computeLandAnalytics, aggregateFarm, activeScheduleEconomics, type LandEconomicsRow } from './reportEngine';
 
 const land = { id: 'land-1', name: 'Test field', area_acres: 2, current_crop: 'rice', active_schedule_id: 'schedule-current', ndvi_thumbnail_url: null };
 const empty = { economics: null, farmState: null, weather: null, ndvi: [], tasks: [], decisions: [], soil: null };
@@ -18,6 +18,15 @@ const econ: LandEconomicsRow = {
 };
 
 describe('analytics report engine — server authority', () => {
+  it('does not display retained estimates for a land without an active schedule', () => {
+    expect(activeScheduleEconomics({ ...land, active_schedule_id: null }, [{ ...econ, active_schedule_id: null }])).toBeNull();
+  });
+
+  it('selects economics only for the verified active schedule', () => {
+    expect(activeScheduleEconomics(land, [{ ...econ, active_schedule_id: 'old-schedule' }, econ])).toBe(econ);
+    expect(activeScheduleEconomics(land, [{ ...econ, land_id: 'other-land' }])).toBeNull();
+  });
+
   it('invents nothing when the server has not computed', () => {
     const r = computeLandAnalytics(land, empty);
     expect(r.economics).toBeNull();
@@ -61,5 +70,30 @@ describe('analytics report engine — server authority', () => {
     expect(r.tasks.completed).toBe(2);
     expect(r.tasks.onTime).toBe(1);
     expect(r.tasks.pending).toBe(1);
+  });
+
+  it('withholds timeliness when completion timestamps are missing', () => {
+    const r = computeLandAnalytics(land, { ...empty, tasks: [
+      { id: 'undated', schedule_id: 'schedule-current', status: 'completed', task_date: '2026-09-10', completed_at: null, task_type: 'nutrition' },
+    ] });
+    expect(r.tasks.completed).toBe(1);
+    expect(r.tasks.onTime).toBe(0);
+    expect(r.tasks.onTimeRate).toBeNull();
+  });
+
+  it('does not present partially dated completions as complete timeliness evidence', () => {
+    const r = computeLandAnalytics(land, { ...empty, tasks: [
+      { id: 'known', schedule_id: 'schedule-current', status: 'completed', task_date: '2026-09-10', completed_at: '2026-09-10T10:00:00Z', task_type: 'nutrition' },
+      { id: 'unknown', schedule_id: 'schedule-current', status: 'completed', task_date: '2026-09-10', completed_at: null, task_type: 'nutrition' },
+    ] });
+    expect(r.tasks.onTime).toBe(1);
+    expect(r.tasks.onTimeRate).toBeNull();
+  });
+  it('does not classify cancelled tasks as overdue work', () => {
+    const r = computeLandAnalytics(land, { ...empty, tasks: [
+      { id: 'cancelled', schedule_id: 'schedule-current', status: 'cancelled', task_date: '2026-09-10', completed_at: null, task_type: 'nutrition' },
+    ] });
+    expect(r.tasks.total).toBe(0);
+    expect(r.tasks.delayed).toBe(0);
   });
 });

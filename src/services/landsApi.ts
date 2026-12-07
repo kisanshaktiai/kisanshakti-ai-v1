@@ -159,6 +159,14 @@ class LandsApiService {
     }
   }
 
+  async analytics(range: string): Promise<import('@/lib/analytics/analyticsContract').AnalyticsPayload> {
+    const response = await this.fetchWithRetry(`${LANDS_API_URL}?action=analytics&range=${encodeURIComponent(range)}`, {
+      method: 'GET', headers: await this.getHeaders(),
+    });
+    if (!response.ok) throw new Error('Analytics unavailable');
+    return response.json();
+  }
+
   /** Authenticated saved report and durable SoilGrids job contract. POST is never auto-retried. */
   async soil(landId: string, start = false): Promise<import('./soil/soilReport').SoilState> {
     const headers = await this.getHeaders();

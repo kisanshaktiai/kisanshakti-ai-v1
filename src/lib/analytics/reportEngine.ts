@@ -12,6 +12,7 @@ export interface LandRow {
   name: string;
   area_acres: number | null;
   current_crop: string | null;
+  current_crop_id?: string | null;
   active_schedule_id: string | null;
   ndvi_thumbnail_url: string | null;
 }
@@ -128,7 +129,7 @@ export interface LandAnalytics {
   farmState: FarmStateRow | null;
   weather: WeatherStateRow | null;
   ndviTrend: NdviPoint[];
-  tasks: { total: number; completed: number; delayed: number; pending: number; onTime: number; completionRate: number; onTimeRate: number };
+  tasks: { total: number; completed: number; delayed: number; pending: number; onTime: number; completionRate: number; onTimeRate: number | null };
   /** Open decisions de-duplicated by decision_key, newest first, grouped for the "watch" card. */
   watch: { count: number; byCategory: Record<string, number>; latest: DecisionRow[] };
   soil: SoilRow | null;
@@ -152,6 +153,12 @@ function endOfDay(iso: string): number {
   return d.getTime();
 }
 
+/** An estimate belongs to the verified active crop cycle, never a retained pointer. */
+export function activeScheduleEconomics(land: LandRow, rows: LandEconomicsRow[]): LandEconomicsRow | null {
+  if (!land.active_schedule_id) return null;
+  return rows.find(e => e.land_id === land.id && e.active_schedule_id === land.active_schedule_id) ?? null;
+}
+
 export function computeLandAnalytics(land: LandRow, opts: {
   economics: LandEconomicsRow | null;
   farmState: FarmStateRow | null;
@@ -162,14 +169,16 @@ export function computeLandAnalytics(land: LandRow, opts: {
   soil: SoilRow | null;
 }): LandAnalytics {
   const now = Date.now();
-  const total = opts.tasks.length;
-  const completed = opts.tasks.filter((t) => t.status === 'completed').length;
-  const delayed = opts.tasks.filter((t) => t.status !== 'completed' && t.task_date && endOfDay(t.task_date) < now).length;
+  const actionable = opts.tasks.filter(t => !['cancelled', 'canceled', 'skipped', 'superseded'].includes(t.status ?? ''));
+  const total = actionable.length;
+  const completed = actionable.filter((t) => t.status === 'completed').length;
+  const delayed = actionable.filter((t) => t.status !== 'completed' && t.task_date && endOfDay(t.task_date) < now).length;
   const pending = Math.max(0, total - completed - delayed);
   // On time = completed on or before its scheduled day (no grace constant).
   const onTime = opts.tasks.filter((t) =>
-    t.status === 'completed' && t.task_date && (!t.completed_at || new Date(t.completed_at).getTime() <= endOfDay(t.task_date)),
+    t.status === 'completed' && t.task_date && t.completed_at && new Date(t.completed_at).getTime() <= endOfDay(t.task_date),
   ).length;
+  const datedCompletions = opts.tasks.filter(t => t.status === 'completed' && t.task_date && t.completed_at).length;
 
   const seen = new Set<string>();
   const unique = [...opts.decisions]
@@ -187,7 +196,7 @@ export function computeLandAnalytics(land: LandRow, opts: {
     tasks: {
       total, completed, delayed, pending, onTime,
       completionRate: total ? (completed / total) * 100 : 0,
-      onTimeRate: completed ? (onTime / completed) * 100 : 0,
+      onTimeRate: datedCompletions > 0 && datedCompletions === completed ? (onTime / datedCompletions) * 100 : null,
     },
     watch: { count: unique.length, byCategory, latest: unique.slice(0, 3) },
     soil: opts.soil,

@@ -1,7 +1,9 @@
 # Farm analytics data wiring
-- [ ] Audit every analytics card, chart and table against current data access and available farm records.
-- [ ] Wire verified farmer/tenant-scoped business metrics and trends; distinguish zero, unavailable and partial data without invented values.
-- [ ] Add focused metric/ownership regression tests and verify the page at mobile and desktop widths.
+- [x] Audit all active analytics sections; confirmed blocked direct reads, misleading empty state, truncated histories, stale crop pointers and unsupported timeliness; no financial transactions currently recorded.
+- [x] Wire read-only verified lands-api analytics action and recorded finance/harvest reporting; separate currencies, actuals, estimates, missing records and partial failures without DB/agronomy changes.
+- [x] 54 targeted tests pass; analytics lint clean, lands-api Deno check and preview validation pass; isolated 350×740/1280×1800 report and land-selection checks show no overflow/runtime errors.
+- [ ] Deploy updated lands-api analytics action: not deployed in this request.
+- [ ] Verify real signed-in analytics reads: user-managed Supabase cannot mint a sandbox session; simulated UI checks are not live farmer-data verification.
 - [x] Resolve the pre-existing market-price-intelligence Deno errors reported by the preview build without changing market behavior; `deno check index.ts` passes.
 
 # Land crop filter repair
