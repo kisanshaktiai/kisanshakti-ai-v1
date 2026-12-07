@@ -1,20 +1,32 @@
--- ═══════════════════════════════════════════════════════════════════════════
--- DRY RUN for STAGED_20261208010000_crop_context_authority.sql (migration 20261208010000_crop_context_authority) — changes nothing: the block ends with RAISE EXCEPTION 'DRYRUN ...',
--- so every statement inside it (the nine function replacements, the new function, the daily jobs and
--- the record_transplant test) is rolled back. No TEMP tables; one DO block; no session state.
--- REPO: kisanshaktiai/kisanshakti-ai-v1  (farmer app)
+-- 2026-12-08 — Crop-context truth layer, step 1a: one crop-context authority, and nine functions read it.
+-- STATUS: APPLIED to the shared project on 2026-12-08 01:29 IST, after owner approval (migration version 20261207195958).
+--   Verified after apply: all ten function bodies have the "New body md5" values below; existing privileges
+--   unchanged; resolve_crop_context callable by service_role only; the 7 lands with an active crop cycle
+--   resolve the same stage and day count as the last nightly cache (lands.stage_uuid, lands.das).
+-- REPO: kisanshaktiai/kisanshakti-ai-v1 (farmer app). Check first: PRECHECK_20261207195958_crop_context_authority.sql (every row ok = true).
+-- Dry run: DRYRUN_20261207195958_crop_context_authority.sql (ends with RAISE EXCEPTION 'DRYRUN ...', so nothing is kept).
 --
--- What it does, in one transaction:
---   1. snapshot every land with the LIVE functions (crop, cycle, method, dates, stage, germination anchor,
---      germination gate, farm-state crop gate, daily-job land set, record_transplant's sowing date);
---      run the three daily jobs once with the live bodies;
---   2. apply the migration's statements exactly as written (EXECUTE of the same text);
---   3. snapshot again with the NEW functions; run the three daily jobs again; call record_transplant on
---      one land with its recorded transplant date, and once with a date before its sowing date (must fail);
---   4. RAISE EXCEPTION 'DRYRUN ...' carrying every difference, so the whole transaction is rolled back.
--- Run it at a quiet time, away from the phenology-daily, farm-state-daily and farm-decisions-daily jobs.
+-- Rule: a land's crop, cycle, cultivation method, variety, sowing date and transplant date are those of its
+--   ACTIVE crop schedule, and only while public.land_has_active_crop_cycle(land) is true. The land's own
+--   copies (lands.current_crop, planting_date, last_sowing_date, transplant_date, crop_cycle) are not read by
+--   the functions below. Crop identity is crops.value of crop_schedules.crop_id (no name matching).
+-- Before: the same question had seven answers. Sowing date order differed by function (P->L->S, S->P->L,
+--   L->P, least(P,L)); check_germination_gate, build_land_farm_state and the three daily jobs used the
+--   free-text label lands.current_crop (a display name, not a crop code).
+-- Now: new public.resolve_crop_context(land) gives the one answer. It also says what the schedule's sowing
+--   date marks for that crop and method (sowing_anchor_type), read from crop_stage_master.das_reference
+--   (the one reference other than 'transplanting'), so no crop or method is named in code.
+--   Readers changed (only the crop/date reads; everything else in each body is the live text unchanged):
+--     resolve_biological_profile, resolve_crop_phenology(uuid), resolve_germination_anchor,
+--     check_germination_gate (crop line), build_land_farm_state (crop gate lines),
+--     run_daily_farm_state, run_daily_farm_decisions, run_daily_phenology (land-label filter dropped;
+--     the crop-cycle gate stays), record_transplant (nursery sowing date read; its writes are unchanged).
+-- Not in this step: stage-transition family (evaluate_stage_transitions, evaluate_stage_validation,
+--   apply_stage_transitions, initialize_crop_cycle_stage — step 1b); sync_land_stage_cache (step 8);
+--   GDD functions (decision pending); record_germination's thermal-policy crop lookup.
+-- No crop name, language word or agronomic value is in this file. Nothing is deleted. No data is changed.
 --
--- RESULT of the run on the shared project:
+-- Dry run on live data, 2026-12-08 01:07 IST (DRYRUN_20261207195958_crop_context_authority.sql, rolled back):
 --   46 lands checked, 118 values differ.
 --   Lands with an active crop cycle (7): stage, day count, farm-state crop and stage, and the daily jobs'
 --     land set are the SAME on all 7. Daily jobs before = after: phenology 7 lands / 7 stages written;
@@ -36,48 +48,47 @@
 --     raised "transplant_date 2026-11-06 precedes nursery sowing date 2026-11-07".
 --   resolve_crop_context execute: service_role true, authenticated false, anon false.
 --   Bodies the dry run applied have exactly the "New body md5" values in the migration header.
--- ═══════════════════════════════════════════════════════════════════════════
+--
+-- Who sees the change (check these after apply):
+--   Farmer app: AI chat land context (ai-agriculture-chat -> resolve_crop_phenology_for_land ->
+--     resolve_biological_profile); Schedule page transplant confirm (src/pages/Schedule.tsx -> record_transplant);
+--     germination date card (src/hooks/useAnchorClarification.ts -> check_germination_gate).
+--   Edge functions: proactive-evaluator germination question (check_germination_gate);
+--     schedule-reconciler (resolve_crop_phenology RPC). Cron jobs: phenology-daily, farm-state-daily,
+--     farm-decisions-daily.
+--   Tenant Portal and SaaS admin: no call to any of these functions (step 0 search).
+-- Known follow-up (not in this step): the germination date card saves the corrected nursery date into
+--   lands.last_sowing_date, which these functions no longer read. No land is in that state: 0 of 46 lands
+--   need clarification now, and 0 active schedules have a transplant date on or before the sowing date, so 0
+--   after apply. The card must save the schedule's date instead (app change, later step).
+--
+-- Base: live body md5, verified 2026-12-08 (PRECHECK re-checks these before apply):
+--   public.resolve_biological_profile(uuid,date)   6d7adb9c4685321c743c7fe55aac1166
+--   public.resolve_crop_phenology(uuid)            a6fd6d4bf72dedf34f102b6ba4c30c33
+--   public.resolve_germination_anchor(uuid)        a0161dd1b3cb9b83c289411e47fcc930  (live text has CR LF line ends; md5 is of the text with CR removed)
+--   public.check_germination_gate(uuid)            e0448196b3efd3fc40a2ba40935ef1c7  (live text has CR LF line ends; md5 is of the text with CR removed)
+--   public.build_land_farm_state(uuid,date)        5bbb66dbfaf7f5539fede792bf9c9a49
+--   public.run_daily_farm_state(date)              3259c324c9ed5d2943f4a98b60867290
+--   public.run_daily_farm_decisions(date)          2328ef01ba874855bd6d9179a4405b78
+--   public.run_daily_phenology()                   d60bf8a3fd4803abbe5af1e4deb08d3a
+--   public.record_transplant(uuid,date)            eee546a21ec752cb80901c5404bda224  (live text has CR LF line ends; md5 is of the text with CR removed)
+-- New body md5 after apply:
+--   resolve_crop_context                           de4a1d8a4597e963c5d31c590467bad5
+--   resolve_biological_profile                     f8919e331f0b9d707067e4070b3d1b92
+--   resolve_crop_phenology(uuid)                   6ef892e4ee2121014463efdeba694d86
+--   resolve_germination_anchor                     041fd7f85fd7eda29d4e6cd3ca766342
+--   check_germination_gate                         385dd2e488e3373363766345fe07f677
+--   build_land_farm_state                          ef9fbfbed833977b4a992bdb97f14c37
+--   run_daily_farm_state                           04726fbaf7bdd6273a4060161e4e61d6
+--   run_daily_farm_decisions                       8fb495ea619f8564a0a671e18711335f
+--   run_daily_phenology                            4d34fd0b87462d53c9c7e20c119f9f39
+--   record_transplant                              f7a3fa9afa80185cf8a71ebf1678b4eb
+-- Undo: ROLLBACK_20261207195958_crop_context_authority.sql (restores every base body above; resolve_crop_context is kept, unused).
+-- Idempotent: CREATE OR REPLACE with the same signatures and return types. Existing privileges are kept by
+--   CREATE OR REPLACE. The new function is callable by service_role only (and by the SECURITY DEFINER
+--   functions above, which run as their owner).
 
-DO $dryrun$
-DECLARE
-  v_before jsonb; v_after jsonb;
-  v_jobs_before jsonb; v_jobs_after jsonb;
-  v_rt jsonb; v_rt_guard text;
-  v_diff text := ''; v_n_changed int := 0; v_n_lands int := 0;
-  v_k text; v_f text; v_name text;
-  v_priv text; v_other text;
-BEGIN
-  -- 1. live functions
-
-  SELECT jsonb_object_agg(l.id::text, jsonb_build_object(
-    'name', l.name,
-    'profile', (SELECT jsonb_build_object('crop', bp.crop_code, 'cycle', bp.crop_cycle, 'method', bp.cultivation_method,
-                                          'variety', bp.variety_id, 'sow', bp.sowing_date, 'transplant', bp.transplant_date)
-                  FROM public.resolve_biological_profile(l.id) bp LIMIT 1),
-    'stage', (SELECT jsonb_build_object('crop', r.crop_code, 'cycle', r.crop_cycle, 'stage', r.stage_code, 'das', r.current_das, 'dat', r.current_dat)
-                FROM public.resolve_crop_phenology(l.id) r LIMIT 1),
-    'stage_for_land', (SELECT jsonb_build_object('stage', r.stage_code, 'das', r.current_das, 'dat', r.current_dat)
-                         FROM public.resolve_crop_phenology_for_land(l.id) r LIMIT 1),
-    'germination_anchor', public.resolve_germination_anchor(l.id),
-    'germination_gate', (SELECT jsonb_build_object('state', g->>'state', 'reason', g->>'reason', 'crop', g->>'crop',
-                                                   'params', g->>'params_source', 'anchor', g->'signal'->'anchor'->>'anchor_date')
-                           FROM (SELECT public.check_germination_gate(l.id) AS g) x),
-    'farm_state', (SELECT CASE WHEN s IS NULL THEN NULL
-                               ELSE jsonb_build_object('crop', s->'land'->>'crop', 'stage', s->'phenology'->>'stage_code',
-                                                       'das', s->'phenology'->>'das') END
-                     FROM (SELECT public.build_land_farm_state(l.id, current_date) AS s) y),
-    'daily_jobs_pick_land', (l.current_crop IS NOT NULL AND l.current_crop <> '' AND public.land_has_active_crop_cycle(l.id)),
-    'record_transplant_sow', to_jsonb(coalesce(l.last_sowing_date, l.planting_date))))
-    INTO v_before
-    FROM public.lands l;
-
-  v_jobs_before := jsonb_build_object(
-    'phenology', public.run_daily_phenology(),
-    'farm_state', public.run_daily_farm_state(current_date),
-    'farm_decisions', public.run_daily_farm_decisions(current_date));
-
-  -- 2. the migration, statement by statement
-  EXECUTE $m01$CREATE OR REPLACE FUNCTION public.resolve_crop_context(p_land_id uuid)
+CREATE OR REPLACE FUNCTION public.resolve_crop_context(p_land_id uuid)
  RETURNS TABLE(land_id uuid, has_active_cycle boolean, schedule_id uuid, crop_id uuid, crop_code text, crop_cycle text, cultivation_method text, variety_id uuid, sowing_date date, sowing_anchor_type text, transplant_date date, source text)
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
@@ -143,8 +154,9 @@ BEGIN
     v_sched.transplant_date,
     'crop_schedules'::text;
 END;
-$function$$m01$;
-  EXECUTE $m02$CREATE OR REPLACE FUNCTION public.resolve_biological_profile(p_land_id uuid, p_as_of date DEFAULT CURRENT_DATE)
+$function$;
+
+CREATE OR REPLACE FUNCTION public.resolve_biological_profile(p_land_id uuid, p_as_of date DEFAULT CURRENT_DATE)
  RETURNS TABLE(crop_code text, crop_cycle text, cultivation_method text, establishment_method text, production_system text, planting_method text, variety_id uuid, sowing_date date, sowing_source text, transplant_date date, current_gdd numeric, evidence text[])
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
@@ -190,8 +202,9 @@ BEGIN
     v_land.current_gdd,
     v_evidence;
 END;
-$function$$m02$;
-  EXECUTE $m03$CREATE OR REPLACE FUNCTION public.resolve_crop_phenology(p_land_id uuid)
+$function$;
+
+CREATE OR REPLACE FUNCTION public.resolve_crop_phenology(p_land_id uuid)
  RETURNS TABLE(stage_uuid uuid, stage_code text, growth_stage text, crop_code text, crop_cycle text, cultivation_method text, previous_stage_uuid uuid, next_stage_uuid uuid, expected_transition_date date, reference_system text, phenology_model text, current_das integer, current_dat integer, current_gdd numeric, expected_height_cm_min numeric, expected_height_cm_max numeric, expected_leaf_count_min integer, expected_leaf_count_max integer, expected_ndvi_min numeric, expected_ndvi_max numeric, phenology_index numeric, confidence numeric, evidence_sources text[], source text, resolver_version integer)
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
@@ -255,8 +268,9 @@ begin
     p_land_id            := p_land_id
   );
 end;
-$function$$m03$;
-  EXECUTE $m04$CREATE OR REPLACE FUNCTION public.resolve_germination_anchor(p_land_id uuid)
+$function$;
+
+CREATE OR REPLACE FUNCTION public.resolve_germination_anchor(p_land_id uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
@@ -290,8 +304,9 @@ BEGIN
   END IF;
 
   RETURN jsonb_build_object('anchor_type', v_ctx.sowing_anchor_type, 'anchor_date', v_anchor, 'reason', 'resolved');
-END; $function$$m04$;
-  EXECUTE $m05$CREATE OR REPLACE FUNCTION public.check_germination_gate(p_land_id uuid)
+END; $function$;
+
+CREATE OR REPLACE FUNCTION public.check_germination_gate(p_land_id uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
@@ -390,8 +405,9 @@ BEGIN
     'question_prompt_max_day', v_p.question_prompt_max_day,
     'signal', v_sig
   );
-END; $function$$m05$;
-  EXECUTE $m06$CREATE OR REPLACE FUNCTION public.build_land_farm_state(p_land_id uuid, p_date date DEFAULT CURRENT_DATE)
+END; $function$;
+
+CREATE OR REPLACE FUNCTION public.build_land_farm_state(p_land_id uuid, p_date date DEFAULT CURRENT_DATE)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -511,8 +527,9 @@ BEGIN
      canopy = EXCLUDED.canopy, observations = EXCLUDED.observations, alerts_pending = EXCLUDED.alerts_pending,
      gaps = EXCLUDED.gaps, state = EXCLUDED.state, state_version = EXCLUDED.state_version, computed_at = now();
   RETURN v_state;
-END $function$$m06$;
-  EXECUTE $m07$CREATE OR REPLACE FUNCTION public.run_daily_farm_state(p_date date DEFAULT CURRENT_DATE)
+END $function$;
+
+CREATE OR REPLACE FUNCTION public.run_daily_farm_state(p_date date DEFAULT CURRENT_DATE)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -526,8 +543,9 @@ BEGIN
     IF public.build_land_farm_state(v_l.id, p_date) IS NOT NULL THEN v_ok := v_ok + 1; END IF;
   END LOOP;
   RETURN jsonb_build_object('lands', v_n, 'states_written', v_ok, 'date', p_date, 'ran_at', now());
-END $function$$m07$;
-  EXECUTE $m08$CREATE OR REPLACE FUNCTION public.run_daily_farm_decisions(p_date date DEFAULT CURRENT_DATE)
+END $function$;
+
+CREATE OR REPLACE FUNCTION public.run_daily_farm_decisions(p_date date DEFAULT CURRENT_DATE)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -545,8 +563,9 @@ BEGIN
     v_r := public.derive_farm_decisions(v_l.id, p_date); v_n := v_n + 1; v_due := v_due + coalesce((v_r->>'due')::int, 0);
   END LOOP;
   RETURN jsonb_build_object('lands', v_n, 'due_total', v_due, 'expired', v_exp, 'date', p_date, 'ran_at', now());
-END $function$$m08$;
-  EXECUTE $m09$CREATE OR REPLACE FUNCTION public.run_daily_phenology()
+END $function$;
+
+CREATE OR REPLACE FUNCTION public.run_daily_phenology()
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -586,8 +605,9 @@ BEGIN
   END LOOP;
   RETURN jsonb_build_object('lands_processed', v_n, 'stage_cache_written', v_written, 'ran_at', now());
 END;
-$function$$m09$;
-  EXECUTE $m10$CREATE OR REPLACE FUNCTION public.record_transplant(p_land_id uuid, p_transplant_date date DEFAULT CURRENT_DATE)
+$function$;
+
+CREATE OR REPLACE FUNCTION public.record_transplant(p_land_id uuid, p_transplant_date date DEFAULT CURRENT_DATE)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -624,88 +644,14 @@ BEGIN
 
   PERFORM public.reanchor_land_gdd(p_land_id, 'transplant', p_transplant_date);
   RETURN public.apply_stage_transitions(p_land_id);
-END; $function$$m10$;
-  EXECUTE $g1$REVOKE ALL ON FUNCTION public.resolve_crop_context(uuid) FROM PUBLIC, anon, authenticated$g1$;
-  EXECUTE $g2$GRANT EXECUTE ON FUNCTION public.resolve_crop_context(uuid) TO service_role$g2$;
+END; $function$;
 
-  -- 3. new functions
+REVOKE ALL ON FUNCTION public.resolve_crop_context(uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.resolve_crop_context(uuid) TO service_role;
 
-  SELECT jsonb_object_agg(l.id::text, jsonb_build_object(
-    'name', l.name,
-    'profile', (SELECT jsonb_build_object('crop', bp.crop_code, 'cycle', bp.crop_cycle, 'method', bp.cultivation_method,
-                                          'variety', bp.variety_id, 'sow', bp.sowing_date, 'transplant', bp.transplant_date)
-                  FROM public.resolve_biological_profile(l.id) bp LIMIT 1),
-    'stage', (SELECT jsonb_build_object('crop', r.crop_code, 'cycle', r.crop_cycle, 'stage', r.stage_code, 'das', r.current_das, 'dat', r.current_dat)
-                FROM public.resolve_crop_phenology(l.id) r LIMIT 1),
-    'stage_for_land', (SELECT jsonb_build_object('stage', r.stage_code, 'das', r.current_das, 'dat', r.current_dat)
-                         FROM public.resolve_crop_phenology_for_land(l.id) r LIMIT 1),
-    'germination_anchor', public.resolve_germination_anchor(l.id),
-    'germination_gate', (SELECT jsonb_build_object('state', g->>'state', 'reason', g->>'reason', 'crop', g->>'crop',
-                                                   'params', g->>'params_source', 'anchor', g->'signal'->'anchor'->>'anchor_date')
-                           FROM (SELECT public.check_germination_gate(l.id) AS g) x),
-    'farm_state', (SELECT CASE WHEN s IS NULL THEN NULL
-                               ELSE jsonb_build_object('crop', s->'land'->>'crop', 'stage', s->'phenology'->>'stage_code',
-                                                       'das', s->'phenology'->>'das') END
-                     FROM (SELECT public.build_land_farm_state(l.id, current_date) AS s) y),
-    'daily_jobs_pick_land', public.land_has_active_crop_cycle(l.id),
-    'record_transplant_sow', (SELECT to_jsonb(cc.sowing_date) FROM public.resolve_crop_context(l.id) cc)))
-    INTO v_after
-    FROM public.lands l;
-
-  v_jobs_after := jsonb_build_object(
-    'phenology', public.run_daily_phenology(),
-    'farm_state', public.run_daily_farm_state(current_date),
-    'farm_decisions', public.run_daily_farm_decisions(current_date));
-
-  SELECT public.record_transplant('30197c15-786e-4aff-acab-2d94b2ff8e59'::uuid, l.transplant_date) INTO v_rt
-    FROM public.lands l WHERE l.id = '30197c15-786e-4aff-acab-2d94b2ff8e59'::uuid;
-  BEGIN
-    PERFORM public.record_transplant('30197c15-786e-4aff-acab-2d94b2ff8e59'::uuid,
-      (SELECT cc.sowing_date - 1 FROM public.resolve_crop_context('30197c15-786e-4aff-acab-2d94b2ff8e59'::uuid) cc));
-    v_rt_guard := 'NOT RAISED (guard missing)';
-  EXCEPTION WHEN OTHERS THEN
-    v_rt_guard := 'raised: ' || SQLERRM;
-  END;
-
-  v_priv := 'resolve_crop_context execute: service_role=' ||
-            has_function_privilege('service_role', 'public.resolve_crop_context(uuid)', 'execute')::text ||
-            ' authenticated=' || has_function_privilege('authenticated', 'public.resolve_crop_context(uuid)', 'execute')::text ||
-            ' anon=' || has_function_privilege('anon', 'public.resolve_crop_context(uuid)', 'execute')::text;
-
-  -- 4. report: every change on lands that have an active crop cycle; for the other lands,
-  --    how many changed per value (their names), so the message stays short enough to read.
-  FOR v_k IN SELECT jsonb_object_keys(v_before) ORDER BY 1 LOOP
-    v_n_lands := v_n_lands + 1;
-    v_name := v_before->v_k->>'name';
-    FOR v_f IN SELECT jsonb_object_keys(v_before->v_k) ORDER BY 1 LOOP
-      IF v_f <> 'name' AND (v_before->v_k->v_f) IS DISTINCT FROM (v_after->v_k->v_f) THEN
-        v_n_changed := v_n_changed + 1;
-        IF (v_after->v_k->>'daily_jobs_pick_land')::boolean THEN
-          v_diff := v_diff || E'\n' || v_name || ' ' || left(v_k, 8) || ' ' || v_f || ': '
-                    || coalesce((v_before->v_k->v_f)::text, 'null') || '  ->  ' || coalesce((v_after->v_k->v_f)::text, 'null');
-        END IF;
-      END IF;
-    END LOOP;
-  END LOOP;
-  SELECT string_agg(f || ': ' || n || ' lands (' || names || ')', E'\n' ORDER BY f) INTO v_other
-    FROM (SELECT f.key AS f, count(*) AS n, string_agg(trim(v_before->k.key->>'name') || ' ' || left(k.key, 8), ', ' ORDER BY k.key) AS names
-            FROM jsonb_each(v_before) k
-            CROSS JOIN LATERAL jsonb_each(k.value) f
-           WHERE f.key <> 'name'
-             AND NOT coalesce((v_after->k.key->>'daily_jobs_pick_land')::boolean, false)
-             AND f.value IS DISTINCT FROM (v_after->k.key->f.key)
-           GROUP BY f.key) t;
-
-  RAISE EXCEPTION 'DRYRUN %', 'step 1a, rolled back. lands=' || v_n_lands || ' changed_values=' || v_n_changed
-    || E'\n' || 'daily jobs before: ' || v_jobs_before::text
-    || E'\n' || 'daily jobs after:  ' || v_jobs_after::text
-    || E'\n' || 'record_transplant with the recorded date: ' || coalesce(v_rt::text, 'null')
-    || E'\n' || 'record_transplant one day before sowing: ' || v_rt_guard
-    || E'\n' || v_priv
-    || E'\n' || 'bodies applied (md5): ' || (SELECT string_agg(p.oid::regprocedure::text || '=' || md5(p.prosrc), ' ' ORDER BY p.oid::regprocedure::text)
-                                              FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
-                                             WHERE n.nspname = 'public' AND p.oid = ANY (ARRAY['public.resolve_crop_context(uuid)', 'public.resolve_biological_profile(uuid,date)', 'public.resolve_crop_phenology(uuid)', 'public.resolve_germination_anchor(uuid)', 'public.check_germination_gate(uuid)', 'public.build_land_farm_state(uuid,date)', 'public.run_daily_farm_state(date)', 'public.run_daily_farm_decisions(date)', 'public.run_daily_phenology()', 'public.record_transplant(uuid,date)']::regprocedure[]))
-    || E'\n' || 'CHANGES ON LANDS WITH AN ACTIVE CROP CYCLE:' || coalesce(v_diff, '')
-    || E'\n' || 'CHANGES ON LANDS WITHOUT ONE (count per value):' || E'\n' || coalesce(v_other, 'none');
-END
-$dryrun$;
+-- Verification after apply (read-only):
+--   select l.name, c.crop_code, c.sowing_date, c.sowing_anchor_type, c.transplant_date
+--     from public.lands l cross join lateral public.resolve_crop_context(l.id) c
+--    where c.has_active_cycle order by 1;
+--   select p.oid::regprocedure, md5(p.prosrc) from pg_proc p
+--    where p.oid in ('public.resolve_crop_context(uuid)'::regprocedure, 'public.resolve_biological_profile(uuid,date)'::regprocedure);

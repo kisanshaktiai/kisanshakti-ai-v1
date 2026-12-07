@@ -1,4 +1,4 @@
--- ROLLBACK for STAGED_20261208010000_crop_context_authority.sql (migration 20261208010000_crop_context_authority) — run ONLY if step 1a must be undone.
+-- ROLLBACK for 20261207195958_crop_context_authority.sql — run ONLY if step 1a must be undone.
 -- REPO: kisanshaktiai/kisanshakti-ai-v1 (farmer app).
 -- Restores the nine function bodies that were live before step 1a (md5 below, of the text with CR removed).
 -- Three of them were stored with CR LF line ends; this file writes LF line ends. The code is the same text:
