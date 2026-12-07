@@ -1,4 +1,10 @@
 // CHANGE LOG (newest first)
+// 2026-12-07 — Field water check: a water question (intent scoped to `irrigation`) now carries the land's
+//   own water records (decision/field-water-check.ts: rain, the live irrigation alert's verdict and
+//   satellite check, the last recorded watering) after the field facts or after the reply / advisor card.
+//   translateBlockChecked() is the one block translator with the whole-token number check. The
+//   "understood, no rule" first line now speaks for schedule rules only. A classified question with no
+//   direct-lane scope also gets the "understood, no rule" reply (not the "not understood" text).
 // 2026-12-04 12:45 UTC — Safety-net audit insert maps response_source to the four values the
 //   ai_chat_audit_logs check constraint accepts (same mapping as agents/audit-logger.ts); no decision changes.
 // 2026-10-29 16:20 UTC — Pass verified tenant into photo ownership guards; no decision changes.
@@ -123,6 +129,7 @@ import { getRuntimeTraceCollector, resetRuntimeTraceCollector } from './runtime/
 import { ensureObservationSelectorContract, attemptDbClarificationRescue } from './runtime/observation-selector-contract.ts';
 import { getSessionSSOT } from './runtime/session-ssot.ts';
 import { selectSchedulePosition, type SchedulePosition } from './decision/context-rule-selector.ts';
+import { loadFieldWaterCheck } from './decision/field-water-check.ts';
 
 
 // CANONICAL ADVISORY: Build structured advisory JSON for frontend rendering
@@ -2687,6 +2694,34 @@ serve(async (req) => {
     // DB-backed; without this any Latin-digit dose in that reply was "unbacked" and the reply was
     // replaced by the validation-failure fallback.
     let _schedulePositionDbText = '';
+    // 2026-12-07 — FIELD WATER CHECK. A water question (intent scoped to `irrigation`) reads the
+    // land's own water records (decision/field-water-check.ts) on every path. It is placed after
+    // the field facts in the "understood, no rule" reply below; on any other path it is added after
+    // the reply text and as the first advisor-card note (further down, after the card is built).
+    let _waterCheck: { header: string; blocks: string[]; placed: boolean } | null = null;
+    try {
+      const _ws: any = getSessionSSOT(orchestratorResponse, orch);
+      if (_ws?.land_id && _ws?.intent_code) {
+        const _wl = (detectedLanguage || 'en').toLowerCase();
+        const _wc = await loadFieldWaterCheck(supabase, {
+          landId: _ws.land_id,
+          intentCode: _ws.intent_code,
+          language: _wl,
+          cropLabel: _ws.crop_code ?? null,
+          traceId,
+        });
+        if (_wc) {
+          const _wai = { db: supabase, farmerId: finalFarmerId, traceId };
+          const [_wHeader, ..._wBlocks] = await Promise.all([
+            translateBlockChecked(_wc.header, _wl, _wai, 'FIELD_WATER_CHECK'),
+            ..._wc.blocks.map((b) => (b.localized ? Promise.resolve(b.text) : translateBlockChecked(b.text, _wl, _wai, 'FIELD_WATER_CHECK'))),
+          ]);
+          _waterCheck = { header: _wHeader, blocks: _wBlocks, placed: false };
+        }
+      }
+    } catch (_wcErr) {
+      console.warn(`[FIELD_WATER_CHECK_SKIP][${traceId}] err=${(_wcErr as Error).message}`);
+    }
     try {
       const _zc: any = orchestratorResponse as any;
       const _noActions = !Array.isArray(actions_returned) || actions_returned.length === 0;
@@ -2718,30 +2753,31 @@ serve(async (req) => {
               intentCode: _zs.intent_code,
               traceId,
             });
-            if (_pos.in_scope) {
+            // 2026-12-07 — a classified question whose type has no direct-lane scope (for example a
+            // symptom question on a crop with no rows yet) is also "understood, nothing in the records":
+            // it gets the same honest reply with the field facts, never the "not understood" text.
+            const _intentKnown = String(_zs.intent_code).trim().toUpperCase() !== 'UNKNOWN';
+            if (_pos.in_scope || _intentKnown) {
               const _blocks = buildSchedulePositionReply(_zs, _pos);
               // English-only text — forceTranslateResponse() handles localization. Each block is
               // translated on its own (in parallel) and kept only when every number survives as a
               // whole token; a failed block is retried once, then left in English.
-              const _trOne = async (_b: string): Promise<string> => {
-                if (_lang === 'en') return _b;
-                for (let _try = 0; _try < 2; _try++) {
-                  const _t = await forceTranslateResponse(_b, _lang, { db: supabase, farmerId: finalFarmerId, traceId });
-                  if (_t !== _b && verifyKnowledgeTranslationFidelity(_b, _t)) return _t;
-                }
-                console.warn(`[UNDERSTOOD_NO_RULE][${traceId}] block kept in English (translation failed the number check twice)`);
-                return _b;
-              };
+              const _trOne = (_b: string): Promise<string> =>
+                translateBlockChecked(_b, _lang, { db: supabase, farmerId: finalFarmerId, traceId }, 'UNDERSTOOD_NO_RULE');
               const _outBlocks = await Promise.all(_blocks.map(_trOne));
               const _en = _blocks.join('\n\n');
               _schedulePositionDbText = _en;
-              const _out = _outBlocks.join('\n\n');
+              // 2026-12-07 — a water question gets the field water check right after the field facts.
+              const _waterOut = _waterCheck ? [_waterCheck.header, ..._waterCheck.blocks] : [];
+              if (_waterCheck) _waterCheck.placed = true;
+              const _out = [_outBlocks[0], ..._waterOut, ..._outBlocks.slice(1)].filter(Boolean).join('\n\n');
               _positionReply = _out;
               console.warn(
                 `[UNDERSTOOD_NO_RULE][${traceId}] intent=${_zs.intent_code} crop=${_zs.crop_code} stage=${_zs.growth_stage} ` +
                   `das=${_zs.days_since_sowing} categories=${_pos.categories.join(',')} rows_in_scope=${_pos.rows_in_scope} ` +
                   `previous=${_pos.previous.map((i) => i.rule_id).join(',') || 'none'} ` +
-                  `next=${_pos.next.map((i) => i.rule_id).join(',') || 'none'} lang=${_lang} translated=${_out !== _en}`,
+                  `next=${_pos.next.map((i) => i.rule_id).join(',') || 'none'} lang=${_lang} translated=${_outBlocks.join('\n\n') !== _en} ` +
+                  `water_blocks=${_waterOut.length}`,
               );
             }
           }
@@ -2973,6 +3009,26 @@ serve(async (req) => {
           ...(advisorCard.how_lines ?? []), ...(advisorCard.extras ?? []).map((e: any) => e?.text).filter(Boolean)]
           .filter((x: unknown) => typeof x === 'string' && String(x).trim()).join('\n\n');
         if (_cardText.trim()) { console.log(`   🗣️ [CARD_IS_CONTENT] ${advisorCard.source.explained_by}`); responseContent = _cardText; }
+      }
+
+      // 2026-12-07 — FIELD WATER CHECK on every path except the "understood, no rule" reply (which
+      // placed it already): after the reply text, and as the first advisor-card note, because the
+      // app shows the card instead of the text when a card exists.
+      if (_waterCheck && !_waterCheck.placed) {
+        try {
+          const _wText = _waterCheck.blocks.join('\n\n');
+          responseContent = [String(responseContent ?? '').trim(), _waterCheck.header, _wText].filter(Boolean).join('\n\n');
+          if (advisorCard && typeof advisorCard === 'object') {
+            advisorCard.extras = [
+              { title: _waterCheck.header, text: _wText },
+              ...(Array.isArray(advisorCard.extras) ? advisorCard.extras : []),
+            ];
+          }
+          _waterCheck.placed = true;
+          console.log(`[FIELD_WATER_CHECK_PLACED][${traceId}] after_reply=true card=${!!advisorCard}`);
+        } catch (_wpErr) {
+          console.warn(`[FIELD_WATER_CHECK_SKIP][${traceId}] place err=${(_wpErr as Error).message}`);
+        }
       }
 
       // Store assistant response with language-appropriate content
@@ -3720,7 +3776,9 @@ function buildSchedulePositionReply(
   const blocks: string[] = [];
   const facts = [label(ssot.crop_code), nowStage ? `stage ${nowStage}` : '',
     das !== null ? `day ${das}` : ''].filter(Boolean).join(', ');
-  blocks.push(`Your field: ${facts}.\nThere is no verified advice in our records for this stage of the crop today, so nothing is advised for today.`);
+  // 2026-12-07 — "schedule advice" / "schedule task": a water question now also carries the field
+  // water check (its own verdict), so this line speaks only for the schedule rules.
+  blocks.push(`Your field: ${facts}.\nThere is no verified schedule advice in our records for this stage of the crop today, so no schedule task is due today.`);
   for (const i of pos.previous) {
     const ago = das !== null ? das - i.position_das : null;
     const why = [
@@ -3753,6 +3811,24 @@ function numberTokensOf(text: string): string[] {
     const n = Number(t.replace(/,/g, ''));
     return Number.isFinite(n) ? String(n) : t.replace(/,/g, '');
   });
+}
+
+// 2026-12-07 — one English block → the farmer's language, kept only when every number survives as a
+// whole token; retried once, then left in English. Shared by the schedule-position reply and the
+// field water check (same rule as before, moved out of the branch so both use one copy).
+async function translateBlockChecked(
+  block: string,
+  lang: string,
+  ai: { db: AITaskCall['db']; farmerId?: string | null; traceId?: string | null },
+  tag: string,
+): Promise<string> {
+  if (!block || lang === 'en') return block;
+  for (let _try = 0; _try < 2; _try++) {
+    const _t = await forceTranslateResponse(block, lang, ai);
+    if (_t !== block && verifyKnowledgeTranslationFidelity(block, _t)) return _t;
+  }
+  console.warn(`[${tag}][${ai.traceId ?? 'n/a'}] block kept in English (translation failed the number check twice)`);
+  return block;
 }
 
 function verifyKnowledgeTranslationFidelity(original: string, translated: string): boolean {

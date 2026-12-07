@@ -429,6 +429,24 @@ export function getIntentCodesForCrop(cropCode?: string | null): Set<string> | n
 }
 
 /**
+ * 2026-12-07 — true when `intent_observation_mapping` holds at least one active row written for
+ * this crop itself (not a crop-agnostic row). Returns null when the cache is cold.
+ * A crop with no rows of its own is a crop the table has not been filled for yet; the crop-agnostic
+ * rows alone must not be read as "these are the only question types that apply to this crop".
+ */
+export function hasCropSpecificIntentRows(cropCode?: string | null): boolean | null {
+  if (!cache) return null;
+  const crop = String(cropCode || '').trim().toLowerCase();
+  if (!crop) return false;
+  for (const [, rows] of cache.rowsByIntent) {
+    for (const r of rows) {
+      if (r.crop_code != null && String(r.crop_code).trim().toLowerCase() === crop) return true;
+    }
+  }
+  return false;
+}
+
+/**
  * Intents eligible for a given cultivation lane.
  * Reads observation_intent_master.cultivation_method_applicable via the
  * observation-index cache. '{any}' (is_wildcard) is always eligible.

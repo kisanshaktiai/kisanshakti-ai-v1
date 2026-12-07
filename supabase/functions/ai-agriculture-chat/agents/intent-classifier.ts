@@ -40,7 +40,7 @@ import { callAITask } from '../../_shared/aiConfig.ts';
 import { aiRegistryClient } from '../utils/db-ssot/ai-registry-client.ts';
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
 import { registerIntentCodeSet } from '../runtime/graph-runtime.ts';
-import { getIntentCodesForCrop, getIntentCodesForLane } from '../utils/observation-mapping-cache.ts';
+import { getIntentCodesForCrop, getIntentCodesForLane, hasCropSpecificIntentRows } from '../utils/observation-mapping-cache.ts';
 
 export const INTENT_CLASSIFIER_VERSION = '4.1.0';
 
@@ -478,7 +478,16 @@ export async function classifyFarmerIntent(
   // so an intent belonging to another crop can never be produced or accepted.
   let allowedCodes = validCodes;
   const lockedCrop = landContext?.current_crop || null;
-  if (lockedCrop) {
+  // 2026-12-07 — a crop with NO mapping rows of its own (live case: jowar) was scoped to the few
+  // crop-agnostic question types only, so every question on that land — irrigation, weeds, poor
+  // growth — was classified as the general crop-info type and answered with the crop's name.
+  // Missing rows mean the table is not filled for that crop; they do not mean the question types do
+  // not apply. Such a crop is classified against the full registry (the same path this guard already
+  // takes when it finds no scoped intent), and the brain then reports what the records hold.
+  const _cropHasOwnRows = lockedCrop ? hasCropSpecificIntentRows(lockedCrop) : null;
+  if (lockedCrop && _cropHasOwnRows === false) {
+    console.warn(`[INTENT_CROP_SCOPE] crop=${lockedCrop} has no crop-specific mapping rows — full registry used`);
+  } else if (lockedCrop) {
     const cropScoped = getIntentCodesForCrop(lockedCrop);
     if (cropScoped) {
       const inter = new Set<string>();

@@ -163,6 +163,12 @@ async function cropProvider(input: KnowledgeQueryInput, crop: string): Promise<K
 
   if (error || !data) return null;
 
+  // 2026-12-07 — the crop's name alone is not an answer. When the crop master row carries no
+  // description, season or duration, this provider used to return "Crop: <name>" as a VERIFIED
+  // answer at 0.98 confidence, and the farmer received only that (live: jowar, sugarcane).
+  // With no fact to give, the provider declines so the stage provider / evidence gap can run.
+  const _hasFact = !!String(data.description ?? '').trim() || !!String(data.season ?? '').trim() || data.duration_days != null;
+  if (!_hasFact) return null;
   const label = localLabel(data, input.language) || getFullCropName(crop);
   const pieces: string[] = [];
   if (label) pieces.push('Crop: ' + label);
