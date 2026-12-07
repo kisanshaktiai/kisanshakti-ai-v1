@@ -19,6 +19,7 @@ import { WeatherSkeleton } from '@/components/skeletons';
 import { PullRefreshController } from '@/components/weather/PullRefreshController';
 import { SevenDayForecast } from '@/components/weather/SevenDayForecast';
 import { HourlyCurve, SunArc } from '@/components/weather/WeatherCharts';
+import { cloudCover } from '@/living/sunLook';
 import '@/living/living.css';
 
 /**
@@ -192,7 +193,7 @@ export default function Weather() {
             </div>
 
             {currentWeather.sunrise && currentWeather.sunset ? (
-              <SunArc sunrise={currentWeather.sunrise} sunset={currentWeather.sunset} numLocale={numLocale} />
+              <SunArc sunrise={currentWeather.sunrise} sunset={currentWeather.sunset} numLocale={numLocale} cover={cloudCover(currentWeather.clouds, /rain|drizzle|thunder/i.test(String(currentWeather.main ?? '')))} />
             ) : null}
           </section>
 

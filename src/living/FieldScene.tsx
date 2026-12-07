@@ -1,6 +1,8 @@
 import { memo, useMemo } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { buildSlab, DEFAULT_RING, SCENE_H, SCENE_W, sunPoint, type Pt } from './fieldGeometry';
+import { SunDisc } from './SunDisc';
+import { sunLook } from './sunLook';
 
 export interface FieldPin { key: string; icon: LucideIcon; tone: 'do' | 'warn' | 'stop'; label: string; onSelect: () => void }
 
@@ -16,6 +18,8 @@ interface FieldSceneProps {
   /** true only when the sun times are known and it is night */
   night?: boolean;
   cloudy: boolean;
+  /** cloud cover 0..1 from the weather reading (cloudCover), null when unknown; shades the sun and lays a cloud across it */
+  cloudCover?: number | null;
   /** draw clouds and rain on the left, for when the temperature is shown on the right */
   mirrorSky?: boolean;
   raining: boolean;
@@ -38,7 +42,7 @@ const TONE_PILL: Record<FieldPin['tone'], string> = {
 };
 
 /** The farmer's field as a tilted block: crop on top, soil and water on the edge, sky above. Static SVG, no animation. */
-export const FieldScene = memo(function FieldScene({ ring, stageProgress, irrigationNeeded, sun, night = false, cloudy, mirrorSky = false, showSunPath = true, raining, pins, stageLabel, waterLabel, ariaLabel }: FieldSceneProps) {
+export const FieldScene = memo(function FieldScene({ ring, stageProgress, irrigationNeeded, sun, night = false, cloudy, cloudCover = null, mirrorSky = false, showSunPath = true, raining, pins, stageLabel, waterLabel, ariaLabel }: FieldSceneProps) {
   const slab = useMemo(
     () => buildSlab(ring ?? DEFAULT_RING, irrigationNeeded == null ? null : irrigationNeeded ? 0.22 : 0.7),
     [ring, irrigationNeeded],
@@ -60,13 +64,7 @@ export const FieldScene = memo(function FieldScene({ ring, stageProgress, irriga
     <div className="lf-stage">
       <svg viewBox={`0 ${y0} ${SCENE_W} ${viewH}`} role="img" aria-label={ariaLabel}>
         {showSunPath && <path d="M24 120 Q195 -60 366 120" fill="none" stroke="hsl(var(--foreground) / 0.22)" strokeWidth="2" strokeDasharray="2 8" strokeLinecap="round" />}
-        {sunAt && (
-          <g>
-            <circle cx={sunAt.x} cy={sunAt.y} r="40" fill="hsl(var(--accent) / 0.22)" />
-            <circle cx={sunAt.x} cy={sunAt.y} r="28" fill="hsl(var(--accent) / 0.45)" />
-            <circle cx={sunAt.x} cy={sunAt.y} r="18" fill="hsl(var(--accent))" stroke="hsl(var(--tertiary, var(--accent)))" strokeWidth="2" />
-          </g>
-        )}
+        {sunAt && sun != null && <SunDisc x={sunAt.x} y={sunAt.y} r={19} progress={sun} cover={cloudCover} />}
         {night && (
           <g>
             <path d="M318 34 a24 24 0 1 0 22 36 a19 19 0 0 1 -22 -36z" fill="hsl(var(--card))" stroke="hsl(var(--border))" strokeWidth="1.5" />
@@ -74,7 +72,7 @@ export const FieldScene = memo(function FieldScene({ ring, stageProgress, irriga
           </g>
         )}
         {cloudy && (
-          <g fill="hsl(var(--card))" stroke="hsl(var(--border))" strokeWidth="1.5" transform={flip}>
+          <g fill={sun != null ? sunLook(sun, cloudCover).cloud : 'hsl(var(--card))'} stroke={sun != null ? 'hsl(var(--foreground) / 0.25)' : 'hsl(var(--border))'} strokeWidth="1.5" transform={flip}>
             <path d="M312 84 a16 16 0 0 1 30 -8 a13 13 0 0 1 24 8 a10 10 0 0 1 -4 19 h-46 a11 11 0 0 1 -4 -19z" />
             <path d="M176 40 a11 11 0 0 1 21 -5 a9 9 0 0 1 16 5 a7 7 0 0 1 -3 13 h-31 a8 8 0 0 1 -3 -13z" />
           </g>

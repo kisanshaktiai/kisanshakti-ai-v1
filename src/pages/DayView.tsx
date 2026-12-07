@@ -16,6 +16,8 @@ import { LandBar, type BarLand } from '@/living/LandBar';
 import { useChosenLand } from '@/living/useChosenLand';
 import { useTodayTasks, type LandTask } from '@/living/useTodayTasks';
 import { sunProgress } from '@/living/fieldGeometry';
+import { SunDisc } from '@/living/SunDisc';
+import { cloudCover } from '@/living/sunLook';
 import { ARC_H, ARC_W, arcPath, arcPoint, indiaDay, nextDays, rainSegments } from '@/living/dayArc';
 import '@/living/living.css';
 
@@ -110,12 +112,7 @@ export default function DayView() {
             {sunAt != null && sunAt > 0.01 && <path d={arcPath(0, sunAt)} fill="none" stroke="hsl(var(--primary) / 0.35)" strokeWidth="22" strokeLinecap="round" />}
             {rain.map((s, i) => <path key={i} d={arcPath(s.from, s.to)} fill="none" stroke={`hsl(var(--info) / ${(0.25 + 0.75 * s.chance).toFixed(2)})`} strokeWidth="10" />)}
             <path d={`M12 236 H${ARC_W - 12}`} stroke="hsl(var(--foreground) / 0.25)" strokeWidth="2" strokeLinecap="round" />
-            {sun && (
-              <g>
-                <circle cx={sun.x} cy={sun.y} r="30" fill="hsl(var(--accent) / 0.35)" />
-                <circle cx={sun.x} cy={sun.y} r="19" fill="hsl(var(--accent))" stroke="hsl(var(--tertiary, var(--accent)))" strokeWidth="2.5" />
-              </g>
-            )}
+            {sun && sunAt != null && <SunDisc x={sun.x} y={sun.y} r={19} progress={sunAt} cover={cloudCover(currentWeather?.clouds, /rain|drizzle|thunder/i.test(String(currentWeather?.main ?? '')))} />}
           </svg>
           <div className="lf-at text-center" style={{ left: '50%', top: pct(150, ARC_H) }}>
             <div className="lf-cap text-muted-foreground">{t('living.day.now')}</div>

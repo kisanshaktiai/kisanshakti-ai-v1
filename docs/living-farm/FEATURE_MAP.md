@@ -396,3 +396,8 @@ Two links corrected (2026-11-30):
 - Guides: home, day, land, all, market, weather. `data-guide` words added to FieldHome, LandBar, LivingDock, DayView, LandCore, AllFeatures, Market, MarketPriceIntelligence, Weather, SevenDayForecast, LandAgronomyPanel.
 - Removed: `components/onboarding/FeatureWalkthrough.tsx`, `hooks/useFeatureWalkthrough.ts` (old tour). Text: `helper.*` in en/hi/mr root bundles; `tour.steps` removed.
 - WorkspaceLayout (provider/customer workspaces) keeps the speaker button.
+
+## 2026-12-07 — The sun in its natural colour, with cloud
+- New `src/living/sunLook.ts`: the sun's colour from its height in the sky (progress between sunrise and sunset): deep orange at sunrise, golden in the morning, pale yellow-white at midday, red-orange near sunset. Fixed natural colours, not theme tokens, so every tenant theme shows the same real sun; a darker rim keeps the pale midday sun visible on white cards. `cloudCover(clouds%, raining)` turns the weather's own cloud reading into 0..1 (rain counts as at least 85%). Display only; no weather value or rule changed.
+- New `src/living/SunDisc.tsx`: the sun as a static SVG group (radial-gradient glow and disc, no blur, no animation). Cloud 40–84%: a cloud across the lower part of the sun and a weaker glow. Cloud 85% and over or rain: the sun mostly behind a grey cloud.
+- Used in: `FieldScene` (home field picture; its other clouds now take the same natural cloud colour by day), `DayView` day arc, `LandCore` sky band (sun as it is now; moon after dark; plain sun icon when the sun times are unknown), `WeatherCharts.SunArc` on the Weather page. Was the theme accent colour (cyan, purple, etc. depending on theme) or the warning colour.

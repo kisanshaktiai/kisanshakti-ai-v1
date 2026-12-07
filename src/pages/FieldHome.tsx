@@ -20,6 +20,7 @@ import { useFarmServicesFlag } from '@/hooks/useFarmServicesFlag';
 import { useFarmServicesStore } from '@/stores/farmServicesStore';
 import { FarmServicesHomeBlock } from '@/components/home/FarmServicesHomeBlock';
 import { FARM_SERVICES_ROUTES } from '@/lib/farmServicesRoutes';
+import { cloudCover } from '@/living/sunLook';
 import '@/living/living.css';
 
 interface HomeLand {
@@ -136,6 +137,7 @@ export default function FieldHome() {
           sun={sunAt}
           night={night}
           cloudy={cloudy}
+          cloudCover={cloudCover(currentWeather?.clouds, raining)}
           mirrorSky={readingRight}
           raining={raining}
           pins={pins}

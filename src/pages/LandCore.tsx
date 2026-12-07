@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronRight, CloudRain, Droplets, Layers, Pencil, Satellite, Sun, Volume2, VolumeX } from 'lucide-react';
+import { ChevronRight, CloudRain, Droplets, Layers, Moon, Pencil, Satellite, Sun, Volume2, VolumeX } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useLands } from '@/hooks/useLands';
@@ -14,6 +14,9 @@ import { bestReadings } from '@/lib/soilBestReadings';
 import { soilVerdictLines } from '@/components/soil/SoilVerdictCard';
 import { LandBar, type BarLand } from '@/living/LandBar';
 import { useChosenLand } from '@/living/useChosenLand';
+import { sunProgress } from '@/living/fieldGeometry';
+import { SunDisc } from '@/living/SunDisc';
+import { cloudCover } from '@/living/sunLook';
 import '@/living/living.css';
 
 type CoreLand = BarLand & { is_active?: boolean | null };
@@ -65,6 +68,14 @@ export default function LandCore() {
   const stageAt = sky.cropActive ? sky.stage.index : null;
   const irrigation = sky.cropActive ? sky.water.irrigationNeeded : null;
 
+  // The sky band shows the sun as it looks now (colour for the hour, cloud across it), the moon after dark, the plain sun icon when the sun times are unknown.
+  const sunAt = sunProgress(Date.now(), currentWeather?.sunrise, currentWeather?.sunset);
+  const skyNight = sunAt == null && currentWeather?.sunrise != null && currentWeather?.sunset != null;
+  const skyGraphic = sunAt != null
+    ? <svg viewBox="0 0 60 60" width={56} height={56} aria-hidden><SunDisc x={30} y={30} r={13} progress={sunAt} cover={cloudCover(currentWeather?.clouds, /rain|drizzle|thunder/i.test(String(currentWeather?.main ?? '')))} /></svg>
+    : skyNight
+      ? <Moon size={30} aria-hidden className="text-muted-foreground" style={{ fill: 'hsl(var(--card))' }} />
+      : <Sun size={34} aria-hidden className="text-accent" style={{ fill: 'hsl(var(--accent))' }} />;
   const skyText = currentWeather?.temp != null ? `${Math.round(Number(currentWeather.temp))}°` : '–';
   const cropHead = !sky.cropActive ? t('living.brief.no_crop') : stageName ? t('sky.state.stage_line', { das: sky.stage.das ?? '–', stage: stageName }) : sky.stage.das != null ? t('living.scene.day', { day: sky.stage.das }) : t('living.land.stage_unknown');
   const cropLine = sky.loading ? null : t(`sky.state.${sky.state}`, { land: landName });
@@ -91,7 +102,7 @@ export default function LandCore() {
 
       <div className="flex min-h-0 flex-1 flex-col" style={{ padding: '6px var(--lf-gut) 0' }}>
         <Band guide="land-sky" first flex={1.1} bg="hsl(var(--info) / 0.14)" onOpen={() => navigate('/app/weather')} label={t('living.land.sky')}
-          graphic={<Sun size={34} aria-hidden className="text-accent" style={{ fill: 'hsl(var(--accent))' }} />}
+          graphic={skyGraphic}
           head={skyText} pill={rainChance != null ? { tone: 'idle', icon: CloudRain, text: t('living.scene.rain', { percent: rainChance }) } : null} />
 
         <Band guide="land-crop" flex={2} bg="hsl(var(--primary) / 0.08)" onOpen={() => navigate(`/app/lands/${land.id}`)} label={t('living.land.crop')}

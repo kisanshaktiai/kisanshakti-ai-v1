@@ -8,6 +8,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Droplets, Sunrise, Sunset } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { SunDisc } from '@/living/SunDisc';
 
 const NUM_FONT = { fontFamily: 'Inter, system-ui, sans-serif' } as const;
 
@@ -103,7 +104,7 @@ export function HourlyCurve({ hours, numLocale }: { hours: HourPoint[]; numLocal
 }
 
 /** The sun's path from sunrise to sunset, with the sun where it is now. Times are in seconds, as the weather reading gives them. */
-export function SunArc({ sunrise, sunset, numLocale }: { sunrise: number; sunset: number; numLocale: string }) {
+export function SunArc({ sunrise, sunset, numLocale, cover = null }: { sunrise: number; sunset: number; numLocale: string; cover?: number | null }) {
   const now = Date.now() / 1000;
   const raw = (now - sunrise) / (sunset - sunrise || 1);
   const up = raw >= 0 && raw <= 1;
@@ -118,8 +119,9 @@ export function SunArc({ sunrise, sunset, numLocale }: { sunrise: number; sunset
         <path d={arc} fill="none" stroke="hsl(var(--border))" strokeWidth="2" strokeDasharray="3 4" strokeLinecap="round" />
         <path d={arc} fill="none" stroke="hsl(var(--warning))" strokeWidth="2.5" strokeLinecap="round" pathLength={1} strokeDasharray={`${f} 1`} />
         <line x1="4" y1="58" x2="196" y2="58" stroke="hsl(var(--border))" strokeWidth="1" />
-        <circle cx={x} cy={y} r="9" fill="hsl(var(--warning))" fillOpacity={up ? 0.25 : 0.12} />
-        <circle cx={x} cy={y} r="5" fill={up ? 'hsl(var(--warning))' : 'hsl(var(--muted-foreground))'} />
+        {up
+          ? <SunDisc x={x} y={y} r={6} progress={f} cover={cover} />
+          : <circle cx={x} cy={y} r="5" fill="hsl(var(--muted-foreground))" />}
       </svg>
       <div className="lf-cap flex items-center justify-between text-foreground" style={NUM_FONT}>
         <span className="flex items-center gap-1"><Sunrise size={16} className="text-warning" aria-hidden />{clock(sunrise)}</span>
