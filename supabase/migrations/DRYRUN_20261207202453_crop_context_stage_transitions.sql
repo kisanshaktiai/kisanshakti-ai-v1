@@ -1,12 +1,12 @@
 -- ═══════════════════════════════════════════════════════════════════════════
--- DRY RUN for STAGED_20261208020000_crop_context_stage_transitions.sql — changes nothing: the block ends with RAISE EXCEPTION 'DRYRUN ...',
+-- DRY RUN for 20261207202453_crop_context_stage_transitions.sql — changes nothing: the block ends with RAISE EXCEPTION 'DRYRUN ...',
 -- so everything inside it is rolled back. Each snapshot's own writes (apply_stage_transitions ledger rows,
 -- the phenology job's stage cache) are also undone right away by an inner block, so the "before" and
 -- "after" snapshots start from the same data. No TEMP tables; one DO block; no session state.
 -- REPO: kisanshaktiai/kisanshakti-ai-v1  (farmer app)
 -- Run it at a quiet time, away from the phenology-daily job.
 --
--- Dry run on live data, 2026-12-08 01:45 IST (DRYRUN_20261208020000_crop_context_stage_transitions.sql, rolled back):
+-- Dry run on live data, 2026-12-08 01:45 IST (DRYRUN_20261207202453_crop_context_stage_transitions.sql, rolled back):
 --   46 lands checked, 9 values differ.
 --   Lands with an active crop cycle (7): the stage rules the engine evaluates (target stage, matched, day
 --     counts, day gate), and what apply_stage_transitions does, are the SAME on all 7. The phenology job

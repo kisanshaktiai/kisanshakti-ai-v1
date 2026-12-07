@@ -1,5 +1,5 @@
 -- ═══════════════════════════════════════════════════════════════════════════
--- PRECHECK for STAGED_20261208020000_crop_context_stage_transitions.sql — READ-ONLY, run by hand
+-- PRECHECK for 20261207202453_crop_context_stage_transitions.sql — READ-ONLY, run by hand
 -- REPO: kisanshaktiai/kisanshakti-ai-v1  (farmer app)
 -- Every row should show ok = true before the migration is applied. A 'DRIFTED — stop' detail means a
 -- function changed since 2026-12-08: do not apply; the migration must be rebuilt from the new live body.

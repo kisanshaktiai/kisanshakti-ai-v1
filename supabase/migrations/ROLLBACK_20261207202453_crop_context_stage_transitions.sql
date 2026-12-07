@@ -1,46 +1,12 @@
--- 2026-12-08 — Crop-context truth layer, step 1b: the stage-transition functions read the crop-context authority.
--- STATUS: NOT APPLIED (STAGED_ prefix, so no migration tool picks this file up). Apply only after the owner
---   approves (shared Supabase project, four codebases); then rename to the applied version with STATUS: APPLIED.
--- REPO: kisanshaktiai/kisanshakti-ai-v1 (farmer app). Needs step 1a (20261207195958_crop_context_authority) applied first.
--- Check first: PRECHECK_20261208020000_crop_context_stage_transitions.sql (every row ok = true).
--- Dry run: DRYRUN_20261208020000_crop_context_stage_transitions.sql (ends with RAISE EXCEPTION 'DRYRUN ...', so nothing is kept).
+-- ROLLBACK for 20261207202453_crop_context_stage_transitions.sql — run ONLY if step 1b must be undone.
+-- REPO: kisanshaktiai/kisanshakti-ai-v1 (farmer app).
+-- Restores the four function bodies that were live before step 1b (md5 below). Step 1a is not touched.
+-- Nothing is deleted. No data is changed. Idempotent. Privileges are kept by CREATE OR REPLACE.
 --
--- Rule (same as step 1a): a land's sowing date, transplant date, crop cycle and variety are those of its
---   ACTIVE crop schedule, and only while public.land_has_active_crop_cycle(land) is true.
--- Before: these four functions took the sowing date from the land (lands.planting_date, then
---   lands.last_sowing_date; apply_stage_transitions and initialize_crop_cycle_stage then fell back to the
---   schedule), and evaluate_stage_transitions took transplant date, crop cycle and variety from the land.
--- Now: they read public.resolve_crop_context(land). Only those reads change; every rule, threshold, gate,
---   ledger write and return shape in each body is the live text unchanged. The crop still comes from
---   resolve_biological_profile (already the authority since step 1a). GDD still comes from lands.current_gdd
---   (decision pending). No crop name, language word or agronomic value is in this file. No data is changed.
---
--- Dry run on live data, 2026-12-08 01:45 IST (DRYRUN_20261208020000_crop_context_stage_transitions.sql, rolled back):
---   46 lands checked, 9 values differ.
---   Lands with an active crop cycle (7): the stage rules the engine evaluates (target stage, matched, day
---     counts, day gate), and what apply_stage_transitions does, are the SAME on all 7. The phenology job
---     before = after: 7 lands processed, 7 stages written, same stage and day count on all 7.
---   The one change on those 7: Mala 3307fac1 stage validation now gets a day count (none -> 357), because
---     that land has no planting date on the land itself; validation result unchanged (not blocked, 0 warnings).
---   Lands without an active crop cycle: the validation day count is now empty on 8 lands (it came from old
---     land dates); nothing else changes for them.
---   Bodies the dry run applied have exactly the "New body md5" values in the migration header.
---
--- Who sees the change: the nightly phenology job and every caller of apply_stage_transitions (AI chat turn,
---   record_transplant on the Schedule page, record_germination). Tenant Portal and SaaS admin: no call.
---
--- Base: live body md5, verified 2026-12-08 (PRECHECK re-checks these before apply):
 --   public.evaluate_stage_transitions(uuid,uuid)   469d4234edfbc854397f754753e2c267
 --   public.evaluate_stage_validation(uuid,text)    6a43533a80c8aa09330e924cb7a7fe25
 --   public.initialize_crop_cycle_stage(uuid)       9f3ef38b4907976c32ef6c387229cd81
 --   public.apply_stage_transitions(uuid)           de389e0fd9f5ae6c53c89cdd9ad87087
--- New body md5 after apply:
---   public.evaluate_stage_transitions(uuid,uuid)   6f0f9747df7772a1237b763d1b1da5a5
---   public.evaluate_stage_validation(uuid,text)    9fa682c72c88294bf16c4adb5b319cc5
---   public.initialize_crop_cycle_stage(uuid)       1ef29337fd3ed38abb243aa80ed0ea00
---   public.apply_stage_transitions(uuid)           d68f52fab0a03beafb6b8635bf1c361f
--- Undo: ROLLBACK_20261208020000_crop_context_stage_transitions.sql (restores every base body above).
--- Idempotent: CREATE OR REPLACE with the same signatures and return types; existing privileges are kept.
 
 CREATE OR REPLACE FUNCTION public.evaluate_stage_transitions(p_land_id uuid, p_from_stage uuid DEFAULT NULL::uuid)
  RETURNS TABLE(rule_id uuid, from_stage_uuid uuid, to_stage_uuid uuid, trigger_type text, priority integer, confidence numeric, matched boolean, evidence jsonb)
@@ -50,7 +16,6 @@ CREATE OR REPLACE FUNCTION public.evaluate_stage_transitions(p_land_id uuid, p_f
 AS $function$
 DECLARE
   v_land          record;
-  v_ctx           record;
   v_crop          text;
   v_cycle         text;
   v_das           int;
@@ -71,22 +36,19 @@ DECLARE
   v_day           integer;
   v_gate          jsonb;
 BEGIN
-  SELECT l.id, l.current_gdd
+  SELECT l.id, l.current_crop, l.crop_cycle, l.planting_date, l.last_sowing_date,
+         l.transplant_date, l.current_gdd, l.current_crop_variety_id
     INTO v_land
     FROM public.lands l WHERE l.id = p_land_id;
   IF NOT FOUND THEN RETURN; END IF;
 
-  -- Cycle, variety, sowing and transplant dates: the land's crop-context authority
-  -- (public.resolve_crop_context) = the active schedule while the land has an active crop cycle.
-  SELECT cc.* INTO v_ctx FROM public.resolve_crop_context(p_land_id) cc;
-
   v_crop  := upper(coalesce((SELECT bp.crop_code FROM public.resolve_biological_profile(p_land_id) bp LIMIT 1),''));
-  v_cycle := lower(coalesce(v_ctx.crop_cycle,''));
+  v_cycle := lower(coalesce(v_land.crop_cycle,''));
   v_gdd   := v_land.current_gdd;
-  v_das   := CASE WHEN v_ctx.sowing_date IS NOT NULL
-                  THEN (current_date - v_ctx.sowing_date) END;
-  v_dat   := CASE WHEN v_ctx.transplant_date IS NOT NULL
-                  THEN (current_date - v_ctx.transplant_date) END;
+  v_das   := CASE WHEN coalesce(v_land.planting_date, v_land.last_sowing_date) IS NOT NULL
+                  THEN (current_date - coalesce(v_land.planting_date, v_land.last_sowing_date)) END;
+  v_dat   := CASE WHEN v_land.transplant_date IS NOT NULL
+                  THEN (current_date - v_land.transplant_date) END;
 
   IF p_from_stage IS NULL THEN
     v_from := (SELECT r.stage_uuid FROM public.resolve_crop_phenology(p_land_id) r LIMIT 1);
@@ -142,11 +104,11 @@ BEGIN
        WHERE csm.id = v_rule.to_stage_uuid;
 
       v_vpp_min := NULL;
-      IF v_ctx.variety_id IS NOT NULL THEN
+      IF v_land.current_crop_variety_id IS NOT NULL THEN
         SELECT vpp.das_min_override INTO v_vpp_min
           FROM public.variety_phenology_profile vpp
          WHERE vpp.is_active
-           AND vpp.variety_id = v_ctx.variety_id
+           AND vpp.variety_id = v_land.current_crop_variety_id
            AND vpp.stage_uuid = v_rule.to_stage_uuid
            AND vpp.das_min_override IS NOT NULL
          ORDER BY (lower(coalesce(vpp.crop_cycle,'')) = v_cycle) DESC NULLS LAST
@@ -223,7 +185,8 @@ DECLARE
   blocked boolean := false;
   warn_count int := 0;
 BEGIN
-  SELECT id, center_lat, current_gdd
+  SELECT id, current_crop, center_lat, current_gdd,
+         planting_date, last_sowing_date
     INTO v_land
     FROM public.lands
    WHERE id = p_land_id;
@@ -236,9 +199,11 @@ BEGIN
   v_lat  := v_land.center_lat;
   v_gdd  := v_land.current_gdd;
 
-  -- Sowing date: the land's crop-context authority (public.resolve_crop_context) = the active
-  -- schedule's sowing date while the land has an active crop cycle.
-  v_das := (SELECT (current_date - cc.sowing_date)::int FROM public.resolve_crop_context(p_land_id) cc);
+  v_das := CASE
+    WHEN coalesce(v_land.planting_date, v_land.last_sowing_date) IS NOT NULL
+    THEN (current_date - coalesce(v_land.planting_date, v_land.last_sowing_date))::int
+    ELSE NULL
+  END;
 
   v_day_len := public.calc_day_length_hours(v_lat, current_date);
 
@@ -355,16 +320,21 @@ DECLARE
   v_sow    date;
   v_exists boolean;
 BEGIN
-  -- Sowing date: the land's crop-context authority (public.resolve_crop_context) = the active
-  -- schedule's sowing date while the land has an active crop cycle.
   SELECT lower(coalesce((SELECT bp.crop_code FROM public.resolve_biological_profile(p_land_id) bp LIMIT 1),'')),
-         (SELECT cc.sowing_date FROM public.resolve_crop_context(p_land_id) cc)
+         coalesce(l.planting_date, l.last_sowing_date)
     INTO v_crop, v_sow
     FROM public.lands l
    WHERE l.id = p_land_id;
 
   IF v_crop IS NULL OR v_crop = '' THEN
     RETURN jsonb_build_object('ok', true, 'initialized', false, 'reason', 'no_crop');
+  END IF;
+
+  IF v_sow IS NULL THEN
+    SELECT cs.sowing_date INTO v_sow
+      FROM public.crop_schedules cs
+     WHERE cs.land_id = p_land_id AND cs.is_active AND cs.sowing_date IS NOT NULL
+     ORDER BY cs.sowing_date DESC LIMIT 1;
   END IF;
 
   IF v_sow IS NULL THEN
@@ -445,13 +415,18 @@ DECLARE
 BEGIN
   v_init := public.initialize_crop_cycle_stage(p_land_id);
 
-  -- Sowing date: the land's crop-context authority (public.resolve_crop_context) = the active
-  -- schedule's sowing date while the land has an active crop cycle.
   SELECT lower(coalesce((SELECT bp.crop_code FROM public.resolve_biological_profile(p_land_id) bp LIMIT 1), '')),
-         (SELECT cc.sowing_date FROM public.resolve_crop_context(p_land_id) cc)
+         coalesce(l.planting_date, l.last_sowing_date)
     INTO v_crop, v_sow
     FROM public.lands l
    WHERE l.id = p_land_id;
+
+  IF v_sow IS NULL THEN
+    SELECT cs.sowing_date INTO v_sow
+      FROM public.crop_schedules cs
+     WHERE cs.land_id = p_land_id AND cs.is_active AND cs.sowing_date IS NOT NULL
+     ORDER BY cs.sowing_date DESC LIMIT 1;
+  END IF;
 
   IF coalesce(v_crop,'') = '' OR v_sow IS NULL THEN
     RETURN jsonb_build_object('ok', true, 'applied', false, 'reason', 'no_crop_or_sow_date', 'init', v_init);
@@ -561,6 +536,8 @@ BEGIN
 END;
 $function$;
 
--- Verification after apply (read-only):
---   select l.name, (select count(*) from public.evaluate_stage_transitions(l.id) e where e.matched) as matched_rules
---     from public.lands l where public.land_has_active_crop_cycle(l.id) order by 1;
+-- Verification after rollback (read-only): every row ok = true.
+--   select 'public.evaluate_stage_transitions(uuid,uuid)' as fn, md5(prosrc) = '469d4234edfbc854397f754753e2c267' as ok from pg_proc where oid = 'public.evaluate_stage_transitions(uuid,uuid)'::regprocedure union all
+--   select 'public.evaluate_stage_validation(uuid,text)' as fn, md5(prosrc) = '6a43533a80c8aa09330e924cb7a7fe25' as ok from pg_proc where oid = 'public.evaluate_stage_validation(uuid,text)'::regprocedure union all
+--   select 'public.initialize_crop_cycle_stage(uuid)' as fn, md5(prosrc) = '9f3ef38b4907976c32ef6c387229cd81' as ok from pg_proc where oid = 'public.initialize_crop_cycle_stage(uuid)'::regprocedure union all
+--   select 'public.apply_stage_transitions(uuid)' as fn, md5(prosrc) = 'de389e0fd9f5ae6c53c89cdd9ad87087' as ok from pg_proc where oid = 'public.apply_stage_transitions(uuid)'::regprocedure;
