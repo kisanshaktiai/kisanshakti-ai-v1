@@ -27,6 +27,7 @@ import { beginPwaWork } from '@/utils/pwaActivity';
 import { useLocation } from '@/hooks/useLocation';
 import { useWeather } from '@/hooks/useWeather';
 import { useLands } from '@/hooks/useLands';
+import { parseScheduleTab } from '@/lib/scheduleDeepLink';
 import '@/living/living.css';
 
 interface Land {
@@ -747,6 +748,10 @@ export default function Schedule() {
             <CropScheduleView
               summaryTarget={summaryTarget}
               landId={selectedLand.id}
+              // A link from the Work screen names one task/day or the full list; it applies to that land only.
+              focusTaskId={searchParams.get('landId') === selectedLand.id ? searchParams.get('taskId') : null}
+              focusDate={searchParams.get('landId') === selectedLand.id ? searchParams.get('date') : null}
+              initialView={searchParams.get('landId') === selectedLand.id ? parseScheduleTab(searchParams.get('view')) : null}
               landName={selectedLand.name}
               currentCrop={scheduleData?.cropName || selectedLand.current_crop || ''}
               currentCropId={selectedLand.current_crop_id ?? null}

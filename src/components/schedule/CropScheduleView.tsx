@@ -27,6 +27,7 @@ import { localDB } from '@/services/localDB';
 import { useCropNames } from '@/hooks/useCropNames';
 import { useLandCropIds } from '@/hooks/useLandCropIcons';
 import { resolveCrop } from '@/lib/cropNames';
+import { tabForTaskDate, type ScheduleTab } from '@/lib/scheduleDeepLink';
 
 interface CropSchedule {
   id: string;
@@ -77,9 +78,15 @@ interface CropScheduleViewProps {
   currentCropId?: string | null;
   onBack?: () => void;
   summaryTarget?: HTMLDivElement | null;
+  /** Opened from a link to one task: show the tab that lists it and open its card. */
+  focusTaskId?: string | null;
+  /** Day of that task (yyyy-MM-dd); used when the task id is no longer in the schedule. */
+  focusDate?: string | null;
+  /** Tab to open on when the link names no task (e.g. the full timetable). */
+  initialView?: ScheduleTab | null;
 }
 
-const CropScheduleView: React.FC<CropScheduleViewProps> = ({ landId, landName, currentCrop, currentCropId, onBack, summaryTarget }) => {
+const CropScheduleView: React.FC<CropScheduleViewProps> = ({ landId, landName, currentCrop, currentCropId, onBack, summaryTarget, focusTaskId, focusDate, initialView }) => {
   const navigate = useNavigate();
   const { toast } = useToast();
   const { user } = useAuthStore();
@@ -121,7 +128,7 @@ const CropScheduleView: React.FC<CropScheduleViewProps> = ({ landId, landName, c
   const [schedule, setSchedule] = useState<CropSchedule | null>(null);
   const [tasks, setTasks] = useState<ScheduleTask[]>([]);
   const [selectedTask, setSelectedTask] = useState<ScheduleTask | null>(null);
-  const [viewMode, setViewMode] = useState<'today' | 'week' | 'month' | 'all'>('today');
+  const [viewMode, setViewMode] = useState<ScheduleTab>(initialView ?? 'today');
   const [displayView, setDisplayView] = useState<'basic' | 'graphical'>('basic');
   const [climateData, setClimateData] = useState<ClimateState | null>(null);
   const [speakingTaskId, setSpeakingTaskId] = useState<string | null>(null);
@@ -324,6 +331,22 @@ const CropScheduleView: React.FC<CropScheduleViewProps> = ({ landId, landName, c
     })();
     return () => { cancelled = true; };
   }, [schedule?.id, tasks, user?.id, user?.tenantId]);
+
+  // A link to one task (from the Work screen): once the tasks are here, switch once to the list view
+  // and the tab that holds the task, and hand its id to the timeline, which opens and scrolls to it.
+  const [focusedTaskId, setFocusedTaskId] = useState<string | null>(null);
+  const focusAppliedRef = React.useRef<string | null>(null);
+  useEffect(() => {
+    const key = `${focusTaskId ?? ''}|${focusDate ?? ''}`;
+    if ((!focusTaskId && !focusDate) || tasks.length === 0 || focusAppliedRef.current === key) return;
+    focusAppliedRef.current = key;
+    const target = tasks.find((task) => task.id === focusTaskId)
+      ?? (focusDate ? tasks.find((task) => String(task.task_date).slice(0, 10) === focusDate) : undefined);
+    if (!target) return;
+    setDisplayView('basic');
+    setViewMode(tabForTaskDate(String(target.task_date), format(new Date(), 'yyyy-MM-dd')));
+    setFocusedTaskId(target.id);
+  }, [focusTaskId, focusDate, tasks]);
 
   const getFilteredTasks = () => {
     const today = new Date();
@@ -550,6 +573,7 @@ const CropScheduleView: React.FC<CropScheduleViewProps> = ({ landId, landName, c
                   onTaskUpdate={handleTaskUpdate}
                   onTakePhoto={(task: any) => setPhotoUploadTask(task as ScheduleTask)}
                   stagePhaseOfTask={phaseOfTask}
+                  focusTaskId={focusedTaskId}
                 />
               )}
             </TabsContent>

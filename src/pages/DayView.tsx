@@ -15,6 +15,7 @@ import { TaskPhotoUploadDialog } from '@/components/schedule/TaskPhotoUploadDial
 import { LandBar, type BarLand } from '@/living/LandBar';
 import { useChosenLand } from '@/living/useChosenLand';
 import { useTodayTasks, type LandTask } from '@/living/useTodayTasks';
+import { scheduleLink } from '@/lib/scheduleDeepLink';
 import { sunProgress } from '@/living/fieldGeometry';
 import { SunDisc } from '@/living/SunDisc';
 import { cloudCover } from '@/living/sunLook';
@@ -169,16 +170,20 @@ export default function DayView() {
           const Icon = task.task_type === 'irrigation' ? Droplets : CalendarCheck;
           const speakingThis = isSpeaking && speakingId === task.id;
           return (
-            <article key={task.id} data-guide={taskIndex === 0 ? 'task' : undefined} className="rounded-[var(--lf-r)] border border-border bg-card" style={{ padding: 'clamp(12px, 3.6vw, 18px)' }}>
-              <div className="flex items-start gap-3">
+            <article key={task.id} data-guide={taskIndex === 0 ? 'task' : undefined} className="cursor-pointer rounded-[var(--lf-r)] border border-border bg-card transition-colors active:bg-muted/40" style={{ padding: 'clamp(12px, 3.6vw, 18px)' }}
+              // The card opens this task, on its own day, in the land's crop schedule. The click of the
+              // button below bubbles here; the action row stops it so its buttons keep their own job.
+              onClick={() => land && navigate(scheduleLink(land.id, { taskId: task.id, date: task.task_date }))}>
+              <button type="button" className="flex w-full items-start gap-3 rounded-2xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                 <span className={`lf-tile ${done ? 'bg-success/15 text-success' : 'bg-primary/10 text-primary'}`}>{done ? <Check size={26} aria-hidden /> : <Icon size={26} aria-hidden />}</span>
-                <div className="min-w-0 flex-1">
+                <span className="block min-w-0 flex-1">
                   {done && <span className="lf-pill lf-pill-sm bg-success/15 text-success"><Check size={14} aria-hidden />{t('living.day.done')}</span>}
-                  <h3 className="lf-head" style={{ overflowWrap: 'anywhere' }}>{task.task_name}</h3>
-                  {task.task_description && <p className="lf-lab font-normal text-muted-foreground" style={{ display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{task.task_description}</p>}
-                </div>
-              </div>
-              <div className="mt-3 flex items-center gap-2">
+                  <span role="heading" aria-level={3} className="lf-head block" style={{ overflowWrap: 'anywhere' }}>{task.task_name}</span>
+                  {task.task_description && <span className="lf-lab font-normal text-muted-foreground" style={{ display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{task.task_description}</span>}
+                </span>
+                <ChevronRight size={20} aria-hidden className="mt-1 shrink-0 text-muted-foreground rtl:rotate-180" />
+              </button>
+              <div className="mt-3 flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
                 {!done && day <= today && (
                   <button type="button" disabled={savingId === task.id} onClick={() => void markDone(task)}
                     className="flex min-w-0 flex-1 items-center justify-center gap-2 rounded-full bg-primary font-bold text-primary-foreground disabled:opacity-60" style={{ minHeight: 'var(--lf-tap)', fontSize: 'var(--lf-fs-body)' }}>
@@ -198,7 +203,7 @@ export default function DayView() {
           );
         })}
 
-        <button type="button" data-guide="full-schedule" onClick={() => navigate(land ? `/app/schedule?landId=${land.id}` : '/app/schedule')} className="flex items-center justify-center gap-1 rounded-full border border-border bg-card font-bold text-primary" style={{ minHeight: 'var(--lf-tap)', fontSize: 'var(--lf-fs-lab)' }}>
+        <button type="button" data-guide="full-schedule" onClick={() => navigate(scheduleLink(land?.id, { view: 'all' }))} className="flex items-center justify-center gap-1 rounded-full border border-border bg-card font-bold text-primary" style={{ minHeight: 'var(--lf-tap)', fontSize: 'var(--lf-fs-lab)' }}>
           {t('living.day.full_schedule')}<ChevronRight size={18} aria-hidden />
         </button>
       </div>

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { AlertCircle, BookOpen, Bug, Camera, Check, ChevronDown, Clock, Droplets, Leaf, Loader2, Package, Pencil, Scissors, ShieldAlert, Volume2, VolumeX, Zap } from 'lucide-react';
@@ -32,6 +32,8 @@ interface Props {
   tasks: Task[]; onTaskClick?: (task: Task) => void; onTaskComplete?: () => void;
   onTaskUpdate?: (taskId: string, updates: Partial<Task>) => void; onTakePhoto?: (task: Task) => void;
   onEditTask?: (task: Task) => void; stagePhaseOfTask?: (task: { stage_uuid?: string | null }) => StagePhase;
+  /** A task the page was opened for: its card is opened and scrolled into view once. */
+  focusTaskId?: string | null;
 }
 
 // Measures the fixed/sticky bars stacked over the top and bottom of the viewport (app header,
@@ -73,7 +75,7 @@ const typeConfig = {
   other: { icon: AlertCircle },
 };
 
-export default function FarmerTaskTimeline({ tasks, onTaskComplete, onTaskUpdate, onTakePhoto, stagePhaseOfTask, layout = 'basic' }: Props) {
+export default function FarmerTaskTimeline({ tasks, onTaskComplete, onTaskUpdate, onTakePhoto, stagePhaseOfTask, layout = 'basic', focusTaskId }: Props) {
   const { t } = useTranslation();
   const { currentLanguage } = useLanguageStore();
   const reduceMotion = useReducedMotion();
@@ -98,6 +100,13 @@ export default function FarmerTaskTimeline({ tasks, onTaskComplete, onTaskUpdate
       el.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
     }));
   }, [reduceMotion]);
+  const focusDoneRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!focusTaskId || focusDoneRef.current === focusTaskId || !tasks.some((task) => task.id === focusTaskId)) return;
+    focusDoneRef.current = focusTaskId;
+    setExpandedTaskId(focusTaskId);
+    fitCard(focusTaskId);
+  }, [focusTaskId, tasks, fitCard]);
   const groupedTasks = useMemo(() => tasks.reduce((acc, task) => { (acc[task.task_date] ||= []).push(task); return acc; }, {} as Record<string, Task[]>), [tasks]);
 
   // Ask which natural voices exist as soon as the screen opens, so tapping the
