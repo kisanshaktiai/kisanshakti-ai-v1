@@ -244,7 +244,8 @@ function AppInitializer({ children }: { children: React.ReactNode }) {
         shellStage('opening');
         runInBackground(async () => {
           const LocationService = (await import("@/services/LocationService")).default;
-          LocationService.getCurrentLocation(true).catch(() => null);
+          // Automatic call: never raises the system location prompt (see permissionLedger).
+          LocationService.getCurrentLocation(true, { allowPrompt: false }).catch(() => null);
         }, 2000); // Delay by 2 seconds
 
         runInBackground(async () => {

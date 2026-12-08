@@ -50,3 +50,4 @@
 
 ## Device permissions
 - The permission-intro record lives in src/services/permissionLedger.ts (Capacitor Preferences mirrored to localStorage, per device, kept on logout); route decisions go through shouldShowPermissionIntro, which also skips when the OS already reports every permission answered. Why: WebView storage can be evicted and the OS, not the app, owns permission state.
+- Automatic location reads (app start, screen load) pass `allowPrompt: false` to LocationService.getCurrentLocation; only a farmer's tap may raise a system prompt. Why: Android re-shows the dialog on every launch after one refusal.

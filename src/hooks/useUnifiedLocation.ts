@@ -144,8 +144,9 @@ export function useUnifiedLocation(options: UseUnifiedLocationOptions = {}): Use
     });
     
     // Optionally fetch fresh GPS
+    // Screen-load fetch is passive: it must not raise the system location prompt.
     if (loadGPS || autoRefreshGPS) {
-      fetchGPSLocation();
+      fetchGPSLocation(false, true);
     }
     
     return () => {
@@ -153,15 +154,15 @@ export function useUnifiedLocation(options: UseUnifiedLocationOptions = {}): Use
     };
   }, [loadGPS, autoRefreshGPS]);
   
-  const fetchGPSLocation = useCallback(async (forceRefresh = false) => {
+  const fetchGPSLocation = useCallback(async (forceRefresh = false, passive = false) => {
     setLoading(prev => ({ ...prev, gps: true }));
     setError(null);
     
     try {
-      const locationData = await LocationService.getCurrentLocation(forceRefresh);
+      const locationData = await LocationService.getCurrentLocation(forceRefresh, { allowPrompt: !passive });
       if (locationData) {
         setGpsLocation(locationData);
-      } else if (!gpsLocation) {
+      } else if (!gpsLocation && !passive) {
         setError('Unable to get location');
       }
     } catch (err) {

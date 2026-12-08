@@ -1,3 +1,4 @@
+import LocationService from '@/services/LocationService';
 import { useEffect, useState } from 'react';
 import { MapPin, Loader2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -126,7 +127,15 @@ export function LocationDetector({ onLocationDetected }: LocationDetectorProps) 
       return;
     }
 
-    detectLocation();
+    // Auto-detect only when location is already allowed; otherwise the farmer
+    // taps "Turn on location" — no system prompt appears on its own.
+    let cancelled = false;
+    LocationService.hasLocationPermission().then((allowed) => {
+      if (cancelled) return;
+      if (allowed) detectLocation();
+      else setStatus('denied');
+    });
+    return () => { cancelled = true; };
   }, []);
 
   if (status === 'detecting') {

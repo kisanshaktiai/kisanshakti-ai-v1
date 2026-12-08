@@ -152,7 +152,27 @@ class LocationService {
   }
 
   // Get current location with high accuracy
-  async getCurrentLocation(forceRefresh = false): Promise<LocationData | null> {
+  /** True only when the system already allows location. Never shows a prompt. */
+  async hasLocationPermission(): Promise<boolean> {
+    try {
+      if (IS_NATIVE) return (await Geolocation.checkPermissions()).location === 'granted';
+      if (typeof navigator !== 'undefined' && navigator.permissions?.query) {
+        return (await navigator.permissions.query({ name: 'geolocation' })).state === 'granted';
+      }
+    } catch { /* this device cannot report it: treat as not allowed */ }
+    return false;
+  }
+
+  /**
+   * Get current location with high accuracy.
+   * `allowPrompt: false` is for automatic callers (app start, screen load): it
+   * uses GPS only when the farmer has already allowed it and otherwise falls
+   * back to the saved profile location, so no system prompt appears uninvited.
+   */
+  async getCurrentLocation(
+    forceRefresh = false,
+    opts: { allowPrompt?: boolean } = {},
+  ): Promise<LocationData | null> {
     // Return cached location if available and not forcing refresh
     if (!forceRefresh && this.currentLocation) {
       const age = Date.now() - this.currentLocation.timestamp;
@@ -166,6 +186,10 @@ class LocationService {
       console.error('Geolocation not supported');
       // Try to get location from user profile
       return await this.getLocationFromUserProfile();
+    }
+
+    if (opts.allowPrompt === false && !(await this.hasLocationPermission())) {
+      return (await this.getLocationFromUserProfile()) ?? this.currentLocation;
     }
 
     // Check permission first
