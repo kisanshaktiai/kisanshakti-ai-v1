@@ -1,5 +1,5 @@
 -- ═══════════════════════════════════════════════════════════════════════════
--- ROLLBACK for STAGED_20261208130000_crop_stage_band_source_link.sql — run ONLY if step 3 must be undone.
+-- ROLLBACK for 20261208164546_crop_stage_band_source_link.sql — run ONLY if step 3 must be undone.
 -- REPO: kisanshaktiai/kisanshakti-ai-v1  (farmer app)
 -- Refuses to run if any band row already links a source (that link would be lost). Drops only the column this
 -- step added; its foreign key goes with it.

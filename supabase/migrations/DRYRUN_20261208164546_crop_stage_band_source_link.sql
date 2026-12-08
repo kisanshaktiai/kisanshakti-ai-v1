@@ -1,5 +1,5 @@
 -- ═══════════════════════════════════════════════════════════════════════════
--- DRY RUN for STAGED_20261208130000_crop_stage_band_source_link.sql — changes nothing: the block ends with RAISE EXCEPTION 'DRYRUN ...',
+-- DRY RUN for 20261208164546_crop_stage_band_source_link.sql — changes nothing: the block ends with RAISE EXCEPTION 'DRYRUN ...',
 -- so everything inside it is rolled back. No TEMP tables; one DO block; no session state.
 -- REPO: kisanshaktiai/kisanshakti-ai-v1  (farmer app)
 -- Note: the ALTER TABLE holds a lock on crop_stage_master until the block ends (under one second when run).
@@ -11,7 +11,7 @@
 --
 -- Precheck on live data, 2026-12-08: all 5 rows ok (column absent; knowledge_sources.id is the primary key; no
 --   function uses the row type or a column-less insert; no column typed with the row type; RLS on, read policy only).
--- Dry run on live data, 2026-12-08 18:24 IST (DRYRUN_20261208130000_crop_stage_band_source_link.sql, rolled back):
+-- Dry run on live data, 2026-12-08 18:24 IST (DRYRUN_20261208164546_crop_stage_band_source_link.sql, rolled back; staged then as 20261208130000):
 --   Column ndvi_band_source_id: uuid, nullable; foreign key crop_stage_master_ndvi_band_source_id_fkey to
 --     knowledge_sources(id); comment set.
 --   All 254 crop_stage_master rows: same as before (fingerprint without the new column).

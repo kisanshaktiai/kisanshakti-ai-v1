@@ -1,5 +1,5 @@
 -- ═══════════════════════════════════════════════════════════════════════════
--- PRECHECK for STAGED_20261208130000_crop_stage_band_source_link.sql — READ-ONLY, run by hand
+-- PRECHECK for 20261208164546_crop_stage_band_source_link.sql — READ-ONLY, run by hand
 -- REPO: kisanshaktiai/kisanshakti-ai-v1  (farmer app)
 -- Every row should show ok = true before the migration is applied.
 -- ═══════════════════════════════════════════════════════════════════════════

@@ -1,9 +1,12 @@
 -- 2026-12-08 — Crop-context truth layer, step 3: each NDVI band row in crop_stage_master can name its source.
--- STATUS: NOT APPLIED (STAGED_ prefix, so no migration tool picks this file up). Apply only after the owner
---   approves (shared Supabase project, four codebases); then rename to the applied version with STATUS: APPLIED.
+-- STATUS: APPLIED to the shared project on 2026-12-08 22:15 IST, after owner approval (migration version 20261208164546).
+--   Precheck before apply: all 5 rows ok. Verified after apply: column ndvi_band_source_id is uuid and nullable;
+--   foreign key crop_stage_master_ndvi_band_source_id_fkey to knowledge_sources(id); comment set; 254 rows,
+--   0 with a band source; v_ndvi_stage_coverage 58 rows and v_stage_vocab_drift 227 rows (same as before);
+--   all 7 lands with an active crop cycle still resolve a stage.
 -- REPO: kisanshaktiai/kisanshakti-ai-v1 (farmer app). Independent of steps 1a-1c.
--- Check first: PRECHECK_20261208130000_crop_stage_band_source_link.sql (every row ok = true).
--- Dry run: DRYRUN_20261208130000_crop_stage_band_source_link.sql (ends with RAISE EXCEPTION 'DRYRUN ...', so nothing is kept).
+-- Check first: PRECHECK_20261208164546_crop_stage_band_source_link.sql (every row ok = true).
+-- Dry run: DRYRUN_20261208164546_crop_stage_band_source_link.sql (ends with RAISE EXCEPTION 'DRYRUN ...', so nothing is kept).
 --
 -- What it does
 --   Adds one empty column, crop_stage_master.ndvi_band_source_id, a link to knowledge_sources, the same way
@@ -28,7 +31,7 @@
 --
 -- Precheck on live data, 2026-12-08: all 5 rows ok (column absent; knowledge_sources.id is the primary key; no
 --   function uses the row type or a column-less insert; no column typed with the row type; RLS on, read policy only).
--- Dry run on live data, 2026-12-08 18:24 IST (DRYRUN_20261208130000_crop_stage_band_source_link.sql, rolled back):
+-- Dry run on live data, 2026-12-08 18:24 IST (DRYRUN_20261208164546_crop_stage_band_source_link.sql, rolled back; staged then as 20261208130000):
 --   Column ndvi_band_source_id: uuid, nullable; foreign key crop_stage_master_ndvi_band_source_id_fkey to
 --     knowledge_sources(id); comment set.
 --   All 254 crop_stage_master rows: same as before (fingerprint without the new column).
@@ -38,7 +41,7 @@
 --   Link test: an existing knowledge source is accepted; a source id that does not exist is refused.
 --   Rows with a band source after the migration: 0 (nothing is filled by this step).
 --
--- Undo: ROLLBACK_20261208130000_crop_stage_band_source_link.sql (drops the column only while no row links a source, so no data is lost).
+-- Undo: ROLLBACK_20261208164546_crop_stage_band_source_link.sql (drops the column only while no row links a source, so no data is lost).
 -- Idempotent: ADD COLUMN IF NOT EXISTS; COMMENT replaces itself.
 
 ALTER TABLE public.crop_stage_master
