@@ -49321,6 +49321,23 @@ export type Database = {
           variety_id: string
         }[]
       }
+      resolve_crop_context: {
+        Args: { p_land_id: string }
+        Returns: {
+          crop_code: string
+          crop_cycle: string
+          crop_id: string
+          cultivation_method: string
+          has_active_cycle: boolean
+          land_id: string
+          schedule_id: string
+          source: string
+          sowing_anchor_type: string
+          sowing_date: string
+          transplant_date: string
+          variety_id: string
+        }[]
+      }
       resolve_crop_phenology:
         | {
             Args: {
