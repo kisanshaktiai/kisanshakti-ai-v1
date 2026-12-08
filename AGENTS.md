@@ -47,3 +47,6 @@
 
 ## Chat response contracts
 - Preserve nonempty handled knowledge-provider replies independently of treatment actions or text length; empty decisions use DB clarification rescue then diagnostic escalation, not HTTP 500. Why: short crop-master facts are valid information, while missing evidence must never become invented advice.
+
+## Device permissions
+- The permission-intro record lives in src/services/permissionLedger.ts (Capacitor Preferences mirrored to localStorage, per device, kept on logout); route decisions go through shouldShowPermissionIntro, which also skips when the OS already reports every permission answered. Why: WebView storage can be evicted and the OS, not the app, owns permission state.

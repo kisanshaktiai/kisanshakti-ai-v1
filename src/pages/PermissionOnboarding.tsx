@@ -17,16 +17,14 @@ import { Capacitor } from '@capacitor/core';
 import { Geolocation } from '@capacitor/geolocation';
 import { Camera as CapCamera } from '@capacitor/camera';
 import { SpeechRecognition } from '@capacitor-community/speech-recognition';
-import { Preferences } from '@capacitor/preferences';
 import { App as CapApp } from '@capacitor/app';
 import { toast } from '@/hooks/use-toast';
 import { EntryFrame, ENTRY_PRIMARY } from '@/living/EntryFrame';
+import {
+  checkLivePermission, loadPermissionStates, savePermissionStates, markPermissionIntroDone,
+  mapCapState, type PermKey, type PermState,
+} from '@/services/permissionLedger';
 
-const STORAGE_KEY = 'ks_permissions_onboarded';
-const PREF_KEY = 'ks_permissions_state';
-
-type PermKey = 'location' | 'microphone' | 'camera';
-type PermState = 'granted' | 'denied' | 'prompt' | 'blocked';
 
 interface PermItem {
   key: PermKey;
@@ -68,76 +66,6 @@ const ITEMS: PermItem[] = [
     bodyFallback: 'Snap a crop photo to detect pests and diseases instantly.',
   },
 ];
-
-// ────────────────────────────────────────────────────────────────────────────
-// Persistence (Capacitor Preferences on native, localStorage everywhere)
-// ────────────────────────────────────────────────────────────────────────────
-async function loadStored(): Promise<Partial<Record<PermKey, PermState>>> {
-  try {
-    if (Capacitor.isNativePlatform()) {
-      const { value } = await Preferences.get({ key: PREF_KEY });
-      if (value) return JSON.parse(value);
-    }
-    const raw = localStorage.getItem(PREF_KEY);
-    return raw ? JSON.parse(raw) : {};
-  } catch {
-    return {};
-  }
-}
-
-async function persist(state: Partial<Record<PermKey, PermState>>) {
-  try {
-    const json = JSON.stringify(state);
-    localStorage.setItem(PREF_KEY, json);
-    if (Capacitor.isNativePlatform()) {
-      await Preferences.set({ key: PREF_KEY, value: json });
-    }
-  } catch {
-    /* noop */
-  }
-}
-
-// ────────────────────────────────────────────────────────────────────────────
-// Native + Web permission flows
-// ────────────────────────────────────────────────────────────────────────────
-const mapCapState = (s: string | undefined): PermState => {
-  if (s === 'granted') return 'granted';
-  if (s === 'denied') return 'blocked';
-  if (s === 'prompt-with-rationale') return 'prompt';
-  return 'prompt';
-};
-
-async function checkPermission(key: PermKey): Promise<PermState> {
-  try {
-    if (Capacitor.isNativePlatform()) {
-      if (key === 'location') {
-        const r = await Geolocation.checkPermissions();
-        return mapCapState(r.location);
-      }
-      if (key === 'camera') {
-        const r = await CapCamera.checkPermissions();
-        return mapCapState(r.camera);
-      }
-      if (key === 'microphone') {
-        const r = await SpeechRecognition.checkPermissions();
-        return mapCapState((r as any).speechRecognition);
-      }
-    }
-    // Web
-    if (key === 'location' && 'permissions' in navigator) {
-      const r = await navigator.permissions.query({ name: 'geolocation' as PermissionName });
-      return r.state as PermState;
-    }
-    if ((key === 'camera' || key === 'microphone') && 'permissions' in navigator) {
-      try {
-        const name = key === 'camera' ? 'camera' : 'microphone';
-        const r = await navigator.permissions.query({ name: name as PermissionName });
-        return r.state as PermState;
-      } catch { /* unsupported */ }
-    }
-  } catch { /* noop */ }
-  return 'prompt';
-}
 
 async function requestPermission(key: PermKey): Promise<PermState> {
   try {
@@ -216,15 +144,16 @@ export default function PermissionOnboarding() {
   // Initial load: merge live OS state with stored state
   useEffect(() => {
     (async () => {
-      const stored = await loadStored();
-      const live = await Promise.all(ITEMS.map((i) => checkPermission(i.key)));
+      const stored = await loadPermissionStates();
+      const live = await Promise.all(ITEMS.map((i) => checkLivePermission(i.key)));
+      // The system's answer wins; the saved one is used only where the device cannot report it.
       const next: Record<PermKey, PermState> = {
-        location: live[0] || stored.location || 'prompt',
-        microphone: live[1] || stored.microphone || 'prompt',
-        camera: live[2] || stored.camera || 'prompt',
+        location: live[0] ?? stored.location ?? 'prompt',
+        microphone: live[1] ?? stored.microphone ?? 'prompt',
+        camera: live[2] ?? stored.camera ?? 'prompt',
       };
       setStates(next);
-      persist(next);
+      savePermissionStates(next);
     })();
   }, []);
 
@@ -256,7 +185,9 @@ export default function PermissionOnboarding() {
       const next = await requestPermission(item.key);
       const updated = { ...states, [item.key]: next };
       setStates(updated);
-      await persist(updated);
+      await savePermissionStates(updated);
+      // An answered request counts as the intro being done, even if the app closes before Continue.
+      await markPermissionIntroDone();
 
       if (next === 'granted') {
         toast({
@@ -275,8 +206,8 @@ export default function PermissionOnboarding() {
     [states, t]
   );
 
-  const finish = () => {
-    localStorage.setItem(STORAGE_KEY, 'true');
+  const finish = async () => {
+    await markPermissionIntroDone();
     stop();
     navigate('/auth', { replace: true });
   };

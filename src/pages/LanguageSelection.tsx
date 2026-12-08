@@ -1,3 +1,4 @@
+import { shouldShowPermissionIntro } from '@/services/permissionLedger';
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -103,8 +104,10 @@ export default function LanguageSelection() {
       setStep('mobile');
       setConfirmOpen(false);
       // First-run: send through the standard permission onboarding before auth.
-      const permsDone = localStorage.getItem('ks_permissions_onboarded') === 'true';
-      navigate(permsDone ? '/auth' : '/permissions');
+      // Shown once per device, and skipped when the system already holds every answer.
+      shouldShowPermissionIntro()
+        .catch(() => true)
+        .then((show) => navigate(show ? '/permissions' : '/auth'));
     }
   };
 
