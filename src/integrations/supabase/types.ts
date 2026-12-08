@@ -9017,6 +9017,7 @@ export type Database = {
           is_photoperiod_sensitive: boolean
           is_pre_emergence_gate_target: boolean | null
           kc_coefficient: number | null
+          ndvi_band_source_id: string | null
           next_stage_id: string | null
           ontology_id: string | null
           parent_stage_id: string | null
@@ -9062,6 +9063,7 @@ export type Database = {
           is_photoperiod_sensitive?: boolean
           is_pre_emergence_gate_target?: boolean | null
           kc_coefficient?: number | null
+          ndvi_band_source_id?: string | null
           next_stage_id?: string | null
           ontology_id?: string | null
           parent_stage_id?: string | null
@@ -9106,6 +9108,7 @@ export type Database = {
           is_photoperiod_sensitive?: boolean
           is_pre_emergence_gate_target?: boolean | null
           kc_coefficient?: number | null
+          ndvi_band_source_id?: string | null
           next_stage_id?: string | null
           ontology_id?: string | null
           parent_stage_id?: string | null
@@ -9155,6 +9158,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "cultivation_method_master"
             referencedColumns: ["method_code"]
+          },
+          {
+            foreignKeyName: "crop_stage_master_ndvi_band_source_id_fkey"
+            columns: ["ndvi_band_source_id"]
+            isOneToOne: false
+            referencedRelation: "knowledge_sources"
+            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "crop_stage_master_next_stage_id_fkey"
