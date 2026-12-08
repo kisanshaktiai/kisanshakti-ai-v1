@@ -1,5 +1,5 @@
 -- ═══════════════════════════════════════════════════════════════════════════
--- PRECHECK for STAGED_20261208120000_crop_context_stage_cache_and_soft_cancel.sql — READ-ONLY, run by hand
+-- PRECHECK for 20261208123502_crop_context_stage_cache_and_soft_cancel.sql — READ-ONLY, run by hand
 -- REPO: kisanshaktiai/kisanshakti-ai-v1  (farmer app)
 -- Every row should show ok = true before the migration is applied.
 -- ═══════════════════════════════════════════════════════════════════════════

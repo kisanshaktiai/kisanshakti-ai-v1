@@ -1,10 +1,13 @@
 -- 2026-12-08 — Crop-context truth layer, step 1c: the stage-cache trigger uses the single stage clock, and the
 --   four active schedules on deleted lands are soft-cancelled.
--- STATUS: NOT APPLIED (STAGED_ prefix, so no migration tool picks this file up). Apply only after the owner
---   approves (shared Supabase project, four codebases); then rename to the applied version with STATUS: APPLIED.
+-- STATUS: APPLIED to the shared project on 2026-12-08 18:05 IST, after owner approval (migration version 20261208123502).
+--   Precheck before apply: all 5 rows ok. Verified after apply: both function bodies have the "New body md5"
+--   values below, privileges unchanged, trigger trg_sync_land_stage_cache enabled; the four schedules are
+--   is_active false / status cancelled; the four lands AVAILABLE with no schedule pointer; land_crops 915ba9c1
+--   inactive; 4 SCHEDULE_DEACTIVATED events written; 7 lands with an active crop cycle (same as before).
 -- REPO: kisanshaktiai/kisanshakti-ai-v1 (farmer app). Needs steps 1a (20261207195958) and 1b (20261207202453).
--- Check first: PRECHECK_20261208120000_crop_context_stage_cache_and_soft_cancel.sql (every row ok = true).
--- Dry run: DRYRUN_20261208120000_crop_context_stage_cache_and_soft_cancel.sql (ends with RAISE EXCEPTION 'DRYRUN ...', so nothing is kept).
+-- Check first: PRECHECK_20261208123502_crop_context_stage_cache_and_soft_cancel.sql (every row ok = true).
+-- Dry run: DRYRUN_20261208123502_crop_context_stage_cache_and_soft_cancel.sql (ends with RAISE EXCEPTION 'DRYRUN ...', so nothing is kept).
 --
 -- Part B (functions)
 --   Before: the trigger trg_sync_land_stage_cache on lands (function sync_land_stage_cache) was a second stage
@@ -29,8 +32,8 @@
 --   (fn_release_land_on_schedule_deactivate). All four lands are deleted, so no farmer screen shows them.
 -- No crop name, language word or agronomic value is in the SQL statements (the dry-run notes below quote stage codes from live rows).
 --
--- Dry run on live data, 2026-12-08 17:16 IST (DRYRUN_20261208120000_crop_context_stage_cache_and_soft_cancel.sql,
---   rolled back). Each action was run once with the live functions and once with the new ones, then undone.
+-- Dry run on live data, 2026-12-08 17:16 IST (DRYRUN_20261208123502_crop_context_stage_cache_and_soft_cancel.sql,
+--   rolled back; staged then as 20261208120000). Each action was run once with the live functions and once with the new ones, then undone.
 --   1 Transplant recorded one day later (Shinghan Mal 30197c15, active cycle):
 --       live: stage lost (empty), day count 5 counted from the transplant date, source transplant_date.
 --       new:  stage kept BRINJAL_TRANSPLANTING, day count 31, source phenology_ssot (same as the nightly job).
@@ -62,7 +65,7 @@
 -- New body md5 after apply:
 --   public.sync_land_stage_cache()           f4c55992b1d972b258b5153401656f29
 --   public.record_transplant(uuid,date)      563627c47791ce1c8845fb2591d97491
--- Undo: ROLLBACK_20261208120000_crop_context_stage_cache_and_soft_cancel.sql (restores both bodies and re-activates the four schedules).
+-- Undo: ROLLBACK_20261208123502_crop_context_stage_cache_and_soft_cancel.sql (restores both bodies and re-activates the four schedules).
 -- Idempotent: CREATE OR REPLACE keeps signatures and privileges; the UPDATE only touches rows still active.
 
 -- Part B. Functions

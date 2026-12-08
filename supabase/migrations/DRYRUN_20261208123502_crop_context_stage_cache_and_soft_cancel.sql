@@ -1,5 +1,5 @@
 -- ═══════════════════════════════════════════════════════════════════════════
--- DRY RUN for STAGED_20261208120000_crop_context_stage_cache_and_soft_cancel.sql — changes nothing: the block ends with RAISE EXCEPTION 'DRYRUN ...',
+-- DRY RUN for 20261208123502_crop_context_stage_cache_and_soft_cancel.sql — changes nothing: the block ends with RAISE EXCEPTION 'DRYRUN ...',
 -- so everything inside it is rolled back. Each test scenario is also undone right away by an inner block,
 -- so the old and new runs start from the same data. No TEMP tables; one DO block; no session state.
 -- REPO: kisanshaktiai/kisanshakti-ai-v1  (farmer app)
@@ -8,8 +8,8 @@
 -- ones, and the land's stage cache after each is compared. Then part A (the soft-cancel) runs and its effect
 -- on the schedules, lands, land_crops and events is reported.
 --
--- Dry run on live data, 2026-12-08 17:16 IST (DRYRUN_20261208120000_crop_context_stage_cache_and_soft_cancel.sql,
---   rolled back). Each action was run once with the live functions and once with the new ones, then undone.
+-- Dry run on live data, 2026-12-08 17:16 IST (DRYRUN_20261208123502_crop_context_stage_cache_and_soft_cancel.sql,
+--   rolled back; staged then as 20261208120000). Each action was run once with the live functions and once with the new ones, then undone.
 --   1 Transplant recorded one day later (Shinghan Mal 30197c15, active cycle):
 --       live: stage lost (empty), day count 5 counted from the transplant date, source transplant_date.
 --       new:  stage kept BRINJAL_TRANSPLANTING, day count 31, source phenology_ssot (same as the nightly job).

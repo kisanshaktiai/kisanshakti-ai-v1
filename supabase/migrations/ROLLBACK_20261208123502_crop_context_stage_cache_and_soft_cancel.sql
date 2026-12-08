@@ -1,4 +1,4 @@
--- ROLLBACK for STAGED_20261208120000_crop_context_stage_cache_and_soft_cancel.sql — run ONLY if step 1c must be undone.
+-- ROLLBACK for 20261208123502_crop_context_stage_cache_and_soft_cancel.sql — run ONLY if step 1c must be undone.
 -- REPO: kisanshaktiai/kisanshakti-ai-v1 (farmer app).
 -- 1. Restores sync_land_stage_cache and record_transplant to their bodies before step 1c (md5 below).
 -- 2. Re-activates the four schedules. fn_block_double_active_schedule then sets each land back to CROP_ACTIVE
