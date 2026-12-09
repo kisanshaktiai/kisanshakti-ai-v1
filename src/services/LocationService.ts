@@ -1,4 +1,5 @@
-import { farmerAuthService } from '@/services/farmerAuthService';
+import { farmerAuthService, FarmerAuthError } from '@/services/farmerAuthService';
+import { getSessionToken } from '@/integrations/supabase/client';
 import { Capacitor } from '@capacitor/core';
 import { Geolocation } from '@capacitor/geolocation';
 
@@ -442,11 +443,15 @@ class LocationService {
 
   // Get location from user profile
   async getLocationFromUserProfile(): Promise<LocationData | null> {
+    // Startup and permission onboarding also run before a PIN session exists.
+    // A private profile is not a signed-out location fallback.
+    const token = getSessionToken();
+    if (!token) return null;
     try {
       // This app uses verified PIN sessions, not supabase.auth users. Resolve
       // the saved address through the same session-bound profile service.
       const { profile } = await farmerAuthService.getFarmerProfile();
-      if (!profile) return null;
+      if (!profile || getSessionToken() !== token) return null;
 
       // Try to geocode the address
       const geocoded = await this.geocodeAddress({
@@ -458,7 +463,7 @@ class LocationService {
         country: 'India'
       });
 
-      if (geocoded) {
+      if (geocoded && getSessionToken() === token) {
         this.currentLocation = geocoded;
         this.saveLocationToCache(geocoded);
         this.notifyLocationUpdate(geocoded);
@@ -467,6 +472,8 @@ class LocationService {
 
       return null;
     } catch (error) {
+      // Expired sessions are an expected unavailable fallback, not a crash.
+      if (error instanceof FarmerAuthError && error.code === 'session_required') return null;
       console.error('Error getting location from profile:', error);
       return null;
     }

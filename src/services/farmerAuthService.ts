@@ -99,6 +99,14 @@ function rememberFarmerActivation(farmer: { activation_required?: unknown } | nu
 const ENDPOINTS = ['tenant-config', FUNCTION_NAME] as const;
 let preferredEndpoint: string | null = null;
 
+// Fail closed locally when no session exists, rather than sending private
+// requests during startup/onboarding and reporting their expected 401 as crashes.
+const SESSION_ACTIONS = new Set([
+  'sessionInfo', 'switchRole', 'addRole', 'updateAccount', 'getFarmerProfile',
+  'updateFarmerProfile', 'avatarUploadSign', 'chatMedia', 'activationStatus',
+  'activate', 'nurseryPhotoSign', 'nurseryPhotoConfirm',
+]);
+
 async function invokeOnce<T>(fn: string, payload: Record<string, unknown>) {
   try {
     const { data, error } = await supabase.functions.invoke(fn, { body: payload });
@@ -131,6 +139,10 @@ async function invokeOnce<T>(fn: string, payload: Record<string, unknown>) {
 }
 
 async function call<T>(payload: Record<string, unknown>): Promise<T> {
+  if (typeof payload.action === 'string' && SESSION_ACTIONS.has(payload.action) &&
+      (typeof payload.sessionToken !== 'string' || !payload.sessionToken.trim())) {
+    throw new FarmerAuthError('session_required', authMessageForCode('session_required'));
+  }
   const order = preferredEndpoint
     ? [preferredEndpoint, ...ENDPOINTS.filter((e) => e !== preferredEndpoint)]
     : [...ENDPOINTS];

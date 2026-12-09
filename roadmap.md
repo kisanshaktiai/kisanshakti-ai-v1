@@ -1,3 +1,8 @@
+# Signed-out profile-location session error
+- [x] Trace reported tenant-config refusal to automatic profile-location reads before sign-in.
+- [x] Skip signed-out private requests centrally and isolate asynchronous address results by session; retain genuine server authentication refusals.
+- [x] 44 session/location/PIN regressions pass; phone-sized signed-out startup sends no private profile/session requests and has no page errors. No deployment or database changes.
+
 # PIN refusal reporting
 - [x] Reproduce handled wrong-PIN UI; trace recurrent crash report to the HTTP refusal rather than a blank screen.
 - [x] Add opt-in form failure envelopes in shared authentication response handling; retain all credential checks, lockouts, legacy statuses and actual service errors. No database changes.
