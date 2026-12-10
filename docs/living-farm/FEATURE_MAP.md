@@ -419,3 +419,8 @@ Two links corrected (2026-11-30):
 - Used in: Schedule crop date step (`CropDateInput`, was a floating popover), task edit popup (`TaskEditDialog`, was a floating popover showing the date in English through date-fns 'PPP'), harvest confirm popup (`HarvestConfirmDialog`, was a calendar always open inside the popup), Add land wizard planting and last harvest dates (`ModernLandWizard`, were the phone's plain date boxes; still stored as yyyy-MM-dd).
 - `CropManagementDialog` was not changed: no screen opens it (its only parent `LandCard` is not used).
 - Test `HarvestConfirmPopup.test.tsx`: taps the date field before choosing the day.
+
+## 2026-12-10 — Chat answer card: "Show products" button and product sheet
+- `components/chat/AdvisorCard.tsx`: the collapsed "Products available in the market" list is now a "Show products" pill with the count; tapping opens a bottom sheet (land-picker pattern) with one card per product: photo (80 px, placeholder when none), name, company, pack sizes as chips, and the licensed-dealer note. No prices. Same data as before (`advisor_card.products` from the server); nothing is fetched or filtered differently yet.
+- New key `chatCards.cards.showProducts` in en/hi/mr `chat-cards.json`.
+- Not done yet (server): fetch on tap, tenant catalogue mode, "how much you need".

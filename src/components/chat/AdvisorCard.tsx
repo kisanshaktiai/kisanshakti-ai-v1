@@ -18,6 +18,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronDown, Sprout, HelpCircle, Wrench, Ban, Package, Info, Leaf, FileCheck } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from '@/components/ui/drawer';
 import '@/living/living.css';
 
 export interface AdvisorProduct {
@@ -152,36 +153,50 @@ export function AdvisorCard({ data }: { data: AdvisorCardData }) {
         </div>
       )}
 
-      {/* 6. market products — collapsed, opened only on tap */}
+      {/* 6. market products — never shown directly: a "Show products" button opens them in a bottom sheet */}
       {data.products?.length > 0 && (
-        <div className="border-t border-border">
-          <button type="button" onClick={() => setShowProducts(v => !v)} aria-expanded={showProducts}
-            className="w-full min-h-[48px] px-4 py-3 flex items-center justify-between gap-2 lf-lab text-muted-foreground hover:text-foreground active:bg-muted/50 transition-colors">
-            <span className="flex items-center gap-2"><Package className="h-4 w-4" aria-hidden />{t('cards.marketProducts', { defaultValue: 'Products available in the market' })} ({data.products.length})</span>
-            <ChevronDown className={cn('h-4 w-4 transition-transform', showProducts && 'rotate-180')} aria-hidden />
+        <div className="border-t border-border px-4 py-3">
+          <button type="button" onClick={() => setShowProducts(true)} aria-haspopup="dialog"
+            className="lf-landsel w-full border-primary/40 bg-primary/10 text-primary" style={{ flex: 'none' }}>
+            <Package size={20} aria-hidden className="shrink-0" />
+            <span>{t('cards.showProducts', { defaultValue: 'Show products' })}</span>
+            <span className="lf-cap rounded-full bg-primary px-2 py-0.5 font-bold text-primary-foreground" style={{ flex: 'none', fontVariantNumeric: 'tabular-nums' }}>{data.products.length}</span>
           </button>
-          {showProducts && (
-            <ul className="px-4 pb-4 space-y-2">
-              {data.products.map((p, i) => (
-                <li key={p.product_id ?? i} className="flex items-center gap-3 rounded-xl border border-border bg-background/50 p-2.5">
-                  {p.image_url ? (
-                    <img src={p.image_url} alt="" loading="lazy" className="h-12 w-12 rounded-lg object-cover bg-muted shrink-0" />
-                  ) : (
-                    <span className="h-12 w-12 rounded-lg bg-muted flex items-center justify-center shrink-0" aria-hidden>
-                      <Package className="h-5 w-5 text-muted-foreground" />
-                    </span>
-                  )}
-                  <span className="min-w-0">
-                    <span className="lf-lab block truncate text-foreground">{p.name}</span>
-                    {(p.company || p.pack_sizes) && (
-                      <span className="lf-cap block truncate text-muted-foreground">{[p.company, p.pack_sizes].filter(Boolean).join(' · ')}</span>
-                    )}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-          <p className="lf-cap px-4 pb-3 text-muted-foreground">{t('cards.productsNote', { defaultValue: 'Shown for reference. Buy from a licensed dealer and read the label.' })}</p>
+          <Drawer open={showProducts} onOpenChange={setShowProducts}>
+            <DrawerContent>
+              <DrawerHeader><DrawerTitle className="lf-head">{t('cards.marketProducts', { defaultValue: 'Products available in the market' })}</DrawerTitle></DrawerHeader>
+              <div className="overflow-y-auto px-4" style={{ maxHeight: '62vh', paddingBottom: 'calc(1rem + var(--safe-bottom))' }}>
+                <ul className="space-y-2">
+                  {data.products.map((p, i) => {
+                    const packs = (p.pack_sizes ?? '').split(/[,;|]/).map((x) => x.trim()).filter(Boolean);
+                    return (
+                      <li key={p.product_id ?? i} className="flex items-start gap-3 rounded-[var(--lf-r)] border border-border bg-card p-3">
+                        {p.image_url ? (
+                          <img src={p.image_url} alt="" loading="lazy" className="h-20 w-20 shrink-0 rounded-2xl bg-muted object-contain" />
+                        ) : (
+                          <span className="grid h-20 w-20 shrink-0 place-items-center rounded-2xl bg-muted" aria-hidden>
+                            <Package className="h-7 w-7 text-muted-foreground" />
+                          </span>
+                        )}
+                        <span className="min-w-0 flex-1">
+                          <span className="lf-lab block break-words text-foreground">{p.name}</span>
+                          {p.company && <span className="lf-cap block break-words text-muted-foreground">{p.company}</span>}
+                          {packs.length > 0 && (
+                            <span className="mt-1.5 flex flex-wrap gap-1.5">
+                              {packs.map((x) => (
+                                <span key={x} className="lf-cap rounded-full border border-border bg-background px-2.5 py-0.5 font-semibold text-foreground" style={{ fontVariantNumeric: 'tabular-nums' }}>{x}</span>
+                              ))}
+                            </span>
+                          )}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+                <p className="lf-cap pt-3 text-muted-foreground">{t('cards.productsNote', { defaultValue: 'Shown for reference. Buy from a licensed dealer and read the label.' })}</p>
+              </div>
+            </DrawerContent>
+          </Drawer>
         </div>
       )}
       {/* 7. source and traceability — collapsed. Every claim above can be traced to this row. */}
