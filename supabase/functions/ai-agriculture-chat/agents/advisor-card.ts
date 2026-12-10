@@ -11,7 +11,9 @@
  */
 import { explainDecision, type FactFrame, type Fact } from './explainer.ts';
 
-export interface AdvisorProduct { name: string; brand?: string | null; company?: string | null; image_url?: string | null; pack_sizes?: string | null; product_id?: string | null; }
+export interface AdvisorProduct { name: string; brand?: string | null; company?: string | null; image_url?: string | null; pack_sizes?: string | null; product_id?: string | null;
+  /** set only when the farmer's tenant sells it (see lookupMarketProductDetails) */
+  tenant_product_id?: string | null; price?: number | null; unit?: string | null; }
 export interface AdvisorCard {
   version: 1;
   language: string;

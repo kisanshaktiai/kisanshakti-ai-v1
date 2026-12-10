@@ -147,7 +147,31 @@ export function lookupMarketProductsMemoized(
  * (brand, company, pack sizes, image). Images live in master_products.images (admin uploads them to the
  * `product-images` bucket); a product with no image renders as a name-only row — never a placeholder claim.
  */
-export interface MarketProductDetail { name: string; brand: string | null; company: string | null; pack_sizes: string | null; image_url: string | null; product_id: string | null; label: string | null; }
+export interface MarketProductDetail { name: string; brand: string | null; company: string | null; pack_sizes: string | null; image_url: string | null; product_id: string | null; label: string | null;
+  /** 2026-12-10 — set only when the farmer's tenant sells this master product (public.products row of that tenant). */
+  tenant_product_id?: string | null; price?: number | null; unit?: string | null; }
+
+/** What a tenant lets its farmers see in the chat catalogue. Read from tenants.settings.product_catalogue_mode;
+ *  anything else (or no setting) means 'all'. */
+export type CatalogueMode = 'all' | 'own_first' | 'own_only';
+export function readCatalogueMode(settings: unknown): CatalogueMode {
+  const v = (settings as any)?.product_catalogue_mode;
+  return v === 'own_first' || v === 'own_only' ? v : 'all';
+}
+/**
+ * 2026-12-10 — TENANT CATALOGUE MODE. The brain has already chosen the ingredient; this only decides which
+ * brands of that same ingredient the farmer sees. `own` holds the ids the tenant sells.
+ *   all       → every matching product, order unchanged
+ *   own_first → the tenant's products first, then the others (order inside each group unchanged)
+ *   own_only  → only the tenant's products; none → empty list (the advice still names the ingredient)
+ * It never adds a product, so it can never show a different ingredient.
+ */
+export function applyCatalogueMode<T extends { id?: unknown }>(matched: T[], own: Set<string>, mode: CatalogueMode): T[] {
+  if (mode === 'all') return matched;
+  const mine = matched.filter((p) => own.has(String(p?.id)));
+  if (mode === 'own_only') return mine;
+  return [...mine, ...matched.filter((p) => !own.has(String(p?.id)))];
+}
 /**
  * 2026-09-11 — FIX (Lovable issue 2): the previous version selected `company_name`, `pack_sizes`, `is_active` —
  * none exist on master_products — so PostgREST returned an error on every call and the catch returned [] silently.
@@ -159,6 +183,7 @@ export async function lookupMarketProductDetails(
   activeIngredient: string,
   lang?: string,
   limit = 6,
+  tenantId?: string | null,
 ): Promise<MarketProductDetail[]> {
   if (!activeIngredient || !supabase) return [];
   const tokens = extractIngredientTokens(activeIngredient);
@@ -168,7 +193,29 @@ export async function lookupMarketProductDetails(
       .select('id, name, brand, company_id, active_ingredients, available_pack_sizes, images, status, ai_recommendable, label_hi, label_mr, translations')
       .eq('status', 'active').limit(500);
     if (error) throw new Error(error.message);
-    const matched = (data || []).filter((p: any) => p?.ai_recommendable !== false && productMatchesIngredient(p?.active_ingredients, tokens, p?.name || p?.brand || '')).slice(0, limit);
+    const allMatched = (data || []).filter((p: any) => p?.ai_recommendable !== false && productMatchesIngredient(p?.active_ingredients, tokens, p?.name || p?.brand || ''));
+    // 2026-12-10 — the farmer's tenant: which of these it sells (id, price, unit) and its catalogue mode.
+    // A failed read falls back to the previous behaviour (all products, none buyable); it never blocks the answer.
+    const tenantProduct = new Map<string, { id: string; price: number | null; unit: string | null }>();
+    let mode: CatalogueMode = 'all';
+    if (tenantId && allMatched.length) {
+      try {
+        const [{ data: trow, error: tErr }, { data: own, error: oErr }] = await Promise.all([
+          supabase.from('tenants').select('settings').eq('id', tenantId).maybeSingle(),
+          supabase.from('products').select('id, master_product_id, price_per_unit, unit_type')
+            .eq('tenant_id', tenantId).eq('is_active', true).in('master_product_id', allMatched.map((p: any) => p.id)),
+        ]);
+        if (tErr || oErr) throw new Error((tErr ?? oErr)!.message);
+        mode = readCatalogueMode(trow?.settings);
+        for (const r of (own || [])) {
+          if (!r?.master_product_id || tenantProduct.has(String(r.master_product_id))) continue;
+          const price = Number(r.price_per_unit);
+          tenantProduct.set(String(r.master_product_id), { id: String(r.id), price: Number.isFinite(price) && price > 0 ? price : null, unit: r.unit_type ?? null });
+        }
+      } catch (e) { console.warn(`[MarketProductLookup] tenant catalogue read failed: ${(e as Error)?.message ?? e}`); mode = 'all'; tenantProduct.clear(); }
+    }
+    const matched = applyCatalogueMode(allMatched, new Set(tenantProduct.keys()), mode).slice(0, limit);
+    if (allMatched.length && matched.length === 0) { console.log(`[MarketProductLookup] details: mode=${mode}, tenant sells none of ${allMatched.length} matching products`); return []; }
     if (matched.length === 0) { console.log(`[MarketProductLookup] details: 0 of ${(data || []).length} products match tokens [${tokens.join(',')}]`); return []; }
     // company names in one query
     const companyIds = Array.from(new Set(matched.map((p: any) => p?.company_id).filter(Boolean)));
@@ -191,7 +238,9 @@ export async function lookupMarketProductDetails(
       // a translated label when the DB has one for this language (label_<lang> column or translations jsonb) — never machine-made here
       const label = (langKey && (p?.[`label_${langKey}`] || p?.translations?.[langKey]?.name)) || null;
       return { name: String(p?.name ?? p?.brand ?? ''), brand: p?.brand ?? null, company: companyName.get(String(p?.company_id)) ?? null,
-        pack_sizes: packs, image_url: image, product_id: p?.id ?? null, label };
+        pack_sizes: packs, image_url: image, product_id: p?.id ?? null, label,
+        tenant_product_id: tenantProduct.get(String(p?.id))?.id ?? null,
+        price: tenantProduct.get(String(p?.id))?.price ?? null, unit: tenantProduct.get(String(p?.id))?.unit ?? null };
     }).filter((x: MarketProductDetail) => x.name);
   } catch (e) {
     console.warn(`[MarketProductLookup] details failed: ${(e as Error)?.message ?? e}`);

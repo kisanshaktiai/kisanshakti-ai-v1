@@ -2984,7 +2984,7 @@ serve(async (req) => {
           const { buildAdvisorCard } = await import('./agents/advisor-card.ts');
           const { lookupMarketProductDetails } = await import('./agents/market-product-lookup.ts');
           const _ai = _d.primary_decision?.application_details?.active_ingredient || null;
-          const _prods = _ai ? await lookupMarketProductDetails(supabase, _ai, detectedLanguage) : [];
+          const _prods = _ai ? await lookupMarketProductDetails(supabase, _ai, detectedLanguage, 6, finalTenantId) : [];
           // the explainer's model chain comes from the AI model registry (task brain.explain); the
           // service-role client reads the route and writes the usage ledger for this farmer.
           const { explainerLLM: _explainerLLM } = await import('./agents/llm-response-formatter.ts');
