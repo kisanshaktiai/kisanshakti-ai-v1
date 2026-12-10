@@ -288,6 +288,32 @@
       "vs_prev": "{{pct}}% against the 7 days before",
       "coverage": "Record from {{from}} to {{to}}: {{months}} months with data, {{missing}} months without.",
       "one_year_note": "This is about one year of prices. One year cannot show a sure pattern for deciding when to grow."
+    },
+    "shop": {
+      "view_cart": "View cart",
+      "place_order": "Place order",
+      "placing": "Placing order…",
+      "cod": "Cash on delivery",
+      "cod_note": "Pay when the order reaches you",
+      "note_placeholder": "Note for the seller (optional)",
+      "placed_title": "Order placed",
+      "placed_body": "The seller will confirm your order.",
+      "not_ready": "Ordering is not open yet. Please try again later.",
+      "failed": "Could not place the order. Please try again.",
+      "no_price": "Price not set",
+      "unpriced_note": "Remove products without a price to place the order.",
+      "ask_seller": "Ask the seller",
+      "remove": "Remove",
+      "contains": "Contains",
+      "how_to_use": "How to use",
+      "safety": "Safety",
+      "status": {
+        "pending": "Order received",
+        "confirmed": "Confirmed",
+        "shipped": "On the way",
+        "delivered": "Delivered",
+        "cancelled": "Cancelled"
+      }
     }
   },
   "__qa": {

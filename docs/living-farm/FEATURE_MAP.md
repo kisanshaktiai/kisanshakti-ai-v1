@@ -433,3 +433,10 @@ Two links corrected (2026-11-30):
 ## 2026-12-10 — Chat: plain-text answers laid out cleanly
 - `components/chat/ModernChatUI.tsx` (`formatAIResponse` and the user bubble): the text formatter no longer breaks a line after every colon (a ratio like 120:60:40 was shown as three lines), no longer colours lines by Marathi/English keywords (whole paragraphs turned green or grey), and no longer boxes a sentence that starts with a number. List items written mid-line start their own line with a dot; numbered items get a number chip; text uses the Living Farm size; digits of Indian scripts show as 0-9. The user bubble lost its doubled padding.
 - Display only. The words of the answer come from the chat function and are unchanged.
+
+## 2026-12-10 — Shop (marketplace) in the Living Farm design, and the chat's Add to cart
+- New `src/living/shop/`: `shopCart.ts` (the cart, kept on the phone; one cart for the chat and the Shop), `useShopProducts.ts` (reads the tenant's active `products`, with photo and pack sizes from the linked master product; reads the farmer's `sales_orders`; places an order through the database route `farmer_place_order`), `ShopBrowse.tsx` (search, category chips, two-column product grid, product page, cart, cash-on-delivery order step, order-placed screen, floating cart bar), `ShopOrders.tsx` (orders with a four-step progress line).
+- `pages/Market.tsx`: the Shop and Orders tabs use the new screens; the header cart opens the Shop's cart; `?tab=browse&view=cart` opens it from outside. The old popup cart, popup product details and the farmer-listing grid are no longer used by this page (files kept).
+- `components/chat/ModernChatUI.tsx`: the answer card's product tiles add to the same cart; "View cart" opens the Shop cart.
+- Needs from the backend: `farmer_place_order` in the database (until then the order step says ordering is not open yet); tenant product id and price on chat products; farmers allowed to read their tenant's `products` and their own `sales_orders`.
+- New keys `market.shop.*` in en/hi/mr.

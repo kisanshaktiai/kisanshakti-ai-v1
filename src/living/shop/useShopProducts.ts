@@ -1,0 +1,132 @@
+import { useQuery } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
+
+/** A product of the farmer's tenant as the Shop shows it. */
+export interface ShopItem {
+  id: string;
+  name: string;
+  brand: string | null;
+  company: string | null;
+  description: string | null;
+  price: number | null;
+  unit: string | null;
+  image: string | null;
+  packs: string[];
+  categoryId: string | null;
+  inStock: boolean;
+  contains: string | null;
+  howToUse: string | null;
+  method: string | null;
+  safety: string | null;
+}
+
+type Json = Record<string, unknown>;
+const str = (v: unknown): string => (v == null ? '' : String(v));
+
+const text = (v: unknown): string | null => {
+  if (v == null) return null;
+  if (typeof v === 'string') return v.trim() || null;
+  if (Array.isArray(v)) {
+    const parts = v.map((x: unknown) => {
+      if (typeof x === 'string') return x;
+      if (!x || typeof x !== 'object') return '';
+      const o = x as Json;
+      return [o.name, o.percentage != null ? `${str(o.percentage)}%` : null, o.formulation].filter(Boolean).map(str).join(' ');
+    }).filter(Boolean);
+    return parts.length ? parts.join(' + ') : null;
+  }
+  return null;
+};
+const firstImage = (own: unknown, master: unknown): string | null => {
+  if (Array.isArray(own) && typeof own[0] === 'string' && own[0]) return own[0];
+  const list: unknown[] = Array.isArray(master) ? master : [];
+  const pick = list.find((i) => !!(i as Json | null)?.is_primary) ?? list[0];
+  if (typeof pick === 'string') return pick;
+  const url = (pick as Json | undefined)?.url;
+  return typeof url === 'string' ? url : null;
+};
+
+const COLUMNS = 'id, name, brand, description, images, price_per_unit, unit_type, category_id, availability_status, active_ingredients, dosage_instructions, application_method, safety_precautions, master_product_id, company_id';
+
+/**
+ * The tenant's active products (the database only returns the farmer's own tenant) and their categories.
+ * Photos and pack sizes come from the linked master product when the tenant row has none.
+ * The master and company lookups are extras: when they are refused the products still show.
+ */
+export function useShopProducts() {
+  return useQuery({
+    queryKey: ['shop-products'],
+    staleTime: 5 * 60 * 1000,
+    queryFn: async (): Promise<{ items: ShopItem[]; categories: Array<{ id: string; name: string }> }> => {
+      const { data, error } = await supabase.from('products').select(COLUMNS).eq('is_active', true).order('name').limit(500);
+      if (error) throw error;
+      const rows = (data ?? []) as unknown as Json[];
+      const ids = (key: string) => Array.from(new Set(rows.map((r) => r[key]).filter(Boolean).map(str)));
+      const masterIds = ids('master_product_id');
+      const companyIds = ids('company_id');
+      const categoryIds = ids('category_id');
+      const none = Promise.resolve({ data: [] as Json[] });
+      const [masters, companies, cats] = await Promise.all([
+        masterIds.length ? supabase.from('master_products').select('id, images, available_pack_sizes').in('id', masterIds) : none,
+        companyIds.length ? supabase.from('master_companies').select('id, name').in('id', companyIds) : none,
+        categoryIds.length ? supabase.from('product_categories').select('id, name').in('id', categoryIds) : none,
+      ]);
+      const list = (res: { data: unknown }) => (Array.isArray(res.data) ? (res.data as Json[]) : []);
+      const master = new Map(list(masters).map((m) => [str(m.id), m]));
+      const company = new Map(list(companies).map((c) => [str(c.id), str(c.name)]));
+      const items: ShopItem[] = rows.map((r) => {
+        const m = master.get(str(r.master_product_id));
+        const packs = Array.isArray(m?.available_pack_sizes)
+          ? (m.available_pack_sizes as unknown[]).map((x) => (typeof x === 'string' ? x : str((x as Json | null)?.size ?? (x as Json | null)?.label))).filter(Boolean) : [];
+        const price = Number(r.price_per_unit);
+        return {
+          id: str(r.id), name: str(r.name), brand: r.brand ? str(r.brand) : null,
+          company: company.get(str(r.company_id)) || null, description: text(r.description),
+          price: Number.isFinite(price) && price > 0 ? price : null, unit: r.unit_type ? str(r.unit_type) : null,
+          image: firstImage(r.images, m?.images), packs, categoryId: r.category_id ? str(r.category_id) : null,
+          inStock: r.availability_status !== 'out_of_stock',
+          contains: text(r.active_ingredients), howToUse: text(r.dosage_instructions), method: text(r.application_method), safety: text(r.safety_precautions),
+        };
+      }).filter((p) => p.name);
+      const categories = list(cats).map((c) => ({ id: str(c.id), name: str(c.name) })).filter((c) => c.name);
+      return { items, categories };
+    },
+  });
+}
+
+/** The farmer's own orders, newest first. */
+export function useShopOrders(enabled: boolean) {
+  return useQuery({
+    queryKey: ['shop-orders'],
+    enabled,
+    staleTime: 60 * 1000,
+    queryFn: async () => {
+      const { data, error } = await supabase.from('sales_orders')
+        .select('id, order_number, order_status, payment_status, payment_method, total_amount, created_at')
+        .order('created_at', { ascending: false }).limit(50);
+      if (error) throw error;
+      return (data ?? []) as Array<{ id: string; order_number: string; order_status: string; payment_status: string; payment_method: string | null; total_amount: number; created_at: string }>;
+    },
+  });
+}
+
+/**
+ * Places the order through the database route `farmer_place_order` (prices and names are set by the server).
+ * `requestId` is the same for one checkout, so a repeated tap on a weak network cannot make two orders.
+ */
+export async function placeShopOrder(lines: Array<{ id: string; quantity: number }>, requestId: string, notes: string) {
+  // the route is newer than the generated database types, so it is called by name
+  const rpc = supabase.rpc as unknown as (fn: string, args: Json) => Promise<{ data: unknown; error: { code?: string; message: string } | null }>;
+  const { data, error } = await rpc.call(supabase, 'farmer_place_order', {
+    p_items: lines.map((l) => ({ product_id: l.id, quantity: l.quantity })),
+    p_request_id: requestId,
+    p_delivery_address: null,
+    p_notes: notes.trim() || null,
+  });
+  if (error) {
+    // PGRST202 / 42883: the route is not in the database yet
+    const notReady = error.code === 'PGRST202' || error.code === '42883';
+    throw Object.assign(new Error(error.message), { notReady });
+  }
+  return data as { order_id: string; order_number: string; total_amount: number };
+}

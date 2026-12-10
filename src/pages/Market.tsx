@@ -1,13 +1,7 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { supabase } from '@/integrations/supabase/client';
-import { MarketplaceHeader } from '@/components/marketplace/MarketplaceHeader';
-import { CategoryFilter } from '@/components/marketplace/CategoryFilter';
-import { ProductGrid } from '@/components/marketplace/ProductGrid';
-import { ProductDetails } from '@/components/marketplace/ProductDetails';
-import { ShoppingCart } from '@/components/marketplace/ShoppingCart';
 import { SellerDashboard } from '@/components/marketplace/SellerDashboard';
-import { OrderManagement } from '@/components/marketplace/OrderManagement';
 import { MarketPriceIntelligence } from '@/components/market-intelligence';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
@@ -17,151 +11,20 @@ import {
   Store,
   ShoppingCart as CartIcon,
 } from 'lucide-react';
-import { useToast } from '@/hooks/use-toast';
 import { useAuthStore } from '@/stores/authStore';
-import { MarketSkeleton } from '@/components/skeletons';
+import { ShopBrowse, type ShopView } from '@/living/shop/ShopBrowse';
+import { ShopOrders } from '@/living/shop/ShopOrders';
+import { cartCount, useShopCart } from '@/living/shop/shopCart';
 import '@/living/living.css';
 
 export default function Market() {
   const { t } = useTranslation();
-  const { toast } = useToast();
   const { user } = useAuthStore();
-  const [activeTab, setActiveTab] = useState('prices');
-  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
-  const [selectedProduct, setSelectedProduct] = useState<string | null>(null);
-  const [cartOpen, setCartOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [products, setProducts] = useState<any[]>([]);
-  const [categories, setCategories] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [cartItems, setCartItems] = useState<any[]>([]);
-  const [wishlistItems, setWishlistItems] = useState<any[]>([]);
-
-  useEffect(() => {
-    fetchCategories();
-    fetchProducts();
-    if (user) {
-      fetchCartItems();
-      fetchWishlist();
-    }
-  }, [user]);
-
-  const fetchCategories = async () => {
-    const { data, error } = await supabase
-      .from('marketplace_categories')
-      .select('*')
-      .eq('is_active', true)
-      .order('sort_order');
-
-    if (!error) setCategories(data || []);
-  };
-
-  const fetchProducts = async () => {
-    setLoading(true);
-    let query = supabase
-      .from('marketplace_products')
-      .select(`
-        *,
-        seller:farmers!marketplace_products_seller_id_fkey(
-          id, name, store_name, seller_rating, seller_verified
-        ),
-        category:marketplace_categories(name, icon)
-      `)
-      .eq('status', 'active');
-
-    if (selectedCategory) query = query.eq('category_id', selectedCategory);
-    if (searchQuery) query = query.ilike('name', `%${searchQuery}%`);
-
-    const { data, error } = await query.order('featured', { ascending: false });
-
-    if (!error) setProducts(data || []);
-    setLoading(false);
-  };
-
-  const fetchCartItems = async () => {
-    if (!user) return;
-    const { data } = await supabase
-      .from('cart_items')
-      .select(`
-        *,
-        product:marketplace_products(
-          *,
-          seller:farmers!marketplace_products_seller_id_fkey(name, store_name)
-        )
-      `)
-      .eq('farmer_id', user.id) as any;
-    if (data) setCartItems(data);
-  };
-
-  const fetchWishlist = async () => {
-    if (!user) return;
-    try {
-      const client: any = supabase;
-      const { data, error } = await client
-        .from('wishlist_items')
-        .select('product_id')
-        .eq('farmer_id', user.id);
-      if (!error && data) setWishlistItems(data.map((i: any) => i.product_id));
-    } catch (err) {
-      console.error('Error fetching wishlist:', err);
-    }
-  };
-
-  const addToCart = async (productId: string, quantity: number = 1) => {
-    if (!user) {
-      toast({
-        title: t('market.auth.login_required.title'),
-        description: t('market.auth.login_required.cart'),
-        variant: 'destructive',
-      });
-      return;
-    }
-    const { error } = await supabase
-      .from('cart_items')
-      .upsert({
-        farmer_id: user.id,
-        product_id: productId,
-        quantity,
-        tenant_id: user.tenantId || '',
-        cart_id: user.id,
-        unit_price: 0,
-      });
-    if (!error) {
-      toast({
-        title: t('market.cart.added.title'),
-        description: t('market.cart.added.message'),
-      });
-      fetchCartItems();
-    }
-  };
-
-  const toggleWishlist = async (productId: string) => {
-    if (!user) {
-      toast({
-        title: t('market.auth.login_required.title'),
-        description: t('market.auth.login_required.wishlist'),
-        variant: 'destructive',
-      });
-      return;
-    }
-    if (wishlistItems.includes(productId)) {
-      await supabase.from('wishlist_items').delete()
-        .eq('user_id', user.id).eq('product_id', productId);
-      setWishlistItems(wishlistItems.filter((id) => id !== productId));
-    } else {
-      await supabase.from('wishlist_items')
-        .insert({ user_id: user.id, product_id: productId });
-      setWishlistItems([...wishlistItems, productId]);
-    }
-  };
-
-  useEffect(() => {
-    fetchProducts();
-  }, [selectedCategory, searchQuery]);
-
-  if (loading && products.length === 0 && activeTab !== 'prices') {
-    return <MarketSkeleton />;
-  }
+  const [params] = useSearchParams();
+  // The chat's "View cart" opens the Shop on its cart: /app/market?tab=browse&view=cart
+  const [activeTab, setActiveTab] = useState(params.get('tab') === 'browse' || params.get('tab') === 'orders' ? (params.get('tab') as string) : 'prices');
+  const [shopView, setShopView] = useState<ShopView>(params.get('view') === 'cart' ? 'cart' : 'list');
+  const inCart = useShopCart((s) => cartCount(s.lines));
 
   const tabs = [
     { id: 'prices', icon: TrendingUp, label: t('market.ui.tab_prices') },
@@ -169,6 +32,7 @@ export default function Market() {
     { id: 'orders', icon: Package, label: t('market.ui.tab_orders') },
     { id: 'sell', icon: Store, label: t('market.ui.tab_sell') },
   ];
+  const openCart = () => { setActiveTab('browse'); setShopView('cart'); };
 
   return (
     <div className="min-h-full bg-background" style={{ fontSize: 'var(--lf-fs-body)' }}>
@@ -178,14 +42,14 @@ export default function Market() {
           <h1 className="lf-head min-w-0 truncate">{t('market.ui.title')}</h1>
           <button
             type="button"
-            onClick={() => setCartOpen(true)}
+            onClick={openCart}
             className="lf-round relative border border-border bg-card text-foreground"
             aria-label={t('market.ui.open_cart')}
           >
             <CartIcon size={22} aria-hidden />
-            {cartItems.length > 0 && (
-              <span className="lf-cap absolute -right-1 -top-1 flex h-6 min-w-6 items-center justify-center rounded-full bg-primary px-1 font-bold text-primary-foreground">
-                {cartItems.length}
+            {inCart > 0 && (
+              <span className="lf-cap absolute -right-1 -top-1 flex h-6 min-w-6 items-center justify-center rounded-full bg-primary px-1 font-bold text-primary-foreground" style={{ fontVariantNumeric: 'tabular-nums' }}>
+                {inCart}
               </span>
             )}
           </button>
@@ -193,7 +57,7 @@ export default function Market() {
 
         {/* Four equal tabs, icon over word */}
         <div className="mx-auto max-w-screen-md" style={{ padding: '0 var(--lf-gut) 10px' }}>
-          <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+          <Tabs value={activeTab} onValueChange={(v) => { setActiveTab(v); setShopView('list'); }} className="w-full">
             <TabsList data-guide="market-tabs" className="grid h-auto w-full grid-cols-4 gap-1 rounded-[var(--lf-r)] border border-border bg-muted p-1">
               {tabs.map((tab) => (
                 <TabsTrigger
@@ -217,37 +81,15 @@ export default function Market() {
             <MarketPriceIntelligence />
           </TabsContent>
 
-          <TabsContent value="browse" className="mt-0 space-y-4 focus-visible:outline-none">
-            <MarketplaceHeader
-              searchQuery={searchQuery}
-              onSearchChange={setSearchQuery}
-              onCartClick={() => setCartOpen(true)}
-              cartItemCount={cartItems.length}
-            />
-            {products.length > 0 ? (
-              <>
-                <CategoryFilter
-                  categories={categories}
-                  selectedCategory={selectedCategory}
-                  onCategorySelect={setSelectedCategory}
-                />
-                <ProductGrid
-                  products={products}
-                  loading={loading}
-                  wishlistItems={wishlistItems}
-                  onProductClick={setSelectedProduct}
-                  onAddToCart={addToCart}
-                  onToggleWishlist={toggleWishlist}
-                />
-              </>
-            ) : (
-              <EmptyStateCard icon={ShoppingBag} title={t('market.ui.soon_title')} description={t('market.ui.soon_body')} />
-            )}
+          {/* Shop: the tenant's products, product page, cart and order step, all inside this tab */}
+          <TabsContent value="browse" className="mt-0 focus-visible:outline-none">
+            <ShopBrowse view={shopView} onView={setShopView} onOrdersClick={() => setActiveTab('orders')}
+              emptyTitle={t('market.ui.soon_title')} emptyBody={t('market.ui.soon_body')} />
           </TabsContent>
 
           <TabsContent value="orders" className="mt-0 focus-visible:outline-none">
             {user ? (
-              <OrderManagement userId={user.id} />
+              <ShopOrders emptyTitle={t('market.ui.no_orders')} emptyBody={t('market.ui.no_orders_hint')} />
             ) : (
               <EmptyStateCard icon={Package} title={t('market.ui.login_title')} description={t('market.ui.login_orders')} />
             )}
@@ -262,30 +104,6 @@ export default function Market() {
           </TabsContent>
         </Tabs>
       </div>
-
-      {selectedProduct && (
-        <ProductDetails
-          productId={selectedProduct}
-          onClose={() => setSelectedProduct(null)}
-          onAddToCart={addToCart}
-          isInWishlist={wishlistItems.includes(selectedProduct)}
-          onToggleWishlist={toggleWishlist}
-        />
-      )}
-
-      <ShoppingCart
-        open={cartOpen}
-        onClose={() => setCartOpen(false)}
-        cartItems={cartItems}
-        onUpdateQuantity={async (itemId, quantity) => {
-          await supabase.from('cart_items').update({ quantity }).eq('id', itemId);
-          fetchCartItems();
-        }}
-        onRemoveItem={async (itemId) => {
-          await supabase.from('cart_items').delete().eq('id', itemId);
-          fetchCartItems();
-        }}
-      />
     </div>
   );
 }

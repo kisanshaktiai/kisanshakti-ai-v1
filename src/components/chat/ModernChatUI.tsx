@@ -15,7 +15,9 @@ import { RecommendationCards, type VisionAnalysisResult } from './Recommendation
 import { DiagnosisOnlyCard } from './DiagnosisOnlyCard';
 import { SuggestionTypeSelector, type SuggestionType } from './SuggestionTypeSelector';
 import { DecisionBrainCards, type DecisionBrainResponse } from './DecisionBrainCards';
-import { AdvisorCard, type AdvisorCardData } from './AdvisorCard';
+import { AdvisorCard, type AdvisorCardData, type AdvisorCart } from './AdvisorCard';
+import { useShopCart } from '@/living/shop/shopCart';
+import { useNavigate } from 'react-router-dom';
 import { DataAuditCards, type DataAudit } from './DataAuditCards';
 import { ClarificationOptionsUI } from './ClarificationOptionsUI';
 import { DiagnosticEscalationUI } from './DiagnosticEscalationUI';
@@ -161,6 +163,7 @@ const cleanUserMessageContent = (content: string): string => {
 export function ModernChatUI({ message, onCopy, onLike, onShare, onPlay, onSuggestionSelect, onClarificationSelect, onTakePhoto, isLoadingSuggestion }: ModernChatUIProps) {
   const { t, i18n } = useTranslation();
   const isUser = message.role === 'user';
+  const navigate = useNavigate();
   const currentLanguage = i18n.language || 'hi';
   
   // Get consistent gradient and glow based on message id hash
@@ -311,6 +314,14 @@ export function ModernChatUI({ message, onCopy, onLike, onShare, onPlay, onSugge
   const spokenText = advisorCard
     ? [advisorCard.greeting, advisorCard.what_happened, advisorCard.why, advisorCard.how_to_fix, ...(advisorCard.how_lines ?? [])].filter(Boolean).join('. ')
     : message.content;
+  // The chat's product tiles add to the same cart as the Shop; "View cart" opens the Shop on its cart.
+  const cartLines = useShopCart((s) => s.lines);
+  const setCartQuantity = useShopCart((s) => s.setQuantity);
+  const chatCart: AdvisorCart = {
+    quantities: Object.fromEntries(cartLines.map((l) => [l.id, l.quantity])),
+    setQuantity: (p, q) => { if (p.tenant_product_id) setCartQuantity({ id: p.tenant_product_id, name: p.name, company: p.company, price: p.price ?? null, unit: p.unit, image: p.image_url }, q); },
+    open: () => navigate('/app/market?tab=browse&view=cart'),
+  };
   const hasDecisionBrainResponse = !isUser && message.decisionBrainResponse;
   const hasDataAudit = !isUser && message.dataAudit;
   
@@ -624,7 +635,7 @@ export function ModernChatUI({ message, onCopy, onLike, onShare, onPlay, onSugge
             </>
           ) : advisorCard ? (
             <>
-              <AdvisorCard data={advisorCard} />
+              <AdvisorCard data={advisorCard} cart={chatCart} />
               <div className="flex items-center justify-between text-xs mt-2 opacity-60 text-muted-foreground px-3 pb-2.5">
                 <span>{new Date(message.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
               </div>
