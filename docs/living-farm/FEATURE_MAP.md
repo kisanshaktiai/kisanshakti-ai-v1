@@ -429,3 +429,7 @@ Two links corrected (2026-11-30):
 - `components/chat/AdvisorCard.tsx`: "Show products" now opens the catalogue in the chat itself: a two-column grid of tiles (photo, name, company, pack-size chips). No sheet, no sideways scroll.
 - Buying is built but not live: a tile shows the price, "Add to cart" and a − n + stepper, and a "View cart" bar appears, only when the product carries `tenant_product_id` and the chat screen passes a `cart`. The server sends neither yet, so live answers show the catalogue view-only.
 - New keys `chatCards.cards.addToCart`, `viewCart` in en/hi/mr.
+
+## 2026-12-10 — Chat: plain-text answers laid out cleanly
+- `components/chat/ModernChatUI.tsx` (`formatAIResponse` and the user bubble): the text formatter no longer breaks a line after every colon (a ratio like 120:60:40 was shown as three lines), no longer colours lines by Marathi/English keywords (whole paragraphs turned green or grey), and no longer boxes a sentence that starts with a number. List items written mid-line start their own line with a dot; numbered items get a number chip; text uses the Living Farm size; digits of Indian scripts show as 0-9. The user bubble lost its doubled padding.
+- Display only. The words of the answer come from the chat function and are unchanged.

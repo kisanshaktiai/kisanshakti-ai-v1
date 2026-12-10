@@ -205,27 +205,27 @@ export function ModernChatUI({ message, onCopy, onLike, onShare, onPlay, onSugge
       /^[•\-\*]\s*$/,                                     // Empty bullet point
     ];
     
-    // Step 1: Clean markdown symbols
+    // Step 1: Clean markdown symbols; digits of Indian scripts are shown as 0-9 like the rest of the app.
     let formatted = text
       .replace(/\*\*(.*?)\*\*/g, '$1')  // Remove **bold**
       .replace(/\*(.*?)\*/g, '$1')      // Remove *italic*
       .replace(/^#{1,6}\s+/gm, '')      // Remove ## headers
-      .replace(/^-{3,}$/gm, '');        // Remove --- separators
-    
-    // Step 2: Force newlines before numbered points
+      .replace(/^-{3,}$/gm, '')         // Remove --- separators
+      .replace(/[\u0966-\u096F\u09E6-\u09EF\u0A66-\u0A6F\u0AE6-\u0AEF\u0B66-\u0B6F\u0BE6-\u0BEF\u0C66-\u0C6F\u0CE6-\u0CEF\u0D66-\u0D6F]/g,
+        (d) => String((d.charCodeAt(0) - 0x66) & 0x0f));
+
+    // Step 2: A list item written in the middle of a line ("... per hectare. - next item") starts its own line.
+    // Nothing else is split: a ratio such as 120:60:40 or N:P2O5:K2O stays together on its line.
     formatted = formatted
-      .replace(/([^\n\d])(\d+\.)\s+/g, '$1\n$2 ')
-      .replace(/([^\n])([१२३४५६७८९०]+\.)\s+/g, '$1\n$2 ')
-      .replace(/([^\n])([•·\-])\s+(?=[A-Za-z\u0900-\u097F])/g, '$1\n$2 ')
-      .replace(/([^\n])(🟢|🟡|🔴|🟣|🔵|⚠️|✅|ℹ️|🌱|💧|🌾|📅|🎯|💰|📊|🏦|💵)/g, '$1\n\n$2')
-      .replace(/([।:])(\s*)(?=[A-Za-z\u0900-\u097F])/g, '$1\n');
-    
+      .replace(/([.:।])[ \t]+([•·\-])[ \t]+(?=\S)/g, '$1\n$2 ')
+      .replace(/([^\n])(🟢|🟡|🔴|🟣|🔵|⚠️|✅|ℹ️|🌱|💧|🌾|📅|🎯|💰|📊|🏦|💵)/g, '$1\n\n$2');
+
     // Step 3: Clean up multiple newlines
     formatted = formatted
       .replace(/\n{3,}/g, '\n\n')
       .replace(/^\n+/, '')
       .trim();
-    
+
     // Step 4: Split into lines and filter out placeholder lines
     const lines = formatted.split('\n').filter(line => {
       const trimmed = line.trim();
@@ -258,31 +258,35 @@ export function ModernChatUI({ message, onCopy, onLike, onShare, onPlay, onSugge
       ];
     }
     
-    // Step 6: Render remaining lines
+    // Step 6: Render. Plain reading text in one colour and one size (Living Farm scale): paragraphs, list items
+    // with a dot or their number in a fixed column, and emoji lines as small headings. No colouring by keyword:
+    // words differ in every language, so a keyword rule colours the wrong lines.
     return lines.map((line, idx) => {
       const trimmedLine = line.trim();
       if (!trimmedLine) {
-        return <div key={idx} className="h-2" />;
+        return <div key={idx} className="h-2.5" />;
       }
-      
-      const isNumberedPoint = /^(\d+\.|[१२३४५६७८९०]+\.)/.test(trimmedLine);
-      const isBulletPoint = /^[•·\-\*]/.test(trimmedLine);
+
+      const numbered = trimmedLine.match(/^(\d{1,2})[.)]\s+(.+)$/);
+      const bullet = trimmedLine.match(/^[•·\-\*]\s+(.+)$/);
       const isEmojiSection = /^[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/u.test(trimmedLine);
-      const isCostLine = /₹|रू|cost|price|savings/i.test(trimmedLine);
-      const isHighlight = /expected|increase|benefit|लाभ|फायदा|वाढ/i.test(trimmedLine);
-      
+      const base = 'lf-lab break-words font-normal text-foreground';
+      const style = { lineHeight: 1.6, fontVariantNumeric: 'tabular-nums' } as const;
+
+      if (numbered || bullet) {
+        return (
+          <div key={idx} className={cn(base, 'mb-1.5 flex gap-2.5 last:mb-0')} style={style}>
+            {numbered ? (
+              <span className="lf-cap mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-primary/10 font-bold text-primary">{numbered[1]}</span>
+            ) : (
+              <span aria-hidden className="mt-[0.6em] h-1.5 w-1.5 shrink-0 rounded-full bg-primary/60" />
+            )}
+            <span className="min-w-0 flex-1">{numbered ? numbered[2] : bullet![1]}</span>
+          </div>
+        );
+      }
       return (
-        <div 
-          key={idx} 
-          className={cn(
-            "mb-1.5 last:mb-0 leading-relaxed text-sm md:text-base",
-            isNumberedPoint && "pl-4 border-l-2 border-primary/40 ml-1 py-0.5 bg-primary/5 rounded-r",
-            isBulletPoint && "pl-4 ml-1",
-            isEmojiSection && "font-semibold mt-3 first:mt-0 text-foreground",
-            isCostLine && "text-success font-medium",
-            isHighlight && "text-primary/90"
-          )}
-        >
+        <div key={idx} className={cn(base, 'mb-1.5 last:mb-0', isEmojiSection && 'mt-3 font-semibold first:mt-0')} style={style}>
           {trimmedLine}
         </div>
       );
@@ -757,14 +761,15 @@ export function ModernChatUI({ message, onCopy, onLike, onShare, onPlay, onSugge
               {!isPlaceholderContent && (
                 <div 
                   className={cn(
-                    "relative z-10 px-4 py-3",
-                    isUser ? "text-primary-foreground" : "text-foreground",
+                    "relative z-10",
+                    // the user bubble already has its own padding
+                    isUser ? "text-primary-foreground" : "px-4 py-3 text-foreground",
                     message.imageUrl && "pt-2"
                   )}
                   data-message-id={message.id}
                 >
                   {isUser ? (
-                    <span className="text-sm md:text-base leading-relaxed whitespace-pre-wrap break-words">
+                    <span className="lf-lab font-normal whitespace-pre-wrap break-words" style={{ lineHeight: 1.5 }}>
                       {/* CRITICAL FIX: Clean user messages - remove [obs_keys:...] patterns and deduplicate */}
                       {cleanUserMessageContent(message.content)}
                     </span>
@@ -792,7 +797,7 @@ export function ModernChatUI({ message, onCopy, onLike, onShare, onPlay, onSugge
               {/* Timestamp, Token Usage & Trace ID */}
               <div className={cn(
                 "flex items-center justify-between text-xs mt-1 opacity-60",
-                isUser ? "text-primary-foreground/80 px-4 pb-3" : "text-muted-foreground px-3 pb-2.5"
+                isUser ? "text-primary-foreground/80" : "text-muted-foreground px-3 pb-2.5"
               )}>
                 <span>
                   {new Date(message.timestamp).toLocaleTimeString([], { 
