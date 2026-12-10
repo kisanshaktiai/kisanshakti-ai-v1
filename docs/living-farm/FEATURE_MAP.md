@@ -440,3 +440,9 @@ Two links corrected (2026-11-30):
 - `components/chat/ModernChatUI.tsx`: the answer card's product tiles add to the same cart; "View cart" opens the Shop cart.
 - Needs from the backend: `farmer_place_order` in the database (until then the order step says ordering is not open yet); tenant product id and price on chat products; farmers allowed to read their tenant's `products` and their own `sales_orders`.
 - New keys `market.shop.*` in en/hi/mr.
+
+## 2026-12-11 — Shop: reads through farmer routes, and says so when the read is refused
+- Live finding (2026-12-10 18:40 UTC): the farmer app's read of `products` and `sales_orders` is refused with 401, because the `anon` role may not execute `has_tenant_access()` used by those tables' read rules. The Shop then showed "coming soon".
+- `living/shop/useShopProducts.ts`: products come from the database route `farmer_shop_products` and orders from `farmer_my_orders` when they exist; the direct table read is the fallback.
+- `living/shop/ShopBrowse.tsx`, `ShopOrders.tsx`: a refused or failed read shows "Could not load" with Try again, not "coming soon".
+- The two routes are NOT in the database yet (SQL handed over for review: shop_read_routes.sql).

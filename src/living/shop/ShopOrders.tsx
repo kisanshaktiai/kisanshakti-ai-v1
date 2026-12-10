@@ -11,9 +11,19 @@ const STEPS = ['pending', 'confirmed', 'shipped', 'delivered'] as const;
 /** The farmer's orders: number, date, amount, and a four-dot line showing how far the order has got. */
 export function ShopOrders({ emptyTitle, emptyBody }: { emptyTitle: string; emptyBody: string }) {
   const { t, i18n } = useTranslation();
-  const { data, isLoading } = useShopOrders(true);
+  const { data, isLoading, isError, refetch, isFetching } = useShopOrders(true);
   if (isLoading) {
     return <ul className="space-y-2" aria-busy="true">{[0, 1, 2].map((i) => <li key={i} className="h-24 rounded-[var(--lf-r)] border border-border bg-muted/60" />)}</ul>;
+  }
+  if (isError) {
+    return (
+      <div className="flex flex-col items-center gap-2 px-4 py-12 text-center">
+        <span className="grid h-20 w-20 place-items-center rounded-[32%] bg-warning/10 text-warning"><Package className="h-10 w-10" aria-hidden /></span>
+        <h2 className="lf-head mt-2">{t('market.shop.orders_failed')}</h2>
+        <p className="lf-lab max-w-xs font-normal text-muted-foreground">{t('market.shop.load_failed_hint')}</p>
+        <button type="button" onClick={() => refetch()} disabled={isFetching} className="lf-lab mt-3 rounded-full bg-primary px-6 text-primary-foreground disabled:opacity-50" style={{ minHeight: 'var(--lf-tap)' }}>{t('common.try_again')}</button>
+      </div>
+    );
   }
   if (!data || data.length === 0) {
     return (

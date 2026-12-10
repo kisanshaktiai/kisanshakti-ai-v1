@@ -313,7 +313,10 @@
         "shipped": "On the way",
         "delivered": "Delivered",
         "cancelled": "Cancelled"
-      }
+      },
+      "load_failed": "Could not load the shop",
+      "orders_failed": "Could not load your orders",
+      "load_failed_hint": "Check the network and try again."
     }
   },
   "__qa": {

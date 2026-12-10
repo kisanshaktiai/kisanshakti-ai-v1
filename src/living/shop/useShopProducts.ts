@@ -46,6 +46,27 @@ const firstImage = (own: unknown, master: unknown): string | null => {
   return typeof url === 'string' ? url : null;
 };
 
+type RpcResult = { data: unknown; error: { code?: string; message: string } | null };
+/** Database routes newer than the generated types are called by name. */
+const callRoute = (fn: string, args?: Json): Promise<RpcResult> =>
+  (supabase.rpc as unknown as (f: string, a?: Json) => Promise<RpcResult>).call(supabase, fn, args);
+/** PGRST202 / 42883: the route is not in the database yet. */
+const routeMissing = (e: { code?: string } | null) => e?.code === 'PGRST202' || e?.code === '42883';
+const packList = (v: unknown): string[] => (Array.isArray(v)
+  ? v.map((x) => (typeof x === 'string' ? x : str((x as Json | null)?.size ?? (x as Json | null)?.label))).filter(Boolean) : []);
+
+/** One row of the route `farmer_shop_products` as a Shop item. */
+function fromRoute(r: Json): ShopItem {
+  const price = Number(r.price_per_unit);
+  return {
+    id: str(r.id), name: str(r.name), brand: r.brand ? str(r.brand) : null, company: r.company_name ? str(r.company_name) : null,
+    description: text(r.description), price: Number.isFinite(price) && price > 0 ? price : null, unit: r.unit_type ? str(r.unit_type) : null,
+    image: firstImage(r.images, r.master_images), packs: packList(r.pack_sizes), categoryId: r.category_id ? str(r.category_id) : null,
+    inStock: r.availability_status !== 'out_of_stock',
+    contains: text(r.active_ingredients), howToUse: text(r.dosage_instructions), method: text(r.application_method), safety: text(r.safety_precautions),
+  };
+}
+
 const COLUMNS = 'id, name, brand, description, images, price_per_unit, unit_type, category_id, availability_status, active_ingredients, dosage_instructions, application_method, safety_precautions, master_product_id, company_id';
 
 /**
@@ -58,6 +79,16 @@ export function useShopProducts() {
     queryKey: ['shop-products'],
     staleTime: 5 * 60 * 1000,
     queryFn: async (): Promise<{ items: ShopItem[]; categories: Array<{ id: string; name: string }> }> => {
+      // The farmer route first (it reads with the verified PIN session); the direct table read is the
+      // fallback for a database that does not have the route yet.
+      const route = await callRoute('farmer_shop_products');
+      if (!route.error && Array.isArray(route.data)) {
+        const rowsR = route.data as Json[];
+        const seen = new Map<string, string>();
+        for (const r of rowsR) if (r.category_id && r.category_name) seen.set(str(r.category_id), str(r.category_name));
+        return { items: rowsR.map(fromRoute).filter((p) => p.name), categories: Array.from(seen, ([id, name]) => ({ id, name })) };
+      }
+      if (route.error && !routeMissing(route.error)) throw new Error(route.error.message);
       const { data, error } = await supabase.from('products').select(COLUMNS).eq('is_active', true).order('name').limit(500);
       if (error) throw error;
       const rows = (data ?? []) as unknown as Json[];
@@ -76,8 +107,7 @@ export function useShopProducts() {
       const company = new Map(list(companies).map((c) => [str(c.id), str(c.name)]));
       const items: ShopItem[] = rows.map((r) => {
         const m = master.get(str(r.master_product_id));
-        const packs = Array.isArray(m?.available_pack_sizes)
-          ? (m.available_pack_sizes as unknown[]).map((x) => (typeof x === 'string' ? x : str((x as Json | null)?.size ?? (x as Json | null)?.label))).filter(Boolean) : [];
+        const packs = packList(m?.available_pack_sizes);
         const price = Number(r.price_per_unit);
         return {
           id: str(r.id), name: str(r.name), brand: r.brand ? str(r.brand) : null,
@@ -94,18 +124,23 @@ export function useShopProducts() {
   });
 }
 
+export interface ShopOrder { id: string; order_number: string; order_status: string; payment_status: string; payment_method: string | null; total_amount: number; created_at: string }
+
 /** The farmer's own orders, newest first. */
 export function useShopOrders(enabled: boolean) {
   return useQuery({
     queryKey: ['shop-orders'],
     enabled,
     staleTime: 60 * 1000,
-    queryFn: async () => {
+    queryFn: async (): Promise<ShopOrder[]> => {
+      const route = await callRoute('farmer_my_orders');
+      if (!route.error && Array.isArray(route.data)) return route.data as ShopOrder[];
+      if (route.error && !routeMissing(route.error)) throw new Error(route.error.message);
       const { data, error } = await supabase.from('sales_orders')
         .select('id, order_number, order_status, payment_status, payment_method, total_amount, created_at')
         .order('created_at', { ascending: false }).limit(50);
       if (error) throw error;
-      return (data ?? []) as Array<{ id: string; order_number: string; order_status: string; payment_status: string; payment_method: string | null; total_amount: number; created_at: string }>;
+      return (data ?? []) as ShopOrder[];
     },
   });
 }
@@ -115,9 +150,7 @@ export function useShopOrders(enabled: boolean) {
  * `requestId` is the same for one checkout, so a repeated tap on a weak network cannot make two orders.
  */
 export async function placeShopOrder(lines: Array<{ id: string; quantity: number }>, requestId: string, notes: string) {
-  // the route is newer than the generated database types, so it is called by name
-  const rpc = supabase.rpc as unknown as (fn: string, args: Json) => Promise<{ data: unknown; error: { code?: string; message: string } | null }>;
-  const { data, error } = await rpc.call(supabase, 'farmer_place_order', {
+  const { data, error } = await callRoute('farmer_place_order', {
     p_items: lines.map((l) => ({ product_id: l.id, quantity: l.quantity })),
     p_request_id: requestId,
     p_delivery_address: null,
@@ -125,8 +158,7 @@ export async function placeShopOrder(lines: Array<{ id: string; quantity: number
   });
   if (error) {
     // PGRST202 / 42883: the route is not in the database yet
-    const notReady = error.code === 'PGRST202' || error.code === '42883';
-    throw Object.assign(new Error(error.message), { notReady });
+    throw Object.assign(new Error(error.message), { notReady: routeMissing(error) });
   }
   return data as { order_id: string; order_number: string; total_amount: number };
 }

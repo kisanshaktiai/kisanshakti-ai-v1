@@ -46,7 +46,7 @@ export function ShopBrowse({ view, onView, onOrdersClick, emptyTitle, emptyBody 
 }) {
   const { t, i18n } = useTranslation();
   const qc = useQueryClient();
-  const { data, isLoading } = useShopProducts();
+  const { data, isLoading, isError, refetch, isFetching } = useShopProducts();
   const lines = useShopCart((s) => s.lines);
   const setQuantity = useShopCart((s) => s.setQuantity);
   const clear = useShopCart((s) => s.clear);
@@ -221,6 +221,16 @@ export function ShopBrowse({ view, onView, onOrdersClick, emptyTitle, emptyBody 
       <ul className="grid grid-cols-2 gap-2" aria-busy="true">
         {[0, 1, 2, 3].map((i) => <li key={i} className="aspect-[3/4] rounded-[var(--lf-r)] border border-border bg-muted/60" />)}
       </ul>
+    );
+  }
+  if (isError) {
+    return (
+      <div className="flex flex-col items-center gap-2 px-4 py-12 text-center">
+        <span className="grid h-20 w-20 place-items-center rounded-[32%] bg-warning/10 text-warning"><ShoppingBag className="h-10 w-10" aria-hidden /></span>
+        <h2 className="lf-head mt-2">{t('market.shop.load_failed')}</h2>
+        <p className="lf-lab max-w-xs font-normal text-muted-foreground">{t('market.shop.load_failed_hint')}</p>
+        <button type="button" onClick={() => refetch()} disabled={isFetching} className="lf-lab mt-3 rounded-full bg-primary px-6 text-primary-foreground disabled:opacity-50" style={tap}>{t('common.try_again')}</button>
+      </div>
     );
   }
   if (items.length === 0) {
