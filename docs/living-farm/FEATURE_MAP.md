@@ -424,3 +424,8 @@ Two links corrected (2026-11-30):
 - `components/chat/AdvisorCard.tsx`: the collapsed "Products available in the market" list is now a "Show products" pill with the count; tapping opens a bottom sheet (land-picker pattern) with one card per product: photo (80 px, placeholder when none), name, company, pack sizes as chips, and the licensed-dealer note. No prices. Same data as before (`advisor_card.products` from the server); nothing is fetched or filtered differently yet.
 - New key `chatCards.cards.showProducts` in en/hi/mr `chat-cards.json`.
 - Not done yet (server): fetch on tap, tenant catalogue mode, "how much you need".
+
+## 2026-12-10 — Chat answer card: product catalogue inside the chat (replaces the bottom sheet)
+- `components/chat/AdvisorCard.tsx`: "Show products" now opens the catalogue in the chat itself: a two-column grid of tiles (photo, name, company, pack-size chips). No sheet, no sideways scroll.
+- Buying is built but not live: a tile shows the price, "Add to cart" and a − n + stepper, and a "View cart" bar appears, only when the product carries `tenant_product_id` and the chat screen passes a `cart`. The server sends neither yet, so live answers show the catalogue view-only.
+- New keys `chatCards.cards.addToCart`, `viewCart` in en/hi/mr.

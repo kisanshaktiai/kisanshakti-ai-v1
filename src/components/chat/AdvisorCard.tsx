@@ -16,14 +16,95 @@
  */
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChevronDown, Sprout, HelpCircle, Wrench, Ban, Package, Info, Leaf, FileCheck } from 'lucide-react';
+import { ChevronDown, Sprout, HelpCircle, Wrench, Ban, Package, Info, Leaf, FileCheck, Minus, Plus, ShoppingCart } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from '@/components/ui/drawer';
 import '@/living/living.css';
 
 export interface AdvisorProduct {
   name: string; brand?: string | null; company?: string | null;
   pack_sizes?: string | null; image_url?: string | null; product_id?: string | null;
+  /** Set only when the farmer's tenant sells this product: the tenant's own product row and its price. */
+  tenant_product_id?: string | null; price?: number | null; unit?: string | null;
+}
+
+/** The cart the chat adds to. Passed in by the chat screen; without it the catalogue is view-only. */
+export interface AdvisorCart {
+  /** quantity in the cart per tenant product id */
+  quantities: Record<string, number>;
+  setQuantity: (product: AdvisorProduct, quantity: number) => void;
+  open: () => void;
+}
+
+const tapSize = { minHeight: 'var(--lf-tap)', minWidth: 'var(--lf-tap)' } as const;
+
+/** The product catalogue shown inside the chat: two tiles per row with photo, name, company, pack sizes,
+ *  and, for products the farmer's tenant sells, the price and an Add to cart button that becomes a − n + stepper. */
+function ProductCatalogue({ products, language, cart, note, addLabel, cartLabel }: {
+  products: AdvisorProduct[]; language: string; cart?: AdvisorCart; note: string; addLabel: string; cartLabel: string;
+}) {
+  const money = (() => { try { return new Intl.NumberFormat(`${language || 'en'}-IN-u-nu-latn`, { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }); } catch { return null; } })();
+  const inCart = cart ? products.reduce((n, p) => n + (p.tenant_product_id ? cart.quantities[p.tenant_product_id] ?? 0 : 0), 0) : 0;
+  return (
+    <div className="pt-3">
+      <ul className="grid grid-cols-2 gap-2">
+        {products.map((p, i) => {
+          const packs = (p.pack_sizes ?? '').split(/[,;|]/).map((x) => x.trim()).filter(Boolean);
+          const canBuy = !!cart && !!p.tenant_product_id;
+          const qty = canBuy ? cart.quantities[p.tenant_product_id as string] ?? 0 : 0;
+          return (
+            <li key={p.product_id ?? i} className="flex min-w-0 flex-col overflow-hidden rounded-[var(--lf-r)] border border-border bg-card">
+              {p.image_url ? (
+                <img src={p.image_url} alt="" loading="lazy" className="aspect-[4/3] w-full bg-muted object-contain" />
+              ) : (
+                <span className="grid aspect-[4/3] w-full place-items-center bg-muted" aria-hidden><Package className="h-8 w-8 text-muted-foreground" /></span>
+              )}
+              <div className="flex min-w-0 flex-1 flex-col gap-1 p-2.5">
+                <span className="lf-lab line-clamp-2 break-words text-foreground">{p.name}</span>
+                {p.company && <span className="lf-cap truncate text-muted-foreground">{p.company}</span>}
+                {packs.length > 0 && (
+                  <span className="flex flex-wrap gap-1">
+                    {packs.slice(0, 3).map((x) => (
+                      <span key={x} className="lf-cap rounded-full border border-border bg-background px-2 py-0.5 font-semibold text-foreground" style={{ fontVariantNumeric: 'tabular-nums' }}>{x}</span>
+                    ))}
+                    {packs.length > 3 && <span className="lf-cap px-1 py-0.5 text-muted-foreground">+{packs.length - 3}</span>}
+                  </span>
+                )}
+                {canBuy && (
+                  <div className="mt-auto pt-1.5">
+                    {p.price != null && p.price > 0 && money && (
+                      <p className="lf-lab pb-1.5 text-foreground" style={{ fontVariantNumeric: 'tabular-nums' }}>
+                        {money.format(p.price)}{p.unit ? <span className="lf-cap font-normal text-muted-foreground"> / {p.unit}</span> : null}
+                      </p>
+                    )}
+                    {qty === 0 ? (
+                      <button type="button" onClick={() => cart.setQuantity(p, 1)}
+                        className="lf-lab flex w-full items-center justify-center gap-1.5 rounded-full bg-primary px-3 text-primary-foreground active:opacity-90" style={tapSize}>
+                        <Plus size={18} aria-hidden />{addLabel}
+                      </button>
+                    ) : (
+                      <div className="flex items-center justify-between rounded-full border border-primary/40 bg-primary/10">
+                        <button type="button" aria-label="−" onClick={() => cart.setQuantity(p, qty - 1)} className="grid place-items-center rounded-full text-primary" style={tapSize}><Minus size={18} aria-hidden /></button>
+                        <span className="lf-lab text-foreground" style={{ fontVariantNumeric: 'tabular-nums' }} aria-live="polite">{qty}</span>
+                        <button type="button" aria-label="+" onClick={() => cart.setQuantity(p, qty + 1)} className="grid place-items-center rounded-full text-primary" style={tapSize}><Plus size={18} aria-hidden /></button>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      {cart && inCart > 0 && (
+        <button type="button" onClick={cart.open}
+          className="lf-lab mt-2.5 flex w-full items-center justify-center gap-2 rounded-full bg-foreground px-4 text-background active:opacity-90" style={tapSize}>
+          <ShoppingCart size={18} aria-hidden />{cartLabel}
+          <span className="lf-cap rounded-full bg-background px-2 py-0.5 font-bold text-foreground" style={{ fontVariantNumeric: 'tabular-nums' }}>{inCart}</span>
+        </button>
+      )}
+      <p className="lf-cap pt-2.5 text-muted-foreground">{note}</p>
+    </div>
+  );
 }
 export interface AdvisorCardData {
   version: number; language: string;
@@ -61,7 +142,7 @@ function Section({ icon: Icon, label, children, tone = 'default', lead = false }
   );
 }
 
-export function AdvisorCard({ data }: { data: AdvisorCardData }) {
+export function AdvisorCard({ data, cart }: { data: AdvisorCardData; cart?: AdvisorCart }) {
   // The bundle is merged into the default namespace under `chatCards`, so the keys are read with that prefix.
   const { t } = useTranslation(undefined, { keyPrefix: 'chatCards' });
   const [showExtras, setShowExtras] = useState(false);
@@ -153,50 +234,23 @@ export function AdvisorCard({ data }: { data: AdvisorCardData }) {
         </div>
       )}
 
-      {/* 6. market products — never shown directly: a "Show products" button opens them in a bottom sheet */}
+      {/* 6. market products — never shown directly. "Show products" opens the catalogue right here in the chat
+          (WhatsApp-catalogue style): a two-column grid of product tiles, no sheet and no sideways scroll. */}
       {data.products?.length > 0 && (
         <div className="border-t border-border px-4 py-3">
-          <button type="button" onClick={() => setShowProducts(true)} aria-haspopup="dialog"
+          <button type="button" onClick={() => setShowProducts((v) => !v)} aria-expanded={showProducts}
             className="lf-landsel w-full border-primary/40 bg-primary/10 text-primary" style={{ flex: 'none' }}>
             <Package size={20} aria-hidden className="shrink-0" />
             <span>{t('cards.showProducts', { defaultValue: 'Show products' })}</span>
             <span className="lf-cap rounded-full bg-primary px-2 py-0.5 font-bold text-primary-foreground" style={{ flex: 'none', fontVariantNumeric: 'tabular-nums' }}>{data.products.length}</span>
+            <ChevronDown size={18} aria-hidden className={cn('shrink-0 transition-transform motion-reduce:transition-none', showProducts && 'rotate-180')} />
           </button>
-          <Drawer open={showProducts} onOpenChange={setShowProducts}>
-            <DrawerContent>
-              <DrawerHeader><DrawerTitle className="lf-head">{t('cards.marketProducts', { defaultValue: 'Products available in the market' })}</DrawerTitle></DrawerHeader>
-              <div className="overflow-y-auto px-4" style={{ maxHeight: '62vh', paddingBottom: 'calc(1rem + var(--safe-bottom))' }}>
-                <ul className="space-y-2">
-                  {data.products.map((p, i) => {
-                    const packs = (p.pack_sizes ?? '').split(/[,;|]/).map((x) => x.trim()).filter(Boolean);
-                    return (
-                      <li key={p.product_id ?? i} className="flex items-start gap-3 rounded-[var(--lf-r)] border border-border bg-card p-3">
-                        {p.image_url ? (
-                          <img src={p.image_url} alt="" loading="lazy" className="h-20 w-20 shrink-0 rounded-2xl bg-muted object-contain" />
-                        ) : (
-                          <span className="grid h-20 w-20 shrink-0 place-items-center rounded-2xl bg-muted" aria-hidden>
-                            <Package className="h-7 w-7 text-muted-foreground" />
-                          </span>
-                        )}
-                        <span className="min-w-0 flex-1">
-                          <span className="lf-lab block break-words text-foreground">{p.name}</span>
-                          {p.company && <span className="lf-cap block break-words text-muted-foreground">{p.company}</span>}
-                          {packs.length > 0 && (
-                            <span className="mt-1.5 flex flex-wrap gap-1.5">
-                              {packs.map((x) => (
-                                <span key={x} className="lf-cap rounded-full border border-border bg-background px-2.5 py-0.5 font-semibold text-foreground" style={{ fontVariantNumeric: 'tabular-nums' }}>{x}</span>
-                              ))}
-                            </span>
-                          )}
-                        </span>
-                      </li>
-                    );
-                  })}
-                </ul>
-                <p className="lf-cap pt-3 text-muted-foreground">{t('cards.productsNote', { defaultValue: 'Shown for reference. Buy from a licensed dealer and read the label.' })}</p>
-              </div>
-            </DrawerContent>
-          </Drawer>
+          {showProducts && (
+            <ProductCatalogue products={data.products} language={data.language} cart={cart}
+              note={t('cards.productsNote', { defaultValue: 'Shown for reference. Buy from a licensed dealer and read the label.' })}
+              addLabel={t('cards.addToCart', { defaultValue: 'Add to cart' })}
+              cartLabel={t('cards.viewCart', { defaultValue: 'View cart' })} />
+          )}
         </div>
       )}
       {/* 7. source and traceability — collapsed. Every claim above can be traced to this row. */}
