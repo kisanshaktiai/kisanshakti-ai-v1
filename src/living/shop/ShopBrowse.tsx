@@ -14,7 +14,7 @@ const toProduct = (p: ShopItem): ShopProduct => ({ id: p.id, name: p.name, compa
 function Photo({ src, className }: { src: string | null | undefined; className?: string }) {
   return src
     ? <img src={src} alt="" loading="lazy" className={cn('bg-muted object-contain', className)} />
-    : <span aria-hidden className={cn('grid place-items-center bg-muted', className)}><Package className="h-8 w-8 text-muted-foreground" /></span>;
+    : <span aria-hidden className={cn('grid place-items-center bg-primary/10', className)}><Package className="h-1/3 w-1/3 max-h-10 max-w-10 text-primary/70" strokeWidth={1.5} /></span>;
 }
 
 /** − n + ; at zero it is a single Add button. */
@@ -68,6 +68,10 @@ export function ShopBrowse({ view, onView, onOrdersClick, emptyTitle, emptyBody 
     return items.filter((p) => (!category || p.categoryId === category)
       && (!q || [p.name, p.brand, p.company, p.contains].some((x) => (x ?? '').toLowerCase().includes(q))));
   }, [items, query, category]);
+  // the tenant's own products first; other companies' products only when the route sends them
+  const others = useMemo(() => shown.filter((p) => !p.own), [shown]);
+  const mine = useMemo(() => shown.filter((p) => p.own), [shown]);
+  const soldBy = (id: string) => { const p = items.find((x) => x.id === id); return p && !p.own && p.seller ? t('market.shop.sold_by', { name: p.seller }) : null; };
   const open = openId ? items.find((p) => p.id === openId) ?? null : null;
   const count = cartCount(lines);
   const total = cartTotal(lines);
@@ -129,6 +133,7 @@ export function ShopBrowse({ view, onView, onOrdersClick, emptyTitle, emptyBody 
                   <Photo src={l.image} className="h-16 w-16 shrink-0 rounded-2xl" />
                   <div className="min-w-0 flex-1">
                     <p className="lf-lab line-clamp-2 break-words text-foreground">{l.name}</p>
+                    {soldBy(l.id) && <p className="lf-cap truncate text-primary">{soldBy(l.id)}</p>}
                     <p className="lf-cap text-muted-foreground" style={num}>
                       {l.price != null ? <>{money(l.price)}{l.unit ? ` / ${l.unit}` : ''}</> : t('market.shop.no_price')}
                     </p>
@@ -185,6 +190,7 @@ export function ShopBrowse({ view, onView, onOrdersClick, emptyTitle, emptyBody 
         <div>
           <h2 className="lf-head break-words">{open.name}</h2>
           {(open.company || open.brand) && <p className="lf-lab font-normal text-muted-foreground">{open.company || open.brand}</p>}
+          {soldBy(open.id) && <p className="lf-cap mt-1 inline-flex rounded-full bg-primary/10 px-2.5 py-0.5 font-semibold text-primary">{soldBy(open.id)}</p>}
           {open.packs.length > 0 && (
             <div className="mt-2 flex flex-wrap gap-1.5">
               {open.packs.map((x) => <span key={x} className="lf-cap rounded-full border border-border bg-card px-2.5 py-0.5 font-semibold text-foreground" style={num}>{x}</span>)}
@@ -262,14 +268,21 @@ export function ShopBrowse({ view, onView, onOrdersClick, emptyTitle, emptyBody 
       {shown.length === 0 ? (
         <p className="lf-lab py-8 text-center font-normal text-muted-foreground">{t('market.ui.no_products')}</p>
       ) : (
-        <ul className="grid grid-cols-2 gap-2">
-          {shown.map((p) => (
+        <div className="space-y-4">
+          {[{ key: 'mine', title: others.length ? t('market.shop.your_seller') : null, list: mine }, { key: 'others', title: t('market.shop.other_sellers'), list: others }]
+            .filter((g) => g.list.length > 0).map((g) => (
+            <section key={g.key} className="space-y-2">
+              {g.title && <h3 className="lf-lab text-foreground">{g.title}</h3>}
+              <ul className="grid grid-cols-2 gap-2">
+                {g.list.map((p) => (
             <li key={p.id} className="flex min-w-0 flex-col overflow-hidden rounded-[var(--lf-r)] border border-border bg-card">
               <button type="button" onClick={() => setOpenId(p.id)} className="flex min-w-0 flex-1 flex-col text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                 <Photo src={p.image} className="aspect-[4/3] w-full" />
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5 px-2.5 pt-2">
                   <span className="lf-lab line-clamp-2 break-words text-foreground">{p.name}</span>
-                  {(p.company || p.brand) && <span className="lf-cap truncate text-muted-foreground">{p.company || p.brand}</span>}
+                  {soldBy(p.id)
+                    ? <span className="lf-cap truncate text-primary">{soldBy(p.id)}</span>
+                    : (p.company || p.brand) && <span className="lf-cap truncate text-muted-foreground">{p.company || p.brand}</span>}
                   <span className="lf-lab mt-auto pt-1 text-foreground" style={num}>
                     {p.price != null ? <>{money(p.price)}{p.unit ? <span className="lf-cap font-normal text-muted-foreground"> / {p.unit}</span> : null}</> : <span className="lf-cap font-normal text-muted-foreground">{t('market.shop.no_price')}</span>}
                   </span>
@@ -281,8 +294,11 @@ export function ShopBrowse({ view, onView, onOrdersClick, emptyTitle, emptyBody 
                   : <p className="lf-cap grid place-items-center text-center text-muted-foreground" style={{ minHeight: 'var(--lf-tap)' }}>{p.inStock ? t('market.shop.ask_seller') : t('market.product.out_of_stock')}</p>}
               </div>
             </li>
+                ))}
+              </ul>
+            </section>
           ))}
-        </ul>
+        </div>
       )}
       {count > 0 && (
         <div className="fixed inset-x-0 z-40 px-[var(--lf-gut)]" style={{ bottom: 'calc(var(--lf-dock-h) + var(--safe-bottom) + 6px)' }}>

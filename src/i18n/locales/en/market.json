@@ -316,7 +316,10 @@
       },
       "load_failed": "Could not load the shop",
       "orders_failed": "Could not load your orders",
-      "load_failed_hint": "Check the network and try again."
+      "load_failed_hint": "Check the network and try again.",
+      "your_seller": "From your seller",
+      "other_sellers": "From other companies",
+      "sold_by": "Sold by {{name}}"
     }
   },
   "__qa": {

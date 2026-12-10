@@ -18,6 +18,10 @@ export interface ShopItem {
   howToUse: string | null;
   method: string | null;
   safety: string | null;
+  /** false when another company sells it (the tenant chose to show products it does not keep) */
+  own: boolean;
+  /** who receives the order, when the route names it */
+  seller: string | null;
 }
 
 type Json = Record<string, unknown>;
@@ -64,6 +68,7 @@ function fromRoute(r: Json): ShopItem {
     image: firstImage(r.images, r.master_images), packs: packList(r.pack_sizes), categoryId: r.category_id ? str(r.category_id) : null,
     inStock: r.availability_status !== 'out_of_stock',
     contains: text(r.active_ingredients), howToUse: text(r.dosage_instructions), method: text(r.application_method), safety: text(r.safety_precautions),
+    own: r.is_own !== false, seller: r.seller_name ? str(r.seller_name) : null,
   };
 }
 
@@ -116,6 +121,7 @@ export function useShopProducts() {
           image: firstImage(r.images, m?.images), packs, categoryId: r.category_id ? str(r.category_id) : null,
           inStock: r.availability_status !== 'out_of_stock',
           contains: text(r.active_ingredients), howToUse: text(r.dosage_instructions), method: text(r.application_method), safety: text(r.safety_precautions),
+          own: true, seller: null,
         };
       }).filter((p) => p.name);
       const categories = list(cats).map((c) => ({ id: str(c.id), name: str(c.name) })).filter((c) => c.name);

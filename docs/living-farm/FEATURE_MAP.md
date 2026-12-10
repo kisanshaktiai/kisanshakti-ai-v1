@@ -446,3 +446,9 @@ Two links corrected (2026-11-30):
 - `living/shop/useShopProducts.ts`: products come from the database route `farmer_shop_products` and orders from `farmer_my_orders` when they exist; the direct table read is the fallback.
 - `living/shop/ShopBrowse.tsx`, `ShopOrders.tsx`: a refused or failed read shows "Could not load" with Try again, not "coming soon".
 - The two routes are NOT in the database yet (SQL handed over for review: shop_read_routes.sql).
+
+## 2026-12-11 — Shop: own products first, other companies' products in their own section
+- `living/shop/useShopProducts.ts`: a Shop item now carries `own` and `seller`, read from the optional route fields `is_own` and `seller_name`; when the route does not send them every product counts as the tenant's own, so today's screen is unchanged.
+- `living/shop/ShopBrowse.tsx`: when the route sends other companies' products the list shows "From your seller" first and "From other companies" below, and the tile, product page and cart line say who sells it. The no-photo tile uses the theme tint.
+- The database does not send these fields yet: `farmer_shop_products` returns only the tenant's own products, no tenant has a catalogue mode, and no `master_companies` row is linked to a tenant.
+- New keys `market.shop.your_seller`, `other_sellers`, `sold_by` in en/hi/mr.
