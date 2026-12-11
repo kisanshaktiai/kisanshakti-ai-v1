@@ -481,3 +481,7 @@ Two links corrected (2026-11-30):
 - `pages/LandManagement.tsx`: the three number tiles are replaced by one header row (back, "My lands", lands · acres · active in one line), which also keeps the top corner free for the helper and language buttons. The search row gains a round Add land button.
 - `components/land/ModernLandCard.tsx`: shorter field picture with the size on it and the current crop as a pill; name with place and survey number on one line; last crop, water, soil and ownership as one row of small facts; four equal actions (soil, satellite, edit, delete) as icon over word. Same data, same actions, same delete confirmation.
 - New key `lands.page_title` in en/hi/mr.
+
+## 2026-12-11 — Land card: taller field picture, whole picture visible
+- `components/land/ModernLandCard.tsx`: the picture frame is 16:9 (about 200 px tall on a 393 px phone, was about 118 px).
+- `components/land/LandThumbnail.tsx`: the satellite picture is requested in the same 16:9 shape (400x225, 640x360 on wide screens, scale 2) so nothing is cut off; the margin round the parcel is 12% (was 25%) so the parcel fills the picture; the outline shown while loading or offline keeps the parcel's real shape and stays fully inside.
