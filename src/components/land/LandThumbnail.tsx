@@ -43,14 +43,22 @@ function generateBoundarySvg(coordinates: number[][]): string {
   minLng -= lngPad;
   maxLng += lngPad;
 
+  // same 16:9 shape as the satellite picture, so the two never jump in size
   const width = 400;
-  const height = 200;
+  const height = 225;
   
-  // Convert coordinates to SVG points
+  // Convert coordinates to SVG points at one scale for both directions, centred,
+  // so the parcel keeps its real shape and is fully inside the picture
+  const lngToMetres = Math.cos(((minLat + maxLat) / 2) * Math.PI / 180);
+  const spanX = (maxLng - minLng) * lngToMetres;
+  const spanY = maxLat - minLat;
+  const scale = Math.min(width / spanX, height / spanY);
+  const offsetX = (width - spanX * scale) / 2;
+  const offsetY = (height - spanY * scale) / 2;
   const points = coordinates.map(([lng, lat]) => {
-    const x = ((lng - minLng) / (maxLng - minLng)) * width;
-    const y = height - ((lat - minLat) / (maxLat - minLat)) * height;
-    return `${x},${y}`;
+    const x = offsetX + (lng - minLng) * lngToMetres * scale;
+    const y = height - offsetY - (lat - minLat) * scale;
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
   }).join(' ');
 
   // SVG with gradient background
@@ -105,7 +113,7 @@ export function LandThumbnail({ boundary, centerPoint, landName, className = '' 
     // No API key yet - return empty
     if (!apiKey) return '';
     
-    const cacheKey = `${landName}-${JSON.stringify(boundary?.coordinates?.[0]?.slice(0, 3))}-${retryCount}`;
+    const cacheKey = `v2-${landName}-${JSON.stringify(boundary?.coordinates?.[0]?.slice(0, 3))}-${retryCount}`;
     
     // Check cache first
     if (urlCache.has(cacheKey)) {
@@ -113,7 +121,9 @@ export function LandThumbnail({ boundary, centerPoint, landName, className = '' 
     }
 
     const isMobile = typeof window !== 'undefined' && window.innerWidth < 640;
-    const imageSize = isMobile ? '400x200' : '600x300';
+    // 16:9, the shape of the frame it is shown in, so the whole picture is visible and nothing is cut off;
+    // scale=2 gives a sharp picture on phone screens
+    const imageSize = isMobile ? '400x225' : '640x360';
 
     // No boundary but has center point
     if (!boundary?.coordinates?.[0]?.length && centerPoint?.coordinates) {
@@ -122,6 +132,7 @@ export function LandThumbnail({ boundary, centerPoint, landName, className = '' 
         `center=${center}` +
         `&zoom=16` +
         `&size=${imageSize}` +
+        `&scale=2` +
         `&maptype=satellite` +
         `&markers=color:green|size:medium|${center}` +
         `&key=${apiKey}`;
@@ -148,7 +159,8 @@ export function LandThumbnail({ boundary, centerPoint, landName, className = '' 
       
       const latDiff = maxLat - minLat;
       const lngDiff = maxLng - minLng;
-      const paddingFactor = 0.25;
+      // a small margin round the parcel, so the parcel itself fills the picture
+      const paddingFactor = 0.12;
       const minBoundSize = 0.0005;
       const effectiveLatDiff = Math.max(latDiff, minBoundSize);
       const effectiveLngDiff = Math.max(lngDiff, minBoundSize);
@@ -167,6 +179,7 @@ export function LandThumbnail({ boundary, centerPoint, landName, className = '' 
       const url = `https://maps.googleapis.com/maps/api/staticmap?` +
         `visible=${visibleBounds}` +
         `&size=${imageSize}` +
+        `&scale=2` +
         `&maptype=satellite` +
         `&path=color:0xffffff|weight:3|${path}` +
         `&path=color:0x00ff00|weight:2|fillcolor:0x00ff0033|${path}` +

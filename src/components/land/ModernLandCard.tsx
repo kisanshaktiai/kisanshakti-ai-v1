@@ -147,8 +147,8 @@ export const ModernLandCard = memo(function ModernLandCard({ land, onRefresh }: 
   return (
     <>
       <article className="flex h-full flex-col overflow-hidden rounded-[var(--lf-r)] border border-border bg-card">
-        {/* The farmer's own field from above, with its size and what grows on it now */}
-        <button type="button" onClick={openDetails} aria-label={t('lands.card.view_details')} className="relative block w-full overflow-hidden bg-muted" style={{ height: 'clamp(104px, 30vw, 168px)' }}>
+        {/* The farmer's own field from above, with its size and what grows on it now. The frame is 16:9, the shape of the picture, so the whole field shows. */}
+        <button type="button" onClick={openDetails} aria-label={t('lands.card.view_details')} className="relative block aspect-video w-full overflow-hidden bg-muted">
           <LandThumbnail
             boundary={land.boundary_polygon_old}
             centerPoint={land.center_point_old}
