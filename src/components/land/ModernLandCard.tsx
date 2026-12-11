@@ -139,94 +139,89 @@ export const ModernLandCard = memo(function ModernLandCard({ land, onRefresh }: 
     : null;
   const place = joinPlace(land, ['village', 'district', 'state']);
   const openDetails = () => navigate(`/app/lands/${land.id}`);
-  const action = 'lf-cap flex min-w-0 items-center justify-center gap-1.5 rounded-2xl border border-border bg-card px-2 font-bold text-foreground';
-  const iconAction = 'grid shrink-0 place-items-center rounded-2xl border border-border bg-card';
-  const tap = { minHeight: 'var(--lf-tap)' } as const;
-  const tapSquare = { width: 'var(--lf-tap)', height: 'var(--lf-tap)' } as const;
+  const action = 'flex min-w-0 flex-col items-center justify-center gap-1 rounded-2xl bg-muted/60 px-1 py-1.5 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+  const actionWord = 'lf-cap line-clamp-2 w-full break-words text-center font-semibold leading-tight';
+  const fact = 'lf-cap inline-flex max-w-full items-center gap-1 rounded-full bg-muted px-2.5 py-1 font-semibold text-foreground';
+  const tap = { minHeight: 'calc(var(--lf-tap) + 8px)' } as const;
 
   return (
     <>
       <article className="flex h-full flex-col overflow-hidden rounded-[var(--lf-r)] border border-border bg-card">
-        {/* The farmer's own field from above */}
-        <button type="button" onClick={openDetails} aria-label={t('lands.card.view_details')} className="relative block w-full overflow-hidden bg-muted" style={{ height: 'clamp(120px, 36vw, 190px)' }}>
+        {/* The farmer's own field from above, with its size and what grows on it now */}
+        <button type="button" onClick={openDetails} aria-label={t('lands.card.view_details')} className="relative block w-full overflow-hidden bg-muted" style={{ height: 'clamp(104px, 30vw, 168px)' }}>
           <LandThumbnail
             boundary={land.boundary_polygon_old}
             centerPoint={land.center_point_old}
             landName={land.name}
             className="h-full w-full"
           />
-          <span className="lf-pill lf-pill-sm absolute bottom-2 left-2 bg-card text-foreground">
-            <Mountain size={14} aria-hidden />
-            {formatArea()}
+          <span className="lf-cap absolute bottom-2 start-2 inline-flex max-w-[60%] items-center gap-1 rounded-full bg-card px-2.5 py-1 font-bold text-foreground" style={{ fontVariantNumeric: 'tabular-nums' }}>
+            <Mountain size={14} className="shrink-0" aria-hidden />
+            <span className="min-w-0 truncate">{formatArea()}</span>
           </span>
+          {land.current_crop && (
+            <span className="lf-cap absolute end-2 top-2 inline-flex max-w-[60%] items-center gap-1 rounded-full bg-primary px-2.5 py-1 font-bold text-primary-foreground">
+              <Wheat size={14} className="shrink-0" aria-hidden />
+              <span className="min-w-0 truncate">{cropNameOf(land.current_crop, land.current_crop_id)}</span>
+            </span>
+          )}
         </button>
 
-        <div className="flex flex-1 flex-col gap-3" style={{ padding: 'clamp(12px, 3.6vw, 18px)' }}>
-          <button type="button" onClick={openDetails} className="flex w-full items-start gap-2 text-start">
+        <div className="flex flex-1 flex-col gap-2.5" style={{ padding: 'clamp(10px, 3.2vw, 16px)' }}>
+          <button type="button" onClick={openDetails} className="flex w-full items-center gap-2 text-start">
             <span className="min-w-0 flex-1">
               <span className="lf-head block" style={{ overflowWrap: 'anywhere' }}>{land.name}</span>
-              {land.survey_number && (
+              {(place || land.survey_number) && (
                 <span className="lf-cap mt-0.5 flex items-center gap-1 text-muted-foreground">
                   <MapPin size={14} className="shrink-0" aria-hidden />
-                  {t('lands.card.survey_no', { number: land.survey_number })}
+                  <span className="min-w-0 truncate">
+                    {[place, land.survey_number ? t('lands.card.survey_no', { number: land.survey_number }) : null].filter(Boolean).join(' · ')}
+                  </span>
                 </span>
               )}
-              {place && <span className="lf-cap mt-0.5 block text-muted-foreground" style={{ overflowWrap: 'anywhere' }}>{place}</span>}
             </span>
-            <ChevronRight size={22} className="mt-1 shrink-0 text-muted-foreground rtl:rotate-180" aria-hidden />
+            <ChevronRight size={22} className="shrink-0 text-muted-foreground rtl:rotate-180" aria-hidden />
           </button>
 
-          {(land.current_crop || land.previous_crop) && (
-            <div className="grid grid-cols-2 gap-2">
-              {land.current_crop && (
-                <div className="min-w-0 rounded-2xl bg-primary/10 px-3 py-2">
-                  <p className="lf-cap text-muted-foreground">{t('lands.card.current')}</p>
-                  <p className="lf-lab flex items-center gap-1.5"><Wheat size={18} className="shrink-0 text-primary" aria-hidden /><span className="min-w-0 truncate">{cropNameOf(land.current_crop, land.current_crop_id)}</span></p>
-                </div>
-              )}
-              {land.previous_crop && (
-                <div className="min-w-0 rounded-2xl bg-muted px-3 py-2">
-                  <p className="lf-cap text-muted-foreground">{t('lands.card.previous')}</p>
-                  <p className="lf-lab flex items-center gap-1.5 font-normal"><TreePine size={18} className="shrink-0 text-muted-foreground" aria-hidden /><span className="min-w-0 truncate">{cropNameOf(land.previous_crop, land.previous_crop_id)}</span></p>
-                </div>
-              )}
-            </div>
-          )}
-
-          {(land.irrigation_type || land.soil_type || land.ownership_type) && (
+          {/* one line of facts: last crop, water, soil, ownership */}
+          {(land.previous_crop || land.irrigation_type || land.soil_type || land.ownership_type) && (
             <div className="flex flex-wrap gap-1.5">
+              {land.previous_crop && (
+                <span className={fact}><TreePine size={14} className="shrink-0 text-muted-foreground" aria-hidden /><span className="text-muted-foreground">{t('lands.card.previous')}:</span>{cropNameOf(land.previous_crop, land.previous_crop_id)}</span>
+              )}
               {land.irrigation_type && (
-                <span className="lf-pill lf-pill-sm bg-info/15 text-foreground"><Droplets size={14} className="text-info" aria-hidden />{landAttributeLabel(t, 'irrigation_type', land.irrigation_type)}</span>
+                <span className={`${fact} bg-info/15`}><Droplets size={14} className="shrink-0 text-info" aria-hidden />{landAttributeLabel(t, 'irrigation_type', land.irrigation_type)}</span>
               )}
               {land.soil_type && (
-                <span className="lf-pill lf-pill-sm bg-muted text-foreground"><Globe size={14} aria-hidden />{landAttributeLabel(t, 'soil_type', land.soil_type)}</span>
+                <span className={fact}><Globe size={14} className="shrink-0" aria-hidden />{landAttributeLabel(t, 'soil_type', land.soil_type)}</span>
               )}
               {land.ownership_type && (
-                <span className="lf-pill lf-pill-sm bg-muted text-foreground">{landAttributeLabel(t, 'ownership_type', land.ownership_type)}</span>
+                <span className={fact}>{landAttributeLabel(t, 'ownership_type', land.ownership_type)}</span>
               )}
             </div>
           )}
 
-          <div className="mt-auto grid grid-cols-2 gap-2">
+          {/* four equal actions, each an icon over its word */}
+          <div className="mt-auto grid grid-cols-4 gap-1.5">
             <button type="button" className={action} style={tap} onClick={() => navigate(`/app/lands/${land.id}/soil`)}>
-              <Activity size={18} className="shrink-0 text-primary" aria-hidden /><span className="min-w-0 leading-tight" style={{ overflowWrap: 'anywhere' }}>{t('lands.card.soil_health')}</span>
+              <Activity size={20} className="shrink-0 text-primary" aria-hidden /><span className={actionWord}>{t('lands.card.soil_health')}</span>
             </button>
             <button type="button" className={action} style={tap} onClick={() => navigate(`/app/lands/${land.id}/ndvi`)}>
-              <Satellite size={18} className="shrink-0 text-primary" aria-hidden /><span className="min-w-0 leading-tight" style={{ overflowWrap: 'anywhere' }}>{t('lands.card.ndvi_data')}</span>
+              <Satellite size={20} className="shrink-0 text-primary" aria-hidden /><span className={actionWord}>{t('lands.card.ndvi_data')}</span>
+            </button>
+            <button type="button" className={action} style={tap} onClick={handleEdit}>
+              <Edit3 size={20} className="shrink-0 text-foreground" aria-hidden /><span className={actionWord}>{t('lands.card.edit')}</span>
+            </button>
+            <button type="button" className={action} style={tap} onClick={() => setDeleteDialogOpen(true)}>
+              <Trash2 size={20} className="shrink-0 text-destructive" aria-hidden /><span className={actionWord}>{t('lands.card.delete')}</span>
             </button>
           </div>
 
-          <div className="flex items-center gap-2">
-            <p className="lf-cap flex min-w-0 flex-1 items-center gap-1 text-muted-foreground">
-              {updatedOn && <><Clock size={14} className="shrink-0" aria-hidden /><span className="min-w-0 truncate">{t('lands.card.updated', { date: updatedOn })}</span></>}
+          {updatedOn && (
+            <p className="lf-cap flex items-center gap-1 text-muted-foreground">
+              <Clock size={13} className="shrink-0" aria-hidden /><span className="min-w-0 truncate">{t('lands.card.updated', { date: updatedOn })}</span>
             </p>
-            <button type="button" className={`${iconAction} text-foreground`} style={tapSquare} onClick={handleEdit} aria-label={t('lands.card.edit')}>
-              <Edit3 size={20} aria-hidden />
-            </button>
-            <button type="button" className={`${iconAction} text-destructive`} style={tapSquare} onClick={() => setDeleteDialogOpen(true)} aria-label={t('lands.card.delete')}>
-              <Trash2 size={20} aria-hidden />
-            </button>
-          </div>
+          )}
         </div>
       </article>
 

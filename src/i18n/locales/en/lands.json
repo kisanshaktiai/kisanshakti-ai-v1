@@ -570,7 +570,8 @@
       "sprinkler": "Sprinkler",
       "tank": "Tank",
       "pond": "Pond"
-    }
+    },
+    "page_title": "My lands"
   },
   "__qa": {
     "voice_examples_en": [

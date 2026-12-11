@@ -202,20 +202,20 @@ export default function LandManagement() {
 
   return (
     <div className="flex flex-col gap-3 pb-4" style={{ fontSize: 'var(--lf-fs-body)' }}>
-      {/* The whole farm in three numbers */}
-      <section className="lf-grid3" style={{ padding: '12px var(--lf-gut) 0' }}>
-        {[
-          { icon: MapPin, value: String(lands.length), label: t('lands.stats.count', { count: lands.length }).replace(String(lands.length), '').trim() },
-          { icon: Grid3x3, value: totalArea.toFixed(1), label: t('common.acres') },
-          { icon: Sprout, value: cropsError ? '—' : String(cultivatedLands), label: t('lands.stats.cultivated', { count: cultivatedLands }).replace(String(cultivatedLands), '').trim() },
-        ].map((stat, index) => (
-          <div key={index} className="flex min-w-0 flex-col items-center rounded-[var(--lf-r)] border border-border bg-card text-center" style={{ padding: 'clamp(8px, 2.6vw, 14px) 4px' }}>
-            <stat.icon size={20} className="text-primary" aria-hidden />
-            <span className="lf-head" style={{ fontFamily: 'Inter, system-ui, sans-serif' }}>{stat.value}</span>
-            <span className="lf-cap w-full truncate text-muted-foreground">{stat.label}</span>
-          </div>
-        ))}
-      </section>
+      {/* Back, the page name and the whole farm in one line */}
+      <header className="lf-pagebar flex items-center gap-2" style={{ padding: '10px var(--lf-gut) 0' }}>
+        <BackButton />
+        <div className="min-w-0 flex-1">
+          <h1 className="lf-head truncate">{t('lands.page_title')}</h1>
+          <p className="lf-cap truncate text-muted-foreground" style={{ fontVariantNumeric: 'tabular-nums' }}>
+            {[
+              t('lands.stats.count', { count: lands.length }),
+              t('lands.stats.total_area', { area: totalArea.toFixed(1) }),
+              cropsError ? null : t('lands.stats.cultivated', { count: cultivatedLands }),
+            ].filter(Boolean).join(' · ')}
+          </p>
+        </div>
+      </header>
 
       {!isOnline && (
         <div className="lf-cap flex items-center gap-2 rounded-2xl bg-warning/15 px-3 py-2 text-foreground" style={{ margin: '0 var(--lf-gut)' }} role="status">
@@ -226,8 +226,7 @@ export default function LandManagement() {
 
       {/* Search and view controls stay in reach while the list scrolls */}
       <div className="sticky top-0 z-10 flex flex-col gap-2 border-b border-border bg-background py-2" style={gut}>
-        <div className="lf-pagebar flex items-center gap-2">
-          <BackButton />
+        <div className="flex items-center gap-2">
           <div className="relative min-w-0 flex-1">
             <Search size={20} className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden />
             <Input
@@ -273,6 +272,9 @@ export default function LandManagement() {
               </div>
             </SheetContent>
           </Sheet>
+          <button type="button" onClick={() => navigate('/app/lands/add')} className="lf-round bg-primary text-primary-foreground" aria-label={t('lands.cta.add')}>
+            <Plus size={22} aria-hidden />
+          </button>
         </div>
 
         <div className="flex flex-wrap gap-2" role="group" aria-label={t('lands.filter.by_label')}>

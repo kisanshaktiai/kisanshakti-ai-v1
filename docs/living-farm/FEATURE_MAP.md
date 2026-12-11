@@ -476,3 +476,8 @@ Two links corrected (2026-11-30):
 - Added to the pages that had none: Market, Weather (page and its error card), Advisory, Schemes, Profile, Lands list, Environment diagnostics, AI schedule dashboard.
 - Already had one (unchanged): Services pages, Chat, Community, Analytics, Schedule, Land details, Soil report, Satellite, Crop growth, Alerts, Subscription, Notification settings, Profile edit, Reels, Add / Edit land.
 - The four bottom-bar pages (My farm, Work, Check, All) are roots and have none.
+
+## 2026-12-11 — Lands list: compact header and land card
+- `pages/LandManagement.tsx`: the three number tiles are replaced by one header row (back, "My lands", lands · acres · active in one line), which also keeps the top corner free for the helper and language buttons. The search row gains a round Add land button.
+- `components/land/ModernLandCard.tsx`: shorter field picture with the size on it and the current crop as a pill; name with place and survey number on one line; last crop, water, soil and ownership as one row of small facts; four equal actions (soil, satellite, edit, delete) as icon over word. Same data, same actions, same delete confirmation.
+- New key `lands.page_title` in en/hi/mr.
