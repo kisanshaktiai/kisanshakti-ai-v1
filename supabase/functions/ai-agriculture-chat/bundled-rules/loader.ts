@@ -6,6 +6,9 @@
  * STATUS:    ACTIVE
  *
  * CHANGE LOG (newest first):
+ *   2026-12-11 09:30 UTC — evaluateConditionsJson: a rule mapped to the farmer-confirmed hypothesis no longer
+ *       re-checks its own `observations` list (input.hypothesis_confirmed, set by convertBundledToRule); a stage
+ *       spelled like the legacy default is gated when the caller marks it authoritative (input.stage_known).
  *   2026-09-26 21:00 UTC — Type-only fixes: annotated map callback return as BundledRule, cast normalizeActionType() result to BundledRule['action_type'], removed duplicate ExecutableRule re-export (already exported via its own `export interface`).
  *   2026-08-02 18:02 UTC — decision-rule loading remains delegated exclusively
  *       to rule-repository; the client import is retained for alias loading.
@@ -66,6 +69,10 @@ export interface DecisionInput {
   crop_cycle?: string;
   soil_type_name?: string;
   farming_mode?: string;
+  /** 2026-12-11 — this rule sits on the farmer-confirmed winning hypothesis's hypothesis_rule_mapping edge. */
+  hypothesis_confirmed?: boolean;
+  /** 2026-12-11 — the current stage is authoritative and exists in crop_stage_master for this crop. */
+  stage_known?: boolean;
   [key: string]: unknown;
 }
 
@@ -660,7 +667,7 @@ export function evaluateConditionsJson(
       if (stages.length > 0) {
         // v7.8 FIX: Default/generic stages should not block rules
         const DEFAULT_STAGES = new Set(['VEGETATIVE', 'UNKNOWN', 'DEFAULT', '']);
-        const isDefault = !inputStage || DEFAULT_STAGES.has(inputStage);
+        const isDefault = !inputStage || (DEFAULT_STAGES.has(inputStage) && (input as any).stage_known !== true);
         const stageMatch = stages.some((s: any) => {
           const upper = String(s).toUpperCase();
           return upper === inputStage || upper === '*' || upper === 'ALL' || upper === 'ANY' || inputStage.includes(upper);
@@ -679,6 +686,16 @@ export function evaluateConditionsJson(
     if (key === 'observations' || key === 'symptom' || key === 'primary_symptom' || key === 'required_symptoms') {
       const isRequiredSymptoms = key === 'required_symptoms';
       const obsList = Array.isArray(condValue) ? condValue : [condValue];
+      // 2026-12-11 — the farmer already confirmed the hypothesis this rule is mapped to
+      // (hypothesis_rule_mapping). The hypothesis's own conditions carried the field evidence,
+      // so the rule's observation list is not evaluated a second time.
+      if (obsList.length > 0 && (input as any).hypothesis_confirmed === true) {
+        ledger.push({
+          key, status: ConditionStatus.PASSED, required: isRequiredSymptoms ? false : true,
+          inputValue: 'CONFIRMED_HYPOTHESIS', ruleValue: obsList
+        });
+        continue;
+      }
       if (obsList.length > 0) {
         // PHASE 7: Validate observation codes against observation_master cache
         if (cachedObservationCodes && ruleId) {

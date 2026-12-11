@@ -1,5 +1,10 @@
 /**
  * CHANGE LOG (audit trail — newest first, keep entries short)
+ * 2026-12-11 09:30 UTC — CONFIRMED HYPOTHESIS: a rule on the farmer-confirmed winning hypothesis's
+ *   hypothesis_rule_mapping edge (state.winning_hypothesis_confirmed + winning_hypothesis_rule_ids) is not
+ *   re-checked against its own observation list; it must still pass stage, region, cultivation, crop and its
+ *   own crop_age_days window. A stage spelled like the legacy default is gated when the caller says the stage
+ *   is authoritative (state.stage_is_authoritative) and crop_stage_master has it. Live trace_mxhu1hdk_ypx8vz.
  * 2026-09-26 16:10 UTC — Type-only fix: added local BundledRuleExtended interface (extends loader.ts's ExecutableRule with the response-/agronomic/ROI/weather-gate optional fields actually populated on bundled rule JSONB) and typed convertBundledToRule's `bundled` param with it, instead of casting field-by-field (no logic change)
  * 2026-09-26 15:37 UTC — Type-only fixes: Rule.condition_code, ETL lookup args from state, visual_symptom array coercion, weather/_sourceRule narrow casts (no logic change)
  * 2026-09-05 — BRAIN-ONLY EXCLUSION: candidates that farmer-text-filter would
@@ -1487,7 +1492,15 @@ function convertBundledToRule(bundled: BundledRuleExtended): Rule {
           
           // v7.8: Default/generic stages should NOT block rules
           const DEFAULT_STAGES = new Set(['vegetative', 'unknown', 'default', '']);
-          const isAuthoritativeStage = currentStage && !DEFAULT_STAGES.has(currentStage);
+          // 2026-12-11 — a stage that is spelled like the legacy default is still a real stage when the
+          // caller resolved it from an authoritative source AND crop_stage_master holds it for this crop.
+          const _stageKnownAuthoritative =
+            (state as any).stage_is_authoritative === true &&
+            isKnownStage(
+              currentStage,
+              String((bundled as any).crop_code || (state as any).crop_type || '').toLowerCase(),
+            ) === true;
+          const isAuthoritativeStage = currentStage && (!DEFAULT_STAGES.has(currentStage) || _stageKnownAuthoritative);
           
           if (stageApplicable.length > 0 && isAuthoritativeStage) {
             // Normalize all stage values for comparison
@@ -1671,6 +1684,34 @@ function convertBundledToRule(bundled: BundledRuleExtended): Rule {
           
           // Pass ALL CanonicalState properties to rule conditions
           const uniqueVisualSymptoms = evidenceCodesUpper;
+
+          // 2026-12-11 — CONFIRMED HYPOTHESIS. The orchestrator marks the winning hypothesis as
+          // farmer-confirmed and passes its hypothesis_rule_mapping rule ids. Such a rule skips the
+          // re-check of its own observation list (done in evaluateConditionsJson) but must sit inside
+          // its own authored crop-age window when the crop age is known.
+          const _confirmedHypRuleIds: string[] = (state as any).winning_hypothesis_confirmed === true &&
+            Array.isArray((state as any).winning_hypothesis_rule_ids)
+            ? (state as any).winning_hypothesis_rule_ids : [];
+          const _thisRuleKey = String(bundled.rule_id ?? '').trim().toUpperCase();
+          const hypothesisConfirmed = !!_thisRuleKey &&
+            _confirmedHypRuleIds.some((x: unknown) => String(x ?? '').trim().toUpperCase() === _thisRuleKey);
+          if (hypothesisConfirmed) {
+            const _das = Number(
+              (state as any).days_since_sowing ?? (state as any).days_after_sowing_exact ??
+              (state as any).days_after_sowing ?? (state as any).das ?? NaN,
+            );
+            const _ageMin = bundled.crop_age_days_min;
+            const _ageMax = bundled.crop_age_days_max;
+            if (Number.isFinite(_das) && (
+              (_ageMin != null && _das < Number(_ageMin)) || (_ageMax != null && _das > Number(_ageMax))
+            )) {
+              console.log(
+                `[CONFIRMED_HYP_RULE_AGE_GATE] rule=${bundled.rule_id} das=${_das} ` +
+                `window=${_ageMin ?? 'n/a'}..${_ageMax ?? 'n/a'} action=not_applicable_now`,
+              );
+              return false;
+            }
+          }
           
           const input = {
             crop_code: state.crop_type?.toLowerCase() || '',
@@ -1711,6 +1752,8 @@ function convertBundledToRule(bundled: BundledRuleExtended): Rule {
             irrigation_method: (state as any).irrigation_method,
             crop_cycle: (state as any).crop_cycle,
             farming_mode: (state as any).farming_mode,
+            hypothesis_confirmed: hypothesisConfirmed,
+            stage_known: _stageKnownAuthoritative,
           };
           return bundled.conditions(input);
         } catch (e) { 

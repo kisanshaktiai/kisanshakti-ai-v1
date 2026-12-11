@@ -2,6 +2,12 @@
  * ═══════════════════════════════════════════════════════════════════════════
  * CHANGE LOG (newest first)
  * ───────────────────────────────────────────────────────────────────────────
+ * 2026-12-11 09:30 UTC — STAGE SCOPE (off unless system_config.clarification_stage_scope
+ *   is 1): a card whose observation_master.applies_to_stages names stages of this crop
+ *   (crop_stage_master) and does not include the current stage is not offered; logs
+ *   [OBS_STAGE_SCOPE_DROPPED]. Unknown stage, unknown crop or a scope that names no
+ *   stage of this crop never drops a card. Kept off by default because the stage scope
+ *   stored today is not yet checked against published sources.
  * 2026-07-28 05:00 UTC — FIX D1: accept `cultivation_method` (SessionSSOT
  *   authority), log [CULTIVATION_LANE], and thread the lane into
  *   evaluateHypothesisGraph + stagesEquivalent for lane-correct options.
@@ -47,7 +53,7 @@ import { resolveHypothesesFromObservations } from './observation-hypothesis-reso
 import { evaluateHypothesisGraph, checkApplicabilityConditions } from './hypothesis-graph-evaluator.ts';
 import { resolveObservationSymbols } from './symbol-resolver.ts';
 import { normalizeStageForDB } from '../utils/stage-normalizer.ts';
-import { stagesEquivalent } from '../runtime/stage-family-shim.ts';
+import { stagesEquivalent, isKnownStage } from '../runtime/stage-family-shim.ts';
 import { classifyEvidence } from '../runtime/evidence-classifier.ts';
 import type { SessionSSOT } from '../runtime/session-ssot.ts';
 
@@ -124,6 +130,8 @@ interface ClarificationTunables {
   nearest_expansion: number;
   collect_max: number;
   render_max: number;
+  /** 1 = apply observation_master.applies_to_stages to cards; 0 (default) = do not. */
+  stage_scope: number;
 }
 
 async function readTunables(supabase: any, renderMaxFromCaller: number): Promise<ClarificationTunables> {
@@ -133,6 +141,7 @@ async function readTunables(supabase: any, renderMaxFromCaller: number): Promise
     nearest_expansion: 3,
     collect_max: 12,
     render_max: renderMaxFromCaller,
+    stage_scope: 0,
   };
   try {
     // P3a hotfix (2026-07-22): system_config columns are `config_key`/`config_value`,
@@ -145,6 +154,7 @@ async function readTunables(supabase: any, renderMaxFromCaller: number): Promise
         'clarification_nearest_expansion',
         'clarification_collect_max',
         'clarification_render_max',
+        'clarification_stage_scope',
       ]);
     for (const row of data ?? []) {
       const raw = typeof row.config_value === 'object' && row.config_value !== null
@@ -157,6 +167,7 @@ async function readTunables(supabase: any, renderMaxFromCaller: number): Promise
       else if (row.config_key === 'clarification_nearest_expansion') defaults.nearest_expansion = Math.max(0, Math.floor(v));
       else if (row.config_key === 'clarification_collect_max') defaults.collect_max = Math.max(1, Math.floor(v));
       else if (row.config_key === 'clarification_render_max') defaults.render_max = Math.max(1, Math.floor(v));
+      else if (row.config_key === 'clarification_stage_scope') defaults.stage_scope = v >= 1 ? 1 : 0;
     }
   } catch (e) {
     console.warn(`[HYP_CLARIFICATION] tunable load failed, using defaults: ${e instanceof Error ? e.message : String(e)}`);
@@ -547,6 +558,25 @@ export async function buildHypothesisClarificationOptions(
   const emitBucket = (b: CodeBucket, primary: string) => {
     const master = masterRows.get(b.code.toLowerCase());
     if (!master) return false;
+    // 2026-12-11 — STAGE SCOPE (observation_master.applies_to_stages, stage names from
+    // crop_stage_master). Applied only when system_config.clarification_stage_scope is 1
+    // and the current stage and at least one scoped stage are stages of this crop;
+    // missing data never removes a card.
+    if (tun.stage_scope === 1 && stage && crop && master.applies_to_stages.length > 0) {
+      const curStage = String(stage).trim().toLowerCase();
+      const scopeOfCrop = master.applies_to_stages.filter((s) => isKnownStage(s, crop, cultivationMethod) === true);
+      if (
+        isKnownStage(curStage, crop, cultivationMethod) === true &&
+        scopeOfCrop.length > 0 &&
+        !scopeOfCrop.some((s) => stagesEquivalent(s, curStage, crop, cultivationMethod))
+      ) {
+        console.log(
+          `[OBS_STAGE_SCOPE_DROPPED] trace=${trace} code=${master.observation_code} crop=${crop} ` +
+          `stage=${curStage} applies_to=[${scopeOfCrop.join(',')}]`,
+        );
+        return false;
+      }
+    }
     // Farmer-visible label MUST come from a DB text source. Order:
     const tr = labels.get(master.observation_code.toLowerCase());
     const label = (tr?.text || master.description || '').trim();
@@ -690,13 +720,13 @@ async function loadConditions(supabase: any, hypIds: string[]): Promise<Conditio
 async function loadObservationMaster(
   supabase: any,
   codes: string[],
-): Promise<Map<string, { observation_code: string; description: string | null }>> {
-  const out = new Map<string, { observation_code: string; description: string | null }>();
+): Promise<Map<string, { observation_code: string; description: string | null; applies_to_stages: string[] }>> {
+  const out = new Map<string, { observation_code: string; description: string | null; applies_to_stages: string[] }>();
   const variants = Array.from(new Set(codes.flatMap((c) => [c, c.toLowerCase(), c.toUpperCase()]).filter(Boolean)));
   if (variants.length === 0) return out;
   const { data, error } = await supabase
     .from('observation_master')
-    .select('observation_code, description, is_active, is_farmer_observable, can_generate_question')
+    .select('observation_code, description, is_active, is_farmer_observable, can_generate_question, applies_to_stages')
     .in('observation_code', variants);
   if (error) {
     console.warn(`[HYP_CLARIFICATION] observation_master load failed: ${error.message}`);
@@ -709,6 +739,7 @@ async function loadObservationMaster(
     out.set(String(row.observation_code).toLowerCase(), {
       observation_code: row.observation_code,
       description: row.description ?? null,
+      applies_to_stages: Array.isArray(row.applies_to_stages) ? row.applies_to_stages.map((x: unknown) => String(x ?? '')).filter(Boolean) : [],
     });
   }
   return out;

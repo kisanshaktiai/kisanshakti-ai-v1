@@ -1,5 +1,6 @@
 /**
  * CHANGE LOG (audit trail — newest first, keep entries short)
+ * 2026-12-11 09:30 UTC — The required-evidence share of a hypothesis that has NO required sign is read from system_config.hypothesis_no_required_sign_share (0..1); with no row it stays 1, the value this file used before. Graph math, not agronomy.
  * 2026-10-05 10:30 UTC — LATENCY: condition codes for ALL anchor hypotheses resolved in ONE buildCanonicalCodeMap call before the loop (was one DB round-trip per hypothesis).
  * 2026-09-26 21:25 UTC — Type-only fix: cast the deduped hypothesis_id array to string[] (Set<unknown> spread otherwise widens to unknown[]); no runtime change.
  * 2026-09-26 00:00 UTC — Type fix: cropHypIds narrowing via resolvedCropHypIds local (fixes possibly-null TS18047); Set unpack typed as string[] (no runtime change)
@@ -166,6 +167,31 @@ export function checkApplicabilityConditions(
     }
   }
   return { eliminated: false };
+}
+/** Graph-math fallback when `system_config.hypothesis_no_required_sign_share` is missing (previous behaviour). */
+const DEFAULT_NO_REQUIRED_SIGN_SHARE = 1;
+let _noRequiredSignShareCache: number | null = null;
+async function readNoRequiredSignShare(supabase: any): Promise<number> {
+  if (_noRequiredSignShareCache !== null) return _noRequiredSignShareCache;
+  try {
+    const { data } = await supabase
+      .from('system_config')
+      .select('config_value')
+      .eq('config_key', 'hypothesis_no_required_sign_share')
+      .maybeSingle();
+    const raw = data?.config_value;
+    const n = typeof raw === 'number'
+      ? raw
+      : typeof raw === 'string'
+        ? Number(raw)
+        : (raw && typeof raw === 'object' && 'value' in raw ? Number((raw as any).value) : NaN);
+    _noRequiredSignShareCache = Number.isFinite(n) && n >= 0 && n <= 1
+      ? n
+      : DEFAULT_NO_REQUIRED_SIGN_SHARE;
+  } catch {
+    _noRequiredSignShareCache = DEFAULT_NO_REQUIRED_SIGN_SHARE;
+  }
+  return _noRequiredSignShareCache;
 }
 let _bioStageHardGateThresholdCache: number | null = null;
 async function readBioStageHardGateThreshold(supabase: any): Promise<number> {
@@ -372,6 +398,7 @@ async function evaluateHypothesisGraphUncached(
 
   // v5-P8 — biological stage-authority threshold (graph math, not agronomy).
   const bioStageThreshold = await readBioStageHardGateThreshold(input.supabase);
+  const noRequiredSignShare = await readNoRequiredSignShare(input.supabase);
   const predictedStageConfidence =
     typeof input.predicted_stage_confidence === 'number'
       ? input.predicted_stage_confidence
@@ -418,7 +445,7 @@ async function evaluateHypothesisGraphUncached(
     const requiredMatched = buckets.positive_matches.filter((c) =>
       buckets.requiredCodes.has(normalizeObservationCode(c)?.matchKey ?? ''),
     ).length;
-    const requiredPct = requiredTotal === 0 ? 1 : requiredMatched / requiredTotal;
+    const requiredPct = requiredTotal === 0 ? noRequiredSignShare : requiredMatched / requiredTotal;
 
     const supportingScore = buckets.positive_weight_total === 0
       ? 0

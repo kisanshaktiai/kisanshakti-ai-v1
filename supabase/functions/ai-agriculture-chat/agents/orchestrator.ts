@@ -1,4 +1,9 @@
 // CHANGE LOG (newest first)
+// 2026-12-11 09:30 UTC — Card-selection path: the winning hypothesis is marked farmer-confirmed (unique top
+//   candidate, no required sign missing) and its mapped rules are evaluated without re-checking their own
+//   observation list; the answer carries the winning hypothesis's confidence; a no-rule result keeps the
+//   farmer's confirmed signs so they are not asked again; the two graph-gap question texts come from
+//   system_config.clarification_intro_<lang> instead of text written in this file. Live trace_mxhu1hdk_ypx8vz.
 // 2026-11-12 18:45 UTC — Import GraphTruth type alongside buildGraphTruth/assertGraphTruthIntegrity;
 //   TS2304 "Cannot find name 'GraphTruth'" broke deno check on the whole function graph.
 // 2026-10-29 07:20 UTC — Keep GENERAL/KNOWLEDGE informational queries out of rule fallback; preserve explicit observation authority.
@@ -3016,9 +3021,9 @@ export class AIAgentOrchestrator {
               session_id: sessionId,
               question: {
                 question_id: `graph_gap_${Date.now()}`,
-                text_en: 'Please select one more visible observation from the crop so I can complete the graph diagnosis.',
-                text_hi: 'फसल पर दिखने वाला एक और लक्षण चुनें, ताकि मैं सही पहचान कर सकूँ।',
-                text_mr: 'पिकावर दिसणारे आणखी एक लक्षण निवडा, म्हणजे मी अचूक निदान करू शकेन.',
+                text_en: this.generateDefaultClarification('en', farmerMessage, cropName),
+                [`text_${String(options.language || 'en').toLowerCase().split('-')[0]}`]:
+                  this.generateDefaultClarification(options.language || 'en', farmerMessage, cropName),
                 options: clarificationOptions,
                 scope: 'GRAPH_KNOWLEDGE_GAP',
                 source: 'hypothesis_graph',
@@ -3116,9 +3121,9 @@ export class AIAgentOrchestrator {
               session_id: sessionId,
               question: {
                 question_id: `hyp_rule_gap_${Date.now()}`,
-                text_en: 'I need one more crop observation before I can choose a safe recommendation.',
-                text_hi: 'सुरक्षित सलाह देने के लिए मुझे फसल के बारे में एक और जानकारी चाहिए।',
-                text_mr: 'सुरक्षित सल्ला देण्यासाठी मला पिकाबद्दल आणखी एक माहिती हवी आहे.',
+                text_en: this.generateDefaultClarification('en', farmerMessage, cropName),
+                [`text_${String(options.language || 'en').toLowerCase().split('-')[0]}`]:
+                  this.generateDefaultClarification(options.language || 'en', farmerMessage, cropName),
                 options: clarificationOptions,
                 scope: 'GRAPH_KNOWLEDGE_GAP',
                 source: 'hypothesis_graph',
@@ -3202,6 +3207,21 @@ export class AIAgentOrchestrator {
 
           console.log(`   📦 Total rules for option selection: ${allRulesForOption.length} (crop=${cropCodeForRules})`);
           
+          const _winHyp = optionGraphResolution.hypotheses[0] ?? null;
+          const _runnerUpHyp = optionGraphResolution.hypotheses[1] ?? null;
+          const _winningHypothesisConfirmed =
+            !!_winHyp &&
+            (_winHyp.missing_conditions ?? []).length === 0 &&
+            (!_runnerUpHyp || Number(_winHyp.confidence_score) > Number(_runnerUpHyp.confidence_score));
+          // The farmer sees the confirmed cause's confidence; the rule engine's own number is the
+          // fallback when no hypothesis won.
+          const _winHypConfidence = Number(_winHyp?.confidence_score);
+          console.log(
+            `[WINNING_HYPOTHESIS] trace=${traceId} hypothesis=${_winHyp?.hypothesis_id ?? 'none'} ` +
+            `confidence=${Number.isFinite(_winHypConfidence) ? _winHypConfidence : 'n/a'} ` +
+            `confirmed=${_winningHypothesisConfirmed} candidates=${optionGraphResolution.hypotheses.length}`,
+          );
+
           // Pass user_query AND visual_symptoms for rule matching
           const stateWithQuery = { 
             ...canonicalState, 
@@ -3219,6 +3239,12 @@ export class AIAgentOrchestrator {
             winning_hypothesis_id: optionGraphResolution.hypotheses[0]?.hypothesis_id ?? null,
             winning_hypothesis_rule_ids: Array.isArray(optionGraphResolution.hypotheses[0]?.candidate_rule_ids)
               ? [...optionGraphResolution.hypotheses[0].candidate_rule_ids] : [],
+            // 2026-12-11 — the winner counts as farmer-confirmed only when it is the unique top
+            // candidate and none of its required signs is missing; only then are its mapped rules
+            // evaluated without re-checking their own observation list.
+            winning_hypothesis_confirmed: _winningHypothesisConfirmed,
+            // the stage came from the land / locked context, not from the 'VEGETATIVE' default above
+            stage_is_authoritative: hasAuthorativeStage,
           };
           console.log(
             `   🔎 [SELECTION_TRACE] resolved_key=${stateWithQuery.primary_symptom} ` +
@@ -3228,6 +3254,9 @@ export class AIAgentOrchestrator {
             `stage=${(canonicalState as any).growth_stage || (canonicalState as any).crop_stage}`
           );
           const ruleResult = evaluateRulesLayered(allRulesForOption, stateWithQuery as any);
+          const _answerConfidence = Number.isFinite(_winHypConfidence) && _winHypConfidence > 0
+            ? _winHypConfidence
+            : ruleResult.confidence_in_result;
           
           console.log(`   ✅ Rules matched: ${ruleResult.rules_matched}, Applied: ${ruleResult.rules_applied.length}`);
           console.log(`   📋 Diagnoses: ${ruleResult.diagnoses.length}, Prescriptions: ${ruleResult.prescriptions.length}, Responses: ${ruleResult.matched_responses?.length || 0}`);
@@ -3277,7 +3306,7 @@ export class AIAgentOrchestrator {
                 decision_type: ruleResult.primary_decision?.action_type ?? null,
                 primary_decision: ruleResult.primary_decision ?? null,
                 secondary_actions: (ruleResult.matched_responses ?? []).slice(0, 3),
-                confidence: ruleResult.confidence_in_result ?? null,
+                confidence: (ruleResult.rules_matched ?? 0) > 0 ? (_answerConfidence ?? null) : 0,
                 status: ruleResult.prescriptions.length > 0 ? 'DIAGNOSIS_COMPLETE'
                   : (ruleResult.rules_matched > 0 ? 'OBSERVATION_PROVIDED' : 'NO_RULE_MATCH'),
                 reasoning: ruleResult.primary_decision?.reason_text ?? null,
@@ -3592,7 +3621,7 @@ export class AIAgentOrchestrator {
                 ),
                 warnings: ruleResult.warnings,
                 metadata: {
-                  confidence: ruleResult.confidence_in_result,
+                  confidence: _answerConfidence,
                   trace_id: traceId,
                   processing_time_ms: Date.now() - startTime,
                   agents_used: [...agentsUsed, 'OPTION_SELECTION_HANDLER', 'OBSERVATION_HYPOTHESIS_RESOLVER', 'LAYERED_RULE_EVALUATOR'],
@@ -3620,7 +3649,7 @@ export class AIAgentOrchestrator {
               // FIX: Include dataAudit to preserve land context
               dataAudit: dataAuditForOption,
               metadata: {
-                confidence: ruleResult.confidence_in_result,
+                confidence: _answerConfidence,
                 safety_status: ruleResult.safety_blocks.length > 0 ? 'BLOCKED' : 'SAFE',
                 rules_applied: ruleResult.rules_matched,
                 processing_time_ms: Date.now() - startTime,
@@ -3748,6 +3777,9 @@ export class AIAgentOrchestrator {
             dataAudit: dataAuditNoRules,
             metadata: {
               confidence: 0,
+              // the farmer's confirmed signs travel with the no-rule result so the next card set
+              // builds on them instead of asking for them again
+              real_observations: optionConfirmed,
               safety_status: 'GRAPH_NEEDS_MORE_EVIDENCE',
               rules_applied: 0,
               processing_time_ms: Date.now() - startTime,
