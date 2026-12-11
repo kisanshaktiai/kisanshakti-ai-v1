@@ -47891,6 +47891,17 @@ export type Database = {
         Returns: boolean
       }
       farm_services_today: { Args: Record<PropertyKey, never>; Returns: string }
+      farmer_my_orders: { Args: Record<PropertyKey, never>; Returns: Json }
+      farmer_place_order: {
+        Args: {
+          p_delivery_address?: Json
+          p_items: Json
+          p_notes?: string
+          p_request_id: string
+        }
+        Returns: Json
+      }
+      farmer_shop_products: { Args: Record<PropertyKey, never>; Returns: Json }
       finalize_payment: { Args: { p_intent_id: string }; Returns: Json }
       find_intersecting_districts: {
         Args: { tile_geom: unknown }
