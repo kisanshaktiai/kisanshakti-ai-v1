@@ -3,6 +3,8 @@
  * OBSERVATION STATE CONTRACT (v1.0.0)
  * ═══════════════════════════════════════════════════════════════════════════
  * CHANGE LOG
+ *   2026-12-11 17:57 UTC — Moved test-only contract beside its regression test;
+ *     updated imports only, with no behavior change.
  *   2026-07-11 UTC — v4-P7 wire-up: filter intent codes out of confirmed/
  *     inferred sets via `assertNotAnIntentCode` before they can enter the
  *     hypothesis graph. Non-throwing: leaks are dropped + logged.
@@ -26,8 +28,8 @@
 import {
   AuthoredObservationSet,
   ObservationAuthority,
-} from '../utils/observation-authority.ts';
-import { assertNotAnIntentCode } from './graph-runtime.ts';
+} from '../../../../supabase/functions/ai-agriculture-chat/utils/observation-authority.ts';
+import { assertNotAnIntentCode } from '../../../../supabase/functions/ai-agriculture-chat/runtime/graph-runtime.ts';
 
 export interface ObservationState {
   readonly candidate_observations: ReadonlyArray<string>;

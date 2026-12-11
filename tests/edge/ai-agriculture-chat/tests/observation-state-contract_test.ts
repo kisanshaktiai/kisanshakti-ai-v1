@@ -15,7 +15,7 @@ import { assertEquals, assertThrows } from 'https://deno.land/std@0.208.0/assert
 import {
   buildObservationState,
   evaluateObservationGate,
-} from '../../../../supabase/functions/ai-agriculture-chat/runtime/observation-state.ts';
+} from '../contracts/observation-state.ts';
 import {
   AuthoredObservationSet,
   ObservationAuthority,
