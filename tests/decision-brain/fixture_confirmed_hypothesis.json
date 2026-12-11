@@ -1,0 +1,443 @@
+{
+ "_note": "Live rows copied 2026-12-11 from project qfklkkzxemsbeniyugiz (columns trimmed to those the chat function reads). Replays trace_mxhu1hdk_ypx8vz.",
+ "decision_rules": [
+  {
+   "rule_id": "BRINJAL_WEED_INTERCROP_001",
+   "crop_code": "brinjal",
+   "crop_group": "vegetables",
+   "category": "weed",
+   "priority": 1,
+   "is_active": true,
+   "is_farmer_servable": true,
+   "is_safety_block": false,
+   "rule_intent": "recommendation",
+   "action_type": "recommend",
+   "trigger_class": "OBSERVATION",
+   "condition_code": "brinjal_obs_dead_heart",
+   "conditions_json": {
+    "trigger": "intercrop_planning",
+    "observations": [
+     "management_planning"
+    ]
+   },
+   "stage_applicable": [
+    "transplanting",
+    "vegetative"
+   ],
+   "crop_age_days_min": 0,
+   "crop_age_days_max": 35,
+   "data_authority_rank": 83,
+   "confidence_score": 0.7,
+   "action_text": "Sow coriander 1 row between every 2 rows of brinjal at transplanting. Plant marigold (Tagetes erecta) on field borders for nematode suppression + thrips trap.",
+   "cause": "Coriander/marigold intercrop reduces weed pressure 30-40 pct AND suppresses BFSB (TNAU David 2001 study).",
+   "canonical_group": "06_weed",
+   "cultivation_method_applicable": [
+    "any"
+   ],
+   "required_observation_category": [
+    "management"
+   ],
+   "phi_status": "PHI_NOT_APPLICABLE",
+   "active_ingredient": null,
+   "region_code": null,
+   "owner_tenant_id": null,
+   "scope": "global",
+   "regulatory_status": "approved",
+   "blocks_rule_ids": [],
+   "prerequisite_rule_ids": [],
+   "etl_applicable": false,
+   "updated_at": "2026-08-20T02:55:25+00:00"
+  },
+  {
+   "rule_id": "BRINJAL_WEED_MANUAL_001",
+   "crop_code": "brinjal",
+   "crop_group": "vegetables",
+   "category": "weed",
+   "priority": 1,
+   "is_active": true,
+   "is_farmer_servable": true,
+   "is_safety_block": false,
+   "rule_intent": "command",
+   "action_type": "immediate_action",
+   "trigger_class": "OBSERVATION",
+   "condition_code": "brinjal_obs_soil_dry",
+   "conditions_json": {
+    "trigger": "weed_emergence_observed",
+    "observations": [
+     "management_planning"
+    ]
+   },
+   "stage_applicable": [
+    "vegetative",
+    "flowering"
+   ],
+   "crop_age_days_min": 7,
+   "crop_age_days_max": 50,
+   "data_authority_rank": 80,
+   "confidence_score": 0.7,
+   "action_text": "Hand-hoe between plant rows at 25-30 DAT; second weeding at 50-60 DAT. Combine with earthing-up at second weeding to bury weeds + form ridges.",
+   "cause": "Manual weeding at 25-30 DAT and 50-60 DAT — primary method especially for organic farms.",
+   "canonical_group": "06_weed",
+   "cultivation_method_applicable": [
+    "any"
+   ],
+   "required_observation_category": [
+    "management"
+   ],
+   "phi_status": "PHI_NOT_APPLICABLE",
+   "active_ingredient": null,
+   "region_code": null,
+   "owner_tenant_id": null,
+   "scope": "global",
+   "regulatory_status": "approved",
+   "blocks_rule_ids": [],
+   "prerequisite_rule_ids": [],
+   "etl_applicable": false,
+   "updated_at": "2026-08-20T02:55:25+00:00"
+  },
+  {
+   "rule_id": "BRINJAL_WEED_MULCH_001",
+   "crop_code": "brinjal",
+   "crop_group": "vegetables",
+   "category": "weed",
+   "priority": 1,
+   "is_active": true,
+   "is_farmer_servable": true,
+   "is_safety_block": false,
+   "rule_intent": "recommendation",
+   "action_type": "recommend",
+   "trigger_class": "OBSERVATION",
+   "condition_code": "brinjal_obs_fruit_cracking",
+   "conditions_json": {
+    "trigger": "transplanting_done",
+    "observations": [
+     "brinjal_obs_transplanted"
+    ]
+   },
+   "stage_applicable": [
+    "transplanting"
+   ],
+   "crop_age_days_min": 0,
+   "crop_age_days_max": 7,
+   "data_authority_rank": 85,
+   "confidence_score": 0.7,
+   "action_text": "Apply paddy straw 5 t/acre OR black polythene 25 micron OR sugarcane trash 6 t/acre as continuous mulch around plants. Conserves moisture + suppresses weeds + reduces fruit cracking.",
+   "cause": "Mulching gives 70-80 pct weed suppression — best for organic farms.",
+   "canonical_group": "06_weed",
+   "cultivation_method_applicable": [
+    "any"
+   ],
+   "required_observation_category": [
+    "management"
+   ],
+   "phi_status": "PHI_NOT_APPLICABLE",
+   "active_ingredient": null,
+   "region_code": null,
+   "owner_tenant_id": null,
+   "scope": "global",
+   "regulatory_status": "approved",
+   "blocks_rule_ids": [],
+   "prerequisite_rule_ids": [],
+   "etl_applicable": false,
+   "updated_at": "2026-08-20T02:55:25+00:00"
+  }
+ ],
+ "crop_stage_master": [
+  {
+   "id": "ee62227c-e225-4e9d-a597-c9bf497c0793",
+   "crop_code": "brinjal",
+   "growth_stage": "nursery",
+   "stage_code": "BRINJAL_NURSERY",
+   "das_min": 0,
+   "das_max": 30,
+   "cultivation_method": "transplanted",
+   "crop_cycle": "universal",
+   "das_reference": "nursery_sowing",
+   "stage_node_type": "biological",
+   "is_concurrent_window": false,
+   "canonical_stage_id": null,
+   "is_active": true
+  },
+  {
+   "id": "596fb8cd-d016-4bb0-936e-5ad04be26bb8",
+   "crop_code": "brinjal",
+   "growth_stage": "transplanting",
+   "stage_code": "BRINJAL_TRANSPLANTING",
+   "das_min": 0,
+   "das_max": 6,
+   "cultivation_method": "transplanted",
+   "crop_cycle": "universal",
+   "das_reference": "transplanting",
+   "stage_node_type": "biological",
+   "is_concurrent_window": false,
+   "canonical_stage_id": null,
+   "is_active": true
+  },
+  {
+   "id": "44f5b483-8d69-436d-97ca-b47a82fec6c7",
+   "crop_code": "brinjal",
+   "growth_stage": "vegetative",
+   "stage_code": "BRINJAL_VEGETATIVE",
+   "das_min": 7,
+   "das_max": 34,
+   "cultivation_method": "transplanted",
+   "crop_cycle": "universal",
+   "das_reference": "transplanting",
+   "stage_node_type": "biological",
+   "is_concurrent_window": false,
+   "canonical_stage_id": null,
+   "is_active": true
+  },
+  {
+   "id": "5c40935d-7fe3-4946-96f5-7411016e72cd",
+   "crop_code": "brinjal",
+   "growth_stage": "flowering",
+   "stage_code": "BRINJAL_FLOWERING",
+   "das_min": 35,
+   "das_max": 49,
+   "cultivation_method": "transplanted",
+   "crop_cycle": "universal",
+   "das_reference": "transplanting",
+   "stage_node_type": "biological",
+   "is_concurrent_window": false,
+   "canonical_stage_id": null,
+   "is_active": true
+  },
+  {
+   "id": "c8a9516c-bffb-4133-a91e-2860e0b7fd53",
+   "crop_code": "brinjal",
+   "growth_stage": "fruiting",
+   "stage_code": "BRINJAL_FRUITING",
+   "das_min": 50,
+   "das_max": 80,
+   "cultivation_method": "transplanted",
+   "crop_cycle": "universal",
+   "das_reference": "transplanting",
+   "stage_node_type": "biological",
+   "is_concurrent_window": false,
+   "canonical_stage_id": null,
+   "is_active": true
+  },
+  {
+   "id": "629ecb80-eddb-4d91-83d1-8c34e9b73769",
+   "crop_code": "brinjal",
+   "growth_stage": "harvest",
+   "stage_code": "BRINJAL_HARVEST",
+   "das_min": 60,
+   "das_max": 180,
+   "cultivation_method": "transplanted",
+   "crop_cycle": "universal",
+   "das_reference": "transplanting",
+   "stage_node_type": "biological",
+   "is_concurrent_window": true,
+   "canonical_stage_id": null,
+   "is_active": true
+  }
+ ],
+ "crop_stage_knowledge": [],
+ "crop_stage_graph": [],
+ "crop_stage_aliases": [],
+ "system_config": [],
+ "hypothesis_master": [
+  {
+   "hypothesis_id": "HYP_BRINJAL_WEED_COMPETITION_001",
+   "crop_code": "brinjal",
+   "crop_group": "brinjal",
+   "is_active": true,
+   "hypothesis_type": "WEED",
+   "canonical_group": "06_weed",
+   "cause_name_en": "Weed competition in brinjal field",
+   "severity_model": "SIMPLE"
+  }
+ ],
+ "hypothesis_conditions": [
+  {
+   "id": "2e5bf091-80cb-486f-94c5-d3e552229e33",
+   "hypothesis_id": "HYP_BRINJAL_WEED_COMPETITION_001",
+   "condition_type": "OBSERVATION",
+   "condition_key": "weeds_emerging",
+   "operator": "CONTAINS",
+   "value_json": {
+    "code": "weeds_emerging"
+   },
+   "is_required": false,
+   "is_discriminator": true,
+   "weight": 1,
+   "is_quarantined": false
+  },
+  {
+   "id": "0052a140-bb3f-434f-980a-c2737741b02d",
+   "hypothesis_id": "HYP_BRINJAL_WEED_COMPETITION_001",
+   "condition_type": "OBSERVATION",
+   "condition_key": "broadleaf_weeds_visible",
+   "operator": "CONTAINS",
+   "value_json": {
+    "code": "broadleaf_weeds_visible"
+   },
+   "is_required": false,
+   "is_discriminator": true,
+   "weight": 1,
+   "is_quarantined": false
+  },
+  {
+   "id": "d2d03a94-de25-4312-af9a-ba82a676c13c",
+   "hypothesis_id": "HYP_BRINJAL_WEED_COMPETITION_001",
+   "condition_type": "OBSERVATION",
+   "condition_key": "grass_weeds_present",
+   "operator": "CONTAINS",
+   "value_json": {
+    "code": "grass_weeds_present"
+   },
+   "is_required": false,
+   "is_discriminator": true,
+   "weight": 1,
+   "is_quarantined": false
+  },
+  {
+   "id": "11413d52-082e-4859-889d-8fa85042cbfa",
+   "hypothesis_id": "HYP_BRINJAL_WEED_COMPETITION_001",
+   "condition_type": "OBSERVATION",
+   "condition_key": "broadleaf_weeds_present",
+   "operator": "CONTAINS",
+   "value_json": {
+    "code": "broadleaf_weeds_present"
+   },
+   "is_required": false,
+   "is_discriminator": true,
+   "weight": 1,
+   "is_quarantined": false
+  },
+  {
+   "id": "a20b6da9-0bcc-4f1a-b0d3-cfd9029102d6",
+   "hypothesis_id": "HYP_BRINJAL_WEED_COMPETITION_001",
+   "condition_type": "OBSERVATION",
+   "condition_key": "weeds_between_rows",
+   "operator": "CONTAINS",
+   "value_json": {
+    "code": "weeds_between_rows"
+   },
+   "is_required": false,
+   "is_discriminator": true,
+   "weight": 1,
+   "is_quarantined": false
+  },
+  {
+   "id": "a3353c62-1bb1-479a-9b6f-01e6a6611b20",
+   "hypothesis_id": "HYP_BRINJAL_WEED_COMPETITION_001",
+   "condition_type": "OBSERVATION",
+   "condition_key": "weed_density",
+   "operator": "CONTAINS",
+   "value_json": {
+    "code": "weed_density"
+   },
+   "is_required": false,
+   "is_discriminator": true,
+   "weight": 1,
+   "is_quarantined": false
+  }
+ ],
+ "hypothesis_rule_mapping": [
+  {
+   "hypothesis_id": "HYP_BRINJAL_WEED_COMPETITION_001",
+   "rule_id": "BRINJAL_WEED_INTERCROP_001",
+   "priority": 3
+  },
+  {
+   "hypothesis_id": "HYP_BRINJAL_WEED_COMPETITION_001",
+   "rule_id": "BRINJAL_WEED_MANUAL_001",
+   "priority": 1
+  },
+  {
+   "hypothesis_id": "HYP_BRINJAL_WEED_COMPETITION_001",
+   "rule_id": "BRINJAL_WEED_MULCH_001",
+   "priority": 2
+  }
+ ],
+ "observation_master": [
+  {
+   "observation_code": "broadleaf_weeds_present",
+   "description": "Broadleaf dicotyledonous weed species visible growing in crop rows or inter-rows.",
+   "is_active": true,
+   "is_farmer_observable": true,
+   "can_generate_question": true,
+   "applies_to_stages": [],
+   "crop_group": "universal",
+   "canonical_group": "08_weed",
+   "observation_category": "weed"
+  },
+  {
+   "observation_code": "broadleaf_weeds_visible",
+   "description": "Broadleaf weeds visible in field",
+   "is_active": true,
+   "is_farmer_observable": true,
+   "can_generate_question": false,
+   "applies_to_stages": [],
+   "crop_group": "universal",
+   "canonical_group": "08_weed",
+   "observation_category": "weed"
+  },
+  {
+   "observation_code": "grass_weeds_present",
+   "description": "Grass weeds visible in field (Echinochloa, Cynodon, Eleusine etc.)",
+   "is_active": true,
+   "is_farmer_observable": true,
+   "can_generate_question": false,
+   "applies_to_stages": [],
+   "crop_group": "universal",
+   "canonical_group": "08_weed",
+   "observation_category": "weed"
+  },
+  {
+   "observation_code": "weed_density",
+   "description": "Weed density observation in field — qualitative assessment (low / medium / high).",
+   "is_active": true,
+   "is_farmer_observable": true,
+   "can_generate_question": true,
+   "applies_to_stages": [],
+   "crop_group": "universal",
+   "canonical_group": "08_weed",
+   "observation_category": "weed"
+  },
+  {
+   "observation_code": "weeds_between_rows",
+   "description": "Weed growth present primarily in inter-row spacing of ratoon or established crop.",
+   "is_active": true,
+   "is_farmer_observable": true,
+   "can_generate_question": true,
+   "applies_to_stages": [],
+   "crop_group": "universal",
+   "canonical_group": "08_weed",
+   "observation_category": "weed"
+  },
+  {
+   "observation_code": "weeds_emerging",
+   "description": "Weeds are emerging in field",
+   "is_active": true,
+   "is_farmer_observable": true,
+   "can_generate_question": false,
+   "applies_to_stages": [],
+   "crop_group": "universal",
+   "canonical_group": "08_weed",
+   "observation_category": "weed"
+  }
+ ],
+ "observation_translations": [
+  {
+   "observation_code": "broadleaf_weeds_present",
+   "language_code": "mr",
+   "display_text": "रुंद पानांचे तण हजर"
+  },
+  {
+   "observation_code": "weed_density",
+   "language_code": "mr",
+   "display_text": "तण घनता"
+  },
+  {
+   "observation_code": "weeds_between_rows",
+   "language_code": "mr",
+   "display_text": "ओळींमधील तण"
+  }
+ ],
+ "observation_aliases": [],
+ "intent_observation_mapping": []
+}
