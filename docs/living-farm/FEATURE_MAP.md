@@ -452,3 +452,9 @@ Two links corrected (2026-11-30):
 - `living/shop/ShopBrowse.tsx`: when the route sends other companies' products the list shows "From your seller" first and "From other companies" below, and the tile, product page and cart line say who sells it. The no-photo tile uses the theme tint.
 - The database does not send these fields yet: `farmer_shop_products` returns only the tenant's own products, no tenant has a catalogue mode, and no `master_companies` row is linked to a tenant.
 - New keys `market.shop.your_seller`, `other_sellers`, `sold_by` in en/hi/mr.
+
+## 2026-12-11 — Shop: crops a product is used on
+- `living/shop/useShopProducts.ts`: a Shop item carries `crops`, read from `suitable_crops` (route field when the route sends it; the table fallback now selects it).
+- `living/shop/ShopBrowse.tsx`: the tile shows the first two crops and how many more; the product page has a "Used on" row with the full list. Names go through `useCropNames`, so they show in the farmer's language.
+- The live route `farmer_shop_products` does not return `suitable_crops` yet, so the line stays hidden until it does.
+- New key `market.shop.used_on` in en/hi/mr.

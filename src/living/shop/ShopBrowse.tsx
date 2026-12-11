@@ -1,9 +1,10 @@
 import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Banknote, CheckCircle2, Minus, Package, Plus, Search, ShoppingBag, ShoppingCart, Trash2 } from 'lucide-react';
+import { ArrowLeft, Banknote, CheckCircle2, Minus, Package, Plus, Search, ShoppingBag, ShoppingCart, Sprout, Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { cartCount, cartTotal, formatMoney, MAX_QUANTITY, useShopCart, type ShopProduct } from './shopCart';
+import { useCropNames } from '@/hooks/useCropNames';
 import { placeShopOrder, useShopProducts, type ShopItem } from './useShopProducts';
 
 export type ShopView = 'list' | 'cart';
@@ -45,6 +46,9 @@ export function ShopBrowse({ view, onView, onOrdersClick, emptyTitle, emptyBody 
   view: ShopView; onView: (v: ShopView) => void; onOrdersClick: () => void; emptyTitle: string; emptyBody: string;
 }) {
   const { t, i18n } = useTranslation();
+  const cropLabel = useCropNames();
+  // crop names in the farmer's language, without repeats
+  const cropsOf = (p: ShopItem) => Array.from(new Set(p.crops.map((c) => cropLabel(c)).filter(Boolean)));
   const qc = useQueryClient();
   const { data, isLoading, isError, refetch, isFetching } = useShopProducts();
   const lines = useShopCart((s) => s.lines);
@@ -180,7 +184,7 @@ export function ShopBrowse({ view, onView, onOrdersClick, emptyTitle, emptyBody 
   if (open) {
     const q = qtyOf(open.id);
     const facts: Array<[string, string | null]> = [
-      [t('market.shop.contains'), open.contains], [t('market.shop.how_to_use'), [open.howToUse, open.method].filter(Boolean).join(' · ') || null],
+      [t('market.shop.contains'), open.contains], [t('market.shop.used_on'), cropsOf(open).join(', ') || null], [t('market.shop.how_to_use'), [open.howToUse, open.method].filter(Boolean).join(' · ') || null],
       [t('market.shop.safety'), open.safety], [t('market.product.description'), open.description],
     ];
     return (
@@ -283,6 +287,13 @@ export function ShopBrowse({ view, onView, onOrdersClick, emptyTitle, emptyBody 
                   {soldBy(p.id)
                     ? <span className="lf-cap truncate text-primary">{soldBy(p.id)}</span>
                     : (p.company || p.brand) && <span className="lf-cap truncate text-muted-foreground">{p.company || p.brand}</span>}
+                  {p.crops.length > 0 && (
+                    <span className="lf-cap flex min-w-0 items-center gap-1 text-muted-foreground" style={num}>
+                      <Sprout size={13} aria-hidden className="shrink-0 text-primary" />
+                      <span className="truncate capitalize">{cropsOf(p).slice(0, 2).join(', ')}</span>
+                      {cropsOf(p).length > 2 && <span className="shrink-0">+{cropsOf(p).length - 2}</span>}
+                    </span>
+                  )}
                   <span className="lf-lab mt-auto pt-1 text-foreground" style={num}>
                     {p.price != null ? <>{money(p.price)}{p.unit ? <span className="lf-cap font-normal text-muted-foreground"> / {p.unit}</span> : null}</> : <span className="lf-cap font-normal text-muted-foreground">{t('market.shop.no_price')}</span>}
                   </span>

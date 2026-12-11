@@ -18,6 +18,8 @@ export interface ShopItem {
   howToUse: string | null;
   method: string | null;
   safety: string | null;
+  /** crop names as stored; the screen shows them in the farmer's language */
+  crops: string[];
   /** false when another company sells it (the tenant chose to show products it does not keep) */
   own: boolean;
   /** who receives the order, when the route names it */
@@ -41,6 +43,8 @@ const text = (v: unknown): string | null => {
   }
   return null;
 };
+const cropList = (v: unknown): string[] => (Array.isArray(v) ? v.filter((c): c is string => typeof c === 'string' && c.trim() !== '').map((c) => c.trim()) : []);
+
 const firstImage = (own: unknown, master: unknown): string | null => {
   if (Array.isArray(own) && typeof own[0] === 'string' && own[0]) return own[0];
   const list: unknown[] = Array.isArray(master) ? master : [];
@@ -68,11 +72,12 @@ function fromRoute(r: Json): ShopItem {
     image: firstImage(r.images, r.master_images), packs: packList(r.pack_sizes), categoryId: r.category_id ? str(r.category_id) : null,
     inStock: r.availability_status !== 'out_of_stock',
     contains: text(r.active_ingredients), howToUse: text(r.dosage_instructions), method: text(r.application_method), safety: text(r.safety_precautions),
+    crops: cropList(r.suitable_crops),
     own: r.is_own !== false, seller: r.seller_name ? str(r.seller_name) : null,
   };
 }
 
-const COLUMNS = 'id, name, brand, description, images, price_per_unit, unit_type, category_id, availability_status, active_ingredients, dosage_instructions, application_method, safety_precautions, master_product_id, company_id';
+const COLUMNS = 'id, name, brand, description, images, price_per_unit, unit_type, category_id, availability_status, active_ingredients, dosage_instructions, application_method, safety_precautions, master_product_id, company_id, suitable_crops';
 
 /**
  * The tenant's active products (the database only returns the farmer's own tenant) and their categories.
@@ -121,6 +126,7 @@ export function useShopProducts() {
           image: firstImage(r.images, m?.images), packs, categoryId: r.category_id ? str(r.category_id) : null,
           inStock: r.availability_status !== 'out_of_stock',
           contains: text(r.active_ingredients), howToUse: text(r.dosage_instructions), method: text(r.application_method), safety: text(r.safety_precautions),
+          crops: cropList(r.suitable_crops),
           own: true, seller: null,
         };
       }).filter((p) => p.name);

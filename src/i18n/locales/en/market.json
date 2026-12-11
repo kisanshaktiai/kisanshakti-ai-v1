@@ -319,7 +319,8 @@
       "load_failed_hint": "Check the network and try again.",
       "your_seller": "From your seller",
       "other_sellers": "From other companies",
-      "sold_by": "Sold by {{name}}"
+      "sold_by": "Sold by {{name}}",
+      "used_on": "Used on"
     }
   },
   "__qa": {
