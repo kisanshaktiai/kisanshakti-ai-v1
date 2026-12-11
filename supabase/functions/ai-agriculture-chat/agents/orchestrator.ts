@@ -1,4 +1,7 @@
 // CHANGE LOG (newest first)
+// 2026-12-11 — Land context carries the variety id (lands.current_crop_variety_id, crop_schedules.variety_id)
+//   and, before the frozen context is built, the weather reading already being loaded for the turn; the
+//   hypothesis evaluator's variety-resistance lookup and the frozen context / decision log now receive them.
 // 2026-12-11 09:30 UTC — Card-selection path: the winning hypothesis is marked farmer-confirmed (unique top
 //   candidate, no required sign missing) and its mapped rules are evaluated without re-checking their own
 //   observation list; the answer carries the winning hypothesis's confidence; a no-rule result keeps the
@@ -1983,6 +1986,18 @@ export class AIAgentOrchestrator {
         traceFromLandContext('LAND_FETCH', landContext, traceId);
       }
       
+      // 2026-12-11 — the weather reading for this turn (weatherPromise, started above together with the
+      // land context) is attached before the context is frozen. A default / failed reading is not attached.
+      if (landContext && (landContext as any).weather == null) {
+        try {
+          const _wxForContext: any = await weatherPromise;
+          if (_wxForContext && !_wxForContext.is_default) {
+            (landContext as any).weather = _wxForContext;
+          }
+        } catch (_wxErr) {
+          console.warn('[CONTEXT_WEATHER_UNAVAILABLE]', (_wxErr as any)?.message ?? _wxErr);
+        }
+      }
       const canonicalContext = buildCanonicalContextContract(landContext, !!landContext);
       // 2026-08-04 — expose the frozen canonical context to the single orchestrate() exit so
       // EVERY response type carries it, not just the 3 of 17 return sites that set it inline.
@@ -12143,6 +12158,8 @@ export class AIAgentOrchestrator {
         village: land.village,
         center_lat: land.center_lat,
         center_lon: land.center_lon,
+        // 2026-12-11: variety id of the crop on this land (read by the variety-resistance lookup).
+        current_crop_variety_id: (land as any).current_crop_variety_id ?? cropSchedule?.variety_id ?? null,
         // 2026-10-06: season-cumulative heat units (GDD) for the data-audit card.
         current_gdd: typeof land.current_gdd === 'number' ? land.current_gdd : (land.current_gdd != null ? Number(land.current_gdd) : null),
         
@@ -12211,6 +12228,7 @@ export class AIAgentOrchestrator {
           crop_name: cropSchedule.crop_name,
           variety: cropSchedule.crop_variety,  // Schema uses 'crop_variety'
           crop_variety: cropSchedule.crop_variety,
+          variety_id: cropSchedule.variety_id ?? null,
           sowing_date: cropSchedule.sowing_date,
           expected_harvest_date: cropSchedule.expected_harvest_date,
           status: cropSchedule.status,
