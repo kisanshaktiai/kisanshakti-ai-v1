@@ -20,6 +20,14 @@
  *
  * ═══════════════════════════════════════════════════════════════════════════
  * CHANGE LOG (newest first)
+ * 2026-12-11 — The builder reads the field names the orchestrator's land context
+ *   really carries: soil N/P/K as *_kg_per_ha, organic carbon as organic_carbon,
+ *   soil confidence as confidence_level, NDVI trend as ndvi_trend, longitude as
+ *   center_lon, and the turn's weather reading as current.temperature_c /
+ *   current.humidity_percent. Before, these stayed null in the frozen context
+ *   (and in ai_decision_log.context_snapshot) although the land had the data.
+ *   The 24-hour rain is not copied into rainfall_mm, whose window is not defined.
+ *   Contract shape unchanged.
  * 2026-07-12 — v2.2.0 biological_profile authority. cultivation_method is now
  *   sourced from the biological_state produced by resolve_crop_phenology_for_land
  *   (which composes resolve_biological_profile → pure resolve_crop_phenology).
@@ -221,6 +229,7 @@ export function buildCanonicalContext(
 
   const ndviTrend =
     ndviObj?.trend ??
+    ndviObj?.ndvi_trend ??
     landContext.ndvi_trend ??
     null;
 
@@ -245,23 +254,23 @@ export function buildCanonicalContext(
   // Extract soil data (primary: soil_health → cache: lands)
   const soilObj = landContext.soil ?? null;
   const soilHealthObj = landContext.soil_health ?? null;
-  const soilN = soilHealthObj?.nitrogen ?? soilObj?.nitrogen ?? landContext.soil_n ?? null;
-  const soilP = soilHealthObj?.phosphorus ?? soilObj?.phosphorus ?? landContext.soil_p ?? null;
-  const soilK = soilHealthObj?.potassium ?? soilObj?.potassium ?? landContext.soil_k ?? null;
+  const soilN = soilHealthObj?.nitrogen ?? soilHealthObj?.nitrogen_kg_per_ha ?? soilObj?.nitrogen ?? landContext.soil_n ?? null;
+  const soilP = soilHealthObj?.phosphorus ?? soilHealthObj?.phosphorus_kg_per_ha ?? soilObj?.phosphorus ?? landContext.soil_p ?? null;
+  const soilK = soilHealthObj?.potassium ?? soilHealthObj?.potassium_kg_per_ha ?? soilObj?.potassium ?? landContext.soil_k ?? null;
   const soilPH = soilHealthObj?.ph ?? soilObj?.ph ?? landContext.soil_ph ?? null;
   const soilType = soilHealthObj?.soil_type ?? soilObj?.type ?? landContext.soil_type ?? null;
   const soilOC =
-    soilHealthObj?.organic_carbon_percent ?? soilObj?.organic_carbon_percent ??
+    soilHealthObj?.organic_carbon_percent ?? soilHealthObj?.organic_carbon ?? soilObj?.organic_carbon_percent ??
     landContext.organic_carbon_percent ?? null;
   const soilMoisture =
     landContext.current_moisture_status ?? soilObj?.moisture_status ?? soilHealthObj?.moisture_status ?? null;
-  const soilConfidence = soilHealthObj?.confidence ?? soilObj?.confidence ?? null;
+  const soilConfidence = soilHealthObj?.confidence ?? soilHealthObj?.confidence_level ?? soilObj?.confidence ?? null;
   const soilUsedFallback = !soilHealthObj && (soilN != null || soilP != null || soilK != null || soilPH != null);
 
   // Extract weather data
   const weatherObj = landContext.weather ?? null;
-  const temp = weatherObj?.temperature ?? weatherObj?.temp ?? null;
-  const humidity = weatherObj?.humidity ?? null;
+  const temp = weatherObj?.temperature ?? weatherObj?.temp ?? weatherObj?.current?.temperature_c ?? null;
+  const humidity = weatherObj?.humidity ?? weatherObj?.current?.humidity_percent ?? null;
   const rainfall = weatherObj?.rainfall_mm ?? weatherObj?.rain_mm ?? null;
   const rainAfterSowing =
     weatherObj?.rainfall_after_sowing_mm ??
@@ -326,7 +335,7 @@ export function buildCanonicalContext(
     district: landContext.district ?? null,
     state: landContext.state ?? null,
     gps_lat: landContext.gps_lat ?? landContext.center_lat ?? null,
-    gps_lng: landContext.gps_lng ?? landContext.center_lng ?? null,
+    gps_lng: landContext.gps_lng ?? landContext.center_lng ?? landContext.center_lon ?? null,
     elevation: landContext.elevation ?? null,
     slope: landContext.slope ?? null,
   });
