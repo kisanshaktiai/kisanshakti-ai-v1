@@ -320,7 +320,25 @@
       "your_seller": "From your seller",
       "other_sellers": "From other companies",
       "sold_by": "Sold by {{name}}",
-      "used_on": "Used on"
+      "used_on": "Used on",
+      "works_against": "Works against",
+      "wait_before_harvest": "Wait before harvest",
+      "wait_days_one": "{{count}} day after the last application",
+      "wait_days_other": "{{count}} days after the last application",
+      "for_my_crops": "For my crops",
+      "show_original": "Show in English",
+      "show_translated": "Show in my language",
+      "translating": "Translating…",
+      "auto_translated": "Translated automatically. Check the pack label before use.",
+      "type": {
+        "pesticide": "Insecticides",
+        "fungicide": "Fungicides",
+        "herbicide": "Weed killers",
+        "fertilizer": "Fertilisers",
+        "equipment": "Equipment",
+        "seed": "Seeds",
+        "other": "Other"
+      }
     }
   },
   "__qa": {

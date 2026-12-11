@@ -458,3 +458,10 @@ Two links corrected (2026-11-30):
 - `living/shop/ShopBrowse.tsx`: the tile shows the first two crops and how many more; the product page has a "Used on" row with the full list. Names go through `useCropNames`, so they show in the farmer's language.
 - The live route `farmer_shop_products` does not return `suitable_crops` yet, so the line stays hidden until it does.
 - New key `market.shop.used_on` in en/hi/mr.
+
+## 2026-12-11 — Shop: what a buyer needs, in the farmer's language
+- Database route `farmer_shop_products` (migration `farmer_shop_products_buyer_fields_20261211`) now also returns crops, product type, organic mark, pest / disease / weed targets, waiting period before harvest and stored translations; the linked master product fills what the tenant row lacks.
+- `living/shop/useShopProducts.ts`: the Shop item carries those fields.
+- `living/shop/useShopTranslation.ts` (new): product text is stored in English; the product page asks the existing `translate-text` service (`farm_advice`, numbers kept) for the farmer's language, once per text per session.
+- `living/shop/ShopBrowse.tsx`: chips by product type and "For my crops" (crops on the farmer's lands, matched through the crop table); search also matches crops, pests and the translated name; the product page is one card of icon rows (used on, works against, contains, how to use, wait before harvest, safety, description) with a switch between the farmer's language and English.
+- New keys under `market.shop` in en/hi/mr.

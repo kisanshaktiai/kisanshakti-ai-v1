@@ -1,10 +1,13 @@
 import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Banknote, CheckCircle2, Minus, Package, Plus, Search, ShoppingBag, ShoppingCart, Sprout, Trash2 } from 'lucide-react';
+import { ArrowLeft, Banknote, Bug, CalendarClock, CheckCircle2, FlaskConical, Info, Languages, Leaf, type LucideIcon, Minus, Package, Plus, Search, ShieldAlert, ShoppingBag, ShoppingCart, SprayCan, Sprout, Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { cartCount, cartTotal, formatMoney, MAX_QUANTITY, useShopCart, type ShopProduct } from './shopCart';
 import { useCropNames } from '@/hooks/useCropNames';
+import { useLands } from '@/hooks/useLands';
+import { resolveCrop } from '@/lib/cropNames';
+import { useShopTranslation } from './useShopTranslation';
 import { placeShopOrder, useShopProducts, type ShopItem } from './useShopProducts';
 
 export type ShopView = 'list' | 'cart';
@@ -56,6 +59,10 @@ export function ShopBrowse({ view, onView, onOrdersClick, emptyTitle, emptyBody 
   const clear = useShopCart((s) => s.clear);
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<string | null>(null);
+  const [type, setType] = useState<string | null>(null);
+  const [mineOnly, setMineOnly] = useState(false);
+  const [showOriginal, setShowOriginal] = useState(false);
+  const { lands } = useLands();
   const [openId, setOpenId] = useState<string | null>(null);
   const [notes, setNotes] = useState('');
   const [placing, setPlacing] = useState(false);
@@ -65,18 +72,40 @@ export function ShopBrowse({ view, onView, onOrdersClick, emptyTitle, emptyBody 
   const requestId = useRef<string>('');
 
   const money = (n: number) => formatMoney(n, i18n.language);
+  const lang = i18n.language.split('-')[0];
+  /** the stored name in the farmer's language when the catalogue has one */
+  const nameOf = (p: ShopItem) => p.translations[lang]?.name || p.name;
+  // the crops growing on this farmer's lands, as crop-table keys; `cropLabel` changes once the crop table has loaded
+  const myCrops = useMemo(() => {
+    const keys = new Set<string>();
+    for (const land of (lands ?? []) as Array<{ current_crop?: string | null; current_crop_id?: string | null }>) {
+      const row = land.current_crop || land.current_crop_id ? resolveCrop(land.current_crop, land.current_crop_id) : null;
+      if (row?.value) keys.add(String(row.value));
+    }
+    return keys;
+  }, [lands, cropLabel]); // eslint-disable-line react-hooks/exhaustive-deps
+  const forMyCrops = (p: ShopItem) => p.crops.some((c) => { const row = resolveCrop(c); return !!row?.value && myCrops.has(String(row.value)); });
   const qtyOf = (id: string) => lines.find((l) => l.id === id)?.quantity ?? 0;
   const items = useMemo(() => data?.items ?? [], [data]);
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
     return items.filter((p) => (!category || p.categoryId === category)
-      && (!q || [p.name, p.brand, p.company, p.contains].some((x) => (x ?? '').toLowerCase().includes(q))));
-  }, [items, query, category]);
+      && (!type || p.type === type)
+      && (!mineOnly || forMyCrops(p))
+      && (!q || [p.name, p.brand, p.company, p.contains, nameOf(p), ...p.pests, ...p.diseases, ...p.weeds, ...cropsOf(p)].some((x) => (x ?? '').toLowerCase().includes(q))));
+    // the helpers read `myCrops`, `lang` and the crop table through `cropLabel`
+  }, [items, query, category, type, mineOnly, myCrops, lang, cropLabel]); // eslint-disable-line react-hooks/exhaustive-deps
   // the tenant's own products first; other companies' products only when the route sends them
   const others = useMemo(() => shown.filter((p) => !p.own), [shown]);
   const mine = useMemo(() => shown.filter((p) => p.own), [shown]);
   const soldBy = (id: string) => { const p = items.find((x) => x.id === id); return p && !p.own && p.seller ? t('market.shop.sold_by', { name: p.seller }) : null; };
   const open = openId ? items.find((p) => p.id === openId) ?? null : null;
+  // product text is stored in English: the product page asks the app's translate service for the farmer's language
+  const openTexts = open ? [open.description, [open.howToUse, open.method].filter(Boolean).join(' · '), open.safety, [...open.pests, ...open.diseases, ...open.weeds].join(', ')].map((x) => x ?? '') : [];
+  const said = useShopTranslation(openTexts, i18n.language, !!open);
+  const types = useMemo(() => Array.from(new Set(items.map((p) => p.type).filter((x): x is string => !!x))), [items]);
+  const typeLabel = (x: string) => t(`market.shop.type.${x}`, { defaultValue: x.charAt(0).toUpperCase() + x.slice(1) });
+  const anyForMe = useMemo(() => myCrops.size > 0 && items.some(forMyCrops), [items, myCrops]); // eslint-disable-line react-hooks/exhaustive-deps
   const count = cartCount(lines);
   const total = cartTotal(lines);
   const unpriced = lines.some((l) => l.price == null);
@@ -183,30 +212,57 @@ export function ShopBrowse({ view, onView, onOrdersClick, emptyTitle, emptyBody 
   // ── product page ──────────────────────────────────────────────────────────
   if (open) {
     const q = qtyOf(open.id);
-    const facts: Array<[string, string | null]> = [
-      [t('market.shop.contains'), open.contains], [t('market.shop.used_on'), cropsOf(open).join(', ') || null], [t('market.shop.how_to_use'), [open.howToUse, open.method].filter(Boolean).join(' · ') || null],
-      [t('market.shop.safety'), open.safety], [t('market.product.description'), open.description],
+    const [description, usage, safety, against] = showOriginal ? openTexts : said.texts;
+    const dose = !showOriginal && open.translations[lang]?.dosage ? open.translations[lang]?.dosage ?? null : null;
+    const facts: Array<{ icon: LucideIcon; label: string; value: string | null }> = [
+      { icon: Sprout, label: t('market.shop.used_on'), value: cropsOf(open).join(', ') || null },
+      { icon: Bug, label: t('market.shop.works_against'), value: against || null },
+      { icon: FlaskConical, label: t('market.shop.contains'), value: open.contains },
+      { icon: SprayCan, label: t('market.shop.how_to_use'), value: dose || usage || null },
+      { icon: CalendarClock, label: t('market.shop.wait_before_harvest'), value: open.waitDays != null ? t('market.shop.wait_days', { count: open.waitDays }) : null },
+      { icon: ShieldAlert, label: t('market.shop.safety'), value: safety || null },
+      { icon: Info, label: t('market.product.description'), value: description || null },
     ];
     return (
       <div className="space-y-3 pb-24">
         <button type="button" onClick={() => setOpenId(null)} aria-label={t('market.cart.continue_shopping')} className="lf-round border border-border bg-card text-foreground"><ArrowLeft size={20} aria-hidden className="rtl:rotate-180" /></button>
         <Photo src={open.image} className="aspect-[4/3] w-full rounded-[var(--lf-r)] border border-border" />
         <div>
-          <h2 className="lf-head break-words">{open.name}</h2>
+          <h2 className="lf-head break-words">{nameOf(open)}</h2>
+          {nameOf(open) !== open.name && <p className="lf-cap break-words text-muted-foreground">{open.name}</p>}
           {(open.company || open.brand) && <p className="lf-lab font-normal text-muted-foreground">{open.company || open.brand}</p>}
           {soldBy(open.id) && <p className="lf-cap mt-1 inline-flex rounded-full bg-primary/10 px-2.5 py-0.5 font-semibold text-primary">{soldBy(open.id)}</p>}
+          {(open.type || open.organic) && (
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {open.type && <span className="lf-cap rounded-full bg-primary/10 px-2.5 py-0.5 font-semibold text-primary">{typeLabel(open.type)}</span>}
+              {open.organic && <span className="lf-cap inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-0.5 font-semibold text-primary"><Leaf size={13} aria-hidden />{t('market.categories.organic')}</span>}
+            </div>
+          )}
           {open.packs.length > 0 && (
             <div className="mt-2 flex flex-wrap gap-1.5">
               {open.packs.map((x) => <span key={x} className="lf-cap rounded-full border border-border bg-card px-2.5 py-0.5 font-semibold text-foreground" style={num}>{x}</span>)}
             </div>
           )}
         </div>
-        {facts.filter(([, v]) => v).map(([label, value]) => (
-          <section key={label} className="rounded-[var(--lf-r)] border border-border bg-card p-3">
-            <h3 className="lf-cap font-bold text-primary">{label}</h3>
-            <p className="lf-lab whitespace-pre-line break-words font-normal text-foreground" style={{ lineHeight: 1.55 }}>{value}</p>
-          </section>
-        ))}
+        {(said.translated || said.working) && (
+          <button type="button" onClick={() => setShowOriginal((v) => !v)} aria-pressed={showOriginal} disabled={said.working && !said.translated}
+            className="lf-cap inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 font-semibold text-foreground disabled:text-muted-foreground" style={{ minHeight: 'var(--lf-tap)' }}>
+            <Languages size={16} aria-hidden className="text-primary" />
+            {said.working && !said.translated ? t('market.shop.translating') : showOriginal ? t('market.shop.show_translated') : t('market.shop.show_original')}
+          </button>
+        )}
+        <div className="overflow-hidden rounded-[var(--lf-r)] border border-border bg-card">
+          {facts.filter((f) => f.value).map((f, i) => (
+            <section key={f.label} className={cn('flex gap-3 p-3', i > 0 && 'border-t border-border')}>
+              <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primary/10 text-primary"><f.icon size={18} /></span>
+              <div className="min-w-0 flex-1">
+                <h3 className="lf-cap font-bold text-muted-foreground">{f.label}</h3>
+                <p className="lf-lab whitespace-pre-line break-words font-normal text-foreground" style={{ lineHeight: 1.55, ...num }}>{f.value}</p>
+              </div>
+            </section>
+          ))}
+        </div>
+        {said.translated && !showOriginal && <p className="lf-cap text-muted-foreground">{t('market.shop.auto_translated')}</p>}
         {/* price and add: always in reach at the bottom, above the app's bottom bar */}
         <div className="fixed inset-x-0 z-40 px-[var(--lf-gut)]" style={{ bottom: 'calc(var(--lf-dock-h) + var(--safe-bottom) + 6px)' }}>
           <div className="mx-auto flex max-w-screen-md items-center gap-3 rounded-[var(--lf-r)] border border-border bg-card p-2.5 shadow-lg">
@@ -260,7 +316,23 @@ export function ShopBrowse({ view, onView, onOrdersClick, emptyTitle, emptyBody 
         <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('market.ui.search_products')} aria-label={t('market.ui.search_products')}
           className="min-w-0 flex-1 bg-transparent font-medium text-foreground outline-none placeholder:text-muted-foreground" />
       </label>
-      {cats.length > 1 && (
+      {(types.length > 1 || anyForMe) ? (
+        <div className="flex flex-wrap gap-1.5">
+          <button type="button" aria-pressed={!type && !mineOnly} onClick={() => { setType(null); setMineOnly(false); }}
+            className={cn('lf-cap inline-flex items-center gap-1.5 rounded-full border px-3 font-semibold', !type && !mineOnly ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-foreground')}
+              style={{ minHeight: 'var(--lf-tap)' }}>{t('market.ui.all')}</button>
+          {anyForMe && (
+            <button type="button" aria-pressed={mineOnly} onClick={() => setMineOnly((v) => !v)}
+              className={cn('lf-cap inline-flex items-center gap-1.5 rounded-full border px-3 font-semibold', mineOnly ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-foreground')}
+              style={{ minHeight: 'var(--lf-tap)' }}><Sprout size={15} aria-hidden />{t('market.shop.for_my_crops')}</button>
+          )}
+          {types.length > 1 && types.map((x) => (
+            <button key={x} type="button" aria-pressed={type === x} onClick={() => setType(type === x ? null : x)}
+              className={cn('lf-cap inline-flex items-center gap-1.5 rounded-full border px-3 font-semibold', type === x ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-foreground')}
+              style={{ minHeight: 'var(--lf-tap)' }}>{typeLabel(x)}</button>
+          ))}
+        </div>
+      ) : cats.length > 1 && (
         <div className="flex flex-wrap gap-1.5">
           {[{ id: null as string | null, name: t('market.ui.all') }, ...cats].map((c) => (
             <button key={c.id ?? 'all'} type="button" aria-pressed={category === c.id} onClick={() => setCategory(c.id)}
@@ -283,7 +355,7 @@ export function ShopBrowse({ view, onView, onOrdersClick, emptyTitle, emptyBody 
               <button type="button" onClick={() => setOpenId(p.id)} className="flex min-w-0 flex-1 flex-col text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                 <Photo src={p.image} className="aspect-[4/3] w-full" />
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5 px-2.5 pt-2">
-                  <span className="lf-lab line-clamp-2 break-words text-foreground">{p.name}</span>
+                  <span className="lf-lab line-clamp-2 break-words text-foreground">{nameOf(p)}</span>
                   {soldBy(p.id)
                     ? <span className="lf-cap truncate text-primary">{soldBy(p.id)}</span>
                     : (p.company || p.brand) && <span className="lf-cap truncate text-muted-foreground">{p.company || p.brand}</span>}

@@ -320,7 +320,25 @@
       "your_seller": "आपके विक्रेता के उत्पाद",
       "other_sellers": "अन्य कंपनियों के उत्पाद",
       "sold_by": "विक्रेता: {{name}}",
-      "used_on": "किन फसलों के लिए"
+      "used_on": "किन फसलों के लिए",
+      "works_against": "किस पर असरदार",
+      "wait_before_harvest": "कटाई से पहले प्रतीक्षा",
+      "wait_days_one": "आख़िरी छिड़काव के {{count}} दिन बाद",
+      "wait_days_other": "आख़िरी छिड़काव के {{count}} दिन बाद",
+      "for_my_crops": "मेरी फसलों के लिए",
+      "show_original": "अंग्रेज़ी में देखें",
+      "show_translated": "मेरी भाषा में देखें",
+      "translating": "अनुवाद हो रहा है…",
+      "auto_translated": "अपने आप अनुवाद किया गया है। इस्तेमाल से पहले पैक का लेबल देखें।",
+      "type": {
+        "pesticide": "कीटनाशक",
+        "fungicide": "फफूंदनाशक",
+        "herbicide": "खरपतवारनाशक",
+        "fertilizer": "खाद",
+        "equipment": "उपकरण",
+        "seed": "बीज",
+        "other": "अन्य"
+      }
     }
   },
   "__qa": {

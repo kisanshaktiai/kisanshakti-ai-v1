@@ -320,7 +320,25 @@
       "your_seller": "तुमच्या विक्रेत्याची उत्पादने",
       "other_sellers": "इतर कंपन्यांची उत्पादने",
       "sold_by": "विक्रेता: {{name}}",
-      "used_on": "कोणत्या पिकांसाठी"
+      "used_on": "कोणत्या पिकांसाठी",
+      "works_against": "कशावर परिणामकारक",
+      "wait_before_harvest": "काढणीपूर्वी प्रतीक्षा",
+      "wait_days_one": "शेवटच्या फवारणीनंतर {{count}} दिवस",
+      "wait_days_other": "शेवटच्या फवारणीनंतर {{count}} दिवस",
+      "for_my_crops": "माझ्या पिकांसाठी",
+      "show_original": "इंग्रजीत पहा",
+      "show_translated": "माझ्या भाषेत पहा",
+      "translating": "भाषांतर होत आहे…",
+      "auto_translated": "आपोआप भाषांतर केले आहे. वापरण्यापूर्वी पॅकवरील लेबल पहा.",
+      "type": {
+        "pesticide": "कीटकनाशके",
+        "fungicide": "बुरशीनाशके",
+        "herbicide": "तणनाशके",
+        "fertilizer": "खते",
+        "equipment": "उपकरणे",
+        "seed": "बियाणे",
+        "other": "इतर"
+      }
     }
   },
   "__qa": {

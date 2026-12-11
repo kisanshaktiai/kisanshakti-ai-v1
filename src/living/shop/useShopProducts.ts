@@ -20,6 +20,17 @@ export interface ShopItem {
   safety: string | null;
   /** crop names as stored; the screen shows them in the farmer's language */
   crops: string[];
+  /** pesticide, fungicide, herbicide, fertilizer … as stored */
+  type: string | null;
+  organic: boolean;
+  /** what the label says it works against, as stored */
+  pests: string[];
+  diseases: string[];
+  weeds: string[];
+  /** days to wait between the last application and harvest, from the product label data */
+  waitDays: number | null;
+  /** stored translations of the name and dose, by language code */
+  translations: Record<string, { name?: string; dosage?: string }>;
   /** false when another company sells it (the tenant chose to show products it does not keep) */
   own: boolean;
   /** who receives the order, when the route names it */
@@ -44,6 +55,18 @@ const text = (v: unknown): string | null => {
   return null;
 };
 const cropList = (v: unknown): string[] => (Array.isArray(v) ? v.filter((c): c is string => typeof c === 'string' && c.trim() !== '').map((c) => c.trim()) : []);
+
+const translationsOf = (v: unknown): ShopItem['translations'] => {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return {};
+  const out: ShopItem['translations'] = {};
+  for (const [lang, entry] of Object.entries(v as Json)) {
+    if (!entry || typeof entry !== 'object') continue;
+    const e = entry as Json;
+    out[lang] = { name: typeof e.name === 'string' ? e.name : undefined, dosage: typeof e.dosage === 'string' ? e.dosage : undefined };
+  }
+  return out;
+};
+const days = (v: unknown): number | null => { const n = Number(v); return v != null && Number.isFinite(n) && n >= 0 ? n : null; };
 
 const firstImage = (own: unknown, master: unknown): string | null => {
   if (Array.isArray(own) && typeof own[0] === 'string' && own[0]) return own[0];
@@ -73,11 +96,14 @@ function fromRoute(r: Json): ShopItem {
     inStock: r.availability_status !== 'out_of_stock',
     contains: text(r.active_ingredients), howToUse: text(r.dosage_instructions), method: text(r.application_method), safety: text(r.safety_precautions),
     crops: cropList(r.suitable_crops),
+    type: r.product_type ? str(r.product_type).toLowerCase() : null, organic: r.is_organic === true,
+    pests: cropList(r.pest_targets), diseases: cropList(r.disease_targets), weeds: cropList(r.weed_targets),
+    waitDays: days(r.waiting_period_days), translations: translationsOf(r.translations),
     own: r.is_own !== false, seller: r.seller_name ? str(r.seller_name) : null,
   };
 }
 
-const COLUMNS = 'id, name, brand, description, images, price_per_unit, unit_type, category_id, availability_status, active_ingredients, dosage_instructions, application_method, safety_precautions, master_product_id, company_id, suitable_crops';
+const COLUMNS = 'id, name, brand, description, images, price_per_unit, unit_type, category_id, availability_status, active_ingredients, dosage_instructions, application_method, safety_precautions, master_product_id, company_id, suitable_crops, product_type, is_organic, target_pests, target_diseases, waiting_period_days';
 
 /**
  * The tenant's active products (the database only returns the farmer's own tenant) and their categories.
@@ -127,6 +153,9 @@ export function useShopProducts() {
           inStock: r.availability_status !== 'out_of_stock',
           contains: text(r.active_ingredients), howToUse: text(r.dosage_instructions), method: text(r.application_method), safety: text(r.safety_precautions),
           crops: cropList(r.suitable_crops),
+          type: r.product_type ? str(r.product_type).toLowerCase() : null, organic: r.is_organic === true,
+          pests: cropList(r.target_pests), diseases: cropList(r.target_diseases), weeds: [],
+          waitDays: days(r.waiting_period_days), translations: {},
           own: true, seller: null,
         };
       }).filter((p) => p.name);
