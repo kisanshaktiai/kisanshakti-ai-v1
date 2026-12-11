@@ -6,6 +6,7 @@ import { MarketingInsightsDashboard } from '@/components/schedule/MarketingInsig
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Brain, TrendingUp, Bell, Database } from 'lucide-react';
 import { tenantIsolationService } from '@/services/tenantIsolationService';
+import { BackButton } from '@/living/BackButton';
 
 export default function AIScheduleDashboard() {
   const { t } = useTranslation();
@@ -22,6 +23,7 @@ export default function AIScheduleDashboard() {
     <div className="min-h-full bg-background p-4 md:p-8">
       <div className="max-w-7xl mx-auto space-y-6">
         {/* Header */}
+        <BackButton />
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-3xl md:text-4xl font-bold flex items-center gap-3">

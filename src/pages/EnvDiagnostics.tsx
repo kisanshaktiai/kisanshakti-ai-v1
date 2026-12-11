@@ -14,6 +14,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuthStore } from '@/stores/authStore';
 import { envIntelligenceApi } from '@/services/envIntelligenceApi';
 import { ShieldAlert, FlaskConical, Activity, Thermometer } from 'lucide-react';
+import { BackButton } from '@/living/BackButton';
 
 export default function EnvDiagnostics() {
   const { t } = useTranslation();
@@ -168,6 +169,7 @@ export default function EnvDiagnostics() {
   return (
     <div className="space-y-4 p-4 pb-24">
       <header>
+        <BackButton className="mb-2" />
         <h1 className="text-2xl font-bold text-foreground">{t('farmIntel.diagnostics.title')}</h1>
         <p className="text-sm text-muted-foreground">{t('farmIntel.diagnostics.subtitle')}</p>
       </header>

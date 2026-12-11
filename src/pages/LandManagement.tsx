@@ -20,6 +20,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/co
 import { LandsSkeleton } from '@/components/skeletons';
 import { useLocalizedPlace } from '@/hooks/useLocalizedPlace';
 import '@/living/living.css';
+import { BackButton } from '@/living/BackButton';
 
 interface Land {
   id: string;
@@ -225,7 +226,8 @@ export default function LandManagement() {
 
       {/* Search and view controls stay in reach while the list scrolls */}
       <div className="sticky top-0 z-10 flex flex-col gap-2 border-b border-border bg-background py-2" style={gut}>
-        <div className="lf-pagebar flex gap-2">
+        <div className="lf-pagebar flex items-center gap-2">
+          <BackButton />
           <div className="relative min-w-0 flex-1">
             <Search size={20} className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden />
             <Input

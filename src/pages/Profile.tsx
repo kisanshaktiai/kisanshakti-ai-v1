@@ -35,6 +35,7 @@ import { SubscriptionCard } from '@/components/subscription/SubscriptionCard';
 import { useLocalizedPlace } from '@/hooks/useLocalizedPlace';
 import { useCropNames } from '@/hooks/useCropNames';
 import { formatFarmerDate } from '@/lib/dateFormat';
+import { BackButton } from '@/living/BackButton';
 
 // Values the Edit Profile selects save; each one already has its label in
 // the profile_edit bundle (farmType<Value>, <irrigation value in lower case>).
@@ -199,6 +200,7 @@ export default function Profile() {
       <div className="lf-pagetop mx-auto w-full max-w-2xl animate-fade-in space-y-4 lg:grid lg:max-w-5xl lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0">
         {/* ── Column 1: who the farmer is ─────────────────────────────── */}
         <div className="space-y-4">
+          <BackButton />
           {/* Identity */}
           <section className="relative overflow-hidden rounded-3xl bg-primary text-primary-foreground border border-border">
             <div aria-hidden="true" className="pointer-events-none absolute -right-10 -top-14 h-44 w-44 rounded-full bg-primary-foreground/10" />

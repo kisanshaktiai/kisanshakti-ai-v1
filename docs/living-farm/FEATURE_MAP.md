@@ -470,3 +470,9 @@ Two links corrected (2026-11-30):
 - `pages/Market.tsx`: the four tabs are one line (icon beside the word; word only under 360 px).
 - `living/shop/ShopBrowse.tsx`: search and a round filter button share one row; the choices (For my crops, product types) open in place only when the button is tapped, with the result count and Done. With the panel closed, each active filter shows as a small chip with a cross.
 - New keys `market.shop.filter`, `clear`, `show_results`, `results` in en/hi/mr.
+
+## 2026-12-11 — One back button on every inner page
+- `living/BackButton.tsx` (new): the round arrow button; goes to the previous page, or to All when the page was opened directly.
+- Added to the pages that had none: Market, Weather (page and its error card), Advisory, Schemes, Profile, Lands list, Environment diagnostics, AI schedule dashboard.
+- Already had one (unchanged): Services pages, Chat, Community, Analytics, Schedule, Land details, Soil report, Satellite, Crop growth, Alerts, Subscription, Notification settings, Profile edit, Reels, Add / Edit land.
+- The four bottom-bar pages (My farm, Work, Check, All) are roots and have none.

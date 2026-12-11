@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { FileText, ExternalLink } from 'lucide-react';
+import { BackButton } from '@/living/BackButton';
 
 export default function Schemes() {
   const { t } = useTranslation();
@@ -29,7 +30,10 @@ export default function Schemes() {
 
   return (
     <div className="p-4 space-y-4">
-      <h1 className="lf-pagebar text-2xl font-bold text-foreground">{t('nav.schemes')}</h1>
+      <div className="lf-pagebar flex items-center gap-2">
+        <BackButton />
+        <h1 className="min-w-0 flex-1 truncate text-2xl font-bold text-foreground">{t('nav.schemes')}</h1>
+      </div>
       
       <div className="space-y-4">
         {schemes.map((scheme, index) => (
