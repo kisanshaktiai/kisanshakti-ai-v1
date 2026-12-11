@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Banknote, Bug, CalendarClock, CheckCircle2, FlaskConical, Info, Languages, Leaf, type LucideIcon, Minus, Package, Plus, Search, ShieldAlert, ShoppingBag, ShoppingCart, SprayCan, Sprout, Trash2 } from 'lucide-react';
+import { ArrowLeft, Banknote, Bug, CalendarClock, CheckCircle2, FlaskConical, Info, Languages, Leaf, type LucideIcon, Minus, Package, Plus, Search, ShieldAlert, ShoppingBag, ShoppingCart, SlidersHorizontal, SprayCan, Sprout, Trash2, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { cartCount, cartTotal, formatMoney, MAX_QUANTITY, useShopCart, type ShopProduct } from './shopCart';
 import { useCropNames } from '@/hooks/useCropNames';
@@ -61,6 +61,7 @@ export function ShopBrowse({ view, onView, onOrdersClick, emptyTitle, emptyBody 
   const [category, setCategory] = useState<string | null>(null);
   const [type, setType] = useState<string | null>(null);
   const [mineOnly, setMineOnly] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [showOriginal, setShowOriginal] = useState(false);
   const { lands } = useLands();
   const [openId, setOpenId] = useState<string | null>(null);
@@ -106,6 +107,15 @@ export function ShopBrowse({ view, onView, onOrdersClick, emptyTitle, emptyBody 
   const types = useMemo(() => Array.from(new Set(items.map((p) => p.type).filter((x): x is string => !!x))), [items]);
   const typeLabel = (x: string) => t(`market.shop.type.${x}`, { defaultValue: x.charAt(0).toUpperCase() + x.slice(1) });
   const anyForMe = useMemo(() => myCrops.size > 0 && items.some(forMyCrops), [items, myCrops]); // eslint-disable-line react-hooks/exhaustive-deps
+  const cats = data?.categories ?? [];
+  const filterChoices = (anyForMe ? 1 : 0) + (types.length > 1 ? types.length : cats.length > 1 ? cats.length : 0);
+  const clearFilters = () => { setType(null); setCategory(null); setMineOnly(false); };
+  const activeList = [
+    mineOnly ? { key: 'mine', label: t('market.shop.for_my_crops'), clear: () => setMineOnly(false) } : null,
+    type ? { key: 'type', label: typeLabel(type), clear: () => setType(null) } : null,
+    category ? { key: 'cat', label: cats.find((c) => c.id === category)?.name ?? '', clear: () => setCategory(null) } : null,
+  ].filter((f): f is { key: string; label: string; clear: () => void } => !!f);
+  const activeFilters = activeList.length;
   const count = cartCount(lines);
   const total = cartTotal(lines);
   const unpriced = lines.some((l) => l.price == null);
@@ -308,37 +318,66 @@ export function ShopBrowse({ view, onView, onOrdersClick, emptyTitle, emptyBody 
       </div>
     );
   }
-  const cats = data?.categories ?? [];
   return (
     <div className={cn('space-y-3', count > 0 && 'pb-20')}>
-      <label className="lf-landsel w-full" style={{ flex: 'none' }}>
-        <Search size={20} aria-hidden className="shrink-0 text-muted-foreground" />
-        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('market.ui.search_products')} aria-label={t('market.ui.search_products')}
-          className="min-w-0 flex-1 bg-transparent font-medium text-foreground outline-none placeholder:text-muted-foreground" />
-      </label>
-      {(types.length > 1 || anyForMe) ? (
-        <div className="flex flex-wrap gap-1.5">
-          <button type="button" aria-pressed={!type && !mineOnly} onClick={() => { setType(null); setMineOnly(false); }}
-            className={cn('lf-cap inline-flex items-center gap-1.5 rounded-full border px-3 font-semibold', !type && !mineOnly ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-foreground')}
-              style={{ minHeight: 'var(--lf-tap)' }}>{t('market.ui.all')}</button>
-          {anyForMe && (
-            <button type="button" aria-pressed={mineOnly} onClick={() => setMineOnly((v) => !v)}
-              className={cn('lf-cap inline-flex items-center gap-1.5 rounded-full border px-3 font-semibold', mineOnly ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-foreground')}
-              style={{ minHeight: 'var(--lf-tap)' }}><Sprout size={15} aria-hidden />{t('market.shop.for_my_crops')}</button>
+      {/* one row: search and the filter button; the choices open in place only when asked for */}
+      <div className="flex items-center gap-2">
+        <label className="lf-landsel min-w-0 flex-1">
+          <Search size={20} aria-hidden className="shrink-0 text-muted-foreground" />
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('market.ui.search_products')} aria-label={t('market.ui.search_products')}
+            className="min-w-0 flex-1 bg-transparent font-medium text-foreground outline-none placeholder:text-muted-foreground" />
+          {query && (
+            <button type="button" onClick={() => setQuery('')} aria-label={t('market.shop.clear')} className="-me-1 grid h-8 w-8 shrink-0 place-items-center rounded-full text-muted-foreground"><X size={18} aria-hidden /></button>
           )}
-          {types.length > 1 && types.map((x) => (
-            <button key={x} type="button" aria-pressed={type === x} onClick={() => setType(type === x ? null : x)}
-              className={cn('lf-cap inline-flex items-center gap-1.5 rounded-full border px-3 font-semibold', type === x ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-foreground')}
-              style={{ minHeight: 'var(--lf-tap)' }}>{typeLabel(x)}</button>
-          ))}
+        </label>
+        {filterChoices > 0 && (
+          <button type="button" onClick={() => setFiltersOpen((v) => !v)} aria-expanded={filtersOpen} aria-label={t('market.shop.filter')}
+            className={cn('lf-round relative shrink-0 border', filtersOpen || activeFilters > 0 ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-foreground')}>
+            <SlidersHorizontal size={20} aria-hidden />
+            {activeFilters > 0 && (
+              <span className="lf-cap absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full border border-background bg-foreground px-1 font-bold text-background" style={num}>{activeFilters}</span>
+            )}
+          </button>
+        )}
+      </div>
+      {filtersOpen && filterChoices > 0 && (
+        <div className="space-y-2 rounded-[var(--lf-r)] border border-border bg-card p-2.5">
+          <div className="flex flex-wrap gap-1.5">
+            {anyForMe && (
+              <button type="button" aria-pressed={mineOnly} onClick={() => setMineOnly((v) => !v)}
+                className={cn('lf-cap inline-flex items-center gap-1.5 rounded-full border px-3 font-semibold', mineOnly ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-foreground')}
+                style={{ minHeight: 'var(--lf-tap)' }}><Sprout size={15} aria-hidden />{t('market.shop.for_my_crops')}</button>
+            )}
+            {types.length > 1 ? types.map((x) => (
+              <button key={x} type="button" aria-pressed={type === x} onClick={() => setType(type === x ? null : x)}
+                className={cn('lf-cap inline-flex items-center gap-1.5 rounded-full border px-3 font-semibold', type === x ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-foreground')}
+                style={{ minHeight: 'var(--lf-tap)' }}>{typeLabel(x)}</button>
+            )) : cats.map((c) => (
+              <button key={c.id} type="button" aria-pressed={category === c.id} onClick={() => setCategory(category === c.id ? null : c.id)}
+                className={cn('lf-cap inline-flex items-center gap-1.5 rounded-full border px-3 font-semibold', category === c.id ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-foreground')}
+                style={{ minHeight: 'var(--lf-tap)' }}>{c.name}</button>
+            ))}
+          </div>
+          <div className="flex items-center justify-between gap-2">
+            <p className="lf-cap text-muted-foreground" style={num}>{t('market.shop.results', { count: shown.length })}</p>
+            <div className="flex gap-1.5">
+              {activeFilters > 0 && (
+                <button type="button" onClick={clearFilters} className="lf-cap rounded-full px-3 font-semibold text-foreground underline underline-offset-4" style={{ minHeight: 'var(--lf-tap)' }}>{t('market.shop.clear')}</button>
+              )}
+              <button type="button" onClick={() => setFiltersOpen(false)} className="lf-cap rounded-full bg-primary px-4 font-bold text-primary-foreground" style={{ minHeight: 'var(--lf-tap)' }}>{t('market.shop.show_results')}</button>
+            </div>
+          </div>
         </div>
-      ) : cats.length > 1 && (
-        <div className="flex flex-wrap gap-1.5">
-          {[{ id: null as string | null, name: t('market.ui.all') }, ...cats].map((c) => (
-            <button key={c.id ?? 'all'} type="button" aria-pressed={category === c.id} onClick={() => setCategory(c.id)}
-              className={cn('lf-cap rounded-full border px-3 font-semibold', category === c.id ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-foreground')}
-              style={{ minHeight: 'var(--lf-tap)' }}>{c.name}</button>
+      )}
+      {!filtersOpen && activeFilters > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5">
+          {activeList.map((f) => (
+            <button key={f.key} type="button" onClick={f.clear} aria-label={`${t('market.shop.clear')}: ${f.label}`}
+              className="lf-cap inline-flex items-center gap-1 rounded-full bg-primary/10 py-1 pe-2 ps-3 font-semibold text-primary">
+              <span className="max-w-[10rem] truncate">{f.label}</span><X size={15} aria-hidden />
+            </button>
           ))}
+          <span className="lf-cap text-muted-foreground" style={num}>{t('market.shop.results', { count: shown.length })}</span>
         </div>
       )}
       {shown.length === 0 ? (

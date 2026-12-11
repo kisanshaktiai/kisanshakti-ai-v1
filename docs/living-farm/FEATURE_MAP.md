@@ -465,3 +465,8 @@ Two links corrected (2026-11-30):
 - `living/shop/useShopTranslation.ts` (new): product text is stored in English; the product page asks the existing `translate-text` service (`farm_advice`, numbers kept) for the farmer's language, once per text per session.
 - `living/shop/ShopBrowse.tsx`: chips by product type and "For my crops" (crops on the farmer's lands, matched through the crop table); search also matches crops, pests and the translated name; the product page is one card of icon rows (used on, works against, contains, how to use, wait before harvest, safety, description) with a switch between the farmer's language and English.
 - New keys under `market.shop` in en/hi/mr.
+
+## 2026-12-11 — Market header and Shop filter made compact
+- `pages/Market.tsx`: the four tabs are one line (icon beside the word; word only under 360 px).
+- `living/shop/ShopBrowse.tsx`: search and a round filter button share one row; the choices (For my crops, product types) open in place only when the button is tapped, with the result count and Done. With the panel closed, each active filter shows as a small chip with a cross.
+- New keys `market.shop.filter`, `clear`, `show_results`, `results` in en/hi/mr.

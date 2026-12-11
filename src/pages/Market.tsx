@@ -55,19 +55,19 @@ export default function Market() {
           </button>
         </div>
 
-        {/* Four equal tabs, icon over word */}
-        <div className="mx-auto max-w-screen-md" style={{ padding: '0 var(--lf-gut) 10px' }}>
+        {/* Four equal tabs on one line: icon beside word (word only on the narrowest phones) */}
+        <div className="mx-auto max-w-screen-md" style={{ padding: '0 var(--lf-gut) 8px' }}>
           <Tabs value={activeTab} onValueChange={(v) => { setActiveTab(v); setShopView('list'); }} className="w-full">
             <TabsList data-guide="market-tabs" className="grid h-auto w-full grid-cols-4 gap-1 rounded-[var(--lf-r)] border border-border bg-muted p-1">
               {tabs.map((tab) => (
                 <TabsTrigger
                   key={tab.id}
                   value={tab.id}
-                  className="lf-cap flex min-w-0 flex-col items-center justify-center gap-1 rounded-2xl px-1 font-bold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+                  className="lf-cap flex min-w-0 items-center justify-center gap-1.5 rounded-2xl px-1 py-0 font-bold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
                   style={{ minHeight: 'var(--lf-tap)' }}
                 >
-                  <tab.icon size={20} aria-hidden />
-                  <span className="w-full truncate leading-tight">{tab.label}</span>
+                  <tab.icon size={17} aria-hidden className="shrink-0 max-[359px]:hidden" />
+                  <span className="min-w-0 truncate leading-tight">{tab.label}</span>
                 </TabsTrigger>
               ))}
             </TabsList>

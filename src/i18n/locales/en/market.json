@@ -338,7 +338,12 @@
         "equipment": "Equipment",
         "seed": "Seeds",
         "other": "Other"
-      }
+      },
+      "filter": "Filter",
+      "clear": "Clear",
+      "show_results": "Done",
+      "results_one": "{{count}} product",
+      "results_other": "{{count}} products"
     }
   },
   "__qa": {

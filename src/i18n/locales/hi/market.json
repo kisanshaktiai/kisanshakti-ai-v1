@@ -338,7 +338,12 @@
         "equipment": "उपकरण",
         "seed": "बीज",
         "other": "अन्य"
-      }
+      },
+      "filter": "फ़िल्टर",
+      "clear": "हटाएं",
+      "show_results": "ठीक है",
+      "results_one": "{{count}} उत्पाद",
+      "results_other": "{{count}} उत्पाद"
     }
   },
   "__qa": {

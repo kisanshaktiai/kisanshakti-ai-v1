@@ -338,7 +338,12 @@
         "equipment": "उपकरणे",
         "seed": "बियाणे",
         "other": "इतर"
-      }
+      },
+      "filter": "फिल्टर",
+      "clear": "काढा",
+      "show_results": "ठीक आहे",
+      "results_one": "{{count}} उत्पादन",
+      "results_other": "{{count}} उत्पादने"
     }
   },
   "__qa": {
