@@ -325,7 +325,7 @@
       "previous": "मागील",
       "soil_health": "माती आरोग्य",
       "ndvi_data": "NDVI डेटा",
-      "updated": "अद्यतनित: {{date}}",
+      "updated": "शेवटचा बदल: {{date}}",
       "edit": "संपादित करा",
       "delete": "हटवा",
       "delete_dialog": {
