@@ -1,20 +1,26 @@
 /**
+ * CHANGE LOG
+ * 2026-12-12 — The land card showed no weather, crop variety, stage or soil. The database refuses the
+ *   farmer app's direct reads of lands, crop_schedules and soil_health and its call to the stage
+ *   resolver (Postgres: "permission denied"), and weather_current rows are stored per weather cell
+ *   (location_key), never per land_id. Land, soil, satellite reading and stage now come through
+ *   lands-api, the active crop through schedules-api (the paths the rest of the app uses), and the
+ *   weather from the land's own cell (lands.cell_key), the same row the AI chat reads.
+ *
  * useLandChatContext
  *
  * SINGLE prefetch/query hook that assembles the full "land-specific chat"
  * context BEFORE the farmer starts typing in a land tab of AI Chat.
  *
  * Contract (no assumptions, DB is SSOT):
- *   Fetches, in parallel and scoped to (land_id, tenant_id, farmer_id):
- *     • lands                 → the authoritative land row (already cached in
- *                               useLands, but we re-select the specific row so
- *                               columns dropped from the list view are present).
- *     • land_crops            → active crop row: crop_name, crop_variety,
+ *   Fetches, scoped to (land_id, tenant_id, farmer_id):
+ *     • lands-api (one land)  → the authoritative land row with every column, its latest
+ *                               soil_health values, and the stage from the stage resolver
+ *                               (resolve_crop_phenology_for_land, read server-side).
+ *     • schedules-api         → active crop schedule: crop_name, crop_variety,
  *                               sowing_date, expected_harvest_date, status.
- *     • soil_health           → latest test/estimate for pH, NPK, texture,
- *                               moisture, agro-climatic zone.
  *     • v_ndvi_decision_grade → newest decision-grade optical NDVI pass for the field.
- *     • weather_current       → latest live weather bound to the land.
+ *     • weather_current       → live weather of the land's weather cell (lands.cell_key).
  *     • land_weather_state    → latest per-land derived agronomy
  *                               (daily GDD, ET0, VPD, water balance, risk).
  *
@@ -30,6 +36,8 @@
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { supabaseWithAuth } from '@/integrations/supabase/client';
 import { useAuthStore } from '@/stores/authStore';
+import { landsApi } from '@/services/landsApi';
+import { schedulesApi } from '@/services/schedulesApi';
 
 export interface LandChatContext {
   land: any | null;
@@ -153,35 +161,26 @@ async function fetchLandChatContext(
 ): Promise<LandChatContext> {
   const client = supabaseWithAuth(farmerId, tenantId);
 
-  const [landRes, cropRes, phenRes, soilRes, ndviRes, wxRes, wxMetricRes] = await Promise.all([
-    client
-      .from('lands')
-      .select('id, name, area_acres, soil_type, current_crop, current_crop_id, crop_stage, planting_date, last_sowing_date, expected_harvest_date, water_source, irrigation_type, irrigation_source, district, state, village, center_lat, center_lon, last_ndvi_value, last_ndvi_calculation, ndvi_status')
-      .eq('id', landId)
-      .eq('tenant_id', tenantId)
-      .maybeSingle(),
-    // Active crop schedule = SSOT for what is planted now (crop + variety + sowing).
-    client
-      .from('crop_schedules')
-      .select('crop_name, crop_variety, variety_id, sowing_date, expected_harvest_date, actual_harvest_date, status, lifecycle_status, harvest_status, stages_covered')
-      .eq('land_id', landId)
-      .eq('tenant_id', tenantId)
-      .eq('is_active', true)
-      .order('sowing_date', { ascending: false, nullsFirst: false })
-      .limit(1)
-      .maybeSingle(),
-    // Phenology SSOT: variety-aware growth-stage resolver (DB function).
-    // v7: call the composed wrapper — resolve_biological_profile → pure
-    // resolve_crop_phenology. Pure resolver no longer reads lands/schedules.
-    client.rpc('resolve_crop_phenology_for_land', { p_land_id: landId }),
-    client
-      .from('soil_health')
-      .select('ph_level, soil_type, texture, nitrogen_level, phosphorus_level, potassium_level, organic_carbon, soil_moisture_surface_percent, agro_climatic_zone, test_date, source')
-      .eq('land_id', landId)
-      .eq('tenant_id', tenantId)
-      .order('test_date', { ascending: false, nullsFirst: false })
-      .limit(1)
-      .maybeSingle(),
+  // Land (every column, with soil and stage) and the active crop schedule come through the
+  // edge APIs: the database refuses the farmer app's direct read of these tables and its call
+  // to the stage resolver. Neither call is allowed to fail the whole card.
+  const [land, schedules] = await Promise.all([
+    landsApi.fetchLandById(landId) as Promise<any | null>,
+    schedulesApi.fetchSchedules(landId).catch(() => [] as any[]),
+  ]);
+
+  // Active crop schedule = SSOT for what is planted now (crop + variety + sowing);
+  // newest sowing first, as before.
+  const activeSchedule: any =
+    [...((schedules as any[]) ?? [])]
+      .filter((s) => s?.is_active !== false)
+      .sort((a, b) => String(b?.sowing_date ?? '').localeCompare(String(a?.sowing_date ?? '')))[0] ?? null;
+
+  // Weather is stored per weather cell. The land's cell is lands.cell_key; a row past its
+  // expiry is not shown as "now" (the AI chat applies the same two conditions).
+  const cellKey = String(land?.cell_key ?? '').trim();
+
+  const [ndviRes, wxRes, wxMetricRes] = await Promise.all([
     // Newest decision-grade optical pass. Raw ndvi_data ordered by date puts a radar row
     // (ndvi_value NULL) first whenever radar is the newest visit, which blanked this reading.
     client
@@ -192,14 +191,16 @@ async function fetchLandChatContext(
       .order('acquisition_date', { ascending: false })
       .limit(1)
       .maybeSingle(),
-    client
-      .from('weather_current')
-      .select('temperature_celsius, humidity_percent, wind_speed_kmh, rain_1h_mm, rain_24h_mm, weather_description, observation_time')
-      .eq('land_id', landId)
-      .eq('tenant_id', tenantId)
-      .order('observation_time', { ascending: false })
-      .limit(1)
-      .maybeSingle(),
+    cellKey
+      ? client
+          .from('weather_current')
+          .select('temperature_celsius, humidity_percent, wind_speed_kmh, rain_1h_mm, rain_24h_mm, weather_description, observation_time')
+          .eq('location_key', cellKey)
+          .gt('expires_at', new Date().toISOString())
+          .order('observation_time', { ascending: false })
+          .limit(1)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
     client
       .from('land_weather_state')
       .select(
@@ -215,14 +216,46 @@ async function fetchLandChatContext(
       .maybeSingle(),
   ]);
 
-  // resolve_crop_phenology returns TABLE(...) → array; take first row (or null).
-  const phenRow = Array.isArray(phenRes?.data) ? (phenRes.data[0] ?? null) : null;
+  // Stage: the resolver's own row, attached by lands-api. Nothing is derived here; when the
+  // server does not send it, no stage is shown.
+  const phenRow = land?.phenology ?? null;
+
+  // Soil: lands-api returns the latest soil_health values under its own names.
+  const sd = land?.soil_data ?? null;
+  const num = (v: unknown): number | null => (v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
 
   return {
-    land: (landRes.data as any) ?? null,
-    activeCrop: (cropRes.data as any) ?? null,
+    land: land ?? null,
+    activeCrop: activeSchedule
+      ? {
+          crop_name: activeSchedule.crop_name ?? null,
+          crop_variety: activeSchedule.crop_variety ?? null,
+          variety_id: activeSchedule.variety_id ?? null,
+          sowing_date: activeSchedule.sowing_date ?? null,
+          expected_harvest_date: activeSchedule.expected_harvest_date ?? null,
+          actual_harvest_date: activeSchedule.actual_harvest_date ?? null,
+          status: activeSchedule.status ?? null,
+          lifecycle_status: activeSchedule.lifecycle_status ?? null,
+          harvest_status: activeSchedule.harvest_status ?? null,
+          stages_covered: activeSchedule.stages_covered ?? null,
+        }
+      : null,
     phenology: (phenRow as any) ?? null,
-    soil: (soilRes.data as any) ?? null,
+    soil: sd
+      ? {
+          ph_level: num(sd.ph),
+          soil_type: null,
+          texture: null,
+          nitrogen_level: null,
+          phosphorus_level: null,
+          potassium_level: null,
+          organic_carbon: num(sd.organic_carbon),
+          soil_moisture_surface_percent: num(sd.moisture),
+          agro_climatic_zone: null,
+          test_date: sd.test_date ?? null,
+          source: sd.source ?? null,
+        }
+      : null,
     ndvi: ndviRes.data
       ? {
           date: ndviRes.data.acquisition_date ?? null,
