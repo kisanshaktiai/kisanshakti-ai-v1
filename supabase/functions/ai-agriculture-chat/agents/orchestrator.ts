@@ -22,6 +22,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.57.2";
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { getLanguageName } from '../utils/language-utils.ts';
 import { buildSecondaryDecisions } from './deterministic-response-builder.ts';
+import { enforcePrescriptionGate, hasPrescriptionAction } from '../decision/prescription-gate-enforcer.ts';
 
 // Phase H — Canonical Conversation State (single runtime authority)
 import { buildConversationState, type ConversationState } from '../runtime/conversation-state.ts';
@@ -1160,6 +1161,15 @@ export class AIAgentOrchestrator {
     let response: OrchestratorResponse;
     try {
       response = await this._orchestrateImpl(farmerMessage, sessionId, farmerId, tenantId, options);
+      // Request-local clarification outcome: downstream field-water add-ons must not
+      // reuse the prior turn's irrigation intent after an option was selected.
+      if ((options.sessionState as any)?.option_selected === true) {
+        (response as any).metadata = {
+          ...((response as any).metadata ?? {}),
+          option_selected: true,
+        };
+        console.log(`[OPTION_SELECTED_RESPONSE] trace=${traceId} option_selected=true`);
+      }
     } catch (implErr) {
       // Phase 3b safety hard-fail: if the DB safety cache is empty after preload
       // completed, refuse rather than under-blocking. Any other error re-throws.
@@ -10657,6 +10667,69 @@ export class AIAgentOrchestrator {
         }
       } catch {}
       
+      // P0 safety backstop: the earlier canonical PrescriptionGate can block and log,
+      // but candidate evaluation still runs. Re-check the actual selected symbolic output
+      // here, immediately before any immediate-return path can expose it to the farmer.
+      const _strictGateDecision = {
+        ...(decisionOutput as any),
+        decision_brain_source: true,
+      };
+      if (hasPrescriptionAction(_strictGateDecision)) {
+        const _stageForStrictGate =
+          (canonicalContext as any)?.growth_stage ??
+          (landContext as any)?.growth_stage ??
+          (landContext as any)?.current_crop_stage ??
+          null;
+        const _dasForStrictGate =
+          (canonicalContext as any)?.days_since_sowing ??
+          (landContext as any)?.days_since_sowing ??
+          null;
+        const _strictPrescription = enforcePrescriptionGate({
+          symbolic_decision: _strictGateDecision,
+          crop_stage: _stageForStrictGate ? String(_stageForStrictGate) : undefined,
+          days_since_sowing: typeof _dasForStrictGate === 'number'
+            ? _dasForStrictGate
+            : (Number.isFinite(Number(_dasForStrictGate)) && _dasForStrictGate !== null
+              ? Number(_dasForStrictGate) : undefined),
+          crop_name:
+            (canonicalContext as any)?.crop_code ??
+            (landContext as any)?.current_crop ??
+            undefined,
+          land_id: options.landId ?? (landContext as any)?.id ?? undefined,
+        });
+        if (!_strictPrescription.allowed) {
+          const _blockedRuleId =
+            (decisionOutput as any)?.primary_decision?.rule_id ??
+            (decisionOutput as any)?.primary_decision?.application_details?.rule_id ??
+            null;
+          console.error(
+            `[STRICT_PRESCRIPTION_GATE_BLOCKED] trace=${traceId} rule=${_blockedRuleId ?? 'unknown'} ` +
+            `stage=${_stageForStrictGate ?? 'unknown'} das=${_dasForStrictGate ?? 'unknown'} ` +
+            `reason=${_strictPrescription.reason}`,
+          );
+          // Do not leave matched/secondary actions in the object for downstream card
+          // builders. Keep the denied rule ID and gate reason only as audit metadata.
+          (decisionOutput as any).primary_decision = { action_type: 'ESCALATE_TO_EXPERT' };
+          (decisionOutput as any).rules_applied = [];
+          (decisionOutput as any).actions_returned = [];
+          (decisionOutput as any).secondary_actions = [];
+          (decisionOutput as any).secondary_decisions = [];
+          (decisionOutput as any).matched_responses = [];
+          (decisionOutput as any).confidence_score = 0;
+          (decisionOutput as any).status = 'NEEDS_MORE_EVIDENCE';
+          (decisionOutput as any).metadata = {
+            ...((decisionOutput as any).metadata ?? {}),
+            strict_prescription_gate: {
+              allowed: false,
+              blocked_rule_id: _blockedRuleId,
+              reason: _strictPrescription.reason,
+              gate_version: _strictPrescription.gate_version,
+              response_mode: _strictPrescription.response_mode,
+            },
+          };
+        }
+      }
+
       // HARD INVARIANT: If PRIMARY_DECISION exists with valid rule_id, return NOW
       const primaryRuleId = decisionOutput.primary_decision?.rule_id || 
                             decisionOutput.primary_decision?.application_details?.rule_id;
