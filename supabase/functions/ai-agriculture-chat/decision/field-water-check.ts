@@ -53,6 +53,21 @@ export interface FieldWaterQuery {
 }
 
 const LIVE_ALERT_STATUSES = ['PENDING', 'DELIVERED', 'SEEN'];
+
+/** Only alerts carrying an affirmative water-state verification may supply an instruction. */
+export function isVerifiedWaterAlert(alert: unknown): boolean {
+  const trigger = (alert as any)?.trigger_data;
+  const verified = trigger?.derived?.water_state_verified ?? trigger?.water_state_verified;
+  return verified === true;
+}
+
+/** A selected clarification option is a new decision event, not a continuation of the prior water query. */
+export function shouldAttachFieldWaterCheck(
+  intentCode: string | null | undefined,
+  optionSelected: boolean,
+): boolean {
+  return !optionSelected && typeof intentCode === 'string' && intentCode.trim().length > 0;
+}
 const RAIN_WINDOW_DAYS = 7;
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -139,12 +154,19 @@ export async function loadFieldWaterCheck(
 
   // One live alert per rule, newest first.
   const seen = new Set<string>();
-  const alerts = alertsRaw.filter((a) => {
+  const unverifiedAlertCount = alertsRaw.filter((a) => !isVerifiedWaterAlert(a)).length;
+  const alerts = alertsRaw.filter(isVerifiedWaterAlert).filter((a) => {
     const k = String(a.rule_id ?? '');
     if (!k || seen.has(k)) return false;
     seen.add(k);
     return true;
   });
+  if (unverifiedAlertCount > 0) {
+    console.warn(
+      `[FIELD_WATER_ALERT_REJECTED] trace=${q.traceId ?? 'n/a'} ` +
+      `unverified=${unverifiedAlertCount} accepted=${alerts.length}`,
+    );
+  }
 
   const blocks: WaterBlock[] = [];
   const english: string[] = [];
