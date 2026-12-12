@@ -149,7 +149,10 @@
       "sourcePhi": "Waiting-period source",
       "gdd": "Heat units (GDD)",
       "gddUnit": "°C-days",
-      "dayN": "Day {{count}}"
+      "dayN": "Day {{count}}",
+      "whatAsk": "What is happening",
+      "whyAsk": "Why it is happening",
+      "howAsk": "What to do"
     }
   }
 }

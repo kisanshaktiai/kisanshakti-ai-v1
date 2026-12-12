@@ -273,8 +273,9 @@ export function ModernChatUI({ message, onCopy, onLike, onShare, onPlay, onSugge
       const numbered = trimmedLine.match(/^(\d{1,2})[.)]\s+(.+)$/);
       const bullet = trimmedLine.match(/^[•·\-\*]\s+(.+)$/);
       const isEmojiSection = /^[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/u.test(trimmedLine);
-      const base = 'lf-lab break-words font-normal text-foreground';
-      const style = { lineHeight: 1.6, fontVariantNumeric: 'tabular-nums' } as const;
+      // reading size, the same as the answer card
+      const base = 'lf-read break-words text-foreground';
+      const style = { fontVariantNumeric: 'tabular-nums' } as const;
 
       if (numbered || bullet) {
         return (
@@ -780,7 +781,7 @@ export function ModernChatUI({ message, onCopy, onLike, onShare, onPlay, onSugge
                   data-message-id={message.id}
                 >
                   {isUser ? (
-                    <span className="lf-lab font-normal whitespace-pre-wrap break-words" style={{ lineHeight: 1.5 }}>
+                    <span className="lf-read whitespace-pre-wrap break-words">
                       {/* CRITICAL FIX: Clean user messages - remove [obs_keys:...] patterns and deduplicate */}
                       {cleanUserMessageContent(message.content)}
                     </span>

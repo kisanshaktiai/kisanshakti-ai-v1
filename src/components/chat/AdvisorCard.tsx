@@ -16,9 +16,10 @@
  */
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChevronDown, Sprout, HelpCircle, Wrench, Ban, Package, Info, Leaf, FileCheck, Minus, Plus, ShoppingCart } from 'lucide-react';
+import { ChevronDown, Sprout, HelpCircle, Wrench, Ban, Package, Info, Leaf, Minus, Plus, ShoppingCart, Banknote, TrendingUp, ShieldCheck } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import '@/living/living.css';
+import { useCropNames } from '@/hooks/useCropNames';
 
 export interface AdvisorProduct {
   name: string; brand?: string | null; company?: string | null;
@@ -136,7 +137,7 @@ function Section({ icon: Icon, label, children, tone = 'default', lead = false }
       <span className={cn('lf-tile', tone === 'danger' ? 'bg-destructive/10 text-destructive' : 'bg-primary/10 text-primary')} style={{ width: 'clamp(36px, 10vw, 44px)' }}><Icon className="h-5 w-5" aria-hidden /></span>
       <div className="min-w-0 flex-1">
         <h3 className={cn('lf-cap font-bold', tone === 'danger' ? 'text-destructive' : 'text-primary')}>{label}</h3>
-        <div className={cn('break-words text-foreground', lead ? 'lf-head' : 'lf-lab font-normal')} style={{ lineHeight: 1.55 }}>{children}</div>
+        <div className={cn('mt-0.5 break-words text-foreground', lead ? 'lf-head' : 'lf-read')} style={lead ? { lineHeight: 1.5 } : undefined}>{children}</div>
       </div>
     </section>
   );
@@ -145,6 +146,7 @@ function Section({ icon: Icon, label, children, tone = 'default', lead = false }
 export function AdvisorCard({ data, cart }: { data: AdvisorCardData; cart?: AdvisorCart }) {
   // The bundle is merged into the default namespace under `chatCards`, so the keys are read with that prefix.
   const { t } = useTranslation(undefined, { keyPrefix: 'chatCards' });
+  const cropLabel = useCropNames();
   const [showExtras, setShowExtras] = useState(false);
   const [showProducts, setShowProducts] = useState(false);
   const [showSource, setShowSource] = useState(false);
@@ -156,35 +158,45 @@ export function AdvisorCard({ data, cart }: { data: AdvisorCardData; cart?: Advi
     ['sourcePhi', prov.phi_source],
   ].filter(([, v]) => !!v) as Array<[string, string]>) : [];
   const isBlock = data.kind === 'DO_NOT';
+  const chip = 'lf-cap inline-flex max-w-full items-center gap-1 rounded-full px-2.5 py-0.5 font-semibold';
+  const rupees = (n: number) => new Intl.NumberFormat(`${(data.language || 'en').split('-')[0]}-IN-u-nu-latn`, { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(n);
+  const eco = data.economics ?? null;
+  const costText = eco && typeof eco.cost_min === 'number' && typeof eco.cost_max === 'number' && eco.cost_max > 0
+    ? (eco.cost_min === eco.cost_max ? rupees(eco.cost_max) : `${rupees(eco.cost_min)} – ${rupees(eco.cost_max)}`)
+    : eco && typeof eco.cost_estimated === 'number' && eco.cost_estimated > 0 ? rupees(eco.cost_estimated) : null;
+  const gainText = eco && typeof eco.yield_gain_pct === 'number' && eco.yield_gain_pct > 0 ? `+${eco.yield_gain_pct}%` : null;
+  const confidence = typeof prov?.confidence_score === 'number' ? Math.round(prov.confidence_score * 100) : null;
 
   return (
     <article className="overflow-hidden rounded-[var(--lf-r)] border border-border bg-card text-card-foreground">
       {/* 1. greeting + context strip */}
       <header className="px-4 pt-4 pb-3">
-        <p className="lf-lab text-foreground">{data.greeting}</p>
-        {(data.crop || data.stage) && (
-          <p className="lf-cap mt-1 text-muted-foreground">
-            {[data.crop, data.stage, typeof data.das === 'number' ? t('cards.dayN', { count: data.das, defaultValue: '' }) || `${data.das}` : null]
-              .filter(Boolean).join(' · ')}
-          </p>
+        <p className="lf-read text-foreground">{data.greeting}</p>
+        {/* what the answer is about: crop (in the farmer's language), growth stage and crop age */}
+        {(data.crop || data.stage || typeof data.das === 'number') && (
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {data.crop && <span className={cn(chip, 'bg-primary/10 text-primary')}><Sprout size={14} aria-hidden className="shrink-0" />{cropLabel(data.crop)}</span>}
+            {data.stage && <span className={cn(chip, 'bg-muted text-foreground')}>{data.stage}</span>}
+            {typeof data.das === 'number' && <span className={cn(chip, 'bg-muted text-foreground')} style={{ fontVariantNumeric: 'tabular-nums' }}>{t('cards.dayN', { count: data.das, defaultValue: '' }) || `${data.das}`}</span>}
+          </div>
         )}
       </header>
 
       {/* 2. WHAT happened */}
       {data.what_happened && (
-        <Section lead icon={isBlock ? Ban : Sprout} label={t('cards.what', { defaultValue: 'What' })} tone={isBlock ? 'danger' : 'default'}>
+        <Section lead icon={isBlock ? Ban : Sprout} label={t('cards.whatAsk', { defaultValue: t('cards.what', { defaultValue: 'What' }) })} tone={isBlock ? 'danger' : 'default'}>
           {data.what_happened}
         </Section>
       )}
 
       {/* 3. WHY */}
       {data.why && (
-        <Section icon={HelpCircle} label={t('cards.why', { defaultValue: 'Why' })}>{data.why}</Section>
+        <Section icon={HelpCircle} label={t('cards.whyAsk', { defaultValue: t('cards.why', { defaultValue: 'Why' }) })}>{data.why}</Section>
       )}
 
       {/* 4. HOW to fix */}
       {(data.how_to_fix || data.how_lines?.length > 0) && (
-        <Section icon={Wrench} label={t('cards.how', { defaultValue: 'How' })}>
+        <Section icon={Wrench} label={t('cards.howAsk', { defaultValue: t('cards.how', { defaultValue: 'How' }) })}>
           {data.how_to_fix && <p>{data.how_to_fix}</p>}
           {data.how_lines?.length > 0 && (
             <ol className="mt-2 space-y-2">
@@ -197,6 +209,24 @@ export function AdvisorCard({ data, cart }: { data: AdvisorCardData; cart?: Advi
             </ol>
           )}
         </Section>
+      )}
+
+      {/* 4a. what it costs and what it gives — only the numbers the answer carries */}
+      {(costText || gainText) && (
+        <div className="grid grid-cols-2 gap-2 border-t border-border px-4 py-3">
+          {costText && (
+            <div className="min-w-0 rounded-2xl bg-muted/60 p-2.5">
+              <p className="lf-cap flex items-center gap-1 text-muted-foreground"><Banknote size={14} aria-hidden className="shrink-0" />{t('cards.estimatedCost', { defaultValue: 'Estimated cost' })}</p>
+              <p className="lf-lab break-words text-foreground" style={{ fontVariantNumeric: 'tabular-nums' }}>{costText}</p>
+            </div>
+          )}
+          {gainText && (
+            <div className="min-w-0 rounded-2xl bg-primary/10 p-2.5">
+              <p className="lf-cap flex items-center gap-1 text-muted-foreground"><TrendingUp size={14} aria-hidden className="shrink-0" />{t('cards.expectedYieldGain', { defaultValue: 'Expected yield gain' })}</p>
+              <p className="lf-lab break-words text-primary" style={{ fontVariantNumeric: 'tabular-nums' }}>{gainText}</p>
+            </div>
+          )}
+        </div>
       )}
 
       {/* 4b. other ways to do it — DB alternatives / organic option */}
@@ -224,7 +254,7 @@ export function AdvisorCard({ data, cart }: { data: AdvisorCardData; cart?: Advi
           {showExtras && (
             <ul className="px-4 pb-3 space-y-3">
               {data.extras.map((e, i) => (
-                <li key={i} className="lf-lab font-normal">
+                <li key={i} className="lf-read">
                   {e.title && <p className="font-medium text-foreground">{e.title}</p>}
                   <p className="text-foreground/80 leading-relaxed">{e.text}</p>
                 </li>
@@ -258,8 +288,15 @@ export function AdvisorCard({ data, cart }: { data: AdvisorCardData; cart?: Advi
         <div className="border-t border-border">
           <button type="button" onClick={() => setShowSource(v => !v)} aria-expanded={showSource}
             className="w-full min-h-[48px] px-4 py-3 flex items-center justify-between gap-2 lf-lab text-muted-foreground hover:text-foreground active:bg-muted/50 transition-colors">
-            <span className="flex items-center gap-2"><FileCheck className="h-4 w-4" aria-hidden />{t('cards.source', { defaultValue: 'Source of this advice' })}</span>
-            <ChevronDown className={cn('h-4 w-4 transition-transform', showSource && 'rotate-180')} aria-hidden />
+            <span className="flex min-w-0 items-center gap-2"><ShieldCheck className="h-4 w-4 shrink-0 text-primary" aria-hidden /><span className="min-w-0 truncate">{t('cards.source', { defaultValue: 'Source of this advice' })}</span></span>
+            <span className="flex shrink-0 items-center gap-2">
+              {confidence != null && (
+                <span className="lf-cap rounded-full bg-primary/10 px-2 py-0.5 font-bold text-primary" style={{ fontVariantNumeric: 'tabular-nums' }}>
+                  {t('cards.confidence', { defaultValue: 'Confidence' })} {confidence}%
+                </span>
+              )}
+              <ChevronDown className={cn('h-4 w-4 transition-transform', showSource && 'rotate-180')} aria-hidden />
+            </span>
           </button>
           {showSource && (
             <dl className="lf-cap px-4 pb-4 space-y-2">

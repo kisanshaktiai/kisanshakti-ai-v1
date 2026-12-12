@@ -492,3 +492,8 @@ Two links corrected (2026-11-30):
 
 ## 2026-12-12 — Lands list card: every value under its own name
 - `components/land/ModernLandCard.tsx`: current crop (from the land's active schedule, as the page already supplies it; none without a schedule), previous crop, soil type, water source, irrigation method and ownership each show under their own name, using existing `lands.smartConfirm.*` and `lands.wizard.review_labels.ownership` keys. The crop pill on the picture is replaced by the named current-crop row.
+
+## 2026-12-13 — Chat answer: reading size, question labels, cost and trust in view
+- `living/living.css`: new `.lf-read` (body size, weight 400, line height 1.65) for sentences a farmer reads in full.
+- `components/chat/AdvisorCard.tsx`: answer text uses `.lf-read`; the three parts are labelled as questions (`cards.whatAsk`, `whyAsk`, `howAsk`: what is happening, why, what to do); crop (in the farmer's language), stage and crop age are chips; the cost range and expected yield gain the answer carries are shown as two tiles; the confidence figure shows on the source row without opening it.
+- `components/chat/ModernChatUI.tsx`: plain-text answers and the farmer's own message use `.lf-read`.
