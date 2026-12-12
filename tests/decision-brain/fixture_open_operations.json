@@ -1,0 +1,413 @@
+{
+ "_note": "Stage rows and rules copied from the live tables on 2026-12-12 (crop_stage_master: wheat direct_seeded and sugarcane sett_planted rows named in the tests; decision_rules: five rules, action_text/cause shortened, conditions_json of SUGARCANE_PREHARVEST_MATURITY_SURVEY_TN_001 shortened to its observations key). system_config is empty here = the live state today; tests that need the policy row or a retyped harvest row add them as TEST-ONLY overrides.",
+ "decision_rules": [
+  {
+   "is_active": true,
+   "is_farmer_servable": true,
+   "is_safety_block": false,
+   "blocks_rule_ids": [],
+   "prerequisite_rule_ids": [],
+   "phi_status": "PHI_NOT_APPLICABLE",
+   "crop_age_days_min": null,
+   "crop_age_days_max": null,
+   "rule_id": "SC_RATOON_SOIL_RESET_001",
+   "crop_code": "sugarcane",
+   "crop_group": "cash_crops",
+   "category": "ratoon_management",
+   "priority": 9,
+   "scope": "global",
+   "action_type": "recommend",
+   "rule_intent": "recommendation",
+   "trigger_class": "OBSERVATION",
+   "condition_code": "stage_specific",
+   "canonical_group": "09_best_practice",
+   "conditions_json": {
+    "operation": "soil_reset",
+    "observations": [
+     "ratoon_management",
+     "post_harvest",
+     "stubble_condition"
+    ]
+   },
+   "confidence_score": 0.9,
+   "stage_applicable": [
+    "post_harvest"
+   ],
+   "regulatory_status": "unknown",
+   "data_authority_rank": 85,
+   "cultivation_method_applicable": [
+    "any"
+   ],
+   "required_observation_category": [
+    "management"
+   ],
+   "cause": "Ratoon soils suffer nutrient depletion and microbial imbalance",
+   "action_text": "Apply Trichoderma 5 kg/ha + FYM 10 t/ha in ratoon field after harvest.",
+   "updated_at": "2026-08-28T08:23:41.239745+00:00"
+  },
+  {
+   "is_active": true,
+   "is_farmer_servable": true,
+   "is_safety_block": false,
+   "blocks_rule_ids": [],
+   "prerequisite_rule_ids": [],
+   "phi_status": "PHI_NOT_APPLICABLE",
+   "crop_age_days_min": null,
+   "crop_age_days_max": null,
+   "rule_id": "SUGARCANE_PREHARVEST_MATURITY_SURVEY_TN_001",
+   "crop_code": "sugarcane",
+   "crop_group": "cash_crops",
+   "category": "monitoring",
+   "priority": 3,
+   "scope": "region",
+   "action_type": "monitor",
+   "region_code": "IN-TN",
+   "rule_intent": "recommendation",
+   "trigger_class": "CONTEXT_SCHEDULE",
+   "condition_code": "pre_harvest_window",
+   "canonical_group": "03_observation",
+   "conditions_json": {
+    "observations": [
+     "pre_harvest_window"
+    ]
+   },
+   "confidence_score": 0.8,
+   "stage_applicable": [
+    "pre_harvest"
+   ],
+   "regulatory_status": "unknown",
+   "data_authority_rank": 70,
+   "cultivation_method_applicable": [
+    "sett_planted"
+   ],
+   "required_observation_category": [
+    "management",
+    "physiology"
+   ],
+   "cause": "The order in which fields are cut is decided by a brix survey.",
+   "action_text": "The cutting order comes from a maturity survey.",
+   "updated_at": "2026-09-24T17:45:26.651959+00:00"
+  },
+  {
+   "is_active": true,
+   "is_farmer_servable": true,
+   "is_safety_block": false,
+   "blocks_rule_ids": [],
+   "prerequisite_rule_ids": [],
+   "phi_status": "PHI_NOT_APPLICABLE",
+   "crop_age_days_min": null,
+   "crop_age_days_max": null,
+   "rule_id": "WHEAT_HARVEST_TIMING_001",
+   "crop_code": "wheat",
+   "crop_group": "cereals",
+   "category": "harvest",
+   "priority": 9,
+   "scope": "global",
+   "action_type": "recommend",
+   "rule_intent": "recommendation",
+   "trigger_class": "OBSERVATION",
+   "condition_code": "wheat_obs_maturity",
+   "canonical_group": "11_harvest",
+   "conditions_json": {
+    "context": "physiological_maturity",
+    "trigger": "125_140_das",
+    "crop_code": "wheat",
+    "observations": [
+     "grain_hardening_query"
+    ]
+   },
+   "confidence_score": 0.92,
+   "stage_applicable": [
+    "harvest"
+   ],
+   "regulatory_status": "approved",
+   "data_authority_rank": 92,
+   "cultivation_method_applicable": [
+    "any"
+   ],
+   "required_observation_category": [
+    "management"
+   ],
+   "cause": "Harvest at physiological maturity 125-140 DAS",
+   "action_text": "HARVEST TIMING: Wheat reaches physiological maturity at 125-140 DAS depending on variety and zone.",
+   "updated_at": "2026-08-20T02:55:25.77524+00:00"
+  },
+  {
+   "is_active": true,
+   "is_farmer_servable": true,
+   "is_safety_block": false,
+   "blocks_rule_ids": [],
+   "prerequisite_rule_ids": [],
+   "phi_status": "PHI_NOT_APPLICABLE",
+   "crop_age_days_min": 130,
+   "crop_age_days_max": 150,
+   "rule_id": "WHEAT_MGMT_ROTATION_001",
+   "crop_code": "wheat",
+   "crop_group": "cereals",
+   "category": "management",
+   "priority": 1,
+   "scope": "global",
+   "action_type": "recommend",
+   "rule_intent": "recommendation",
+   "trigger_class": "OBSERVATION",
+   "condition_code": "wheat_obs_maturity",
+   "canonical_group": "17_management",
+   "conditions_json": {
+    "trigger": "rotation",
+    "observations": [
+     "management_planning"
+    ]
+   },
+   "confidence_score": 0.7,
+   "stage_applicable": [
+    "maturity"
+   ],
+   "regulatory_status": "approved",
+   "data_authority_rank": 88,
+   "cultivation_method_applicable": [
+    "any"
+   ],
+   "required_observation_category": [
+    "management"
+   ],
+   "cause": "Crop rotation — break disease cycle + soil health.",
+   "action_text": "Avoid continuous rice-wheat.",
+   "updated_at": "2026-08-20T02:55:25.77524+00:00"
+  },
+  {
+   "is_active": true,
+   "is_farmer_servable": true,
+   "is_safety_block": false,
+   "blocks_rule_ids": [],
+   "prerequisite_rule_ids": [],
+   "phi_status": "PHI_NOT_APPLICABLE",
+   "crop_age_days_min": null,
+   "crop_age_days_max": null,
+   "rule_id": "WHEAT_PLANT_SEED_RATE_ZONEWISE_ICAR_001",
+   "crop_code": "wheat",
+   "crop_group": "cereals",
+   "category": "planting_practice",
+   "priority": 2,
+   "scope": "global",
+   "action_type": "recommend",
+   "rule_intent": "recommendation",
+   "trigger_class": "CONTEXT_SCHEDULE",
+   "condition_code": "sowing_prep",
+   "canonical_group": "09_best_practice",
+   "conditions_json": {
+    "rainfed": "125 kg/ha",
+    "crop_code": "wheat",
+    "irrigated_timely_sown": "100 kg/ha",
+    "irrigated_late_sown_after_25_nov": "125 kg/ha"
+   },
+   "confidence_score": 0.7,
+   "stage_applicable": [
+    "sowing"
+   ],
+   "regulatory_status": "unknown",
+   "data_authority_rank": 85,
+   "cultivation_method_applicable": [
+    "direct_seeded"
+   ],
+   "required_observation_category": [
+    "management"
+   ],
+   "cause": "A timely sown irrigated crop tillers freely.",
+   "action_text": "Use 100 kg of seed per hectare for an irrigated, timely sown wheat crop in any zone.",
+   "updated_at": "2026-09-24T17:45:26.651959+00:00"
+  }
+ ],
+ "crop_stage_master": [
+  {
+   "id": "aece3e65-e9ff-4da4-8aa7-fa63f67062ce",
+   "crop_code": "sugarcane",
+   "growth_stage": "germination",
+   "stage_code": "SUGARCANE_GERMINATION",
+   "das_min": 0,
+   "das_max": 44,
+   "cultivation_method": "sett_planted",
+   "crop_cycle": "plant",
+   "das_reference": "planting",
+   "stage_node_type": "biological",
+   "is_concurrent_window": false,
+   "canonical_stage_id": null,
+   "is_active": true
+  },
+  {
+   "id": "d2243f41-14a8-40e9-910e-c2c9515d9cfc",
+   "crop_code": "sugarcane",
+   "growth_stage": "seedling",
+   "stage_code": "SUGARCANE_SEEDLING",
+   "das_min": 0,
+   "das_max": 44,
+   "cultivation_method": "sett_planted",
+   "crop_cycle": "plant",
+   "das_reference": "planting",
+   "stage_node_type": "alias",
+   "is_concurrent_window": false,
+   "canonical_stage_id": "aece3e65-e9ff-4da4-8aa7-fa63f67062ce",
+   "is_active": true
+  },
+  {
+   "id": "2a316811-5a5d-4918-b62d-55257042132b",
+   "crop_code": "sugarcane",
+   "growth_stage": "harvest",
+   "stage_code": "SUGARCANE_HARVEST",
+   "das_min": 300,
+   "das_max": 390,
+   "cultivation_method": "sett_planted",
+   "crop_cycle": "plant",
+   "das_reference": "planting",
+   "stage_node_type": "biological",
+   "is_concurrent_window": true,
+   "canonical_stage_id": null,
+   "is_active": true
+  },
+  {
+   "id": "cc1e848b-1ced-48ac-b8c6-fe1e07880f16",
+   "crop_code": "sugarcane",
+   "growth_stage": "pre_harvest",
+   "stage_code": "SUGARCANE_PRE_HARVEST",
+   "das_min": 300,
+   "das_max": 365,
+   "cultivation_method": "sett_planted",
+   "crop_cycle": "plant",
+   "das_reference": "planting",
+   "stage_node_type": "operational",
+   "is_concurrent_window": true,
+   "canonical_stage_id": null,
+   "is_active": true
+  },
+  {
+   "id": "af6e3c43-73a5-4bc4-a682-8b533a0d2295",
+   "crop_code": "sugarcane",
+   "growth_stage": "maturation",
+   "stage_code": "SUGARCANE_MATURATION",
+   "das_min": 301,
+   "das_max": 360,
+   "cultivation_method": "sett_planted",
+   "crop_cycle": "plant",
+   "das_reference": "planting",
+   "stage_node_type": "alias",
+   "is_concurrent_window": false,
+   "canonical_stage_id": "fe87b3bb-d29a-49a3-aaff-170f5b748256",
+   "is_active": true
+  },
+  {
+   "id": "fe87b3bb-d29a-49a3-aaff-170f5b748256",
+   "crop_code": "sugarcane",
+   "growth_stage": "maturity",
+   "stage_code": "SUGARCANE_MATURITY",
+   "das_min": 301,
+   "das_max": 360,
+   "cultivation_method": "sett_planted",
+   "crop_cycle": "plant",
+   "das_reference": "planting",
+   "stage_node_type": "biological",
+   "is_concurrent_window": false,
+   "canonical_stage_id": null,
+   "is_active": true
+  },
+  {
+   "id": "71bcb12f-6c14-4402-af07-3c423e88559f",
+   "crop_code": "sugarcane",
+   "growth_stage": "post_harvest",
+   "stage_code": "SUGARCANE_POST_HARVEST",
+   "das_min": 365,
+   "das_max": 380,
+   "cultivation_method": "sett_planted",
+   "crop_cycle": "plant",
+   "das_reference": "planting",
+   "stage_node_type": "operational",
+   "is_concurrent_window": true,
+   "canonical_stage_id": null,
+   "is_active": true
+  },
+  {
+   "id": "18de77bf-a546-472e-b4bb-2e6b3f8e1146",
+   "crop_code": "wheat",
+   "growth_stage": "germination",
+   "stage_code": "WHEAT_GERMINATION",
+   "das_min": 0,
+   "das_max": 9,
+   "cultivation_method": "direct_seeded",
+   "crop_cycle": "universal",
+   "das_reference": "sowing",
+   "stage_node_type": "biological",
+   "is_concurrent_window": false,
+   "canonical_stage_id": null,
+   "is_active": true
+  },
+  {
+   "id": "2fec469a-6afc-4d2c-83d9-e5ab33bb3a5d",
+   "crop_code": "wheat",
+   "growth_stage": "sowing",
+   "stage_code": "WHEAT_SOWING",
+   "das_min": 0,
+   "das_max": 7,
+   "cultivation_method": "direct_seeded",
+   "crop_cycle": "universal",
+   "das_reference": "sowing",
+   "stage_node_type": "operational",
+   "is_concurrent_window": false,
+   "canonical_stage_id": null,
+   "is_active": true
+  },
+  {
+   "id": "4fd57cd4-750d-43da-aaf3-b0ce8d97456e",
+   "crop_code": "wheat",
+   "growth_stage": "seedling",
+   "stage_code": "WHEAT_SEEDLING",
+   "das_min": 10,
+   "das_max": 17,
+   "cultivation_method": "direct_seeded",
+   "crop_cycle": "universal",
+   "das_reference": "sowing",
+   "stage_node_type": "biological",
+   "is_concurrent_window": false,
+   "canonical_stage_id": null,
+   "is_active": true
+  },
+  {
+   "id": "421c7c7d-bc4d-4774-a86b-05ecc0b2f19e",
+   "crop_code": "wheat",
+   "growth_stage": "maturity",
+   "stage_code": "WHEAT_MATURITY",
+   "das_min": 130,
+   "das_max": 150,
+   "cultivation_method": "direct_seeded",
+   "crop_cycle": "universal",
+   "das_reference": "sowing",
+   "stage_node_type": "biological",
+   "is_concurrent_window": false,
+   "canonical_stage_id": null,
+   "is_active": true
+  },
+  {
+   "id": "5cda74bc-98e5-401d-b0f1-f190216f9edd",
+   "crop_code": "wheat",
+   "growth_stage": "harvest",
+   "stage_code": "WHEAT_HARVEST",
+   "das_min": 145,
+   "das_max": 160,
+   "cultivation_method": "direct_seeded",
+   "crop_cycle": "universal",
+   "das_reference": "sowing",
+   "stage_node_type": "biological",
+   "is_concurrent_window": true,
+   "canonical_stage_id": null,
+   "is_active": true
+  }
+ ],
+ "crop_stage_knowledge": [],
+ "crop_stage_graph": [],
+ "crop_stage_aliases": [],
+ "system_config": [],
+ "hypothesis_master": [],
+ "hypothesis_conditions": [],
+ "hypothesis_rule_mapping": [],
+ "observation_master": [],
+ "observation_translations": [],
+ "observation_aliases": [],
+ "intent_observation_mapping": []
+}

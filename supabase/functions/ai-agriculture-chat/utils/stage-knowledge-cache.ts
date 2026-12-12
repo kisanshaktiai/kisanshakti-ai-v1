@@ -1,5 +1,10 @@
 /**
  * CHANGE LOG
+ * 2026-12-12 — OPEN OPERATIONS + STAGE POINTERS (active only when system_config.stage_operation_policy.enabled
+ *   is true; a missing row keeps the previous behaviour): (1) request-scoped open operations
+ *   (enterOpenOperations / currentOpenOperations) so a rule that names an operation (sowing, harvest ...)
+ *   can match while that operation's window is open; (2) an 'alias' row is equivalent to the stage its
+ *   crop_stage_master.canonical_stage_id points to, without needing a crop_stage_graph edge.
  * 2026-08-29 — FIX 2 (StageGate): stageAdjacency is built from equivalence
  *   edges only (CONCURRENT_WITH). STAGE_PRECEDES/TRIGGERS/ENABLES no longer
  *   make neighbouring stages equivalent, so a rule whose stage_applicable
@@ -87,6 +92,8 @@ interface Cache {
   stageAdjacency: Map<string, Set<string>>;
   /** GAP C — crop_stage_master.id → row, for alias → canonical resolution. */
   masterById: Map<string, StageMasterRow>;
+  /** 2026-12-12 — system_config.stage_operation_policy.enabled (missing row = false). */
+  operationPolicyEnabled: boolean;
 }
 
 let cache: Cache | null = null;
@@ -163,6 +170,36 @@ export function enterCultivationLane(method: string | null | undefined): void {
 /** The lane bound to the current request context, or null when unknown. */
 export function currentLane(): string | null {
   return laneALS.getStore()?.lane ?? null;
+}
+
+// 2026-12-12 — OPEN OPERATIONS (request-scoped, same mechanism as the cultivation lane).
+// An operation (sowing, transplanting, harvest ...) is not a biological stage. The database function
+// public.resolve_open_operations_for_land returns the operation windows that are open on the land
+// today; the orchestrator binds their names here and the rule StageGate reads them.
+const openOpsALS = new AsyncLocalStorage<{ names: readonly string[] }>();
+
+/** Bind the open operation names for the CURRENT async context onward. */
+export function enterOpenOperations(names: readonly unknown[] | null | undefined): void {
+  const list = Array.isArray(names)
+    ? Array.from(new Set(
+        names.map((n) => String(n ?? '').trim().toLowerCase().replace(/[\s-]+/g, '_')).filter(Boolean),
+      ))
+    : [];
+  try {
+    openOpsALS.enterWith({ names: list });
+  } catch (e) {
+    console.warn(`[OPEN_OPERATIONS_ENTER_FAILED] err=${(e as Error).message} → no operation is treated as open`);
+  }
+}
+
+/** Operation names open for the current request (empty when none or not bound). */
+export function currentOpenOperations(): readonly string[] {
+  return openOpsALS.getStore()?.names ?? [];
+}
+
+/** True when system_config.stage_operation_policy.enabled is true (missing row = false). */
+export function isStageOperationPolicyEnabled(): boolean {
+  return cache?.operationPolicyEnabled === true;
 }
 
 /** Explicit arg wins (including an explicit null); otherwise the request store. */
@@ -299,6 +336,45 @@ export async function loadStageKnowledge(supabase: any): Promise<void> {
     console.warn('[STAGE_KNOWLEDGE] crop_stage_graph load failed', e);
   }
 
+  // 2026-12-12 — stage_operation_policy switch (missing row / read error = off = previous behaviour).
+  let operationPolicyEnabled = false;
+  try {
+    const { data: polRow } = await supabase
+      .from('system_config')
+      .select('config_value')
+      .eq('config_key', 'stage_operation_policy')
+      .maybeSingle();
+    operationPolicyEnabled = (polRow?.config_value as any)?.enabled === true;
+  } catch (e) {
+    console.warn('[STAGE_KNOWLEDGE] stage_operation_policy read failed', e);
+  }
+
+  // 2026-12-12 — an 'alias' row is another name of the stage it points to
+  // (crop_stage_master.canonical_stage_id). The pointer is the equivalence; no crop_stage_graph edge
+  // is needed. Operation rows are NOT made equivalent to anything: they match through open operations.
+  if (operationPolicyEnabled) {
+    const rowById = new Map<string, StageMasterRow>();
+    for (const r of master) if (r?.id) rowById.set(String(r.id), r);
+    let pointerPairs = 0;
+    for (const r of master) {
+      if (String(r.stage_node_type ?? '').toLowerCase() !== 'alias' || !r.canonical_stage_id) continue;
+      const canon = rowById.get(String(r.canonical_stage_id));
+      const crop = String(r.crop_code || '').toLowerCase();
+      const a = String(r.growth_stage || '').toLowerCase();
+      const b = String(canon?.growth_stage || '').toLowerCase();
+      if (!crop || !a || !b || a === b) continue;
+      const m = r.cultivation_method ? String(r.cultivation_method).toLowerCase() : 'any';
+      const keyA = ak(crop, m, a);
+      const keyB = ak(crop, m, b);
+      if (!stageAdjacency.has(keyA)) stageAdjacency.set(keyA, new Set([a]));
+      if (!stageAdjacency.has(keyB)) stageAdjacency.set(keyB, new Set([b]));
+      stageAdjacency.get(keyA)!.add(b);
+      stageAdjacency.get(keyB)!.add(a);
+      pointerPairs++;
+    }
+    console.log(`[STAGE_KNOWLEDGE] alias_pointer_pairs=${pointerPairs} adjacency_keys=${stageAdjacency.size}`);
+  }
+
   // FIX C1-b: lane-keyed index (`crop|method|stage`). The previous
   const byCropStage = new Map<string, StageMasterRow>();
   for (const r of master) {
@@ -314,7 +390,7 @@ export async function loadStageKnowledge(supabase: any): Promise<void> {
   const masterById = new Map<string, StageMasterRow>();
   for (const r of master) if (r?.id) masterById.set(String(r.id), r);
 
-  cache = { loadedAt: now, master, knowledge, byCropStage, knowledgeByCropStage, stageAdjacency, masterById };
+  cache = { loadedAt: now, master, knowledge, byCropStage, knowledgeByCropStage, stageAdjacency, masterById, operationPolicyEnabled };
   console.log(
     `[STAGE_KNOWLEDGE] loaded master=${master.length} knowledge=${knowledge.length} adjacency=${stageAdjacency.size}`
   );

@@ -1,4 +1,6 @@
 // CHANGE LOG (newest first)
+// 2026-12-12 07:30 UTC — secondary decisions arrive flat from buildSecondaryDecisions() (action_text on the entry), so they now reach extras;
+//   on a rule-built decision the product line is the rule's active_ingredient only (product_name there is a caller-made label). Live trace 2026-12-12 01:53 UTC.
 // 2026-10-06 10:30 UTC — numbers in reason/cause/options/extras now count as DB facts for the explainer number check.
 /**
  * ADVISOR CARD — the farmer-facing contract of every decision turn (2026-09-09).
@@ -71,11 +73,12 @@ function collectFacts(decision: any): SourceFacts | null {
     confidence_score: (typeof p.confidence_score === 'number' ? p.confidence_score : a.confidence_score) ?? null,
     knowledge_text: a.knowledge_text || null };
   const extras: Array<{ title: string; text: string }> = [];
-  for (const s of (decision.secondary_decisions || [])) { const sa = s?.application_details || {}; if (sa.action_text) extras.push({ title: String(s.cause || s.rule_id || ''), text: String(sa.action_text) }); }
+  for (const s of (decision.secondary_decisions || [])) { const sa = s?.application_details || {}; const st = sa.action_text ?? s?.action_text;
+    if (st && String(st) !== String(a.action_text ?? '')) extras.push({ title: String(s.cause || s.rule_id || ''), text: String(st) }); }
   for (const b of (decision.blocked_actions || [])) { if (b?.reason) extras.push({ title: String(b.action || 'blocked'), text: String(b.reason) }); }
   return { kind: isBlock ? 'DO_NOT' : 'ADVICE', rule_id: p.rule_id || a.rule_id || null, cause: p.cause || a.cause || null,
     action_text: a.action_text || p.specific_action || null, reason_text: a.reason_text || null,
-    product: a.active_ingredient || a.product_name || null, dose: a.dosage_per_acre || null, method: a.application_method || null,
+    product: a.active_ingredient || ((p.rule_id || a.rule_id) ? null : a.product_name) || null, dose: a.dosage_per_acre || null, method: a.application_method || null,
     water: a.water_volume_per_acre || null, timing: p.timing?.best_time_of_day || null, safety, checks, failures, options, economics, provenance, extras };
 }
 

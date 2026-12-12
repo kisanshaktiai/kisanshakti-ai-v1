@@ -1,6 +1,8 @@
 /**
  * ═══════════════════════════════════════════════════════════════════════════
  * CHANGE LOG (newest first)
+ * 2026-12-12 07:30 UTC — toResolution carries candidate_rule_link_priority (rule_id →
+ *   hypothesis_rule_mapping.priority) from the graph evaluator to the orchestrator.
  * ───────────────────────────────────────────────────────────────────────────
  * 2026-10-05 10:30 UTC — toResolution now carries eliminated_reason, so the clarification
  *   builder's contradiction filter (IMPOSSIBLE_CROP / REQUIRED_STAGE_FAILED / ...) actually
@@ -55,6 +57,7 @@ export interface ObservationHypothesisResolution {
   missing_conditions: string[];
   confidence_score: number;
   candidate_rule_ids: string[];
+  candidate_rule_link_priority?: Record<string, number>;
   eliminated_reason?: string | null;
 }
 
@@ -98,6 +101,7 @@ const toResolution = (c: any): ObservationHypothesisResolution => ({
   missing_conditions: c.missing_required ?? [],
   confidence_score: Number(c.confidence ?? 0),
   candidate_rule_ids: c.candidate_rule_ids ?? [],
+  candidate_rule_link_priority: c.candidate_rule_link_priority ?? {},
   eliminated_reason: c.eliminated_reason ?? null,
 });
 

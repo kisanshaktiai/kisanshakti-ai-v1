@@ -1,4 +1,6 @@
 // CHANGE LOG (newest first)
+// 2026-12-12 — Land context carries open_operations (public.resolve_open_operations_for_land) and binds them
+//   for the request; read only when system_config.stage_operation_policy.enabled is true.
 // 2026-12-11 — Land context carries the variety id (lands.current_crop_variety_id, crop_schedules.variety_id)
 //   and, before the frozen context is built, the weather reading already being loaded for the turn; the
 //   hypothesis evaluator's variety-resistance lookup and the frozen context / decision log now receive them.
@@ -3254,6 +3256,10 @@ export class AIAgentOrchestrator {
             winning_hypothesis_id: optionGraphResolution.hypotheses[0]?.hypothesis_id ?? null,
             winning_hypothesis_rule_ids: Array.isArray(optionGraphResolution.hypotheses[0]?.candidate_rule_ids)
               ? [...optionGraphResolution.hypotheses[0].candidate_rule_ids] : [],
+            // 2026-12-12 — the winner's authored hypothesis_rule_mapping.priority per rule (empty unless
+            // system_config.hypothesis_rule_link_order = 1); read by layered-rule-evaluator P0c.
+            winning_hypothesis_rule_link_priority:
+              optionGraphResolution.hypotheses[0]?.candidate_rule_link_priority ?? {},
             // 2026-12-11 — the winner counts as farmer-confirmed only when it is the unique top
             // candidate and none of its required signs is missing; only then are its mapped rules
             // evaluated without re-checking their own observation list.
@@ -4159,6 +4165,8 @@ export class AIAgentOrchestrator {
         (this as any)._sessionSSOT = _ssot;
         // FIX C1-b (2026-07-29): bind the REQUEST-SCOPED cultivation lane for the
         StageKnowledgeCache.enterCultivationLane(_ssot.cultivation_method ?? _cultivationMethodForSsot);
+        // 2026-12-12 — re-bind the land's open operations in this async context (same reason as the lane).
+        StageKnowledgeCache.enterOpenOperations((landContext as any)?.open_operations ?? []);
         console.log(
           `[STAGE_LANE_ACTIVE] turn=${(this as any)._turnCounter ?? '?'} ` +
           `crop=${_ssot.crop_code ?? 'unknown'} ` +
@@ -12005,6 +12013,34 @@ export class AIAgentOrchestrator {
         console.warn(`[BIO_CONSTRAINT_GRAPH] wire_error land=${landId} err=${(e as Error).message}`);
       }
 
+      // 2026-12-12 — OPEN OPERATIONS. The operation windows (sowing, transplanting, harvest ...) open
+      // on this land today, from public.resolve_open_operations_for_land. Read only when
+      // system_config.stage_operation_policy.enabled is true; otherwise the list stays empty and
+      // rule matching is exactly as before.
+      let openOperations: string[] = [];
+      if (StageKnowledgeCache.isStageOperationPolicyEnabled()) {
+        try {
+// @ts-ignore type-only widen
+          const opRpc = await this.supabase.rpc('resolve_open_operations_for_land', { p_land_id: landId });
+          if (opRpc.error) {
+            console.warn(`[OPEN_OPERATIONS] rpc_error land=${landId} err=${opRpc.error.message}`);
+// @ts-ignore type-only widen
+          } else if (Array.isArray(opRpc.data)) {
+// @ts-ignore type-only widen
+            openOperations = (opRpc.data as any[])
+              .map((r) => String(r?.operation ?? '').trim().toLowerCase())
+              .filter(Boolean);
+          }
+        } catch (e) {
+          console.warn(`[OPEN_OPERATIONS] threw land=${landId} err=${(e as Error).message}`);
+        }
+        console.log(
+          `[OPEN_OPERATIONS] land=${landId} stage=${phenology?.growth_stage ?? 'null'} ` +
+            `open=[${openOperations.join(',')}]`,
+        );
+      }
+      StageKnowledgeCache.enterOpenOperations(openOperations);
+
       const biological_state: BiologicalState | null = buildBiologicalState(landId, phenology, bioConstraints);
       if (biological_state) {
         console.log(
@@ -12099,6 +12135,7 @@ export class AIAgentOrchestrator {
         growth_stage: authoritativeStage,
         stage_authority: stageAuthority,
         phenology: phenology,          // full Phase-A resolver record (frozen shape)
+        open_operations: openOperations, // 2026-12-12 — operation windows open today (empty when the policy is off)
         biological_state: biological_state, // PHASE 1 — immutable SSOT; do NOT mutate stage after this
         morphology_evidence: morphology_evidence, // PHASE C — reconciled bands + confidence delta
         stage_uuid: biological_state?.stage_uuid ?? phenology?.stage_uuid ?? (land as any).stage_uuid ?? null,

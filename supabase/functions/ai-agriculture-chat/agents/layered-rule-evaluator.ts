@@ -1,5 +1,11 @@
 /**
  * CHANGE LOG (audit trail — newest first, keep entries short)
+ * 2026-12-12 12:40 UTC — StageGate: a rule whose stage list names an operation (sowing, harvest ...) matches while
+ *   that operation's window is open on the land (state.open_operations, else the request-scoped list).
+ * 2026-12-12 07:30 UTC — P0c: two rules that both sit on the farmer-confirmed winning hypothesis's edge are
+ *   ordered by the authored hypothesis_rule_mapping.priority (lower number = first choice) before
+ *   data_authority_rank. Applies only when state.winning_hypothesis_rule_link_priority is filled (the graph
+ *   evaluator fills it when system_config.hypothesis_rule_link_order = 1). Live trace 2026-12-12 01:53 UTC.
  * 2026-12-11 09:30 UTC — CONFIRMED HYPOTHESIS: a rule on the farmer-confirmed winning hypothesis's
  *   hypothesis_rule_mapping edge (state.winning_hypothesis_confirmed + winning_hypothesis_rule_ids) is not
  *   re-checked against its own observation list; it must still pass stage, region, cultivation, crop and its
@@ -45,7 +51,7 @@
 // FILE:      supabase/functions/ai-agriculture-chat/agents/layered-rule-evaluator.ts
 
 // PR-7 F5: DB-derived stage-equivalence (shared with contradiction-engine
-import { stagesEquivalent, stageFamily, isKnownStage } from '../runtime/stage-family-shim.ts';
+import { stagesEquivalent, stageFamily, isKnownStage, openOperations } from '../runtime/stage-family-shim.ts';
 import { cultivationLaneMatches } from '../utils/observation-mapping-cache.ts';
 import { currentLane } from '../utils/stage-knowledge-cache.ts';
 import { canonicalObsCode, canonicalStageKey } from '../utils/canonical-code.ts';
@@ -1147,6 +1153,19 @@ export function evaluateRulesLayered(
       return !!k && _confirmedSet.has(k);
     };
     const _coherenceApplies = _winHypRuleIds.size > 0 && activeScored.some(s => _inWinningHyp(s.response));
+    // P0c input (2026-12-12): rule_id → hypothesis_rule_mapping.priority of the farmer-confirmed winning hypothesis.
+    const _linkPri = new Map<string, number>();
+    const _linkPriRaw = (state as any).winning_hypothesis_confirmed === true
+      ? (state as any).winning_hypothesis_rule_link_priority : null;
+    if (_linkPriRaw && typeof _linkPriRaw === 'object') {
+      for (const [k, v] of Object.entries(_linkPriRaw as Record<string, unknown>)) {
+        const n = Number(v);
+        if (v !== null && v !== undefined && v !== '' && Number.isFinite(n)) _linkPri.set(String(k).trim().toUpperCase(), n);
+      }
+    }
+    // a rule on the edge with no stored priority sorts after every rule that has one
+    const _linkPriority = (r: any): number => _linkPri.get(_ruleKey(r)) ?? Number.MAX_SAFE_INTEGER;
+    const _linkOrderApplies = _coherenceApplies && _linkPri.size > 0;
     const _triggerApplies = _confirmedSet.size > 0 && activeScored.some(s => _triggerConfirmed(s.response));
 
     activeScored.sort((a, b) => {
@@ -1166,6 +1185,11 @@ export function evaluateRulesLayered(
       if (_triggerApplies) {
         const ta = _triggerConfirmed(a.response) ? 1 : 0, tb = _triggerConfirmed(b.response) ? 1 : 0;
         if (ta !== tb) return tb - ta;
+      }
+      // P0c: both on the farmer-confirmed winning hypothesis's edge → authored link order (lower = first choice)
+      if (_linkOrderApplies && _inWinningHyp(a.response) && _inWinningHyp(b.response)) {
+        const la = _linkPriority(a.response), lb = _linkPriority(b.response);
+        if (la !== lb) return la - lb;
       }
       // P1: data_authority_rank (higher = better)
       const rankA = (a.response as any).data_authority_rank ?? 50;
@@ -1190,7 +1214,8 @@ export function evaluateRulesLayered(
       console.log(
         `[DECISION_COHERENCE] trace=${traceId} winner=${_ruleKey(best)} ` +
         `winning_hyp=${String((state as any).winning_hypothesis_id ?? 'n/a')} ` +
-        `in_winning_hyp=${_inWinningHyp(best)} trigger_confirmed=${_triggerConfirmed(best)}`,
+        `in_winning_hyp=${_inWinningHyp(best)} trigger_confirmed=${_triggerConfirmed(best)} ` +
+        `link_order=${_linkOrderApplies ? (_linkPri.get(_ruleKey(best)) ?? 'none') : 'off'}`,
       );
     }
     
@@ -1531,8 +1556,17 @@ function convertBundledToRule(bundled: BundledRuleExtended): Rule {
               const familyMatch = normalizedApplicableStages.some((s: string) =>
                 stagesEquivalent(currentStage, s, stageCropCtx)
               );
+              // 2026-12-12 — OPEN OPERATIONS. A rule that names an operation (sowing, transplanting,
+              // harvest ...) matches while that operation's window is open on this land, whatever
+              // the biological stage is. Source: explicit state field, else the request-scoped
+              // list bound by the orchestrator (public.resolve_open_operations_for_land).
+              const _openOps: readonly string[] = Array.isArray((state as any).open_operations)
+                ? ((state as any).open_operations as unknown[]).map((o) => canonicalStageKey(o)).filter(Boolean)
+                : openOperations();
+              const operationMatch = _openOps.length > 0 &&
+                normalizedApplicableStages.some((s: string) => _openOps.includes(s));
 
-              if (!exactMatch && !familyMatch) {
+              if (!exactMatch && !familyMatch && !operationMatch) {
                 if (!familyKnown) {
                   // Truly unknown stage — keep the forensic bypass log so
                   // curators can spot missing crop_stage_graph rows.

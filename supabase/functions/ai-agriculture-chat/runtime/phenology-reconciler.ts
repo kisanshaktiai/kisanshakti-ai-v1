@@ -2,6 +2,8 @@
  * ═══════════════════════════════════════════════════════════════════════════
  * PHENOLOGY RECONCILER — Runtime stage adjudication (authority first, confidence second)
  * ═══════════════════════════════════════════════════════════════════════════
+ * 2026-12-12 — the winning stage follows crop_stage_master.canonical_stage_id when its row is an operation or
+ *   an alternative name (same rule as public.resolve_crop_phenology); only with stage_operation_policy.enabled.
  * Runs BEFORE buildBiologicalState() locks the invariant.
  * Generic, crop-agnostic. No hardcoded agronomy. No DB writes.
  *
@@ -533,7 +535,7 @@ export async function reconcilePhenology(
     if (r !== 0) return r;
     return b.confidence - a.confidence;
   });
-  const winner = sorted[0] ?? resolverCandidate;
+  let winner = sorted[0] ?? resolverCandidate;
 
   const sameStage = (a: PhenologyCandidate, b: PhenologyCandidate) =>
     (a.stage_uuid && b.stage_uuid) ? a.stage_uuid === b.stage_uuid
@@ -546,6 +548,44 @@ export async function reconcilePhenology(
       winner: { source: winner.source, stage: winner.stage_code ?? winner.growth_stage, authority: winner.authority, confidence: winner.confidence },
       other: { source: c.source, stage: c.stage_code ?? c.growth_stage, authority: c.authority, confidence: c.confidence },
     });
+  }
+
+  // 2026-12-12 — an operation row (harvest, planting ...) or an alternative-name row is not a
+  // biological stage. Same rule as public.resolve_crop_phenology: report the biological stage the row
+  // points to (crop_stage_master.canonical_stage_id). A row with no pointer is kept as it is.
+  // Active only when system_config.stage_operation_policy.enabled is true.
+  // deno-lint-ignore no-explicit-any
+  if ((globalThis as any).__stageKnowledgeCacheRef?.isStageOperationPolicyEnabled?.() === true && winner.stage_uuid) {
+    try {
+      const { data: wRow, error: wErr } = await supabase
+        .from('crop_stage_master')
+        .select('id, growth_stage, stage_node_type, canonical_stage_id')
+        .eq('id', winner.stage_uuid)
+        .maybeSingle();
+      if (wErr) throw wErr;
+      const wType = String(wRow?.stage_node_type ?? '').toLowerCase();
+      if (wRow?.canonical_stage_id && (wType === 'operational' || wType === 'alias')) {
+        const { data: cRow, error: cErr } = await supabase
+          .from('crop_stage_master')
+          .select('id, growth_stage, stage_code, is_active')
+          .eq('id', wRow.canonical_stage_id)
+          .maybeSingle();
+        if (cErr) throw cErr;
+        if (cRow && cRow.is_active !== false) {
+          anchorLog.push(`resolved_from:${String(wRow.growth_stage ?? '').toLowerCase()}`);
+          winner = {
+            ...winner,
+            growth_stage: cRow.growth_stage ?? null,
+            stage_code: cRow.stage_code ?? null,
+            stage_uuid: cRow.id ?? null,
+          };
+        }
+      }
+    } catch (e) {
+      const msg = (e as Error)?.message ?? String(e);
+      tierErrors.push(`stage_pointer:${msg}`);
+      console.warn(`[PHENOLOGY_RECON] stage pointer unavailable land=${landId} err=${msg}`);
+    }
   }
 
   const changed =
