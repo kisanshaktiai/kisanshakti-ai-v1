@@ -49488,6 +49488,20 @@ export type Database = {
           similarity: number
         }[]
       }
+      resolve_open_operations_for_land: {
+        Args: { p_as_of?: string; p_land_id: string }
+        Returns: {
+          anchor_stage: string
+          anchor_stage_uuid: string
+          das_max: number
+          das_min: number
+          day_reference: string
+          day_value: number
+          operation: string
+          stage_code: string
+          stage_uuid: string
+        }[]
+      }
       resolve_schedule_crop_id: {
         Args: { p_crop_name: string; p_variety_id: string }
         Returns: string
