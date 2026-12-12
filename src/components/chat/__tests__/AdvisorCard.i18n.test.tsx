@@ -21,9 +21,9 @@ describe('AdvisorCard labels', () => {
   it('shows the section labels and the day count from the merged bundle, not the English fallback', () => {
     render(<I18nextProvider i18n={instance}><AdvisorCard data={{ ...data, crop: 'c' }} /></I18nextProvider>);
     const cards = (mr as { chatCards: { cards: Record<string, string> } }).chatCards.cards;
-    expect(screen.getByText(cards.what)).toBeInTheDocument();
-    expect(screen.getByText(cards.why)).toBeInTheDocument();
-    expect(screen.getByText(cards.how)).toBeInTheDocument();
+    expect(screen.getByText(cards.whatAsk)).toBeInTheDocument();
+    expect(screen.getByText(cards.whyAsk)).toBeInTheDocument();
+    expect(screen.getByText(cards.howAsk)).toBeInTheDocument();
     expect(screen.queryByText('What')).toBeNull();
     expect(screen.getByText(new RegExp(cards.dayN.replace('{{count}}', '18')))).toBeInTheDocument();
   });
