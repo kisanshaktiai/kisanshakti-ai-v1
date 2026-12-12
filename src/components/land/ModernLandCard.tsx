@@ -139,15 +139,23 @@ export const ModernLandCard = memo(function ModernLandCard({ land, onRefresh }: 
     : null;
   const place = joinPlace(land, ['village', 'district', 'state']);
   const openDetails = () => navigate(`/app/lands/${land.id}`);
+  type Fact = { label: string; value: string; icon?: typeof Wheat; tone?: string; main?: boolean };
+  const facts = ([
+    land.current_crop ? { label: t('lands.smartConfirm.currentCrop'), value: cropNameOf(land.current_crop, land.current_crop_id), icon: Wheat, tone: 'text-primary', main: true } : null,
+    land.previous_crop ? { label: t('lands.smartConfirm.previousCrop'), value: cropNameOf(land.previous_crop, land.previous_crop_id), icon: TreePine } : null,
+    land.soil_type ? { label: t('lands.smartConfirm.soil'), value: landAttributeLabel(t, 'soil_type', land.soil_type), icon: Globe } : null,
+    land.water_source ? { label: t('lands.smartConfirm.water'), value: landAttributeLabel(t, 'water_source', land.water_source), icon: Droplets, tone: 'text-info' } : null,
+    land.irrigation_type ? { label: t('lands.smartConfirm.irrigation'), value: landAttributeLabel(t, 'irrigation_type', land.irrigation_type), icon: Droplets, tone: 'text-info' } : null,
+    land.ownership_type ? { label: t('lands.wizard.review_labels.ownership'), value: landAttributeLabel(t, 'ownership_type', land.ownership_type) } : null,
+  ] as Array<Fact | null>).filter((f): f is Fact => !!f);
   const action = 'flex min-w-0 flex-col items-center justify-center gap-1 rounded-2xl bg-muted/60 px-1 py-1.5 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
   const actionWord = 'lf-cap line-clamp-2 w-full break-words text-center font-semibold leading-tight';
-  const fact = 'lf-cap inline-flex max-w-full items-center gap-1 rounded-full bg-muted px-2.5 py-1 font-semibold text-foreground';
   const tap = { minHeight: 'calc(var(--lf-tap) + 8px)' } as const;
 
   return (
     <>
       <article className="flex h-full flex-col overflow-hidden rounded-[var(--lf-r)] border border-border bg-card">
-        {/* The farmer's own field from above, with its size and what grows on it now. The frame is 16:9, the shape of the picture, so the whole field shows. */}
+        {/* The farmer's own field from above, with its size. The frame is 16:9, the shape of the picture, so the whole field shows. */}
         <button type="button" onClick={openDetails} aria-label={t('lands.card.view_details')} className="relative block aspect-video w-full overflow-hidden bg-muted">
           <LandThumbnail
             boundary={land.boundary_polygon_old}
@@ -159,12 +167,6 @@ export const ModernLandCard = memo(function ModernLandCard({ land, onRefresh }: 
             <Mountain size={14} className="shrink-0" aria-hidden />
             <span className="min-w-0 truncate">{formatArea()}</span>
           </span>
-          {land.current_crop && (
-            <span className="lf-cap absolute end-2 top-2 inline-flex max-w-[60%] items-center gap-1 rounded-full bg-primary px-2.5 py-1 font-bold text-primary-foreground">
-              <Wheat size={14} className="shrink-0" aria-hidden />
-              <span className="min-w-0 truncate">{cropNameOf(land.current_crop, land.current_crop_id)}</span>
-            </span>
-          )}
         </button>
 
         <div className="flex flex-1 flex-col gap-2.5" style={{ padding: 'clamp(10px, 3.2vw, 16px)' }}>
@@ -183,22 +185,20 @@ export const ModernLandCard = memo(function ModernLandCard({ land, onRefresh }: 
             <ChevronRight size={22} className="shrink-0 text-muted-foreground rtl:rotate-180" aria-hidden />
           </button>
 
-          {/* one line of facts: last crop, water, soil, ownership */}
-          {(land.previous_crop || land.irrigation_type || land.soil_type || land.ownership_type) && (
-            <div className="flex flex-wrap gap-1.5">
-              {land.previous_crop && (
-                <span className={fact}><TreePine size={14} className="shrink-0 text-muted-foreground" aria-hidden /><span className="text-muted-foreground">{t('lands.card.previous')}:</span>{cropNameOf(land.previous_crop, land.previous_crop_id)}</span>
-              )}
-              {land.irrigation_type && (
-                <span className={`${fact} bg-info/15`}><Droplets size={14} className="shrink-0 text-info" aria-hidden />{landAttributeLabel(t, 'irrigation_type', land.irrigation_type)}</span>
-              )}
-              {land.soil_type && (
-                <span className={fact}><Globe size={14} className="shrink-0" aria-hidden />{landAttributeLabel(t, 'soil_type', land.soil_type)}</span>
-              )}
-              {land.ownership_type && (
-                <span className={fact}>{landAttributeLabel(t, 'ownership_type', land.ownership_type)}</span>
-              )}
-            </div>
+          {/* every stored value under its own name, so a new farmer knows what each one is.
+              The current crop comes from the land's active schedule; without one there is none to show. */}
+          {facts.length > 0 && (
+            <dl className="grid grid-cols-2 gap-x-3 gap-y-2 rounded-2xl bg-muted/60 p-2.5">
+              {facts.map((f) => (
+                <div key={f.label} className={f.main ? 'col-span-2 min-w-0' : 'min-w-0'}>
+                  <dt className="lf-cap break-words text-muted-foreground">{f.label}</dt>
+                  <dd className={`flex items-center gap-1.5 break-words text-foreground ${f.main ? 'lf-lab' : 'lf-cap font-semibold'}`}>
+                    {f.icon && <f.icon size={f.main ? 18 : 14} className={`shrink-0 ${f.tone ?? 'text-muted-foreground'}`} aria-hidden />}
+                    <span className="min-w-0">{f.value}</span>
+                  </dd>
+                </div>
+              ))}
+            </dl>
           )}
 
           {/* four equal actions, each an icon over its word */}

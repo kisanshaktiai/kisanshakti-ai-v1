@@ -489,3 +489,6 @@ Two links corrected (2026-11-30):
 ## 2026-12-12 — Schedule land list: full title, labelled facts, current crop from the schedule
 - `pages/Schedule.tsx`: on the land list the three step marks are no longer shown (they stay on the later steps), and the title may use two lines instead of being cut.
 - `components/schedule/LandSelector.tsx`: the current crop (name and photo) is the crop of the land's active schedule; a land without a schedule shows no current crop. Soil type, water source, irrigation method and survey number each show under their own name (existing `lands.smartConfirm.*` and `lands.wizard.review_labels.survey_number` keys).
+
+## 2026-12-12 — Lands list card: every value under its own name
+- `components/land/ModernLandCard.tsx`: current crop (from the land's active schedule, as the page already supplies it; none without a schedule), previous crop, soil type, water source, irrigation method and ownership each show under their own name, using existing `lands.smartConfirm.*` and `lands.wizard.review_labels.ownership` keys. The crop pill on the picture is replaced by the named current-crop row.
