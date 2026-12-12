@@ -1,4 +1,6 @@
 // CHANGE LOG
+// 2026-12-12 — Single-land GET also returns `phenology`: the land's stage row from the stage authority
+//   (resolve_crop_phenology_for_land), read here because the database does not let the farmer app call it.
 // 2026-11-11 12:50 UTC — Retry transient owned-land reads once with a fresh query; retain all identity filters.
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { handleSoil } from './soil.ts';
@@ -469,9 +471,25 @@ serve(async (req) => {
             .order('date', { ascending: false })
             .limit(3);
           
+          // Crop stage for the land card: the stage authority's own row (stage name, days, source,
+          // evidence). Read server-side for this farmer's own land; a failure leaves it null.
+          let phenology: Record<string, unknown> | null = null;
+          try {
+            const { data: phenRows, error: phenErr } = await supabase
+              .rpc('resolve_crop_phenology_for_land', { p_land_id: landId });
+            if (phenErr) {
+              console.warn('⚠️ [LandsAPI] stage resolver failed:', phenErr.message);
+            } else {
+              phenology = Array.isArray(phenRows) ? (phenRows[0] ?? null) : null;
+            }
+          } catch (e) {
+            console.warn('⚠️ [LandsAPI] stage resolver threw:', (e as Error)?.message);
+          }
+
           // Build enriched land data with context
           const enrichedLand = {
             ...land,
+            phenology,
             // ✅ SOIL DATA: Prefer soil_health table, fallback to inline fields
             soil_data: soilHealth ? {
               n: soilHealth.nitrogen_kg_per_ha ?? land.nitrogen_kg_per_ha,
