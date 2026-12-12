@@ -52,6 +52,7 @@ interface LandScheduleStatus {
   landId: string;
   hasSchedule: boolean;
   cropName?: string;
+  cropId?: string | null;
   scheduleId?: string;
 }
 
@@ -112,6 +113,7 @@ export default function LandSelector({ lands, onSelectLand, onViewSchedule, onEd
           landId: land.id,
           hasSchedule: !!schedule,
           cropName: schedule?.crop_name,
+          cropId: schedule?.crop_id ?? null,
           scheduleId: schedule?.id
         };
       });
@@ -188,17 +190,19 @@ export default function LandSelector({ lands, onSelectLand, onViewSchedule, onEd
         {lands.map((land) => {
           const status = scheduleStatuses.find(s => s.landId === land.id);
           const hasSchedule = status?.hasSchedule || false;
-          const cropId = landCropIds[land.id] ?? resolveCrop(land.current_crop)?.id ?? null;
-          const landCrop = land.current_crop ? cropNameOf(land.current_crop, cropId) : cropId ? cropNameOf(null, cropId) : null;
+          // The current crop is the crop of this land's active schedule. No schedule, no current crop.
+          const cropId = hasSchedule ? (status?.cropId ?? resolveCrop(status?.cropName)?.id ?? landCropIds[land.id] ?? null) : null;
+          const landCrop = hasSchedule && (status?.cropName || cropId) ? cropNameOf(status?.cropName ?? null, cropId) : null;
           const place = [land.village, land.district].filter(Boolean).join(', ');
           const area = `${land.area_acres} ${t('schedule.land_selector.acres')}` +
             (land.area_guntas && land.area_guntas > 0 ? ` • ${land.area_guntas} ${t('schedule.land_selector.guntas')}` : '');
-          const traits = [
-            land.soil_type ? localizeLandValue(t, 'soil_types', land.soil_type) : null,
-            land.water_source ? localizeLandValue(t, 'water_sources', land.water_source) : null,
-            land.irrigation_type ? localizeLandValue(t, 'irrigation_types', land.irrigation_type) : null,
-            land.survey_number ? t('schedule.land_selector.survey', { number: land.survey_number }) : null,
-          ].filter(Boolean).join(' · ');
+          // every stored value is shown under its own name, so a new farmer knows what it is
+          const facts: Array<[string, string]> = [
+            land.soil_type ? [t('lands.smartConfirm.soil'), localizeLandValue(t, 'soil_types', land.soil_type)] : null,
+            land.water_source ? [t('lands.smartConfirm.water'), localizeLandValue(t, 'water_sources', land.water_source)] : null,
+            land.irrigation_type ? [t('lands.smartConfirm.irrigation'), localizeLandValue(t, 'irrigation_types', land.irrigation_type)] : null,
+            land.survey_number ? [t('lands.wizard.review_labels.survey_number'), String(land.survey_number)] : null,
+          ].filter((f): f is [string, string] => !!f);
 
           return (
             <li key={land.id} className="min-w-0">
@@ -225,12 +229,13 @@ export default function LandSelector({ lands, onSelectLand, onViewSchedule, onEd
                   )}
                   <div className="min-w-0 flex-1">
                     <p className="lf-lab break-words text-foreground">{land.name}</p>
-                    <p className="lf-cap break-words text-muted-foreground">
-                      {[landCrop, area].filter(Boolean).join(' · ')}
+                    <p className="lf-cap break-words text-muted-foreground" style={{ fontVariantNumeric: 'tabular-nums' }}>
+                      {[area, place].filter(Boolean).join(' · ')}
                     </p>
-                    {(place || traits) && (
-                      <p className="lf-cap break-words text-muted-foreground">
-                        {[place, traits].filter(Boolean).join(' · ')}
+                    {landCrop && (
+                      <p className="lf-cap mt-1 inline-flex max-w-full items-center gap-1 rounded-full bg-primary/10 px-2.5 py-0.5 text-foreground">
+                        <span className="shrink-0 text-muted-foreground">{t('lands.smartConfirm.currentCrop')}:</span>
+                        <span className="min-w-0 truncate font-bold">{landCrop}</span>
                       </p>
                     )}
                     {/* No schedule yet: the whole card (and the plus beside it) starts one. */}
@@ -245,13 +250,24 @@ export default function LandSelector({ lands, onSelectLand, onViewSchedule, onEd
                   )}
                 </div>
 
+                {facts.length > 0 && (
+                  <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 rounded-2xl bg-muted/60 p-2.5">
+                    {facts.map(([label, value]) => (
+                      <div key={label} className="min-w-0">
+                        <dt className="lf-cap break-words text-muted-foreground">{label}</dt>
+                        <dd className="lf-cap break-words font-semibold text-foreground" style={{ fontVariantNumeric: 'tabular-nums' }}>{value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+
                 {/* What the farmer can do on this land now. */}
                 {hasSchedule ? (
                   <div className="mt-3 space-y-2">
                     <p className="lf-cap flex items-start gap-1.5 font-semibold text-primary">
                       <CalendarCheck className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
                       <span className="min-w-0 break-words">
-                        {[t('schedule.land_selector.ai_schedule_ready'), status?.cropName ? cropNameOf(status.cropName) : null].filter(Boolean).join(' · ')}
+                        {t('schedule.land_selector.ai_schedule_ready')}
                       </span>
                     </p>
                     <div className="flex items-center gap-2">

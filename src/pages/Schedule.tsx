@@ -631,7 +631,7 @@ export default function Schedule() {
           {/* On the schedule itself the crop row takes the title's place, so there is one header row.
               Until that row is there (loading, no schedule) the slot is empty and the title shows. */}
           {flowStep === 'schedule-view' && <div ref={setSummaryTarget} className="peer min-w-0 flex-1 empty:hidden" />}
-          <h1 className={`lf-head text-foreground truncate ${flowStep === 'schedule-view' ? 'hidden peer-empty:block' : ''}`}>
+          <h1 className={`lf-head min-w-0 flex-1 break-words text-foreground line-clamp-2 ${flowStep === 'schedule-view' ? 'hidden peer-empty:block' : ''}`}>
             {t('schedule.title')}
           </h1>
         </div>
@@ -656,8 +656,8 @@ export default function Schedule() {
             </Button>
           )}
 
-          {/* Compact step indicator dots only */}
-          <div className="flex items-center gap-1.5" role="img" aria-label={`${currentStepIndex + 1} / ${STEPS.length}`}>
+          {/* Step marks only once a schedule is being made: on the land list they said nothing and squeezed the title */}
+          {flowStep !== 'land-selection' && <div className="flex items-center gap-1.5" role="img" aria-label={`${currentStepIndex + 1} / ${STEPS.length}`}>
             {STEPS.map((step, index) => (
               <div
                 key={step}
@@ -670,7 +670,7 @@ export default function Schedule() {
                 }`}
               />
             ))}
-          </div>
+          </div>}
         </div>}
       </div>
     </div>

@@ -485,3 +485,7 @@ Two links corrected (2026-11-30):
 ## 2026-12-11 — Land card: taller field picture, whole picture visible
 - `components/land/ModernLandCard.tsx`: the picture frame is 16:9 (about 200 px tall on a 393 px phone, was about 118 px).
 - `components/land/LandThumbnail.tsx`: the satellite picture is requested in the same 16:9 shape (400x225, 640x360 on wide screens, scale 2) so nothing is cut off; the margin round the parcel is 12% (was 25%) so the parcel fills the picture; the outline shown while loading or offline keeps the parcel's real shape and stays fully inside.
+
+## 2026-12-12 — Schedule land list: full title, labelled facts, current crop from the schedule
+- `pages/Schedule.tsx`: on the land list the three step marks are no longer shown (they stay on the later steps), and the title may use two lines instead of being cut.
+- `components/schedule/LandSelector.tsx`: the current crop (name and photo) is the crop of the land's active schedule; a land without a schedule shows no current crop. Soil type, water source, irrigation method and survey number each show under their own name (existing `lands.smartConfirm.*` and `lands.wizard.review_labels.survey_number` keys).
