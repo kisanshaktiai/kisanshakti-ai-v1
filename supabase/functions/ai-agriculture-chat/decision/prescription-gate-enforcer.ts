@@ -284,7 +284,7 @@ export function enforcePrescriptionGate(input: PrescriptionGateInput): Prescript
   const { allowedProducts, allowedDosages, allowedActions } = extractAllowedFromSymbolic(symbolic_decision);
   
   // If no products/dosages in symbolic output → No treatments allowed
-  if (hasTreatmentActions && allowedProducts.length === 0 && allowedDosages.length === 0) {
+  if (hasTreatmentActions && (allowedProducts.length === 0 || allowedDosages.length === 0)) {
     return {
       allowed: false,
       response_mode: ResponseMode.OBSERVATION,
@@ -398,6 +398,11 @@ function checkHasTreatmentActions(decision: SymbolicDecision): boolean {
   return actions.some(a =>
     isTreatmentType(a.action_type) || !!a.product_name || !!a.dosage
   );
+}
+
+/** True when the symbolic decision contains a treatment action or product/dose payload. */
+export function hasPrescriptionAction(decision: SymbolicDecision | null | undefined): boolean {
+  return !!decision && checkHasTreatmentActions(decision);
 }
 
 function extractAllowedFromSymbolic(decision: SymbolicDecision): {
