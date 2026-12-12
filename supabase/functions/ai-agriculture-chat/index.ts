@@ -2632,7 +2632,9 @@ serve(async (req) => {
     let _waterCheck: { header: string; blocks: string[]; placed: boolean } | null = null;
     try {
       const _ws: any = getSessionSSOT(orchestratorResponse, orch);
-      if (_ws?.land_id && _ws?.intent_code) {
+      const _optionSelectedThisTurn =
+        (orchestratorResponse as any)?.metadata?.option_selected === true;
+      if (_ws?.land_id && shouldAttachFieldWaterCheck(_ws?.intent_code, _optionSelectedThisTurn)) {
         const _wl = (detectedLanguage || 'en').toLowerCase();
         const _wc = await loadFieldWaterCheck(supabase, {
           landId: _ws.land_id,
@@ -2649,6 +2651,11 @@ serve(async (req) => {
           ]);
           _waterCheck = { header: _wHeader, blocks: _wBlocks, placed: false };
         }
+      } else if (_optionSelectedThisTurn) {
+        console.log(
+          `[FIELD_WATER_CHECK_SKIP] trace=${traceId} reason=option_selected_turn ` +
+          `prior_intent=${_ws?.intent_code ?? 'none'}`,
+        );
       }
     } catch (_wcErr) {
       console.warn(`[FIELD_WATER_CHECK_SKIP][${traceId}] err=${(_wcErr as Error).message}`);
