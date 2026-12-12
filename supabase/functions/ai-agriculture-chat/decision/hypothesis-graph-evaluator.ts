@@ -1,5 +1,6 @@
 /**
  * CHANGE LOG (audit trail — newest first, keep entries short)
+ * 2026-12-12 07:30 UTC — each candidate carries candidate_rule_link_priority (rule_id → hypothesis_rule_mapping.priority) when system_config.hypothesis_rule_link_order is 1; with no row it stays empty (previous behaviour). Live trace 2026-12-12 01:53 UTC (brinjal weed).
  * 2026-12-11 09:30 UTC — The required-evidence share of a hypothesis that has NO required sign is read from system_config.hypothesis_no_required_sign_share (0..1); with no row it stays 1, the value this file used before. Graph math, not agronomy.
  * 2026-10-05 10:30 UTC — LATENCY: condition codes for ALL anchor hypotheses resolved in ONE buildCanonicalCodeMap call before the loop (was one DB round-trip per hypothesis).
  * 2026-09-26 21:25 UTC — Type-only fix: cast the deduped hypothesis_id array to string[] (Set<unknown> spread otherwise widens to unknown[]); no runtime change.
@@ -193,6 +194,29 @@ async function readNoRequiredSignShare(supabase: any): Promise<number> {
   }
   return _noRequiredSignShareCache;
 }
+/** `system_config.hypothesis_rule_link_order`: 1 = hand hypothesis_rule_mapping.priority to the rule evaluator; missing row = 0 (previous behaviour). */
+const DEFAULT_RULE_LINK_ORDER = 0;
+let _ruleLinkOrderCache: number | null = null;
+async function readRuleLinkOrder(supabase: any): Promise<number> {
+  if (_ruleLinkOrderCache !== null) return _ruleLinkOrderCache;
+  try {
+    const { data } = await supabase
+      .from('system_config')
+      .select('config_value')
+      .eq('config_key', 'hypothesis_rule_link_order')
+      .maybeSingle();
+    const raw = data?.config_value;
+    const n = typeof raw === 'number'
+      ? raw
+      : typeof raw === 'string'
+        ? Number(raw)
+        : (raw && typeof raw === 'object' && 'value' in raw ? Number((raw as any).value) : NaN);
+    _ruleLinkOrderCache = Number.isFinite(n) && n >= 1 ? 1 : DEFAULT_RULE_LINK_ORDER;
+  } catch {
+    _ruleLinkOrderCache = DEFAULT_RULE_LINK_ORDER;
+  }
+  return _ruleLinkOrderCache;
+}
 let _bioStageHardGateThresholdCache: number | null = null;
 async function readBioStageHardGateThreshold(supabase: any): Promise<number> {
   if (_bioStageHardGateThresholdCache !== null) return _bioStageHardGateThresholdCache;
@@ -255,6 +279,8 @@ export interface GraphHypothesisCandidate {
   clarification_required: boolean;
 
   candidate_rule_ids: string[];  // ONLY from hypothesis_rule_mapping
+  /** rule_id → hypothesis_rule_mapping.priority (lower number = first choice); empty unless system_config.hypothesis_rule_link_order = 1 */
+  candidate_rule_link_priority?: Record<string, number>;
   selected_rule_id: null;        // populated later by rule evaluator
   eliminated: boolean;
   eliminated_reason?: HypothesisEliminationReason | string;
@@ -415,6 +441,7 @@ async function evaluateHypothesisGraphUncached(
 
   // Step 4 — rule edges
   const ruleEdges = await queryRuleMapping(input.supabase, anchorHypIds);
+  const ruleLinkOrder = await readRuleLinkOrder(input.supabase);
 
   const candidates: GraphHypothesisCandidate[] = [];
   const eliminated: GraphHypothesisCandidate[] = [];
@@ -439,7 +466,7 @@ async function evaluateHypothesisGraphUncached(
     const conds = allConditions.get(hid) ?? [];
     const buckets = bucketizeConditions(conds, observed, conditionCanonical);
 
-    const rules = ruleEdges.get(hid) ?? [];
+    const rules = ruleEdges.ids.get(hid) ?? [];
 
     const requiredTotal = buckets.requiredCodes.size;
     const requiredMatched = buckets.positive_matches.filter((c) =>
@@ -663,6 +690,7 @@ async function evaluateHypothesisGraphUncached(
         context_gaps.some((g) => g.clarification_required) || warnings.length > 0,
 
       candidate_rule_ids: rules,
+      candidate_rule_link_priority: ruleLinkOrder === 1 ? (ruleEdges.priority.get(hid) ?? {}) : {},
       selected_rule_id: null,
       eliminated: false,
     };
@@ -833,7 +861,7 @@ async function evaluateHypothesisGraphUncached(
     trace_id: trace,
     timings_ms: Date.now() - started,
     // Map<hypothesis_id, rule_id[]> — exposed so the orchestrator can invert
-    rule_edges: ruleEdges,
+    rule_edges: ruleEdges.ids,
     structured_gap_reason,
   };
 }
@@ -1033,8 +1061,13 @@ async function queryRuleStageScope(
   return out;
 }
 
-async function queryRuleMapping(supabase: any, hypIds: string[]): Promise<Map<string, string[]>> {
-  const out = new Map<string, string[]>();
+async function queryRuleMapping(
+  supabase: any,
+  hypIds: string[],
+): Promise<{ ids: Map<string, string[]>; priority: Map<string, Record<string, number>> }> {
+  const ids = new Map<string, string[]>();
+  const priority = new Map<string, Record<string, number>>();
+  const out = { ids, priority };
   if (hypIds.length === 0) return out;
   try {
     const { data, error } = await supabase
@@ -1048,9 +1081,15 @@ async function queryRuleMapping(supabase: any, hypIds: string[]): Promise<Map<st
     }
     for (const r of (data ?? []) as any[]) {
       const hid = String(r.hypothesis_id);
-      const arr = out.get(hid) ?? [];
+      const arr = ids.get(hid) ?? [];
       if (r.rule_id) arr.push(String(r.rule_id));
-      out.set(hid, arr);
+      ids.set(hid, arr);
+      const pri = Number(r.priority);
+      if (r.rule_id && r.priority !== null && r.priority !== undefined && Number.isFinite(pri)) {
+        const m = priority.get(hid) ?? {};
+        m[String(r.rule_id)] = pri;
+        priority.set(hid, m);
+      }
     }
   } catch (e) {
     console.warn(`[HYP_GRAPH_MAP_EX] ${(e as Error).message}`);
