@@ -507,3 +507,7 @@ Two links corrected (2026-11-30):
 ## 2026-12-13 — Home: ask about this field
 - `pages/FieldHome.tsx`: inside the advice card, a bar shaped like the chat box ("Ask about {{land}}…") opens the chat on the chosen land (`/app/chat?landId=`). When the field is short of water, the chat's own ready question (`chat.landStarters.water`) shows above it and is sent on arrival (`voiceAsk`). It is hidden on short screens. When the chat is locked or off for the plan, the bar opens the subscription page, as the dock does.
 - New key `living.brief.ask` in en/hi/mr.
+
+## 2026-12-14 — Home: ask chip instead of the ask bar, field picture keeps its size
+- `pages/FieldHome.tsx`: the ask bar and the separate question row took about 120 px from the field picture. The way into the chat is now a small "Ask" chip on the companion line (opens the chat on the chosen land), and the static "soil is dry" pill, which repeated the scene's own label, became the tap that asks the chat the water question. The advice card is 14 px taller than before the feature instead of 124 px.
+- New key `living.brief.ask_short` in en/hi/mr.

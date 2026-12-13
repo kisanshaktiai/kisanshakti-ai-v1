@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle, ArrowRight, CalendarCheck, CloudRain, Droplet, MessageCircleQuestion, Plus, Send, Tractor, Volume2, VolumeX } from 'lucide-react';
+import { AlertTriangle, ArrowRight, CalendarCheck, CloudRain, Droplet, MessageCircleQuestion, Plus, Tractor, Volume2, VolumeX } from 'lucide-react';
 import { useLands } from '@/hooks/useLands';
 import { useFeatures } from '@/hooks/useFeatures';
 import { useWeather } from '@/hooks/useWeather';
@@ -163,7 +163,16 @@ export default function FieldHome() {
       <div className="lf-brief" data-guide="advice">
         <div className="flex items-start gap-3">
           <div className="min-w-0 flex-1">
-            <div className="lf-who"><span className="lf-spark" aria-hidden />{t('living.brief.who')}</div>
+            {/* the companion line carries the way into the chat for this land, so the card gains no new row */}
+            <div className="flex items-center justify-between gap-2" style={{ marginBottom: 6 }}>
+              <div className="lf-who min-w-0" style={{ marginBottom: 0 }}><span className="lf-spark" aria-hidden /><span className="truncate">{t('living.brief.who')}</span></div>
+              {land && (
+                <button type="button" onClick={() => askAboutLand()} aria-label={t('living.brief.ask', { land: land.name || t('home.unnamed_land') })}
+                  className="lf-cap inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-3 font-bold text-primary">
+                  <MessageCircleQuestion size={16} aria-hidden />{t('living.brief.ask_short')}
+                </button>
+              )}
+            </div>
             <p>{briefText}</p>
           </div>
           {briefText && brief.kind !== 'key' && (
@@ -190,8 +199,11 @@ export default function FieldHome() {
               <AlertTriangle size={16} aria-hidden />{t('living.pins.alerts', { count: alerts.length })}
             </button>
           )}
-          {land && sky.cropActive && irrigationNeeded === true && brief.kind !== 'key' && (
-            <span className="lf-pill lf-hide-short bg-info/10 text-info"><Droplet size={16} aria-hidden />{t('living.scene.water_low')}</span>
+          {/* The field is dry: the same pill now asks the chat this land's water question (the scene already says the soil is dry). */}
+          {starter && brief.kind !== 'key' && (
+            <button type="button" className="lf-pill lf-hide-short bg-info/10 text-info" onClick={() => askAboutLand(starter)}>
+              <Droplet size={16} aria-hidden />{t('chat.starters.irrigation.query')}
+            </button>
           )}
           {/* Work done by others (tractor, labour, spraying, plants): one tap from the first screen, with a count when an answer waits. */}
           {farmServicesOn && (
@@ -202,22 +214,6 @@ export default function FieldHome() {
             </button>
           )}
         </div>
-        {/* Ask about this field: a slim bar that looks like the chat's own box and opens the chat on this land. */}
-        {land && (
-          <div className="mt-3 space-y-2 border-t border-border pt-3">
-            {starter && (
-              <button type="button" className="lf-pill lf-hide-short w-full justify-start bg-primary/10 text-start text-primary" onClick={() => askAboutLand(starter)}>
-                <MessageCircleQuestion size={16} aria-hidden className="shrink-0" /><span className="min-w-0 flex-1">{starter}</span>
-              </button>
-            )}
-            <button type="button" onClick={() => askAboutLand()} aria-label={t('living.brief.ask', { land: land.name || t('home.unnamed_land') })}
-              className="flex w-full items-center gap-2.5 rounded-full border border-border bg-muted/50 py-1.5 pe-1.5 ps-3 text-start" style={{ minHeight: 'var(--lf-tap)' }}>
-              <span className="lf-spark" aria-hidden style={{ width: 20, height: 20 }} />
-              <span className="lf-lab min-w-0 flex-1 truncate font-semibold text-muted-foreground">{t('living.brief.ask', { land: land.name || t('home.unnamed_land') })}</span>
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground" aria-hidden><Send size={16} className="rtl:-scale-x-100" /></span>
-            </button>
-          </div>
-        )}
       </div>
     </div>
     {/* Below the first screen: the kinds of work with providers near this farmer, and his requests. */}

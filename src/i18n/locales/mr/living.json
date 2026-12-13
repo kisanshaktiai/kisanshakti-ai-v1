@@ -34,7 +34,8 @@
       "task_today": "आज: {{task}}",
       "task_today_more": "आज: {{task}}, आणि आणखी {{count}} कामे",
       "no_land": "सुरुवात करण्यासाठी पहिली जमीन जोडा.",
-      "ask": "{{land}} बद्दल विचारा…"
+      "ask": "{{land}} बद्दल विचारा…",
+      "ask_short": "विचारा"
     },
     "scene": {
       "label": "{{land}} चे चित्र",

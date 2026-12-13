@@ -34,7 +34,8 @@
       "task_today": "Today: {{task}}",
       "task_today_more": "Today: {{task}}, and {{count}} more",
       "no_land": "Add your first land to begin.",
-      "ask": "Ask about {{land}}…"
+      "ask": "Ask about {{land}}…",
+      "ask_short": "Ask"
     },
     "scene": {
       "label": "Picture of {{land}}",
