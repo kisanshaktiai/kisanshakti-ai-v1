@@ -2,6 +2,8 @@
  * ═══════════════════════════════════════════════════════════════════════════
  * CHANGE LOG (newest first)
  * ───────────────────────────────────────────────────────────────────────────
+ * 2026-12-14 UTC — crop scope read from observation_intent_master.applicable_crops, not from the card
+ *   table (audit 13 Dec, B1).
  * 2026-08-02 19:05 UTC — P0-B.1 (amended): the crop-scoped candidate list is
  *   now labelled from `intent_translations` in the farmer's language
  *   ("WEED_PROBLEM — तण समस्या / Weed problem") so vernacular queries bind to
@@ -472,10 +474,10 @@ export async function classifyFarmerIntent(
   }
 
   // P0-B.1 — CROP SCOPE GUARD (DB-SSOT, no hardcoded crop or intent lists).
-  // `intent_observation_mapping` is the authority on which intents apply to
-  // which crop. Intersect the canonical registry with the intents scoped to
-  // the LOCKED crop and constrain the FIRST classifier call with that subset,
-  // so an intent belonging to another crop can never be produced or accepted.
+  // 2026-12-14 — the authority is observation_intent_master.applicable_crops: an intent defined for named
+  // crops is offered only on those crops; an intent with no list is offered on every crop. The card table
+  // (intent_observation_mapping) is no longer read here: it hid weeds, yellowing, fruit drop and sap-sucking
+  // pests from most crops and offered cotton-only intents on wheat (audit 13 Dec, B1).
   let allowedCodes = validCodes;
   const lockedCrop = landContext?.current_crop || null;
   if (lockedCrop) {
@@ -487,10 +489,10 @@ export async function classifyFarmerIntent(
         allowedCodes = inter;
         console.log(`   🔒 [INTENT_CROP_SCOPE] crop=${lockedCrop} eligible=${inter.size}/${validCodes.size}`);
       } else {
-        console.warn(`[INTENT_CROP_SCOPE] no DB-scoped intents for crop=${lockedCrop} — falling back to full registry`);
+        console.warn(`[INTENT_CROP_SCOPE] no intents for crop=${lockedCrop} — falling back to full registry`);
       }
     } else {
-      console.warn('[INTENT_CROP_SCOPE] IOM cache cold — crop scoping skipped this turn');
+      console.warn('[INTENT_CROP_SCOPE] intent index cold — crop scoping skipped this turn');
     }
   }
 

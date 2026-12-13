@@ -80,6 +80,8 @@ export interface ObservationIntentRow {
   is_active: boolean | null;
   /** DB-SSOT establishment lanes this intent is meaningful for; '{any}' = wildcard. */
   cultivation_method_applicable: string[] | null;
+  /** 2026-12-14 — crops this intent is defined for; null or empty = every crop (audit 13 Dec, B1). */
+  applicable_crops: string[] | null;
 }
 
 interface IndexState {
@@ -219,7 +221,7 @@ export async function preloadObservationIndex(supabase: Supa, opts: { force?: bo
         pagedLoad<ObservationIntentRow>(
           supabase,
           'observation_intent_master',
-          'intent_code, routing_target, is_active, cultivation_method_applicable',
+          'intent_code, routing_target, is_active, cultivation_method_applicable, applicable_crops',
           (q) => q.eq('is_active', true),
         ),
       ]);
@@ -354,6 +356,11 @@ export function getObservationIntent(intentCode: string): ObservationIntentRow |
   const k = nUpper(intentCode);
   if (!k) return null;
   return state.intentByCode.get(k) ?? null;
+}
+
+/** 2026-12-14 — every active intent code held by the index (upper-case); empty when the index is cold. */
+export function listActiveIntentCodes(): string[] {
+  return Array.from(state.intentByCode.keys());
 }
 
 export function observationIndexSnapshot() {

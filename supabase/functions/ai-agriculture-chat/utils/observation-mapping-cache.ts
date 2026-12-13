@@ -64,7 +64,7 @@ import {
   loadObservationSource,
   observationMasterRows,
 } from './db-ssot/observation-source.ts';
-import { getObservationIntent } from './db-ssot/observation-index.ts';
+import { getObservationIntent, listActiveIntentCodes } from './db-ssot/observation-index.ts';
 
 export interface IntentMappingScope {
   crop_code?: string | null;
@@ -413,17 +413,20 @@ export function __resetObservationMappingCache(): void {
  * Returns null when the cache is cold (caller must not filter in that case).
  */
 export function getIntentCodesForCrop(cropCode?: string | null): Set<string> | null {
-  if (!cache) return null;
+  // 2026-12-14 — the crop scope is observation_intent_master.applicable_crops (null or empty = every crop).
+  // intent_observation_mapping only says which cards an intent shows; read as the crop authority it hid weeds
+  // from 9 of 12 crops and let cotton-only intents through for wheat (audit 13 Dec, B1).
+  const codes = listActiveIntentCodes();
+  if (codes.length === 0) return null;   // observation-index cold → caller fails open
   const crop = String(cropCode || '').trim().toLowerCase();
   const out = new Set<string>();
-  for (const [intent, rows] of cache.rowsByIntent) {
-    for (const r of rows) {
-      const rc = r.crop_code == null ? null : String(r.crop_code).trim().toLowerCase();
-      if (rc === null || rc === '' || rc === 'all' || (crop && rc === crop)) {
-        out.add(intent);
-        break;
-      }
-    }
+  for (const intent of codes) {
+    const row = getObservationIntent(intent);
+    if (!row) continue;
+    const crops = Array.isArray(row.applicable_crops)
+      ? row.applicable_crops.map((c) => String(c ?? '').trim().toLowerCase()).filter(Boolean)
+      : [];
+    if (crops.length === 0 || (!!crop && crops.includes(crop))) out.add(intent);
   }
   return out.size > 0 ? out : null;
 }
@@ -435,13 +438,14 @@ export function getIntentCodesForCrop(cropCode?: string | null): Set<string> | n
  * Returns null if the intent cache is cold, so callers can fail open.
  */
 export function getIntentCodesForLane(cultivationMethod?: string | null): Set<string> | null {
-  if (!cache) return null;
   const laneChain = resolveLaneChain(cultivationMethod);
   if (laneChain.size === 0) return null;
 
   const out = new Set<string>();
   let sawIntentRow = false;
-  for (const intent of cache.rowsByIntent.keys()) {
+  // 2026-12-14 — every active intent, not only intents that have card-mapping rows (an intent with no rows,
+  // such as fruit drop, was dropped whenever the land's lane was known; audit 13 Dec, B1).
+  for (const intent of listActiveIntentCodes()) {
     const row = getObservationIntent(intent);
     if (!row) continue;
     sawIntentRow = true;
