@@ -318,6 +318,8 @@ export interface CanonicalState {
   days_after_sowing_exact?: number;
   /** days after transplant (nursery-independent clock); null when not transplanted */
   days_after_transplant?: number | null;
+  /** 2026-12-13 — the clock the land's stage was resolved on (resolve_crop_phenology.reference_system: DAS / DAT). */
+  day_reference_system?: string | null;
   
   // NEURO-SYMBOLIC PASSTHROUGH — FIRST-CLASS OBSERVATION CODES
   observation_codes: string[];
@@ -1024,6 +1026,8 @@ export function buildCanonicalState(input: BuildCanonicalStateInput): CanonicalS
     days_after_sowing: mapDaysToSowingBucket(daysAfterSowing),
     days_after_sowing_exact: daysAfterSowing ?? undefined,
     days_after_transplant: daysAfterTransplant,
+    day_reference_system: (bioState?.is_locked && (bioState as any)?.raw?.reference_system)
+      ? String((bioState as any).raw.reference_system).toUpperCase() : null,
     
     // Observation codes (FIRST-CLASS ontology passthrough — SSOT for rules)
     observation_codes: observationCodes,

@@ -1651,14 +1651,14 @@ serve(async (req) => {
               rule_id: layeredPrimaryDecision.rule_id,
               specific_action: (layeredPrimaryDecision as any).action_type,
               target: {},
-              urgency: 'WITHIN_24H',
+              urgency: ((layeredPrimaryDecision as any).action_type === 'BLOCK' || (layeredPrimaryDecision as any).action_type === 'URGENT_TREATMENT' ? 'IMMEDIATE' : null),
               priority: layeredPrimaryDecision.priority,
               // SSOT: Propagate ledger-derived confidence
               weighted_confidence: (layeredPrimaryDecision as any).weighted_confidence,
               normalized_score: (layeredPrimaryDecision as any).normalized_score,
               timing: {
-                recommended_start: new Date().toISOString(),
-                recommended_end: new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString(),
+                recommended_start: null,
+                recommended_end: null,
                 weather_dependency: false,
                 reason: null as any
               },
@@ -1697,12 +1697,12 @@ serve(async (req) => {
                 rule_id: primaryMatchedResponse.rule_id,
                 specific_action: (primaryMatchedResponse as any).action_type,
                 target: {},
-                urgency: 'WITHIN_24H',
+                urgency: ((primaryMatchedResponse as any).action_type === 'BLOCK' || (primaryMatchedResponse as any).action_type === 'URGENT_TREATMENT' ? 'IMMEDIATE' : null),
                 priority: primaryMatchedResponse.priority,
                 weighted_confidence: (primaryMatchedResponse as any).weighted_confidence,
                 timing: {
-                  recommended_start: new Date().toISOString(),
-                  recommended_end: new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString(),
+                  recommended_start: null,
+                  recommended_end: null,
                   weather_dependency: false,
                   reason: 'Recovered from primary_matched_response'
                 },
@@ -1748,12 +1748,12 @@ serve(async (req) => {
                   rule_id: firstMatch.rule_id,
                   specific_action: firstMatch.cause || 'Recommendation',
                   target: {},
-                  urgency: 'WITHIN_24H',
+                  urgency: ((firstMatch as any).action_type === 'BLOCK' || (firstMatch as any).action_type === 'URGENT_TREATMENT' ? 'IMMEDIATE' : null),
                   priority: firstMatch.priority,
                   weighted_confidence: (firstMatch as any).weighted_confidence,
                   timing: {
-                    recommended_start: new Date().toISOString(),
-                    recommended_end: new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString(),
+                    recommended_start: null,
+                    recommended_end: null,
                     weather_dependency: false,
                     reason: 'Recovered from matched responses'
                   },
@@ -2632,7 +2632,15 @@ serve(async (req) => {
     let _waterCheck: { header: string; blocks: string[]; placed: boolean } | null = null;
     try {
       const _ws: any = getSessionSSOT(orchestratorResponse, orch);
-      if (_ws?.land_id && _ws?.intent_code) {
+      // 2026-12-13 — not on the turn where the farmer answers a card: the check was shown with the question,
+      // and the answer can contradict it (live 12 Dec, wheat: "yellowing after waterlogging" was followed by
+      // "the soil is drying, give water in 1–2 days"). Same signal the session transition reads below.
+      const _cardAnswerTurn =
+        ((orchestratorResponse as any)?.session_state_update
+          ?? (orchestratorResponse.metadata as any)?.session_state_update
+          ?? (orchestratorResponse.decision_output as any)?.metadata?.session_state_update)?.clarification_answered === true;
+      if (_cardAnswerTurn) console.log(`[FIELD_WATER_CHECK_SKIP][${traceId}] reason=card_answer_turn intent=${_ws?.intent_code ?? 'none'}`);
+      if (_ws?.land_id && _ws?.intent_code && !_cardAnswerTurn) {
         const _wl = (detectedLanguage || 'en').toLowerCase();
         const _wc = await loadFieldWaterCheck(supabase, {
           landId: _ws.land_id,

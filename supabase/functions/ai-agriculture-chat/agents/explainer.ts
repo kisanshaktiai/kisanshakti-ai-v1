@@ -110,6 +110,7 @@ function systemPrompt(langCode: string): string {
     `- Keep product brand names and measurement units exactly as they appear in the facts. Keep all numbers exactly as given; you may also state the total for the land area when the area is provided.`,
     `Return ONLY a JSON object: {"greeting","what_happened","why","how_to_fix","how_lines":[],"extras":[{"title","text"}]}.`,
     `greeting = the respectful opening line. what_happened = the situation facts. why = the cause facts. how_to_fix = the action facts in plain words. how_lines = one short line per input/method/safety/check fact, in the order given. extras = the note facts.`,
+    `Say each fact once. how_lines and extras never repeat a sentence already said in what_happened, why or how_to_fix.`,
   ].join('\n');
 }
 function criticPrompt(langCode: string): string {

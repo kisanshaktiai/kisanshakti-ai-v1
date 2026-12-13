@@ -194,6 +194,12 @@ export async function buildHypothesisClarificationOptions(
     ?? (input as any).biological_state?.cultivation_method
     ?? null;
 
+  // 2026-12-13 — the locked stage's own confidence goes to the graph, so an estimated stage is a soft gate.
+  const _stageConfRaw = (input as any).biological_state?.predicted_stage_confidence
+    ?? (input as any).canonical_context?.biological_state?.predicted_stage_confidence
+    ?? input.land_context?.biological_state?.predicted_stage_confidence;
+  const predictedStageConfidence = typeof _stageConfRaw === 'number' ? _stageConfRaw : undefined;
+
   const _gateContext = {
     ...((input as any).canonical_context ?? {}),
     cultivation_method: cultivationMethod,
@@ -274,6 +280,7 @@ export async function buildHypothesisClarificationOptions(
     supabase: input.supabase,
     observations: graphSeeds,
     crop_context: { crop_code: crop || null, crop_group: crop || null, growth_stage: stage, das: typeof das === 'number' ? das : null },
+    predicted_stage_confidence: predictedStageConfidence,
     trace_id: trace,
   });
 
@@ -317,6 +324,7 @@ export async function buildHypothesisClarificationOptions(
       trace_id: `${trace}_seed_graph`,
       // FIX D1 — lane-aware stage gating downstream
       cultivation_method: cultivationMethod,
+      ...(predictedStageConfidence !== undefined ? { predicted_stage_confidence: predictedStageConfidence } : {}),
     } as any);
     hypothesisIds = Array.from(new Set(graphOut.candidates.map((c) => c.hypothesis_id)));
   }
