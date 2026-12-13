@@ -7,22 +7,14 @@ import React, { forwardRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCropNames } from '@/hooks/useCropNames';
 import { cn } from '@/lib/utils';
-import { Line } from 'react-chartjs-2';
-import {
-  Chart as ChartJS, CategoryScale, LinearScale, PointElement, LineElement, Tooltip, Filler,
-} from 'chart.js';
 import { Wallet, Sprout, Droplets, TestTube, CheckCircle2, Eye, TrendingUp, TrendingDown, Minus, AlertTriangle } from 'lucide-react';
 import type { LandAnalytics, ExplanationItem } from '@/lib/analytics/reportEngine';
 import { formatNumber, formatMoney, formatRange, latnLocale } from '@/lib/analytics/formulas';
 import { Ring } from '@/components/charts/Ring';
 import { MmBars } from '@/components/weather/WeatherCharts';
 
-ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Tooltip, Filler);
-
 /** Dates as "1 Dec 2026" in the app language. */
 const DAY = { day: 'numeric', month: 'short', year: 'numeric' } as const;
-
-const chartBase = { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } };
 
 const tile = 'min-w-0 rounded-2xl bg-muted/50 p-2.5';
 
@@ -228,21 +220,6 @@ export function FieldConditionCard({ a }: { a: LandAnalytics }) {
               {a.economics?.expected_harvest_date ? new Date(a.economics.expected_harvest_date).toLocaleDateString(latnLocale(i18n.language), DAY) : '—'}
             </p>
           </div>
-        </div>
-      )}
-      {a.ndviTrend.length > 1 && (
-        <div className="h-24">
-          <Line
-            data={{
-              labels: a.ndviTrend.map((p) => new Date(p.date).toLocaleDateString(latnLocale(i18n.language), { day: '2-digit', month: 'short' })),
-              datasets: [{
-                data: a.ndviTrend.map((p) => p.value),
-                borderColor: 'hsl(var(--primary))', backgroundColor: 'hsl(var(--primary) / 0.15)',
-                fill: true, tension: 0.35, pointRadius: 0, borderWidth: 2,
-              }],
-            }}
-            options={{ ...chartBase, scales: { x: { display: false }, y: { display: false, min: -1, max: 1 } } }}
-          />
         </div>
       )}
     </SectionCard>

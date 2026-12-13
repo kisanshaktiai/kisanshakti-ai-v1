@@ -497,3 +497,9 @@ Two links corrected (2026-11-30):
 - `living/living.css`: new `.lf-read` (body size, weight 400, line height 1.65) for sentences a farmer reads in full.
 - `components/chat/AdvisorCard.tsx`: answer text uses `.lf-read`; the three parts are labelled as questions (`cards.whatAsk`, `whyAsk`, `howAsk`: what is happening, why, what to do); crop (in the farmer's language), stage and crop age are chips; the cost range and expected yield gain the answer carries are shown as two tiles; the confidence figure shows on the source row without opening it.
 - `components/chat/ModernChatUI.tsx`: plain-text answers and the farmer's own message use `.lf-read`.
+
+## 2026-12-13 — Farm Analytics as charts
+- `components/analytics/FarmCharts.tsx` (new, Recharts): `FarmMixCard` (area by crop as a ring, fallow last), `GreennessCard` (satellite greenness per land over the chosen period, one line per land, rising / falling / steady from the last two readings, the server's normal band shaded on a single land), `GreennessSpark`, `WorkBar` (done / late / to do), `WorkCard` (all tasks as one bar, one bar per land, tasks due in each of the next four weeks), `EstimateNotReady`.
+- `pages/Analytics.tsx`: farm view order is farm picture, estimate (figures only when the yield engine has one, else one line), greenness, work, each field (sparkline, work bar, watch count), recorded money, disclaimer. Single land: estimate, crop condition, greenness with normal band, work, water, watch, soil.
+- `components/analytics/AnalyticsSections.tsx`: the small Chart.js greenness line is removed from the crop condition card (now its own chart).
+- New keys `analytics.charts.*` in en/hi/mr.

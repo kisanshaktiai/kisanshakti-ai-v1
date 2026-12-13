@@ -7,7 +7,7 @@ import { useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useCropNames } from '@/hooks/useCropNames';
-import { ArrowLeft, RefreshCw, Layers, Sprout, Wallet, TrendingUp, ChevronRight } from 'lucide-react';
+import { ArrowLeft, RefreshCw, Layers, Wallet, TrendingUp, ChevronRight, Eye } from 'lucide-react';
 import { CropImage } from '@/components/crops/CropImage';
 import { Button } from '@/components/ui/button';
 import { BusinessSummary } from '@/components/analytics/BusinessSummary';
@@ -17,8 +17,9 @@ import { AnalyticsSkeleton } from '@/components/skeletons';
 import { useAnalyticsData, type DateRange } from '@/hooks/useAnalyticsData';
 import { LandSelectorRail } from '@/components/analytics/LandSelectorRail';
 import {
-  MoneyHarvestCard, FieldConditionCard, WaterCard, WatchCard, TaskPerfCard, SoilHealthCard, DisclaimerCard,
+  MoneyHarvestCard, FieldConditionCard, WaterCard, WatchCard, SoilHealthCard, DisclaimerCard,
 } from '@/components/analytics/AnalyticsSections';
+import { FarmMixCard, GreennessCard, GreennessSpark, WorkCard, WorkBar, EstimateNotReady } from '@/components/analytics/FarmCharts';
 import { aggregateFarm } from '@/lib/analytics/reportEngine';
 import { formatMoney, formatNumber, formatRange, latnLocale } from '@/lib/analytics/formulas';
 
@@ -110,20 +111,18 @@ export default function Analytics() {
               ))}
             </div>
 
-        {data && !(range === 'season' && aggregate.activeCrops === 0) && <BusinessSummary key={selectedLandId + range} rows={scopedRows} outcomes={outcomes} since={scopeStart ?? data.since} until={data.until} unavailable={missing.has('transactions')} outcomesUnavailable={missing.has('schedules')} landNames={Object.fromEntries(perLand.map(a => [a.land.id, a.land.name]))} />}
-        {range === 'season' && aggregate.activeCrops === 0 && <p className="text-sm text-muted-foreground">{t('analytics.business.no_cycle')}</p>}
-        <h2 className="text-sm font-semibold text-foreground">{t('analytics.business.estimates')}</h2>
-        {!scope && <p className="text-xs text-muted-foreground">{t('analytics.business.coverage', { count: aggregate.landsWithEstimate, total: perLand.length })}</p>}
+        {!scope && <FarmMixCard perLand={perLand} />}
 
-        <div className="grid grid-cols-2 gap-2">
-          <KpiTile wide icon={<TrendingUp className="h-5 w-5" aria-hidden />} label={t('analytics.economics.expected_harvest', 'Expected harvest')}
-            value={harvestValue === '—' ? t('analytics.economics.preparing', 'preparing…') : `${harvestValue} ${t('analytics.units.quintal', 'q')}`} />
-          <KpiTile wide icon={<Wallet className="h-5 w-5" aria-hidden />} label={t('analytics.economics.expected_income', 'Expected income')}
-            value={incomeValue === '—' ? t('analytics.economics.price_not_available', 'price not available yet') : incomeValue} />
-          <KpiTile icon={<Layers className="h-5 w-5" aria-hidden />} label={t('analytics.kpi.area', 'Total area')} value={areaValue} />
-          <KpiTile icon={<Sprout className="h-5 w-5" aria-hidden />} label={t('analytics.kpi.crops', 'Active crops')}
-            value={missing.has('schedules') ? '—' : scope ? (scope.land.active_schedule_id ? '1' : '0') : String(aggregate.activeCrops)} />
-        </div>
+        {/* Money and harvest: shown as figures only when the yield engine has an estimate; otherwise one line says it is being prepared */}
+        {!scope && (aggregate.landsWithEstimate > 0 ? (
+          <div className="grid grid-cols-2 gap-2">
+            <KpiTile wide icon={<TrendingUp className="h-5 w-5" aria-hidden />} label={t('analytics.economics.expected_harvest', 'Expected harvest')}
+              value={`${harvestValue} ${t('analytics.units.quintal', 'q')}`} />
+            <KpiTile wide icon={<Wallet className="h-5 w-5" aria-hidden />} label={t('analytics.economics.expected_income', 'Expected income')}
+              value={incomeValue === '—' ? t('analytics.economics.price_not_available', 'price not available yet') : incomeValue} />
+            <p className="col-span-2 lf-cap text-muted-foreground">{t('analytics.business.coverage', { count: aggregate.landsWithEstimate, total: perLand.length })}</p>
+          </div>
+        ) : perLand.length > 0 && !missing.has('economics') ? <EstimateNotReady /> : null)}
 
         {perLand.length === 0 ? (
           <div className="rounded-[var(--lf-r)] border border-dashed border-border bg-card px-4 py-8 text-center">
@@ -131,20 +130,27 @@ export default function Analytics() {
           </div>
         ) : scope ? (
           <div className="space-y-3">
-            {!missing.has('economics') && <MoneyHarvestCard a={scope} />}
+            {!missing.has('economics') && (scope.economics && (scope.economics.predicted_total_qtl != null || scope.economics.spent_rows > 0 || scope.economics.estimate_rows > 0)
+              ? <MoneyHarvestCard a={scope} /> : <EstimateNotReady />)}
             {!missing.has('farmState') && <FieldConditionCard a={scope} />}
+            {!missing.has('ndvi') && <GreennessCard perLand={[scope]} single />}
+            {!missing.has('tasks') && !missing.has('schedules') && <WorkCard perLand={[scope]} tasks={data?.tasks ?? []} />}
             {!missing.has('weather') && <WaterCard a={scope} />}
             {!missing.has('decisions') && <WatchCard a={scope} onOpen={() => navigate('/app/home')} />}
-            {!missing.has('tasks') && !missing.has('schedules') && <TaskPerfCard a={scope} />}
             {!missing.has('soil') && <SoilHealthCard a={scope} />}
             <Button variant="quiet" type="button" onClick={() => navigate(`/app/lands/${scope.land.id}/ndvi`)}
               className="min-h-12 w-full rounded-full border border-primary/40 bg-primary/10 px-4 py-2 lf-lab text-primary">
               {t('analytics.field.open_satellite', 'See the field from the satellite')}
             </Button>
+            {data && !(range === 'season' && aggregate.activeCrops === 0) && <BusinessSummary key={selectedLandId + range} rows={scopedRows} outcomes={outcomes} since={scopeStart ?? data.since} until={data.until} unavailable={missing.has('transactions')} outcomesUnavailable={missing.has('schedules')} landNames={Object.fromEntries(perLand.map(a => [a.land.id, a.land.name]))} />}
+            {range === 'season' && aggregate.activeCrops === 0 && <p className="text-sm text-muted-foreground">{t('analytics.business.no_cycle')}</p>}
             <DisclaimerCard />
           </div>
         ) : (
           <div className="space-y-3">
+            {!missing.has('ndvi') && <GreennessCard perLand={perLand} />}
+            {!missing.has('tasks') && !missing.has('schedules') && <WorkCard perLand={perLand} tasks={data?.tasks ?? []} />}
+            <h2 className="lf-lab pt-1 text-foreground">{t('analytics.charts.each_land', 'Each field')}</h2>
             {perLand.map((a) => {
               const e = a.economics;
               const c = a.farmState?.canopy;
@@ -169,22 +175,42 @@ export default function Analytics() {
                     </div>
                     <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
                   </div>
-                  <p className="mt-2.5 flex flex-wrap items-baseline justify-between gap-x-2 rounded-2xl bg-primary/5 px-3 py-2">
-                    <span className="lf-cap text-muted-foreground">{t('analytics.economics.expected_harvest', 'Expected harvest')}</span>
-                    <span className="lf-lab text-foreground">
-                      {e?.predicted_total_qtl != null ? `${formatRange(e.predicted_total_low_qtl, e.predicted_total_high_qtl, 1, locale)} ${t('analytics.units.quintal', 'q')}` : t('analytics.economics.preparing', 'preparing…')}
-                    </span>
-                  </p>
-                  <div className="mt-2 grid grid-cols-3 gap-2 text-center">
-                    <Mini label={t('analytics.field.growth', 'Growth')}
-                      value={c?.vs_expected === 'below' ? t('analytics.canopy.below', 'less than normal') : c?.vs_expected ? t('analytics.canopy.within', 'normal') : '—'}
-                      warn={c?.vs_expected === 'below'} />
-                    <Mini label={t('analytics.completion', 'Tasks')} value={!missing.has('tasks') && !missing.has('schedules') && a.tasks.total ? `${a.tasks.completionRate.toFixed(0)}%` : '—'} />
-                    <Mini label={t('analytics.watch.title', 'Watch')} value={missing.has('decisions') ? '—' : String(a.watch.count)} warn={a.watch.count > 0} />
-                  </div>
+                  {e?.predicted_total_qtl != null && (
+                    <p className="mt-2.5 flex flex-wrap items-baseline justify-between gap-x-2 rounded-2xl bg-primary/5 px-3 py-2">
+                      <span className="lf-cap text-muted-foreground">{t('analytics.economics.expected_harvest', 'Expected harvest')}</span>
+                      <span className="lf-lab text-foreground">{formatRange(e.predicted_total_low_qtl, e.predicted_total_high_qtl, 1, locale)} {t('analytics.units.quintal', 'q')}</span>
+                    </p>
+                  )}
+                  {a.ndviTrend.length > 1 && (
+                    <div className="mt-2 flex items-center gap-2">
+                      <span className="lf-cap w-16 shrink-0 text-muted-foreground">{t('analytics.field.growth', 'Growth')}</span>
+                      <div className="min-w-0 flex-1"><GreennessSpark points={a.ndviTrend} /></div>
+                      {c?.vs_expected && (
+                        <span className={cn('lf-cap shrink-0 rounded-full px-2 py-0.5 font-semibold', c.vs_expected === 'below' ? 'bg-destructive/10 text-destructive' : 'bg-primary/10 text-primary')}>
+                          {c.vs_expected === 'below' ? t('analytics.canopy.below') : c.vs_expected === 'above' ? t('analytics.canopy.above') : t('analytics.canopy.within')}
+                        </span>
+                      )}
+                    </div>
+                  )}
+                  {!missing.has('tasks') && !missing.has('schedules') && a.tasks.total > 0 && (
+                    <div className="mt-2 space-y-1">
+                      <p className="lf-cap flex justify-between gap-2 text-muted-foreground" style={{ fontVariantNumeric: 'tabular-nums' }}>
+                        <span>{t('analytics.completion', 'Tasks')}</span>
+                        <span><span className="font-bold text-foreground">{a.tasks.completed}/{a.tasks.total}</span>{a.tasks.delayed > 0 && <span className="text-destructive"> · {t('analytics.delayed', 'Delayed')} {a.tasks.delayed}</span>}</span>
+                      </p>
+                      <WorkBar done={a.tasks.completed} late={a.tasks.delayed} pending={a.tasks.pending} />
+                    </div>
+                  )}
+                  {!missing.has('decisions') && a.watch.count > 0 && (
+                    <p className="lf-cap mt-2 inline-flex items-center gap-1.5 rounded-full bg-warning/15 px-2.5 py-1 font-semibold text-foreground">
+                      <Eye size={14} aria-hidden />{t('analytics.watch.title', 'Things to watch')}: {a.watch.count}
+                    </p>
+                  )}
                 </div>
               );
             })}
+            {data && !(range === 'season' && aggregate.activeCrops === 0) && <BusinessSummary key={selectedLandId + range} rows={scopedRows} outcomes={outcomes} since={scopeStart ?? data.since} until={data.until} unavailable={missing.has('transactions')} outcomesUnavailable={missing.has('schedules')} landNames={Object.fromEntries(perLand.map(a => [a.land.id, a.land.name]))} />}
+            {range === 'season' && aggregate.activeCrops === 0 && <p className="text-sm text-muted-foreground">{t('analytics.business.no_cycle')}</p>}
             <DisclaimerCard />
           </div>
         )}
