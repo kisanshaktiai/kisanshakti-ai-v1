@@ -2729,6 +2729,9 @@ export class AIAgentOrchestrator {
               growth_stage: growthStage,
               das: landContextForOptionSelection?.days_since_sowing ?? null,
             },
+            // 2026-12-13 — the estimated stage's confidence, so the graph's stage gate is soft when it is low.
+            predicted_stage_confidence:
+              ((landContextForOptionSelection as any)?.biological_state?.predicted_stage_confidence ?? null),
             trace_id: traceId,
           });
           const optionGraphRuleIds = Array.from(new Set(
@@ -2837,6 +2840,8 @@ export class AIAgentOrchestrator {
                   ...(((options.sessionState as any)?.askedObservationKeys ?? []) as string[]),
                 ])) as string[],
               trace_id: traceId,
+              // 2026-12-13 — the locked stage state, so its confidence reaches the graph (soft gate when low).
+              biological_state: (landContextForOptionSelection as any)?.biological_state ?? null,
               max: 5,
             });
 
@@ -2940,7 +2945,8 @@ export class AIAgentOrchestrator {
                   ...(((options.sessionState as any)?.askedObservationKeys ?? []) as string[]),
                 ])) as string[],
               trace_id: traceId,
-
+              // 2026-12-13 — the locked stage state, so its confidence reaches the graph (soft gate when low).
+              biological_state: (landContextForOptionSelection as any)?.biological_state ?? null,
               max: 5,
             });
             const clarificationOptions = _dropRepeatOptions(graphClarification.options.map((o) => ({
@@ -3308,17 +3314,18 @@ export class AIAgentOrchestrator {
                 rule_id: layeredPrimaryDecision.rule_id,
                 specific_action: layeredPrimaryDecision.action_type,
                 target: {},
-                urgency: layeredPrimaryDecision.action_type === 'BLOCK' || layeredPrimaryDecision.action_type === 'URGENT_TREATMENT' ? 'IMMEDIATE' : 'WITHIN_24H',
+                // 2026-12-13 — urgency only where the rule's own action type says so; no invented 48-hour window.
+                urgency: layeredPrimaryDecision.action_type === 'BLOCK' || layeredPrimaryDecision.action_type === 'URGENT_TREATMENT' ? 'IMMEDIATE' : null,
                 priority: layeredPrimaryDecision.priority,
                 timing: {
-                  recommended_start: new Date().toISOString(),
-                  recommended_end: new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString(),
+                  recommended_start: null,
+                  recommended_end: null,
                   weather_dependency: false,
                   reason: null
                 },
                 provenance: 'Built from layered_rule_result.primary_decision in OPTION_SELECTED path',
                 application_details: {
-                  product_name: layeredPrimaryDecision.active_ingredient || (layeredPrimaryDecision.action_text?.split(' ').slice(1, 3).join(' ')) || 'IPM',
+                  product_name: layeredPrimaryDecision.active_ingredient || null,
                   product_type: 'IPM',
                   action_text: layeredPrimaryDecision.action_text,
                   reason_text: layeredPrimaryDecision.reason_text,
@@ -3390,17 +3397,17 @@ export class AIAgentOrchestrator {
                   rule_id: firstMatch.rule_id,
                   specific_action: firstMatch.action_type,
                   target: {},
-                  urgency: 'WITHIN_24H',
+                  urgency: firstMatch.action_type === 'BLOCK' || firstMatch.action_type === 'URGENT_TREATMENT' ? 'IMMEDIATE' : null,
                   priority: firstMatch.priority || 50,
                   timing: {
-                    recommended_start: new Date().toISOString(),
-                    recommended_end: new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString(),
+                    recommended_start: null,
+                    recommended_end: null,
                     weather_dependency: false,
                     reason: null
                   },
                   provenance: 'Built from matched_responses fallback in OPTION_SELECTED path',
                   application_details: {
-                    product_name: (firstMatch as any).active_ingredient || (firstMatch.action_text?.split(' ').slice(1, 3).join(' ')) || 'IPM',
+                    product_name: (firstMatch as any).active_ingredient || null,
                     product_type: 'IPM',
                     action_text: firstMatch.action_text,
                     reason_text: firstMatch.reason_text,
@@ -6933,8 +6940,9 @@ export class AIAgentOrchestrator {
                   ...(((options.sessionState as any)?.pendingClarificationObservationKeys ?? []) as string[]),
                   ...(((options.sessionState as any)?.askedObservationKeys ?? []) as string[]),
                 ])) as string[],
+                // 2026-12-13 — the locked stage state, so its confidence reaches the graph (soft gate when low).
+                biological_state: (landContext as any)?.biological_state ?? null,
                 max: 5,
-
               });
               const contractOptions = graphClarification.options;
               if (contractOptions.length > 0) {
@@ -10408,7 +10416,7 @@ export class AIAgentOrchestrator {
               rule_id: layeredRuleResult.primary_decision.rule_id,
               specific_action: layeredRuleResult.primary_decision.action_type,
               target: {},
-              urgency: 'WITHIN_24H',
+              urgency: (layeredRuleResult.primary_decision.action_type === 'BLOCK' || layeredRuleResult.primary_decision.action_type === 'URGENT_TREATMENT' ? 'IMMEDIATE' : null) as any,
               priority: layeredRuleResult.primary_decision.priority,
               // SSOT: Propagate ledger-derived confidence fields
               weighted_confidence: layeredRuleResult.primary_decision.weighted_confidence,
@@ -10422,8 +10430,8 @@ export class AIAgentOrchestrator {
                 dosage_per_acre: ruleDosage,
               } : undefined,
               timing: {
-                recommended_start: new Date().toISOString(),
-                recommended_end: new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString(),
+                recommended_start: null as any,
+                recommended_end: null as any,
                 weather_dependency: false,
                 reason: null
               },
@@ -11701,7 +11709,7 @@ export class AIAgentOrchestrator {
             das: phenology.current_das ?? daysSinceSowing ?? null,
             phenologyRow: phenology,
             transplantDate:
-              (phenology as any)?.transplant_date ?? (land as any)?.transplant_date ?? null,
+              (phenology as any)?.transplant_date ?? (land as any)?.transplant_date ?? cropSchedule?.transplant_date ?? null,
           });
 
           if (recon) {
@@ -11872,7 +11880,13 @@ export class AIAgentOrchestrator {
       }
       StageKnowledgeCache.enterOpenOperations(openOperations);
 
-      const biological_state: BiologicalState | null = buildBiologicalState(landId, phenology, bioConstraints);
+      // 2026-12-13 — the resolver row has no variety; the active schedule's variety is carried into the locked state.
+      const biological_state: BiologicalState | null = buildBiologicalState(
+        landId,
+        phenology && !(phenology as any).crop_variety && cropSchedule?.crop_variety
+          ? { ...phenology, crop_variety: cropSchedule.crop_variety } : phenology,
+        bioConstraints,
+      );
       if (biological_state) {
         console.log(
           `🔒 [BIO_STATE_LOCKED] land_id=${landId} crop=${biological_state.crop_code} ` +
@@ -11961,7 +11975,7 @@ export class AIAgentOrchestrator {
         crop_variety: effectiveCropVariety,
         crop_cycle: (land as any).crop_cycle || null,
         sowing_date: cropSchedule?.sowing_date || land.last_sowing_date || land.planting_date || null,
-        transplant_date: (land as any).transplant_date || null,
+        transplant_date: (land as any).transplant_date || cropSchedule?.transplant_date || null,
         days_since_sowing: authoritativeDas,
         growth_stage: authoritativeStage,
         stage_authority: stageAuthority,
@@ -12059,6 +12073,9 @@ export class AIAgentOrchestrator {
           crop_variety: cropSchedule.crop_variety,
           variety_id: cropSchedule.variety_id ?? null,
           sowing_date: cropSchedule.sowing_date,
+          // 2026-12-13 — canonical context reads crop_schedule.transplant_date (it logged transplant=null).
+          transplant_date: cropSchedule.transplant_date ?? null,
+          cultivation_method: cropSchedule.cultivation_method ?? null,
           expected_harvest_date: cropSchedule.expected_harvest_date,
           status: cropSchedule.status,
           is_active: cropSchedule.is_active

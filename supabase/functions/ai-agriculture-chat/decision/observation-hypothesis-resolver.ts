@@ -1,6 +1,8 @@
 /**
  * ═══════════════════════════════════════════════════════════════════════════
  * CHANGE LOG (newest first)
+ * 2026-12-13 UTC — predicted_stage_confidence is passed to the graph evaluator (it defaulted to 1.0, so an
+ *   estimated stage was treated as certain and the stage gate was hard). Audit 12 Dec, cause 9.
  * 2026-12-12 07:30 UTC — toResolution carries candidate_rule_link_priority (rule_id →
  *   hypothesis_rule_mapping.priority) from the graph evaluator to the orchestrator.
  * ───────────────────────────────────────────────────────────────────────────
@@ -48,6 +50,8 @@ export interface ObservationHypothesisResolverInput {
     growth_stage?: string | null;
     das?: number | null;
   } | null;
+  /** Locked BiologicalState.predicted_stage_confidence (0..1); omitted = the evaluator's own default. */
+  predicted_stage_confidence?: number | null;
   trace_id?: string | null;
 }
 
@@ -140,6 +144,8 @@ export async function resolveHypothesesFromObservations(
       observation_codes: codes,
       supabase: input.supabase,
       trace_id: trace,
+      ...(typeof input.predicted_stage_confidence === 'number'
+        ? { predicted_stage_confidence: input.predicted_stage_confidence } : {}),
     });
 
   let seedExpansionTier: SeedExpansionTier = 'CANONICAL';

@@ -1609,14 +1609,14 @@ serve(async (req) => {
               rule_id: layeredPrimaryDecision.rule_id,
               specific_action: (layeredPrimaryDecision as any).action_type,
               target: {},
-              urgency: 'WITHIN_24H',
+              urgency: ((layeredPrimaryDecision as any).action_type === 'BLOCK' || (layeredPrimaryDecision as any).action_type === 'URGENT_TREATMENT' ? 'IMMEDIATE' : null),
               priority: layeredPrimaryDecision.priority,
               // SSOT: Propagate ledger-derived confidence
               weighted_confidence: (layeredPrimaryDecision as any).weighted_confidence,
               normalized_score: (layeredPrimaryDecision as any).normalized_score,
               timing: {
-                recommended_start: new Date().toISOString(),
-                recommended_end: new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString(),
+                recommended_start: null,
+                recommended_end: null,
                 weather_dependency: false,
                 reason: null as any
               },
@@ -1655,12 +1655,12 @@ serve(async (req) => {
                 rule_id: primaryMatchedResponse.rule_id,
                 specific_action: (primaryMatchedResponse as any).action_type,
                 target: {},
-                urgency: 'WITHIN_24H',
+                urgency: ((primaryMatchedResponse as any).action_type === 'BLOCK' || (primaryMatchedResponse as any).action_type === 'URGENT_TREATMENT' ? 'IMMEDIATE' : null),
                 priority: primaryMatchedResponse.priority,
                 weighted_confidence: (primaryMatchedResponse as any).weighted_confidence,
                 timing: {
-                  recommended_start: new Date().toISOString(),
-                  recommended_end: new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString(),
+                  recommended_start: null,
+                  recommended_end: null,
                   weather_dependency: false,
                   reason: 'Recovered from primary_matched_response'
                 },
@@ -1706,12 +1706,12 @@ serve(async (req) => {
                   rule_id: firstMatch.rule_id,
                   specific_action: firstMatch.cause || 'Recommendation',
                   target: {},
-                  urgency: 'WITHIN_24H',
+                  urgency: ((firstMatch as any).action_type === 'BLOCK' || (firstMatch as any).action_type === 'URGENT_TREATMENT' ? 'IMMEDIATE' : null),
                   priority: firstMatch.priority,
                   weighted_confidence: (firstMatch as any).weighted_confidence,
                   timing: {
-                    recommended_start: new Date().toISOString(),
-                    recommended_end: new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString(),
+                    recommended_start: null,
+                    recommended_end: null,
                     weather_dependency: false,
                     reason: 'Recovered from matched responses'
                   },

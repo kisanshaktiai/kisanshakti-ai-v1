@@ -1,4 +1,6 @@
 // CHANGE LOG (newest first)
+// 2026-12-13 UTC — a card line already said by an earlier line (how_lines inside how_to_fix, a note repeating the
+//   action) is dropped before the card is returned; the farmer read the same sentence twice. Audit 12 Dec, cause 7.
 // 2026-12-12 07:30 UTC — secondary decisions arrive flat from buildSecondaryDecisions() (action_text on the entry), so they now reach extras;
 //   on a rule-built decision the product line is the rule's active_ingredient only (product_name there is a caller-made label). Live trace 2026-12-12 01:53 UTC.
 // 2026-10-06 10:30 UTC — numbers in reason/cause/options/extras now count as DB facts for the explainer number check.
@@ -109,6 +111,30 @@ function toFactFrame(f: SourceFacts): FactFrame {
   return { kind: f.kind, crop: f.crop ?? null, stage: f.stage ?? null, das: f.das ?? null, area_acres: null, facts, rule_id: f.rule_id ?? null };
 }
 
+/** Text compared without spaces and sentence punctuation of any script. */
+function sameTextKey(s: unknown): string {
+  return String(s ?? '').normalize('NFC').toLowerCase().replace(/[\s\p{P}]+/gu, '');
+}
+/**
+ * The card is read top to bottom: what happened → why → how to fix → how lines → notes. A line whose whole text is
+ * already inside an earlier line adds nothing for the farmer, so it is dropped. Nothing is reworded.
+ */
+export function dropRepeatedLines(c: { what_happened: string; why: string; how_to_fix: string; how_lines: string[];
+  extras: Array<{ title: string; text: string }> }): void {
+  const kept: string[] = [];
+  const isRepeat = (t: unknown): boolean => {
+    const k = sameTextKey(t);
+    if (!k) return true;
+    if (kept.some((x) => x.includes(k))) return true;
+    kept.push(k); return false;
+  };
+  if (isRepeat(c.what_happened)) c.what_happened = '';
+  if (isRepeat(c.why)) c.why = '';
+  if (isRepeat(c.how_to_fix)) c.how_to_fix = '';
+  c.how_lines = (c.how_lines ?? []).filter((l) => !isRepeat(l));
+  c.extras = (c.extras ?? []).filter((e) => !isRepeat(e?.text));
+}
+
 /** Facts-only card: the DB's own wording, used when the explainer cannot be trusted. */
 function factsOnlyCard(f: SourceFacts) {
   const how: string[] = [];
@@ -140,6 +166,7 @@ export async function buildAdvisorCard(opts: {
     ? await explainDecision({ frame, lang, llm: opts.llm, factsOnlyCard: base, traceId: opts.traceId })
     : { ...base, explained_by: 'FACTS_ONLY' as const, verification: { numbers_ok: true, script_ok: true, critic_flags: [], attempts: 0 } };
 
+  dropRepeatedLines(explained);
   return {
     version: 1, language: lang, kind: f.kind,
     greeting: explained.greeting || base.greeting || (opts.greetingFallback ?? ''),

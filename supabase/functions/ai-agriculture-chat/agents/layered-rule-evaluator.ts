@@ -168,6 +168,20 @@ export enum RuleCategory {
   WARNING = 6
 }
 
+/**
+ * 2026-12-13 — the day count a rule's crop_age_days window is read on. On a land whose stage the resolver placed on
+ * the transplant clock (reference_system DAT) the rule's window is that lane's clock: days after transplanting.
+ * Otherwise days after sowing, as before. Audit 12 Dec, cause 6 (35 days after sowing vs 10 after transplanting).
+ */
+export function ruleAgeClock(state: any): 'DAT' | 'DAS' {
+  const dat = Number(state?.days_after_transplant ?? NaN);
+  return String(state?.day_reference_system ?? '').toUpperCase() === 'DAT' && Number.isFinite(dat) ? 'DAT' : 'DAS';
+}
+export function ruleAgeDays(state: any): number {
+  if (ruleAgeClock(state) === 'DAT') return Number(state.days_after_transplant);
+  return Number(state?.days_since_sowing ?? state?.days_after_sowing_exact ?? state?.days_after_sowing ?? state?.das ?? NaN);
+}
+
 export interface RuleConditions {
   crop_type?: CropType[];
   crop_stage?: CropStage[];
@@ -1037,7 +1051,7 @@ export function evaluateRulesLayered(
     // stage / DAS — the very predicate that admitted it — not by symptoms.
     // Score = 1.0 when the stage pre-filter passed and the DAS window (if
     // authored) contains the current DAS; otherwise the normal path applies.
-    const _stateDas = Number((state as any).days_since_sowing ?? (state as any).days_after_sowing_exact ?? (state as any).days_after_sowing ?? (state as any).das ?? NaN);
+    const _stateDas = ruleAgeDays(state);
     const _isContextRule = (r: any) => {
       const tc = String(r?.trigger_class ?? r?.application_details?.trigger_class ?? '').toUpperCase();
       return tc === 'CONTEXT_SCHEDULE' || tc === 'CONTEXT_BLOCK';
@@ -1730,17 +1744,14 @@ function convertBundledToRule(bundled: BundledRuleExtended): Rule {
           const hypothesisConfirmed = !!_thisRuleKey &&
             _confirmedHypRuleIds.some((x: unknown) => String(x ?? '').trim().toUpperCase() === _thisRuleKey);
           if (hypothesisConfirmed) {
-            const _das = Number(
-              (state as any).days_since_sowing ?? (state as any).days_after_sowing_exact ??
-              (state as any).days_after_sowing ?? (state as any).das ?? NaN,
-            );
+            const _das = ruleAgeDays(state);
             const _ageMin = bundled.crop_age_days_min;
             const _ageMax = bundled.crop_age_days_max;
             if (Number.isFinite(_das) && (
               (_ageMin != null && _das < Number(_ageMin)) || (_ageMax != null && _das > Number(_ageMax))
             )) {
               console.log(
-                `[CONFIRMED_HYP_RULE_AGE_GATE] rule=${bundled.rule_id} das=${_das} ` +
+                `[CONFIRMED_HYP_RULE_AGE_GATE] rule=${bundled.rule_id} days=${_das} clock=${ruleAgeClock(state)} ` +
                 `window=${_ageMin ?? 'n/a'}..${_ageMax ?? 'n/a'} action=not_applicable_now`,
               );
               return false;
