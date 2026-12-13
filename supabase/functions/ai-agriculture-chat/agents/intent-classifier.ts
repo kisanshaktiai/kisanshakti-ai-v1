@@ -2,6 +2,8 @@
  * ═══════════════════════════════════════════════════════════════════════════
  * CHANGE LOG (newest first)
  * ───────────────────────────────────────────────────────────────────────────
+ * 2026-12-14 UTC — crop scope read from observation_intent_master.applicable_crops, not from the card
+ *   table (audit 13 Dec, B1).
  * 2026-08-02 19:05 UTC — P0-B.1 (amended): the crop-scoped candidate list is
  *   now labelled from `intent_translations` in the farmer's language
  *   ("WEED_PROBLEM — तण समस्या / Weed problem") so vernacular queries bind to
@@ -40,7 +42,7 @@ import { callAITask } from '../../_shared/aiConfig.ts';
 import { aiRegistryClient } from '../utils/db-ssot/ai-registry-client.ts';
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
 import { registerIntentCodeSet } from '../runtime/graph-runtime.ts';
-import { getIntentCodesForCrop, getIntentCodesForLane, hasCropSpecificIntentRows } from '../utils/observation-mapping-cache.ts';
+import { getIntentCodesForCrop, getIntentCodesForLane } from '../utils/observation-mapping-cache.ts';
 
 export const INTENT_CLASSIFIER_VERSION = '4.1.0';
 
@@ -472,22 +474,13 @@ export async function classifyFarmerIntent(
   }
 
   // P0-B.1 — CROP SCOPE GUARD (DB-SSOT, no hardcoded crop or intent lists).
-  // `intent_observation_mapping` is the authority on which intents apply to
-  // which crop. Intersect the canonical registry with the intents scoped to
-  // the LOCKED crop and constrain the FIRST classifier call with that subset,
-  // so an intent belonging to another crop can never be produced or accepted.
+  // 2026-12-14 — the authority is observation_intent_master.applicable_crops: an intent defined for named
+  // crops is offered only on those crops; an intent with no list is offered on every crop. The card table
+  // (intent_observation_mapping) is no longer read here: it hid weeds, yellowing, fruit drop and sap-sucking
+  // pests from most crops and offered cotton-only intents on wheat (audit 13 Dec, B1).
   let allowedCodes = validCodes;
   const lockedCrop = landContext?.current_crop || null;
-  // 2026-12-07 — a crop with NO mapping rows of its own (live case: jowar) was scoped to the few
-  // crop-agnostic question types only, so every question on that land — irrigation, weeds, poor
-  // growth — was classified as the general crop-info type and answered with the crop's name.
-  // Missing rows mean the table is not filled for that crop; they do not mean the question types do
-  // not apply. Such a crop is classified against the full registry (the same path this guard already
-  // takes when it finds no scoped intent), and the brain then reports what the records hold.
-  const _cropHasOwnRows = lockedCrop ? hasCropSpecificIntentRows(lockedCrop) : null;
-  if (lockedCrop && _cropHasOwnRows === false) {
-    console.warn(`[INTENT_CROP_SCOPE] crop=${lockedCrop} has no crop-specific mapping rows — full registry used`);
-  } else if (lockedCrop) {
+  if (lockedCrop) {
     const cropScoped = getIntentCodesForCrop(lockedCrop);
     if (cropScoped) {
       const inter = new Set<string>();
@@ -496,10 +489,10 @@ export async function classifyFarmerIntent(
         allowedCodes = inter;
         console.log(`   🔒 [INTENT_CROP_SCOPE] crop=${lockedCrop} eligible=${inter.size}/${validCodes.size}`);
       } else {
-        console.warn(`[INTENT_CROP_SCOPE] no DB-scoped intents for crop=${lockedCrop} — falling back to full registry`);
+        console.warn(`[INTENT_CROP_SCOPE] no intents for crop=${lockedCrop} — falling back to full registry`);
       }
     } else {
-      console.warn('[INTENT_CROP_SCOPE] IOM cache cold — crop scoping skipped this turn');
+      console.warn('[INTENT_CROP_SCOPE] intent index cold — crop scoping skipped this turn');
     }
   }
 
