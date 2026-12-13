@@ -503,3 +503,7 @@ Two links corrected (2026-11-30):
 - `pages/Analytics.tsx`: farm view order is farm picture, estimate (figures only when the yield engine has one, else one line), greenness, work, each field (sparkline, work bar, watch count), recorded money, disclaimer. Single land: estimate, crop condition, greenness with normal band, work, water, watch, soil.
 - `components/analytics/AnalyticsSections.tsx`: the small Chart.js greenness line is removed from the crop condition card (now its own chart).
 - New keys `analytics.charts.*` in en/hi/mr.
+
+## 2026-12-13 — Home: ask about this field
+- `pages/FieldHome.tsx`: inside the advice card, a bar shaped like the chat box ("Ask about {{land}}…") opens the chat on the chosen land (`/app/chat?landId=`). When the field is short of water, the chat's own ready question (`chat.landStarters.water`) shows above it and is sent on arrival (`voiceAsk`). It is hidden on short screens. When the chat is locked or off for the plan, the bar opens the subscription page, as the dock does.
+- New key `living.brief.ask` in en/hi/mr.

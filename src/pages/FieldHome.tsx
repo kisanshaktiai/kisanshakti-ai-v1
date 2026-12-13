@@ -1,8 +1,9 @@
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle, ArrowRight, CalendarCheck, CloudRain, Droplet, Plus, Tractor, Volume2, VolumeX } from 'lucide-react';
+import { AlertTriangle, ArrowRight, CalendarCheck, CloudRain, Droplet, MessageCircleQuestion, Plus, Send, Tractor, Volume2, VolumeX } from 'lucide-react';
 import { useLands } from '@/hooks/useLands';
+import { useFeatures } from '@/hooks/useFeatures';
 import { useWeather } from '@/hooks/useWeather';
 import { useFieldSky } from '@/hooks/useFieldSky';
 import { useProactiveAlerts, isLiveAlert } from '@/hooks/useProactiveAlerts';
@@ -110,6 +111,18 @@ export default function FieldHome() {
   if (alerts.length) pins.push({ key: 'alerts', icon: AlertTriangle, tone: brief.kind === 'alert' && brief.tone === 'stop' ? 'stop' : 'warn', label: t('living.pins.alerts', { count: alerts.length }), onSelect: () => navigate('/app/proactive-alerts') });
 
   const farmServicesOn = useFarmServicesFlag();
+  const { features } = useFeatures();
+  // Ask about this field: opens the chat on the chosen land. With `question`, that question is sent on arrival.
+  const askAboutLand = (question?: string) => {
+    const chat = features.find((f) => f.path === '/app/chat');
+    if (chat && (chat.locked || !chat.enabled)) { navigate('/app/subscription'); return; }
+    const query = new URLSearchParams();
+    if (land) query.set('landId', land.id);
+    if (question) query.set('voiceAsk', question);
+    navigate(`/app/chat${query.toString() ? `?${query.toString()}` : ''}`);
+  };
+  // the ready question that fits what the field shows now: only the water question, and only when the field is short of water
+  const starter = land && sky.cropActive && irrigationNeeded === true ? t('chat.landStarters.water') : null;
   const offersWaiting = useFarmServicesStore((st) => st.nearby?.requests?.offers_waiting ?? 0);
 
   const cropLabel = land?.current_crop ? cropNameOf(land.current_crop, land.current_crop_id) : null;
@@ -189,6 +202,22 @@ export default function FieldHome() {
             </button>
           )}
         </div>
+        {/* Ask about this field: a slim bar that looks like the chat's own box and opens the chat on this land. */}
+        {land && (
+          <div className="mt-3 space-y-2 border-t border-border pt-3">
+            {starter && (
+              <button type="button" className="lf-pill lf-hide-short w-full justify-start bg-primary/10 text-start text-primary" onClick={() => askAboutLand(starter)}>
+                <MessageCircleQuestion size={16} aria-hidden className="shrink-0" /><span className="min-w-0 flex-1">{starter}</span>
+              </button>
+            )}
+            <button type="button" onClick={() => askAboutLand()} aria-label={t('living.brief.ask', { land: land.name || t('home.unnamed_land') })}
+              className="flex w-full items-center gap-2.5 rounded-full border border-border bg-muted/50 py-1.5 pe-1.5 ps-3 text-start" style={{ minHeight: 'var(--lf-tap)' }}>
+              <span className="lf-spark" aria-hidden style={{ width: 20, height: 20 }} />
+              <span className="lf-lab min-w-0 flex-1 truncate font-semibold text-muted-foreground">{t('living.brief.ask', { land: land.name || t('home.unnamed_land') })}</span>
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground" aria-hidden><Send size={16} className="rtl:-scale-x-100" /></span>
+            </button>
+          </div>
+        )}
       </div>
     </div>
     {/* Below the first screen: the kinds of work with providers near this farmer, and his requests. */}
