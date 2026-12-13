@@ -326,6 +326,21 @@
       "wait_days_one": "{{count}} day after the last application",
       "wait_days_other": "{{count}} days after the last application",
       "for_my_crops": "For my crops",
+      "use": {
+        "title": "Where and how much to use",
+        "per_ha": "Per hectare (as on the label)",
+        "per_acre": "Per acre (about)",
+        "dose_water": "{{dose}} in {{water}} of water",
+        "yours": "Your crop",
+        "acre_note": "Per acre figures are worked out from the per hectare dose on the label.",
+        "source": "Registered uses as listed by CIB&RC (till {{date}})"
+      },
+      "unit": {
+        "ml": "ml",
+        "g": "g",
+        "kg": "kg",
+        "l": "L"
+      },
       "show_original": "Show in English",
       "show_translated": "Show in my language",
       "translating": "Translating…",

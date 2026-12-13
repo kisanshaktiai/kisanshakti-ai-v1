@@ -60,6 +60,8 @@ const translationsOf = (v: unknown): ShopItem['translations'] => {
   if (!v || typeof v !== 'object' || Array.isArray(v)) return {};
   const out: ShopItem['translations'] = {};
   for (const [lang, entry] of Object.entries(v as Json)) {
+    // the catalogue stores a plain string for some products: that is the product's name in the language
+    if (typeof entry === 'string') { if (entry.trim()) out[lang] = { name: entry.trim() }; continue; }
     if (!entry || typeof entry !== 'object') continue;
     const e = entry as Json;
     out[lang] = { name: typeof e.name === 'string' ? e.name : undefined, dosage: typeof e.dosage === 'string' ? e.dosage : undefined };

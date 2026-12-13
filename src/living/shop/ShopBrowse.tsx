@@ -6,8 +6,10 @@ import { cn } from '@/lib/utils';
 import { cartCount, cartTotal, formatMoney, MAX_QUANTITY, useShopCart, type ShopProduct } from './shopCart';
 import { useCropNames } from '@/hooks/useCropNames';
 import { useLands } from '@/hooks/useLands';
-import { resolveCrop } from '@/lib/cropNames';
+import { cropIndexLoaded, resolveCrop } from '@/lib/cropNames';
 import { useShopTranslation } from './useShopTranslation';
+import { LabelUseCards } from './LabelUseCards';
+import { isLoaderNote, parseLabelUses } from './labelUses';
 import { placeShopOrder, useShopProducts, type ShopItem } from './useShopProducts';
 
 export type ShopView = 'list' | 'cart';
@@ -101,9 +103,31 @@ export function ShopBrowse({ view, onView, onOrdersClick, emptyTitle, emptyBody 
   const mine = useMemo(() => shown.filter((p) => p.own), [shown]);
   const soldBy = (id: string) => { const p = items.find((x) => x.id === id); return p && !p.own && p.seller ? t('market.shop.sold_by', { name: p.seller }) : null; };
   const open = openId ? items.find((p) => p.id === openId) ?? null : null;
-  // product text is stored in English: the product page asks the app's translate service for the farmer's language
+  // product text is stored in English: the product page asks the app's translate service for the farmer's language.
+  // A dose text in the catalogue's per-crop shape is shown as one card per crop: the figures are read from the text and
+  // never translated, and only the short names in it (pest, crop the crop table lacks, caution) are translated, one by one.
+  // A stored translation of the dose (written for the product) still wins, as before.
   const openTexts = open ? [open.description, [open.howToUse, open.method].filter(Boolean).join(' · '), open.safety, [...open.pests, ...open.diseases, ...open.weeds].join(', ')].map((x) => x ?? '') : [];
-  const said = useShopTranslation(openTexts, i18n.language, !!open);
+  const storedDose = open?.translations[lang]?.dosage;
+  const labelUses = useMemo(() => (open && !storedDose ? parseLabelUses(open.howToUse) : null), [open, storedDose]);
+  const cardNames = useMemo(() => {
+    const names = new Set<string>();
+    for (const u of labelUses?.uses ?? []) {
+      u.pests.forEach((x) => names.add(x));
+      if (u.note) names.add(u.note);
+      if (cropIndexLoaded() && !resolveCrop(u.crop)) names.add(u.crop);
+    }
+    return Array.from(names);
+    // `cropLabel` changes once the crop table has loaded
+  }, [labelUses, cropLabel]); // eslint-disable-line react-hooks/exhaustive-deps
+  const translatable = open ? [
+    isLoaderNote(open.description) ? '' : openTexts[0],
+    labelUses ? [...labelUses.other, open.method].filter(Boolean).join('\n') : openTexts[1],
+    openTexts[2],
+    labelUses ? '' : openTexts[3],
+    ...cardNames,
+  ] : [];
+  const said = useShopTranslation(translatable, i18n.language, !!open);
   const types = useMemo(() => Array.from(new Set(items.map((p) => p.type).filter((x): x is string => !!x))), [items]);
   const typeLabel = (x: string) => t(`market.shop.type.${x}`, { defaultValue: x.charAt(0).toUpperCase() + x.slice(1) });
   const anyForMe = useMemo(() => myCrops.size > 0 && items.some(forMyCrops), [items, myCrops]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -224,8 +248,15 @@ export function ShopBrowse({ view, onView, onOrdersClick, emptyTitle, emptyBody 
     const q = qtyOf(open.id);
     const [description, usage, safety, against] = showOriginal ? openTexts : said.texts;
     const dose = !showOriginal && open.translations[lang]?.dosage ? open.translations[lang]?.dosage ?? null : null;
+    const showCards = !!labelUses && !showOriginal;
+    // the names of the cards in the farmer's language; they come after the four texts in the translated list
+    const nameAt = (text: string) => { const i = cardNames.indexOf(text); return i < 0 ? text : said.texts[translatable.length - cardNames.length + i] ?? text; };
+    const isMineCrop = (c: string) => { const row = resolveCrop(c); return !!row?.value && myCrops.has(String(row.value)); };
+    const cardCrop = (c: string) => (resolveCrop(c) ? cropLabel(c) : nameAt(c));
+    // the farmer's own crops first
+    const orderedUses = labelUses ? [...labelUses.uses].sort((a, b) => Number(isMineCrop(b.crop)) - Number(isMineCrop(a.crop))) : [];
     const facts: Array<{ icon: LucideIcon; label: string; value: string | null }> = [
-      { icon: Sprout, label: t('market.shop.used_on'), value: cropsOf(open).join(', ') || null },
+      { icon: Sprout, label: t('market.shop.used_on'), value: showCards ? null : cropsOf(open).join(', ') || null },
       { icon: Bug, label: t('market.shop.works_against'), value: against || null },
       { icon: FlaskConical, label: t('market.shop.contains'), value: open.contains },
       { icon: SprayCan, label: t('market.shop.how_to_use'), value: dose || usage || null },
@@ -261,17 +292,22 @@ export function ShopBrowse({ view, onView, onOrdersClick, emptyTitle, emptyBody 
             {said.working && !said.translated ? t('market.shop.translating') : showOriginal ? t('market.shop.show_translated') : t('market.shop.show_original')}
           </button>
         )}
-        <div className="overflow-hidden rounded-[var(--lf-r)] border border-border bg-card">
-          {facts.filter((f) => f.value).map((f, i) => (
-            <section key={f.label} className={cn('flex gap-3 p-3', i > 0 && 'border-t border-border')}>
-              <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primary/10 text-primary"><f.icon size={18} /></span>
-              <div className="min-w-0 flex-1">
-                <h3 className="lf-cap font-bold text-muted-foreground">{f.label}</h3>
-                <p className="lf-lab whitespace-pre-line break-words font-normal text-foreground" style={{ lineHeight: 1.55, ...num }}>{f.value}</p>
-              </div>
-            </section>
-          ))}
-        </div>
+        {showCards && labelUses && (
+          <LabelUseCards uses={orderedUses} asOf={labelUses.asOf} language={lang} cropName={cardCrop} nameOf={nameAt} isMine={isMineCrop} />
+        )}
+        {facts.some((f) => f.value) && (
+          <div className="overflow-hidden rounded-[var(--lf-r)] border border-border bg-card">
+            {facts.filter((f) => f.value).map((f, i) => (
+              <section key={f.label} className={cn('flex gap-3 p-3', i > 0 && 'border-t border-border')}>
+                <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primary/10 text-primary"><f.icon size={18} /></span>
+                <div className="min-w-0 flex-1">
+                  <h3 className="lf-cap font-bold text-muted-foreground">{f.label}</h3>
+                  <p className="lf-lab whitespace-pre-line break-words font-normal text-foreground" style={{ lineHeight: 1.55, ...num }}>{f.value}</p>
+                </div>
+              </section>
+            ))}
+          </div>
+        )}
         {said.translated && !showOriginal && <p className="lf-cap text-muted-foreground">{t('market.shop.auto_translated')}</p>}
         {/* price and add: always in reach at the bottom, above the app's bottom bar */}
         <div className="fixed inset-x-0 z-40 px-[var(--lf-gut)]" style={{ bottom: 'calc(var(--lf-dock-h) + var(--safe-bottom) + 6px)' }}>
