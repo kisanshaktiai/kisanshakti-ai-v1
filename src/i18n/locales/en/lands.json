@@ -571,7 +571,9 @@
       "areaLine": "{{acres}} {{acresUnit}} · {{guntha}} {{gunthaUnit}}",
       "chooseVillage": "Choose the village",
       "choose": "Choose",
-      "fromNeighbours": "Suggested from fields near yours"
+      "fromNeighbours": "Suggested from fields near yours",
+      "regionalCrops": "Crops grown most in your district",
+      "regionalSource": "From government district crop statistics"
     },
     "location": {
       "title": "Location",

@@ -571,7 +571,9 @@
       "areaLine": "{{acres}} {{acresUnit}} · {{guntha}} {{gunthaUnit}}",
       "chooseVillage": "गाँव चुनें",
       "choose": "चुनें",
-      "fromNeighbours": "आपके पास के खेतों से सुझाया गया"
+      "fromNeighbours": "आपके पास के खेतों से सुझाया गया",
+      "regionalCrops": "आपके ज़िले में सबसे ज़्यादा उगाई जाने वाली फ़सलें",
+      "regionalSource": "सरकारी ज़िला फ़सल आँकड़ों से"
     },
     "location": {
       "title": "जगह",

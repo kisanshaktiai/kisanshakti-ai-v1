@@ -26,6 +26,7 @@ import { SeasonMonthPicker } from './SeasonMonthPicker';
 import { LandMapThumb } from './LandMapThumb';
 import { ReviewCard, type ReviewCardState } from './ReviewCard';
 import { CentralizedCropSelector } from '@/components/crops/CentralizedCropSelector';
+import { CropImage } from '@/components/crops/CropImage';
 
 interface LatLng { lat: number; lng: number; }
 interface Area { sqft: number; guntha: number; acres: number; }
@@ -91,6 +92,20 @@ export function SmartLandConfirmCard({
   const [confidence, setConfidence] = useState<Record<string, number>>({});
   const [sources, setSources] = useState<Record<string, string>>({});
   const [crops, setCrops] = useState<CropRef[]>([]);
+  // Crops most grown in the land's district (server, from official district crop-area statistics).
+  // Empty when the server has no regional evidence: then nothing is "suggested" rather than a national list.
+  const [regionalCrops, setRegionalCrops] = useState<CropRef[]>([]);
+  // Name shown to the farmer for a chosen crop, in his language (the stored value stays the English key).
+  const [cropNames, setCropNames] = useState<Record<string, string>>({});
+  const lang = (i18n.language || 'en').split('-')[0];
+  const localCropName = (c: CropRef) =>
+    ((c as unknown as Record<string, string | null | undefined>)[`label_${lang}`]) || c.label_local || c.label;
+  const cropLabel = (value: string) => {
+    if (cropNames[value]) return cropNames[value];
+    const ref = [...regionalCrops, ...crops].find((c) => c.value === value || c.label === value);
+    return ref ? localCropName(ref) : value;
+  };
+
   const [picker, setPicker] = useState<PickerKind>(null);
   const [saving, setSaving] = useState(false);
   // Per-section confirmation state — when true, AI guess accepted as-is
@@ -109,6 +124,7 @@ export function SmartLandConfirmCard({
           setConfidence(res.confidence || {});
           setSources(res.sources || {});
           setCrops(res.crops || []);
+          setRegionalCrops(((res as { regional_crops?: CropRef[] }).regional_crops) || []);
           setForm((f) => {
             const next: FormState = { ...f };
             const fld = res.fields || {};
@@ -290,6 +306,7 @@ export function SmartLandConfirmCard({
   }, [picker, soilTypes, waterSources, irrigationTypes, crops]);
 
   const applyPick = (item: any) => {
+    if (item.displayName && item.value) setCropNames((m) => ({ ...m, [item.value]: item.displayName }));
     setForm((f) => {
       const next = { ...f };
       switch (picker) {
@@ -338,10 +355,11 @@ export function SmartLandConfirmCard({
 
   const cropSummary = useMemo(() => {
     if (!form.current_crop) return t('lands.smartConfirm.tapToAdd', { defaultValue: 'Tap to add crop' });
-    const cropLabel = labelFor(crops as any, form.current_crop);
+    const cropName = cropLabel(form.current_crop);
     const dt = form.sowing_date ? formatMonth(form.sowing_date, i18n.language) : null;
-    return dt ? `${cropLabel} · ${t('lands.smartConfirm.sowed', { defaultValue: 'Sowed' })} ${dt}` : cropLabel;
-  }, [form.current_crop, form.sowing_date, crops, i18n.language, t]);
+    return dt ? `${cropName} · ${t('lands.smartConfirm.sowed', { defaultValue: 'Sowed' })} ${dt}` : cropName;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [form.current_crop, form.sowing_date, crops, regionalCrops, cropNames, i18n.language, t]);
 
 
   const onLocationManualEdit = (field: keyof LocationValue) => {
@@ -489,7 +507,7 @@ export function SmartLandConfirmCard({
           <FieldChip
             icon={<Tag className="h-5 w-5" />}
             label={t('lands.smartConfirm.currentCrop', { defaultValue: 'Current crop' })}
-            value={form.current_crop ? labelFor(crops as any, form.current_crop) : null}
+            value={form.current_crop ? cropLabel(form.current_crop) : null}
             confidence={confidence.current_crop}
             source={sources.current_crop}
             onClick={() => setPicker('crop')}
@@ -629,7 +647,7 @@ export function SmartLandConfirmCard({
           title={t('lands.smartConfirm.previousCycle', { defaultValue: 'Previous cycle' })}
           summary={
             form.previous_crop
-              ? `${labelFor(crops as any, form.previous_crop)}${form.last_harvest_date ? ' · ' + formatMonth(form.last_harvest_date, i18n.language) : ''}`
+              ? `${cropLabel(form.previous_crop)}${form.last_harvest_date ? ' · ' + formatMonth(form.last_harvest_date, i18n.language) : ''}`
               : t('lands.smartConfirm.tapAddPrevious', { defaultValue: 'Tap to add (helps AI)' })
           }
           state={form.previous_crop ? 'manual' : 'empty'}
@@ -638,7 +656,7 @@ export function SmartLandConfirmCard({
         >
           <FieldChip
             label={t('lands.smartConfirm.previousCrop', { defaultValue: 'Previous crop' })}
-            value={form.previous_crop ? labelFor(crops as any, form.previous_crop) : null}
+            value={form.previous_crop ? cropLabel(form.previous_crop) : null}
             onClick={() => setPicker('previous_crop')}
           />
           <div>
@@ -729,29 +747,31 @@ export function SmartLandConfirmCard({
 
           {(picker === 'crop' || picker === 'previous_crop') ? (
             <div className="flex flex-col h-[calc(85vh-3.5rem)]">
-              {/* AI suggestions strip — one-tap shortcut to the crops inferred for this land */}
-              {crops.length > 0 && (
-                <div className="px-4 pb-2">
-                  <div className="lf-fs-cap uppercase tracking-wide text-muted-foreground mb-1.5 flex items-center gap-1">
-                    <Sparkles className="h-3 w-3" />
-                    {t('lands.smartConfirm.suggestedCrops', { defaultValue: 'Suggested for your field' })}
+              {/* Crops most grown in this district (official statistics), one tap each. Shown only when the
+                  server has regional evidence; never a national list labelled as a suggestion. */}
+              {regionalCrops.length > 0 && (
+                <div className="px-4 pb-3">
+                  <p className="lf-cap flex items-center gap-1.5 font-semibold text-foreground">
+                    <MapPin className="h-4 w-4 shrink-0 text-primary" aria-hidden />
+                    {t('lands.smartConfirm.regionalCrops')}
+                  </p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {regionalCrops.slice(0, 6).map((c) => {
+                      const name = localCropName(c);
+                      return (
+                        <button
+                          key={c.id}
+                          type="button"
+                          onClick={() => applyPick({ id: c.id, value: c.value, label: c.label, displayName: name, duration_days: c.duration_days })}
+                          className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-border bg-card py-1 pe-3.5 ps-1 lf-cap font-semibold text-foreground active:scale-[0.97]"
+                        >
+                          <CropImage cropId={c.id} cropName="" size={32} thumbOnly className="rounded-full" />
+                          {name}
+                        </button>
+                      );
+                    })}
                   </div>
-                  <div className="flex flex-wrap gap-2">
-                    {crops.slice(0, 8).map((c) => (
-                      <button
-                        key={c.id}
-                        type="button"
-                        onClick={() => applyPick({
-                          id: c.id, value: c.value, label: c.label,
-                          duration_days: c.duration_days,
-                        })}
-                        className="min-h-[44px] rounded-full border border-border bg-card px-3.5 lf-cap font-semibold active:scale-[0.97]"
-                      >
-                        {c.label_local || c.label_hi || c.label_mr || c.label}
-                        {c.duration_days ? <span className="text-muted-foreground ml-1">· {c.duration_days}d</span> : null}
-                      </button>
-                    ))}
-                  </div>
+                  <p className="lf-cap mt-1.5 text-muted-foreground">{t('lands.smartConfirm.regionalSource')}</p>
                 </div>
               )}
               {/* Full Group → Crop selector backed by Supabase crop_groups + crops tables */}
@@ -761,12 +781,13 @@ export function SmartLandConfirmCard({
                   showHeader
                   showSearch
                   selectedCropId={picker === 'crop' ? form.current_crop_id : form.previous_crop_id}
-                  onSelect={(cropId, englishLabel /* , localizedLabel */) => {
-                    const known = crops.find(c => c.id === cropId);
+                  onSelect={(cropId, englishLabel, localizedLabel) => {
+                    const known = [...regionalCrops, ...crops].find(c => c.id === cropId);
                     applyPick({
                       id: cropId,
                       value: englishLabel,
                       label: englishLabel,
+                      displayName: localizedLabel || englishLabel,
                       duration_days: known?.duration_days ?? null,
                     });
                   }}
