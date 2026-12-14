@@ -333,7 +333,7 @@ export function SmartLandConfirmCard({
 
   // Summaries
   const locationSummary = useMemo(() => {
-    if (!locationFilled) return t('lands.smartConfirm.tapToSet', { defaultValue: 'Tap to set' });
+    if (!locationFilled) return t('lands.smartConfirm.chooseVillage');
     return [form.village, form.taluka, form.district, form.state]
       .filter(Boolean).join(' · ');
   }, [form.village, form.taluka, form.district, form.state, locationFilled, t]);

@@ -115,28 +115,28 @@
         "skip": "Skip, open the map",
         "s1": {
           "title": "Find your field on the map",
-          "text": "The map opens at the place where you are. Spread two fingers on the screen to zoom in until you can see the bunds of your field clearly.",
-          "tip": "For the most accurate result, do this while standing in or next to your field."
+          "text": "The map opens where you are standing. Zoom in with two fingers until you can see the bunds clearly.",
+          "tip": "Standing in or next to the field gives the most accurate place."
         },
         "s2": {
-          "title": "Tap each corner of the field",
-          "text": "Tap the corners of your field one after another, going round the field in order. A numbered dot appears where you tap, and a line joins the dots.",
-          "tip": "A dot in the wrong place? Drag it to the right spot, or press the undo button to remove the last dot."
+          "title": "Tap the corners",
+          "text": "Going round the field in order, tap each corner once. Each tap adds a numbered dot, and a line joins the dots.",
+          "tip": "If a dot is in the wrong place, drag it to the right spot. To remove the last dot, press the undo button."
         },
         "s3": {
-          "title": "Or walk along the bund",
-          "text": "Choose “{{walk}}”, press “{{start}}” and walk once round the whole field along the bund. When you are back where you started, press “{{stop}}”.",
-          "tip": "Keep your phone’s location (GPS) on. Walking is optional; tapping the corners is enough."
+          "title": "Record the boundary by walking",
+          "text": "Choose the “{{walk}}” option and press the “{{start}}” button. Then walk once round the whole field. When you are back at the start, press the “{{stop}}” button.",
+          "tip": "Keep your phone’s GPS on for this. This way is optional."
         },
         "s4": {
-          "title": "Check the area and save",
-          "text": "Once you have 3 or more corners, the field is drawn and its area is shown in guntha and acres. If the shape looks right, press “{{save}}”.",
-          "tip": "The area comes from the shape you drew, so check that the dots sit on the bunds."
+          "title": "Check the area",
+          "text": "With 3 or more corners, the shape of the field appears and its area is shown in guntha and acres. If the shape is right, press the “{{save}}” button.",
+          "tip": "The area is measured from this shape, so make sure every dot is on the bund."
         },
         "s5": {
-          "title": "Check the field’s details",
-          "text": "The app fills in the village, taluka, district and state from your field’s place on the map. Check them, choose the crop and the sowing month, and save the land.",
-          "tip": "If anything is wrong, tap it and choose the correct one."
+          "title": "Check the details",
+          "text": "The app fills in the village, taluka, district and state from the field’s place on the map. Then choose the crop and the sowing month, and save the land.",
+          "tip": "If anything is wrong, tap it and choose the correct option."
         }
       }
     },
@@ -508,47 +508,47 @@
       "loading": "Loading land details…"
     },
     "smartConfirm": {
-      "title": "Confirm your land",
+      "title": "Check your land",
       "thinking": "AI is thinking…",
       "confirmed": "Confirmed",
       "aiPrompt": "Is this correct?",
       "voiceCaptured": "Voice captured",
       "savedTitle": "Land saved",
       "savedDesc": "Your land is ready for AI advice.",
-      "save": "Save Land",
+      "save": "Save land",
       "name": "Land name",
       "namePlaceholder": "Name this land",
       "tapToSet": "Tap to set",
-      "tapToAdd": "Tap to add crop",
-      "tapToAddCharacter": "Add soil, water, irrigation",
+      "tapToAdd": "Choose the crop and the sowing month",
+      "tapToAddCharacter": "Add the soil, water source and irrigation",
       "whereIsIt": "Where is it?",
       "outsideIndia": "Outside India?",
-      "whatsGrowing": "What's growing?",
+      "whatsGrowing": "What is growing now?",
       "currentCrop": "Current crop",
       "previousCrop": "Previous crop",
       "suggestedCrops": "Suggested for your field",
-      "sowedOn": "When was it sowed?",
-      "sowed": "Sowed",
-      "landPrep": "Land prepared",
+      "sowedOn": "When was it sown?",
+      "sowed": "Sown",
+      "landPrep": "When was the land prepared?",
       "sameDay": "Same day",
       "7days": "7 days before",
       "14days": "14 days before",
       "expectedHarvest": "Expected harvest",
       "stageNow": "Stage now",
-      "character": "Land character",
+      "character": "About the land",
       "soil": "Soil type",
       "water": "Water source",
       "irrigation": "Irrigation type",
-      "ownershipTitle": "Ownership & survey",
+      "ownershipTitle": "Ownership and survey",
       "owned": "Owned",
       "leased": "Leased",
       "shared": "Shared",
       "survey": "Survey number (optional)",
-      "previousCycle": "Previous cycle",
-      "tapAddPrevious": "Tap to add (helps AI)",
+      "previousCycle": "Previous season",
+      "tapAddPrevious": "Add it to get better advice",
       "lastHarvest": "Last harvest month",
       "moreDetails": "More details",
-      "optional": "Notes & marketplace (optional)",
+      "optional": "Notes and market listing (optional)",
       "notesPlaceholder": "Anything else worth remembering…",
       "marketplace": "List on marketplace",
       "errors": {
@@ -568,7 +568,8 @@
       "fromMap": "Found from your field’s place on the map",
       "finding": "Finding your village…",
       "surveyExample": "e.g. 123/A",
-      "areaLine": "{{acres}} {{acresUnit}} · {{guntha}} {{gunthaUnit}}"
+      "areaLine": "{{acres}} {{acresUnit}} · {{guntha}} {{gunthaUnit}}",
+      "chooseVillage": "Choose the village"
     },
     "location": {
       "title": "Location",

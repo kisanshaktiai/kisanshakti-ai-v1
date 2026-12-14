@@ -180,7 +180,12 @@ export function LandInstructionDialog({ open, onClose, onStart }: LandInstructio
   }));
   const total = steps.length;
   const cur = steps[step];
-  const say = (i: number) => speak(`${steps[i].title}. ${steps[i].text}`);
+  // Read as whole sentences: title, text, then the tip. Quote marks are for the eye only; read aloud
+  // they make the voice pause inside a sentence, so they are left out of the spoken text.
+  const say = (i: number) => speak([steps[i].title, steps[i].text, steps[i].tip]
+    .map((part) => part.replace(/[“”"]/g, '').trim())
+    .map((part) => (/[.!?\u0964]$/.test(part) ? part : `${part}.`))
+    .join(' '));
 
   useEffect(() => {
     if (!open) return;
