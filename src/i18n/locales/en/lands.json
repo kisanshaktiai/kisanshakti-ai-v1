@@ -121,7 +121,7 @@
         "s2": {
           "title": "Tap the corners",
           "text": "Going round the field in order, tap each corner once. Each tap adds a numbered dot, and a line joins the dots.",
-          "tip": "If a dot is in the wrong place, drag it to the right spot. To remove the last dot, press the undo button."
+          "tip": "For a small field, zoom in further so that you can tap each corner exactly."
         },
         "s3": {
           "title": "Record the boundary by walking",
@@ -130,8 +130,8 @@
         },
         "s4": {
           "title": "Check the area",
-          "text": "With 3 or more corners, the shape of the field appears and its area is shown in guntha and acres. If the shape is right, press the “{{save}}” button.",
-          "tip": "The area is measured from this shape, so make sure every dot is on the bund."
+          "text": "With 3 or more corners, the shape of the field appears and its area is shown in guntha and acres. If a dot is not on the bund, use the “{{tap}}” option, press the dot with your finger and drag it to the exact spot. When the shape is right, press the “{{save}}” button.",
+          "tip": "The undo button removes the last dot. To add a corner, drag the small dot in the middle of a side."
         },
         "s5": {
           "title": "Check the details",

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, ArrowRight, Lightbulb, Map as MapIcon, RotateCcw, Volume2, VolumeX, X } from 'lucide-react';
 import { useTextToSpeech } from '@/hooks/useTextToSpeech';
@@ -107,27 +107,41 @@ function SceneWalk() {
   );
 }
 
-/** Step 4: the closed field, its area badge, and the save button being pressed. */
+/** Step 4: the area shows, one corner sits off the bund and is dragged onto it, then save is pressed. */
+const C_OFF = [268, 136];
+const POLY_OFF = [A, B, C_OFF, D].map((p) => p.join(',')).join(' ');
 function SceneSave({ areaLabel, saveLabel }: { areaLabel: string; saveLabel: string }) {
   return (
     <>
       <Ground />
-      <polygon className="lg-fill" points={POLY} />
-      <polygon className="lg-edge" points={POLY} />
-      {CORNERS.map((p, i) => (
+      <g className="lg-anim" style={{ animation: 'lg-fadeout .3s 1.75s both' }}>
+        <polygon className="lg-fill" points={POLY_OFF} />
+        <polygon className="lg-edge" points={POLY_OFF} />
+      </g>
+      <g className="lg-anim" style={{ animation: 'lg-fade .3s 1.75s both' }}>
+        <polygon className="lg-fill" points={POLY} />
+        <polygon className="lg-edge" points={POLY} />
+      </g>
+      {[A, B, D].map((p, i) => (
         <g key={i} transform={`translate(${p[0]} ${p[1]})`}><circle className="lg-dot" r="9" /></g>
       ))}
-      <g className="lg-anim lg-origin" style={{ animation: 'lg-pop .45s .5s both' }}>
+      <g transform={`translate(${C[0]} ${C[1]})`}>
+        <g className="lg-anim" style={{ animation: 'lg-dragc .9s .85s both', animationTimingFunction: 'ease-in-out' }}>
+          <circle className="lg-dot" r="11" />
+        </g>
+      </g>
+      <g className="lg-anim lg-origin" style={{ animation: 'lg-pop .45s .2s both' }}>
         <rect className="lg-badge" x="112" y="92" width="96" height="34" rx="17" />
         <rect x="126" y="102" width="14" height="14" rx="3" fill="none" stroke="hsl(var(--primary))" strokeWidth="2.5" />
         <text className="lg-badge-t" x="148" y="114">{areaLabel}</text>
       </g>
-      <g className="lg-anim" style={{ animation: 'lg-fade .4s 1s both' }}>
+      <Finger style={{ animation: 'lg-finger-drag 1.7s .3s both' }} />
+      <g className="lg-anim" style={{ animation: 'lg-fade .4s 2.1s both' }}>
         <rect className="lg-btn" x="46" y="182" width="180" height="30" rx="15" />
         <text className="lg-btn-t" x="136" y="197">{saveLabel}</text>
       </g>
-      <circle className="lg-tap lg-anim lg-transient lg-origin" cx="136" cy="197" r="16" style={{ animation: 'lg-tapring .6s 2.6s both' }} />
-      <Finger style={{ animation: 'lg-finger-save 1.6s 1.4s both' }} />
+      <circle className="lg-tap lg-anim lg-transient lg-origin" cx="136" cy="197" r="16" style={{ animation: 'lg-tapring .6s 3.5s both' }} />
+      <Finger style={{ animation: 'lg-finger-save 1.4s 2.3s both' }} />
     </>
   );
 }
@@ -165,9 +179,11 @@ export function LandInstructionDialog({ open, onClose, onStart }: LandInstructio
   const { currentLanguage } = useLanguageStore();
   const [step, setStep] = useState(0);
   const [play, setPlay] = useState(0);
+  const bodyRef = useRef<HTMLDivElement>(null);
   const { speak, stop, isSpeaking } = useTextToSpeech({ language: currentLanguage });
 
   const labels = {
+    tap: t('lands.map.mode.tap_to_mark'),
     walk: t('lands.map.mode.walk_boundary'),
     start: t('lands.map.gps.start_tracking'),
     stop: t('lands.map.gps.stop_tracking'),
@@ -194,7 +210,7 @@ export function LandInstructionDialog({ open, onClose, onStart }: LandInstructio
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
-  const go = (i: number) => { setStep(i); setPlay((p) => p + 1); say(i); };
+  const go = (i: number) => { setStep(i); setPlay((p) => p + 1); bodyRef.current?.scrollTo({ top: 0 }); say(i); };
   const begin = () => { stop(); onStart(); };
   if (!open) return null;
 
@@ -225,7 +241,7 @@ export function LandInstructionDialog({ open, onClose, onStart }: LandInstructio
         </button>
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto" style={{ padding: '14px var(--lf-gut) 0' }}>
+      <div ref={bodyRef} className="flex min-h-0 flex-1 flex-col overflow-y-auto" style={{ padding: '14px var(--lf-gut) 0' }}>
         <div className="lg-stage">
           <svg key={`${step}-${play}`} className="lg-scene" viewBox="0 0 320 220" role="img" aria-label={cur.title}>
             {scene}

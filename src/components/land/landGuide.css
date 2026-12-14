@@ -64,6 +64,15 @@
   75% { transform: translate(85px, 170px); }
   100% { transform: translate(95px, 60px); }
 }
+/* step 4: the off-bund corner C' (268,136) is pressed and dragged onto C (245,160) */
+@keyframes lg-dragc { from { transform: translate(23px, -24px); } to { transform: translate(0, 0); } }
+@keyframes lg-finger-drag {
+  0% { transform: translate(300px, 110px); opacity: 0; }
+  20% { transform: translate(268px, 136px); opacity: 1; }
+  32% { transform: translate(268px, 136px) scale(0.85); }
+  85% { transform: translate(245px, 160px) scale(0.85); opacity: 1; }
+  100% { transform: translate(245px, 160px); opacity: 0; }
+}
 @keyframes lg-finger-save { 0% { transform: translate(250px, 230px); opacity: 0; } 30% { opacity: 1; } 70% { transform: translate(136px, 197px); opacity: 1; } 100% { transform: translate(136px, 197px); opacity: 0; } }
 .lg-origin { transform-box: fill-box; transform-origin: center; }
 .lg-origin-left { transform-box: fill-box; transform-origin: left center; }
