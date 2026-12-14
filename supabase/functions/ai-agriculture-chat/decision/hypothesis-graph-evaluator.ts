@@ -540,8 +540,9 @@ async function evaluateHypothesisGraphUncached(
 
     // ── S1 — HARD biological stage gate ───────────────────────────────────
     const expectedStages = collectExpectedStages(conds);
+    // 2026-12-14 — read with the crop: the crop's own stage chain decides the name (fix 3).
     const currentStage = input.growth_stage
-      ? normalizeStageForDB(String(input.growth_stage)).toLowerCase()
+      ? normalizeStageForDB(String(input.growth_stage), input.crop_code ?? input.crop_group ?? null).toLowerCase()
       : null;
     // 2026-09-03 — S1 must honour hypothesis_conditions.is_required. A STAGE
     // row with is_required=false is a soft preference (penalty later), not a
@@ -726,7 +727,7 @@ async function evaluateHypothesisGraphUncached(
     const scopes = await queryRuleStageScope(input.supabase, allRuleIds);
     if (scopes.size > 0) {
       const curStage = input.growth_stage
-        ? normalizeStageForDB(String(input.growth_stage)).toLowerCase()
+        ? normalizeStageForDB(String(input.growth_stage), input.crop_code ?? input.crop_group ?? null).toLowerCase()
         : null;
       const curDas = typeof input.das === 'number' && Number.isFinite(input.das) ? input.das : null;
       const admits = (rid: string): boolean => {
@@ -1172,7 +1173,7 @@ function checkStageCondition(
   const rows = conds.filter((c) => c.condition_type === 'STAGE');
   if (rows.length === 0) return { pass: true, reason: 'NO_STAGE_COND', required_fail: false };
   if (!stage) return { pass: true, reason: 'STAGE_UNKNOWN', required_fail: false }; // don't eliminate without ground truth
-  const s = normalizeStageForDB(String(stage)).toLowerCase();
+  const s = normalizeStageForDB(String(stage), crop).toLowerCase();
   let requiredFail = false;
   let failReason = '';
   for (const r of rows) {

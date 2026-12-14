@@ -301,7 +301,8 @@ export function getObservationsForIntent(
 
   const stageAllowed = new Set<string>(['all']);
   if (scope?.growth_stage) {
-    const s = normalizeStageForDB(String(scope.growth_stage)).toLowerCase();
+    // 2026-12-14 — read with the crop: the crop's own stage chain decides the name (fix 3).
+    const s = normalizeStageForDB(String(scope.growth_stage), cropRaw || null, scope?.cultivation_method ?? null).toLowerCase();
     if (s) stageAllowed.add(s);
   }
 

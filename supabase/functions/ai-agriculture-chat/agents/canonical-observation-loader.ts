@@ -1,4 +1,6 @@
 // CHANGE LOG
+// 2026-12-14 UTC — fix 3: the private STAGE_NORMALIZATION_MAP is removed; the shared crop-aware
+//   normalizeStageForDB (utils/stage-normalizer.ts) names the stage from the crop's own chain.
 // 2026-07-29 10:55 UTC — FIX C1-b: expandStageSynonyms forwards cultivationMethod
 
 // INSECTS/YELLOW/WILT/SPOTS static list was firing as a universal
@@ -9,6 +11,7 @@ import { ObservationKey } from '../decision/observation-ontology.ts';
 import { loadObservationLabels } from '../i18n/observation-label-loader.ts';
 import { canonicalStageKey, canonicalCropCode } from '../utils/canonical-code.ts';
 import { getStageFamilyFromDB } from '../utils/stage-knowledge-cache.ts';
+import { normalizeStageForDB as normalizeStageForCrop } from '../utils/stage-normalizer.ts';
 
 export const CANONICAL_LOADER_VERSION = '3.0.0'; // v3: ZERO hardcoded labels
 
@@ -249,23 +252,6 @@ export async function getCategoryObservationKeys(
 
 // STAGE NORMALIZATION
 
-const STAGE_NORMALIZATION_MAP: Record<string, string> = {
-  'seedling': 'germination',
-  'vegetative': 'tillering',
-  'flowering': 'grand_growth',
-  'reproductive': 'grand_growth',
-  'maturation': 'maturity',
-  'ripening': 'maturity',
-  'harvesting': 'harvest',
-  'germination': 'germination',
-  'tillering': 'tillering',
-  'grand_growth': 'grand_growth',
-  'maturity': 'maturity',
-  'harvest': 'harvest',
-  'planting': 'planting',
-  'post_harvest': 'post_harvest',
-};
-
 // 2026-07-26 (forensic audit F2): the hardcoded `STAGE_SYNONYM_GROUPS` map was
 function expandStageSynonyms(stage: string, crop?: string | null, cultivationMethod?: string | null): string[] {
   const key = canonicalStageKey(stage);
@@ -282,11 +268,6 @@ function expandStageSynonyms(stage: string, crop?: string | null, cultivationMet
   return Array.from(new Set([...fam.map((x) => canonicalStageKey(x)).filter(Boolean), key, 'all']));
 }
 
-function normalizeStageForDB(stage: string): string {
-  const normalized = stage.toLowerCase().trim().replace(/[\s-]/g, '_');
-  return STAGE_NORMALIZATION_MAP[normalized] || normalized;
-}
-
 // Load observation keys from database by crop and stage.
 export async function loadObservationKeysFromDB(
   cropCode: string,
@@ -301,7 +282,9 @@ export async function loadObservationKeysFromDB(
       return await getFallbackKeys(cropCode, stage, language);
     }
     
-    const dbStage = normalizeStageForDB(stage);
+    // 2026-12-14 — the shared crop-aware normaliser (fix 3); the private map renamed 'flowering' to
+    // 'grand_growth' and 'vegetative' to 'tillering' for every crop.
+    const dbStage = normalizeStageForCrop(stage, cropCode);
     console.log(`[CanonicalLoader v${CANONICAL_LOADER_VERSION}] Stage normalization: ${stage} → ${dbStage}, language=${language}`);
     
     const crop = cropCode.toLowerCase();

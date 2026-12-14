@@ -332,7 +332,7 @@ export async function buildHypothesisClarificationOptions(
   // Step 4 (2026-07-26) — STAGE-SCOPED DIFFERENTIAL RECOVERY.
   if (hypothesisIds.length === 0 && crop && stage) {
     try {
-      const stageKey = canonicalObsCode(normalizeStageForDB(stage) || stage);
+      const stageKey = canonicalObsCode(normalizeStageForDB(stage, crop, cultivationMethod) || stage);
       const { data: stageRows } = await input.supabase
         .from('hypothesis_conditions')
         .select('hypothesis_id, condition_type, value_json')
@@ -884,9 +884,9 @@ export function stageAllowedByGraphCondition(
         ? condition.value_json.allowed_stages
         : [];
   if (allowed.length === 0) return true;
-  const s = normalizeStageForDB(stage).toLowerCase();
+  const s = normalizeStageForDB(stage, crop).toLowerCase();
   return allowed.some((x: any) => {
-    const a = normalizeStageForDB(String(x)).toLowerCase();
+    const a = normalizeStageForDB(String(x), crop).toLowerCase();
     return a === s || stagesEquivalent(a, s, crop ?? null);
   });
 }
