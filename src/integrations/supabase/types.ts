@@ -24625,6 +24625,7 @@ export type Database = {
       observation_intent_master: {
         Row: {
           allowed_observation_groups: string[] | null
+          applicable_crops: string[] | null
           clarification_mode: string | null
           created_at: string | null
           cultivation_method_applicable: string[]
@@ -24642,6 +24643,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           allowed_observation_groups?: string[] | null
+          applicable_crops?: string[] | null
           clarification_mode?: string | null
           created_at?: string | null
           cultivation_method_applicable?: string[]
@@ -24658,6 +24660,7 @@ export type Database = {
         }
         Update: {
           allowed_observation_groups?: string[] | null
+          applicable_crops?: string[] | null
           clarification_mode?: string | null
           created_at?: string | null
           cultivation_method_applicable?: string[]
@@ -38967,6 +38970,51 @@ export type Database = {
           updated_by?: string | null
         }
         Relationships: []
+      }
+      threat_name_translations: {
+        Row: {
+          created_at: string
+          display_name: string
+          kind: string
+          language_code: string
+          name_key: string
+          review_status: string
+          reviewed_at: string | null
+          source: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          display_name: string
+          kind: string
+          language_code: string
+          name_key: string
+          review_status?: string
+          reviewed_at?: string | null
+          source: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          display_name?: string
+          kind?: string
+          language_code?: string
+          name_key?: string
+          review_status?: string
+          reviewed_at?: string | null
+          source?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "threat_name_translations_language_fkey"
+            columns: ["language_code"]
+            isOneToOne: false
+            referencedRelation: "master_languages"
+            referencedColumns: ["code"]
+          },
+        ]
       }
       tile_marking_progress: {
         Row: {
