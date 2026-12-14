@@ -49,7 +49,7 @@
       "alerts": "Alerts {{count}}"
     },
     "all": {
-      "title": "All features",
+      "title": "All features", "aiHint": "Ask anything about your fields, by voice or text",
       "videos": "Videos",
       "advisory": "Advisory",
       "notifications": "Notification settings",

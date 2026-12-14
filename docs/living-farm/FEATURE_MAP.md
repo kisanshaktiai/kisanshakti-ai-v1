@@ -511,3 +511,13 @@ Two links corrected (2026-11-30):
 ## 2026-12-14 — Home: ask chip instead of the ask bar, field picture keeps its size
 - `pages/FieldHome.tsx`: the ask bar and the separate question row took about 120 px from the field picture. The way into the chat is now a small "Ask" chip on the companion line (opens the chat on the chosen land), and the static "soil is dry" pill, which repeated the scene's own label, became the tap that asks the chat the water question. The advice card is 14 px taller than before the feature instead of 124 px.
 - New key `living.brief.ask_short` in en/hi/mr.
+
+## 2026-12-14 — All page redesign, toned icons, matching inner pages
+- `living/featureLook.ts` (new): one icon and one theme-token tone per feature path (lands, crop growth, alerts, schedule, chat, weather, NDVI, analytics, market, community, schemes, videos, advisory, account pages). `featureConfig.ts` is unchanged, so other menus keep their icons.
+- `living/living.css`: `.lf-ico` (icon on a soft wash of its tone, closed shapes lightly filled for a two-tone look; icon colour mixed toward the text colour for contrast), `.lf-ftiles` / `.lf-ftile` (two-column feature tiles; an odd last tile takes the full row; smaller icon below 380 px; `.lf-ftiles-narrow1` makes one column there), `.lf-lockdot`, `.lf-gtitle` (group heading with a hairline), `.lf-aihero` (AI chat card). No blur, no looping motion.
+- `pages/AllFeatures.tsx`: the AI chat opens the page as its own card (locked plans go to subscription) and is not repeated as a tile; feature groups are two-column tiles with toned icons; videos use a bottom shade and a small play mark; account rows use the muted tone.
+- `components/home/FarmServicesHomeBlock.tsx` (All page and home): toned icons, two-column tiles with the provider count on the icon, one column below 380 px so names are not cut.
+- `components/profile/InnerPageHeader.tsx` (subscription, notification settings, profile edit): the same round back button as `BackButton` and the page-title size.
+- `pages/Advisory.tsx`, `pages/Schemes.tsx`: shadcn cards replaced by living cards with toned icons; Schemes shows eligibility and benefit as two boxes and a full-width button. Content and the button's behaviour are unchanged.
+- `components/community/CommunityHeader.tsx`: `BackButton` (fallback `/app`, as before) and the page-title size; the English screen-reader labels now come from `common.language`, `common.search`, `notification.title`.
+- New key `living.all.aiHint` in en/hi/mr.

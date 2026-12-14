@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
-import { Bell, Search, X, ArrowLeft, ChevronLeft, Globe, Check } from 'lucide-react';
+import { Bell, Search, X, ArrowLeft, Globe, Check } from 'lucide-react';
+import { BackButton } from '@/living/BackButton';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
@@ -32,7 +32,6 @@ export const CommunityHeader: React.FC<CommunityHeaderProps> = ({
   onLanguageChange,
 }) => {
   const { t } = useTranslation();
-  const navigate = useNavigate();
   const [showSearch, setShowSearch] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
   const [showLangs, setShowLangs] = useState(false);
@@ -44,17 +43,9 @@ export const CommunityHeader: React.FC<CommunityHeaderProps> = ({
     <>
       <header className="lf-pagebar sticky top-0 z-40 h-14 px-3 flex items-center justify-between bg-background border-b border-border">
         {/* Left: back + title */}
-        <div className="flex items-center gap-1.5 min-w-0">
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => navigate('/app')}
-            className="rounded-full h-10 w-10 -ml-1"
-            aria-label="Back"
-          >
-            <ChevronLeft className="w-5 h-5" />
-          </Button>
-          <h1 className="text-base font-bold text-foreground tracking-tight truncate">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <BackButton fallback="/app" />
+          <h1 className="lf-head text-foreground truncate">
             {t('social.header.title') || 'Community'}
           </h1>
         </div>
@@ -64,7 +55,7 @@ export const CommunityHeader: React.FC<CommunityHeaderProps> = ({
           <button
             onClick={() => setShowLangs(true)}
             className="flex items-center gap-1 px-3 h-11 rounded-full bg-muted text-foreground text-sm font-medium"
-            aria-label="Change language"
+            aria-label={t('common.language')}
           >
             <Globe className="w-3.5 h-3.5 text-primary" />
             <span className="lf-cap">{currentLang.native}</span>
@@ -75,7 +66,7 @@ export const CommunityHeader: React.FC<CommunityHeaderProps> = ({
             size="icon"
             onClick={() => setShowSearch(true)}
             className="rounded-full h-10 w-10"
-            aria-label="Search"
+            aria-label={t('common.search')}
           >
             <Search className="w-5 h-5 text-muted-foreground" />
           </Button>
@@ -85,7 +76,7 @@ export const CommunityHeader: React.FC<CommunityHeaderProps> = ({
             size="icon"
             onClick={() => setShowNotifications(true)}
             className="rounded-full h-10 w-10"
-            aria-label="Notifications"
+            aria-label={t('notification.title')}
           >
             <Bell className="w-5 h-5 text-muted-foreground" />
           </Button>

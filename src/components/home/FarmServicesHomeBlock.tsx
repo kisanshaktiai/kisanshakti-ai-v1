@@ -10,6 +10,7 @@ import { FARM_SERVICES_ROUTES } from '@/lib/farmServicesRoutes';
 import { requestsSummary } from '@/lib/farmServicesText';
 import { catalogueLabel } from '@/lib/providerText';
 import '@/living/living.css';
+import { toneStyle } from '@/living/featureLook';
 
 /** Kinds of work shown on the home screen: the ones with the most providers near the farmer. */
 const TILES = 4;
@@ -41,10 +42,10 @@ export function FarmServicesHomeBlock() {
   const hasRequests = !!counts && counts.offers_waiting + counts.open + counts.booked + counts.to_rate > 0;
 
   return (
-    <section className="rounded-[var(--lf-r)] border border-border bg-background" aria-label={t('farmServices.title')}>
+    <section className="overflow-hidden rounded-[20px] border border-border bg-card" aria-label={t('farmServices.title')}>
       <Link to={FARM_SERVICES_ROUTES.home} className="flex min-h-[var(--lf-tap)] items-center gap-3 p-3">
-        <span className="lf-tile shrink-0 bg-primary/10 text-primary">
-          <Tractor className="h-6 w-6" strokeWidth={1.75} aria-hidden="true" />
+        <span className="lf-ico" style={toneStyle('chart-5')}>
+          <Tractor className="h-6 w-6" strokeWidth={1.9} aria-hidden="true" />
         </span>
         <span className="min-w-0 flex-1">
           <span className="lf-lab block text-foreground">{t('farmServices.title')}</span>
@@ -57,22 +58,22 @@ export function FarmServicesHomeBlock() {
       </Link>
 
       {tiles.length > 0 && (
-        <div className="grid grid-cols-4 gap-2 border-t border-border p-3">
+        <div className="lf-ftiles lf-ftiles-narrow1 border-t border-border bg-muted/40 p-3">
           {tiles.map((f) => {
             const Icon = iconFor(f.code);
             return (
               <Link
                 key={f.code}
                 to={FARM_SERVICES_ROUTES.family(f.code)}
-                className="relative flex min-h-[92px] min-w-0 flex-col items-center gap-1.5 rounded-2xl px-1 py-2 text-center active:bg-muted"
+                className="lf-ftile"
               >
-                <span className="grid h-11 w-11 place-items-center rounded-[32%] bg-primary/10 text-primary">
-                  <Icon className="h-6 w-6" strokeWidth={1.75} aria-hidden="true" />
+                <span className="lf-ico" style={toneStyle('success')}>
+                  <Icon className="h-[22px] w-[22px]" strokeWidth={1.9} aria-hidden="true" />
+                  <span className="lf-lockdot" style={{ background: 'hsl(var(--primary))', color: 'hsl(var(--primary-foreground))', width: 'auto', minWidth: 20, padding: '0 5px', fontSize: 12, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
+                    {f.count}
+                  </span>
                 </span>
-                <span className="lf-fs-cap w-full font-semibold leading-tight text-foreground" style={{ overflowWrap: 'anywhere' }}>{catalogueLabel('category', f.code, f.label_en)}</span>
-                <span className="absolute end-1 top-1 grid h-5 min-w-[20px] place-items-center rounded-full bg-foreground px-1 text-xs font-bold text-background">
-                  {f.count}
-                </span>
+                <span className="lf-ftile-label">{catalogueLabel('category', f.code, f.label_en)}</span>
               </Link>
             );
           })}
@@ -82,7 +83,7 @@ export function FarmServicesHomeBlock() {
       {hasRequests && (
         <Link
           to={FARM_SERVICES_ROUTES.requests}
-          className={`flex min-h-[56px] items-center gap-3 rounded-b-[var(--lf-r)] border-t border-border px-3 py-2 ${waiting > 0 ? 'bg-warning/10' : ''}`}
+          className={`flex min-h-[56px] items-center gap-3 border-t border-border px-3 py-2 ${waiting > 0 ? 'bg-warning/10' : ''}`}
         >
           <ClipboardList className="h-6 w-6 shrink-0 text-primary" aria-hidden="true" />
           <span className="min-w-0 flex-1">

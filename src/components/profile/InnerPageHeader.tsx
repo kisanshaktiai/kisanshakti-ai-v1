@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft } from 'lucide-react';
+import '@/living/living.css';
 
 interface InnerPageHeaderProps {
   title: string;
@@ -18,18 +19,18 @@ interface InnerPageHeaderProps {
 export function InnerPageHeader({ title, subtitle, onBack, action }: InnerPageHeaderProps) {
   const { t } = useTranslation();
   return (
-    <div className="lf-pagebar mx-auto flex w-full max-w-2xl items-center gap-2 px-3 py-2">
+    <div className="lf-pagebar mx-auto flex w-full max-w-2xl items-center gap-3 px-4 py-2.5">
       <button
         type="button"
         onClick={onBack}
         aria-label={t('common.back')}
-        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-muted text-foreground transition-colors hover:bg-muted/70 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
+        className="lf-round shrink-0 border border-border bg-card text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        <ArrowLeft className="h-5 w-5" aria-hidden="true" />
+        <ArrowLeft className="h-5 w-5 rtl:rotate-180" aria-hidden="true" />
       </button>
       <div className="min-w-0 flex-1">
-        <h1 className="truncate text-base font-bold leading-tight text-foreground">{title}</h1>
-        {subtitle && <p className="truncate lf-cap leading-tight text-muted-foreground">{subtitle}</p>}
+        <h1 className="lf-head truncate text-foreground" style={{ lineHeight: 1.25 }}>{title}</h1>
+        {subtitle && <p className="truncate lf-cap text-muted-foreground" style={{ lineHeight: 1.35 }}>{subtitle}</p>}
       </div>
       {action}
     </div>
