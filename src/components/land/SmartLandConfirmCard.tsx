@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import {
   ArrowLeft, Loader2, Save, Tag, FileText, Sprout, Droplet,
   Tractor, History, Sparkles, MapPin, Wheat,
-  Mountain, Globe, Store, House, ScrollText, Handshake,
+  Mountain, Globe, Store, House, ScrollText, Handshake, ChevronRight,
 } from 'lucide-react';
 import '@/living/living.css';
 import { Button } from '@/components/ui/button';
@@ -328,8 +328,6 @@ export function SmartLandConfirmCard({
     : confirmed.crop ? 'confirmed'
     : cropFromAi ? 'ai' : 'manual';
 
-  const characterFilled = !!(form.soil_type || form.water_source || form.irrigation_type);
-  const characterState: ReviewCardState = !characterFilled ? 'empty' : 'manual';
 
   // Summaries
   const locationSummary = useMemo(() => {
@@ -345,14 +343,6 @@ export function SmartLandConfirmCard({
     return dt ? `${cropLabel} · ${t('lands.smartConfirm.sowed', { defaultValue: 'Sowed' })} ${dt}` : cropLabel;
   }, [form.current_crop, form.sowing_date, crops, i18n.language, t]);
 
-  const characterSummary = useMemo(() => {
-    if (!characterFilled) return t('lands.smartConfirm.tapToAddCharacter', { defaultValue: 'Add soil, water, irrigation' });
-    const parts: string[] = [];
-    if (form.soil_type) parts.push(labelFor(soilTypes, form.soil_type));
-    if (form.water_source) parts.push(labelFor(waterSources, form.water_source));
-    if (form.irrigation_type) parts.push(labelFor(irrigationTypes, form.irrigation_type));
-    return parts.join(' · ');
-  }, [form.soil_type, form.water_source, form.irrigation_type, soilTypes, waterSources, irrigationTypes, characterFilled, t]);
 
   const onLocationManualEdit = (field: keyof LocationValue) => {
     setConfidence(c => ({ ...c, [field]: 1 }));
@@ -568,71 +558,58 @@ export function SmartLandConfirmCard({
           </div>
         </ReviewCard>
 
-        {/* Land character — collapsed by default */}
+        {/* Land character: three rows the farmer can tap straight away (no extra open step) */}
         <ReviewCard
           icon={<Sprout className="h-5 w-5 text-success" />}
           title={t('lands.smartConfirm.character', { defaultValue: 'Land character' })}
-          summary={characterSummary}
-          state={characterState}
-          collapsible
-          defaultOpen={false}
+          state="manual"
         >
-          <FieldChip
-            icon={<Sprout className="h-5 w-5" />}
-            label={t('lands.smartConfirm.soil', { defaultValue: 'Soil type' })}
-            value={form.soil_type ? labelFor(soilTypes, form.soil_type) : null}
-            confidence={confidence.soil_type}
-            source={sources.soil_type}
-            onClick={() => setPicker('soil')}
-          />
-          <FieldChip
-            icon={<Droplet className="h-5 w-5" />}
-            label={t('lands.smartConfirm.water', { defaultValue: 'Water source' })}
-            value={form.water_source ? labelFor(waterSources, form.water_source) : null}
-            confidence={confidence.water_source}
-            source={sources.water_source}
-            onClick={() => setPicker('water')}
-          />
-          <FieldChip
-            icon={<Tractor className="h-5 w-5" />}
-            label={t('lands.smartConfirm.irrigation', { defaultValue: 'Irrigation type' })}
-            value={form.irrigation_type ? labelFor(irrigationTypes, form.irrigation_type) : null}
-            confidence={confidence.irrigation_type}
-            source={sources.irrigation_type}
-            onClick={() => setPicker('irrigation')}
-          />
+          <div className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
+            <PickRow icon={<Mountain className="h-5 w-5" />} tone="warning" label={t('lands.smartConfirm.soil', { defaultValue: 'Soil type' })}
+              value={form.soil_type ? labelFor(soilTypes, form.soil_type) : null} empty={t('lands.smartConfirm.choose')} onClick={() => setPicker('soil')} />
+            <PickRow icon={<Droplet className="h-5 w-5" />} tone="info" label={t('lands.smartConfirm.water', { defaultValue: 'Water source' })}
+              value={form.water_source ? labelFor(waterSources, form.water_source) : null} empty={t('lands.smartConfirm.choose')} onClick={() => setPicker('water')} />
+            <PickRow icon={<Tractor className="h-5 w-5" />} tone="success" label={t('lands.smartConfirm.irrigation', { defaultValue: 'Irrigation type' })}
+              value={form.irrigation_type ? labelFor(irrigationTypes, form.irrigation_type) : null} empty={t('lands.smartConfirm.choose')} onClick={() => setPicker('irrigation')} />
+          </div>
+          {(['soil_type', 'water_source', 'irrigation_type'] as const).some((k) => form[k] && sources[k]?.startsWith('neighbours')) && (
+            <p className="lf-cap flex items-center gap-1.5 text-muted-foreground">
+              <Sparkles className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden />
+              {t('lands.smartConfirm.fromNeighbours')}
+            </p>
+          )}
         </ReviewCard>
 
-        {/* Ownership + survey — collapsed by default */}
+        {/* Ownership: the three choices are shown directly; survey number under them */}
         <ReviewCard
           icon={<FileText className="h-5 w-5 text-info" />}
           title={t('lands.smartConfirm.ownershipTitle', { defaultValue: 'Ownership & survey' })}
-          summary={ownershipLabel(form.ownership_type, t) + (form.survey_number ? ` · #${form.survey_number}` : '')}
-          state={'manual'}
-          collapsible
-          defaultOpen={false}
+          state="manual"
         >
-          <div className="grid grid-cols-3 gap-2">
-            {(['owned','leased','shared'] as OwnershipType[]).map(kind => (
-              <button
-                key={kind}
-                type="button"
-                onClick={() => setForm(f => ({ ...f, ownership_type: kind }))}
-                className={cn(
-                  'flex flex-col items-center justify-center rounded-2xl px-2 py-3 border min-h-[68px]',
-                  'transition-colors active:scale-[0.97]',
-                  form.ownership_type === kind
-                    ? 'bg-primary text-primary-foreground border-primary'
-                    : 'bg-card border-border',
-                )}
-              >
-                {(() => { const Icon = ownershipIcon(kind); return <Icon className="h-6 w-6" aria-hidden />; })()}
-                <span className="lf-cap font-medium mt-1">{ownershipLabel(kind, t)}</span>
-              </button>
-            ))}
+          <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label={t('lands.smartConfirm.ownershipTitle')}>
+            {(['owned','leased','shared'] as OwnershipType[]).map(kind => {
+              const Icon = ownershipIcon(kind);
+              const on = form.ownership_type === kind;
+              return (
+                <button
+                  key={kind}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  onClick={() => setForm(f => ({ ...f, ownership_type: kind }))}
+                  className={cn(
+                    'flex min-h-[64px] flex-col items-center justify-center gap-1 rounded-2xl border px-1 py-2 transition-colors active:scale-[0.97]',
+                    on ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-foreground',
+                  )}
+                >
+                  <Icon className="h-5 w-5" aria-hidden />
+                  <span className="lf-cap font-bold" style={{ lineHeight: 1.25 }}>{ownershipLabel(kind, t)}</span>
+                </button>
+              );
+            })}
           </div>
           <div>
-            <Label htmlFor="survey" className="lf-cap">
+            <Label htmlFor="survey" className="lf-cap text-muted-foreground">
               {t('lands.smartConfirm.survey', { defaultValue: 'Survey number (optional)' })}
             </Label>
             <Input
@@ -640,7 +617,8 @@ export function SmartLandConfirmCard({
               value={form.survey_number}
               onChange={(e) => setForm(f => ({ ...f, survey_number: e.target.value }))}
               placeholder={t('lands.smartConfirm.surveyExample')}
-              className="h-11 rounded-2xl mt-1"
+              className="mt-1 h-12 rounded-2xl lf-lab"
+              inputMode="text"
             />
           </div>
         </ReviewCard>
@@ -823,6 +801,24 @@ export function SmartLandConfirmCard({
 }
 
 // ───────── helpers ─────────
+/** One tappable row: toned icon, label above the chosen value (or a muted "choose"), chevron. */
+function PickRow({ icon, tone, label, value, empty, onClick }: {
+  icon: React.ReactNode; tone: 'warning' | 'info' | 'success'; label: string; value: string | null; empty: string; onClick: () => void;
+}) {
+  const toneCls = tone === 'warning' ? 'bg-warning/15 text-warning' : tone === 'info' ? 'bg-info/15 text-info' : 'bg-success/15 text-success';
+  return (
+    <button type="button" onClick={onClick}
+      className="flex min-h-[60px] w-full items-center gap-3 px-3 py-2 text-start transition-colors active:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+      <span className={cn('grid h-10 w-10 shrink-0 place-items-center rounded-xl', toneCls)} aria-hidden>{icon}</span>
+      <span className="min-w-0 flex-1">
+        <span className="lf-cap block text-muted-foreground" style={{ lineHeight: 1.3 }}>{label}</span>
+        <span className={cn('lf-lab block', value ? 'text-foreground' : 'font-medium text-primary')} style={{ lineHeight: 1.35, overflowWrap: 'anywhere' }}>{value || empty}</span>
+      </span>
+      <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground rtl:rotate-180" aria-hidden />
+    </button>
+  );
+}
+
 function pickerToConfKey(p: Exclude<PickerKind, null>): string {
   switch (p) {
     case 'soil': return 'soil_type';

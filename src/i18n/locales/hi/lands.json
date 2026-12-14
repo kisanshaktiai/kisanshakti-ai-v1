@@ -569,7 +569,9 @@
       "finding": "आपका गाँव ढूँढ रहे हैं…",
       "surveyExample": "जैसे 123/A",
       "areaLine": "{{acres}} {{acresUnit}} · {{guntha}} {{gunthaUnit}}",
-      "chooseVillage": "गाँव चुनें"
+      "chooseVillage": "गाँव चुनें",
+      "choose": "चुनें",
+      "fromNeighbours": "आपके पास के खेतों से सुझाया गया"
     },
     "location": {
       "title": "जगह",

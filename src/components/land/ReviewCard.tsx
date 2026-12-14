@@ -124,18 +124,6 @@ export function ReviewCard({
         </div>
       )}
 
-      {/* Edit affordance for confirmed/manual */}
-      {(state === 'confirmed' || state === 'manual') && !open && collapsible !== false && (
-        <button
-          type="button"
-          onClick={(e) => { e.stopPropagation(); onEdit ? onEdit() : setOpen(true); }}
-          className="mt-1 inline-flex min-h-10 items-center gap-1.5 lf-fs-cap text-primary font-medium"
-        >
-          <Pencil className="h-3 w-3" />
-          {t('common.edit', { defaultValue: 'Edit' })}
-        </button>
-      )}
-
       {/* Body */}
       {(open || (state === 'ai' && alwaysShowChildrenWhenAi)) && children && (
         <div className="mt-4 space-y-3">

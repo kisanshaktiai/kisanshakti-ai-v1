@@ -1,4 +1,6 @@
+import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { supabase } from '@/integrations/supabase/client';
 
 interface RefItem {
@@ -39,6 +41,8 @@ async function fetchLandFormRefData(): Promise<LandFormRefData> {
  * Cached for the entire session (staleTime: Infinity) since this is static reference data.
  */
 export function useLandFormData() {
+  const { i18n } = useTranslation();
+  const lang = (i18n.language || 'en').split('-')[0];
   const { data, isLoading, error } = useQuery({
     queryKey: REF_QUERY_KEY,
     queryFn: fetchLandFormRefData,
@@ -49,10 +53,20 @@ export function useLandFormData() {
     retry: 1,
   });
 
+  // The reference tables carry label_<lang> for every app language; show the farmer's own,
+  // falling back to the English label. `value` stays the stored English key.
+  const local = useMemo(() => {
+    const pick = (items: RefItem[] = []) => items.map((it) => {
+      const own = lang === 'en' ? null : (it as unknown as Record<string, string | null>)[`label_${lang}`];
+      return own ? { ...it, label: own } : it;
+    });
+    return { soilTypes: pick(data?.soilTypes), waterSources: pick(data?.waterSources), irrigationTypes: pick(data?.irrigationTypes) };
+  }, [data, lang]);
+
   return {
-    soilTypes: data?.soilTypes || [],
-    waterSources: data?.waterSources || [],
-    irrigationTypes: data?.irrigationTypes || [],
+    soilTypes: local.soilTypes,
+    waterSources: local.waterSources,
+    irrigationTypes: local.irrigationTypes,
     loading: isLoading,
     error: error ? 'Failed to load form data' : null,
   };

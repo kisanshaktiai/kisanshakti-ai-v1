@@ -569,7 +569,9 @@
       "finding": "तुमचे गाव शोधत आहे…",
       "surveyExample": "उदा. 123/A",
       "areaLine": "{{acres}} {{acresUnit}} · {{guntha}} {{gunthaUnit}}",
-      "chooseVillage": "गाव निवडा"
+      "chooseVillage": "गाव निवडा",
+      "choose": "निवडा",
+      "fromNeighbours": "तुमच्या जवळच्या शेतांवरून सुचवले"
     },
     "location": {
       "title": "ठिकाण",

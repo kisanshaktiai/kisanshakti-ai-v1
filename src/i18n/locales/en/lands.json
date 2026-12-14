@@ -569,7 +569,9 @@
       "finding": "Finding your village…",
       "surveyExample": "e.g. 123/A",
       "areaLine": "{{acres}} {{acresUnit}} · {{guntha}} {{gunthaUnit}}",
-      "chooseVillage": "Choose the village"
+      "chooseVillage": "Choose the village",
+      "choose": "Choose",
+      "fromNeighbours": "Suggested from fields near yours"
     },
     "location": {
       "title": "Location",

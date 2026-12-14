@@ -31,7 +31,7 @@ export function FieldChip({
       onClick={handle}
       onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handle(e); } }}
       data-confidence={confidence ?? ''}
-      aria-label={`${label}${value ? `: ${value}` : ''}. Tap to edit.`}
+      aria-label={`${label}${value ? `: ${value}` : ''}. ${t('common.edit')}`}
       className={cn(
         'w-full flex items-center justify-between gap-3 px-4 py-3 text-left cursor-pointer',
         'rounded-2xl border bg-card transition-colors min-h-[60px] active:scale-[0.98] select-none',
