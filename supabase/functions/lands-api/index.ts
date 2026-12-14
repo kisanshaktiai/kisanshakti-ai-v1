@@ -9,6 +9,7 @@ import { corsHeaders } from '../_shared/cors.ts';
 import { guardTenantAccess } from '../_shared/tenantAccessGuard.ts';
 import { retryDatabaseRead } from '../_shared/readResilience.ts';
 import { resolveAdminArea } from './adminArea.ts';
+import { nearbyCrops } from './nearbyCrops.ts';
 
 serve(async (req) => {
   // Handle CORS preflight requests
@@ -441,8 +442,16 @@ serve(async (req) => {
           crops = data || [];
         } catch { /* non-fatal */ }
 
+        // 5) Crops grown near this land (see nearbyCrops.ts). Empty when nothing is known nearby.
+        let regional_crops: any[] = [];
+        try {
+          regional_crops = await nearbyCrops(supabase, tenantId, centroid.lat, centroid.lng);
+        } catch (err) {
+          console.warn('[infer-context] nearby crops failed:', err);
+        }
+
         return new Response(
-          JSON.stringify({ fields, confidence, sources, crops, success: true }),
+          JSON.stringify({ fields, confidence, sources, crops, regional_crops, success: true }),
           { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
         );
       } catch (err: any) {

@@ -573,7 +573,9 @@
       "choose": "चुनें",
       "fromNeighbours": "आपके पास के खेतों से सुझाया गया",
       "regionalCrops": "आपके ज़िले में सबसे ज़्यादा उगाई जाने वाली फ़सलें",
-      "regionalSource": "सरकारी ज़िला फ़सल आँकड़ों से"
+      "regionalSource": "सरकारी ज़िला फ़सल आँकड़ों से",
+      "regionalCropsNearby": "आपके इलाके में उगाई जाने वाली फ़सलें",
+      "regionalSourceNearby": "आपके पास के किसानों के खेतों से"
     },
     "location": {
       "title": "जगह",

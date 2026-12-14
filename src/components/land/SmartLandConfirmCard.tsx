@@ -97,6 +97,8 @@ export function SmartLandConfirmCard({
   const [regionalCrops, setRegionalCrops] = useState<CropRef[]>([]);
   // Name shown to the farmer for a chosen crop, in his language (the stored value stays the English key).
   const [cropNames, setCropNames] = useState<Record<string, string>>({});
+  // Where the regional list came from: farmers' lands near this one (interim) or district statistics.
+  const regionalFromLands = (regionalCrops[0] as { source?: string } | undefined)?.source === 'nearby_lands';
   const lang = (i18n.language || 'en').split('-')[0];
   const localCropName = (c: CropRef) =>
     ((c as unknown as Record<string, string | null | undefined>)[`label_${lang}`]) || c.label_local || c.label;
@@ -753,7 +755,7 @@ export function SmartLandConfirmCard({
                 <div className="px-4 pb-3">
                   <p className="lf-cap flex items-center gap-1.5 font-semibold text-foreground">
                     <MapPin className="h-4 w-4 shrink-0 text-primary" aria-hidden />
-                    {t('lands.smartConfirm.regionalCrops')}
+                    {t(regionalFromLands ? 'lands.smartConfirm.regionalCropsNearby' : 'lands.smartConfirm.regionalCrops')}
                   </p>
                   <div className="mt-2 flex flex-wrap gap-2">
                     {regionalCrops.slice(0, 6).map((c) => {
@@ -771,7 +773,7 @@ export function SmartLandConfirmCard({
                       );
                     })}
                   </div>
-                  <p className="lf-cap mt-1.5 text-muted-foreground">{t('lands.smartConfirm.regionalSource')}</p>
+                  <p className="lf-cap mt-1.5 text-muted-foreground">{t(regionalFromLands ? 'lands.smartConfirm.regionalSourceNearby' : 'lands.smartConfirm.regionalSource')}</p>
                 </div>
               )}
               {/* Full Group → Crop selector backed by Supabase crop_groups + crops tables */}

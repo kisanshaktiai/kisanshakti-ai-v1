@@ -573,7 +573,9 @@
       "choose": "Choose",
       "fromNeighbours": "Suggested from fields near yours",
       "regionalCrops": "Crops grown most in your district",
-      "regionalSource": "From government district crop statistics"
+      "regionalSource": "From government district crop statistics",
+      "regionalCropsNearby": "Crops grown in your area",
+      "regionalSourceNearby": "From fields of farmers near you"
     },
     "location": {
       "title": "Location",
