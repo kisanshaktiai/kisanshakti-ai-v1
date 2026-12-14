@@ -1,4 +1,12 @@
 // CHANGE LOG (newest first)
+// 2026-12-07 — Field water check: a water question (intent scoped to `irrigation`) now carries the land's
+//   own water records (decision/field-water-check.ts: rain, the live irrigation alert's verdict and
+//   satellite check, the last recorded watering) after the field facts or after the reply / advisor card.
+//   translateBlockChecked() is the one block translator with the whole-token number check. The
+//   "understood, no rule" first line now speaks for schedule rules only. A classified question with no
+//   direct-lane scope also gets the "understood, no rule" reply (not the "not understood" text).
+// 2026-12-04 12:45 UTC — Safety-net audit insert maps response_source to the four values the
+//   ai_chat_audit_logs check constraint accepts (same mapping as agents/audit-logger.ts); no decision changes.
 // Change-log entries before 2026-12-01 for this file are kept in docs/changelog/ai-agriculture-chat/index.md (moved 2026-12-12 to keep the function under the deploy size limit; no code changed).
 const BUILD_TAG = "ai-agri-chat::canonical-context-exit::2026-08-04T18:40Z";
 console.log(`[ai-agriculture-chat] BOOT ${BUILD_TAG}`);
@@ -51,6 +59,8 @@ import { recordDecisionForDiagnosis } from './photo/perception-engine.ts';
 import { getRuntimeTraceCollector, resetRuntimeTraceCollector } from './runtime/runtime-trace-collector.ts';
 import { ensureObservationSelectorContract, attemptDbClarificationRescue } from './runtime/observation-selector-contract.ts';
 import { getSessionSSOT } from './runtime/session-ssot.ts';
+import { selectSchedulePosition, type SchedulePosition } from './decision/context-rule-selector.ts';
+import { loadFieldWaterCheck } from './decision/field-water-check.ts';
 
 
 // CANONICAL ADVISORY: Build structured advisory JSON for frontend rendering
@@ -334,6 +344,17 @@ async function persistRuntimeTraceSafetyNet(params: {
 
     if (_auditUpdateError || !_auditRows || _auditRows.length === 0) {
       const _safeLang = ['mr', 'hi', 'en'].includes(params.detectedLanguage) ? params.detectedLanguage : 'en';
+      // 2026-12-04: ai_chat_audit_logs.response_source accepts only four values (DB check constraint).
+      // Sources such as KNOWLEDGE_PLANE were written raw here and the whole audit row was rejected.
+      // Same mapping as normalizeAuditResponseSource in agents/audit-logger.ts.
+      const _rawSource = String(params.responseSource || '').toUpperCase();
+      const _safeSource: 'SYMBOLIC_TEMPLATE' | 'LLM_FORMATTED' | 'CLARIFICATION' | 'ERROR' =
+        !_rawSource
+          ? (params.responseType === 'CLARIFICATION_QUESTION' || params.responseType === 'clarification' ? 'CLARIFICATION' : 'SYMBOLIC_TEMPLATE')
+          : _rawSource === 'LLM_FORMATTED' ? 'LLM_FORMATTED'
+          : _rawSource.includes('CLARIF') ? 'CLARIFICATION'
+          : (_rawSource.includes('ERROR') || _rawSource.includes('FAILED')) ? 'ERROR'
+          : 'SYMBOLIC_TEMPLATE';
       const _auditInsertData: Record<string, any> = {
         turn_id: `runtime_trace_${_rtc.header.execution_id}`,
         session_id: params.sessionId || `runtime_trace_${_rtc.header.execution_id}`,
@@ -360,9 +381,7 @@ async function persistRuntimeTraceSafetyNet(params: {
         actions_filtered_out: [],
         validation_passed: true,
         validation_errors: [],
-        response_source:
-          params.responseSource ||
-          (params.responseType === 'CLARIFICATION_QUESTION' || params.responseType === 'clarification' ? 'CLARIFICATION' : 'SYMBOLIC_TEMPLATE'),
+        response_source: _safeSource,
         response_language_match: true,
         processing_time_ms: Date.now() - params.startTime,
         agents_used: params.agentsUsed ?? [],
@@ -1314,6 +1333,11 @@ serve(async (req) => {
     let _priorAskedObservationKeys: string[] = Array.isArray((sessionState as any)?.asked_observation_keys)
       ? ((sessionState as any).asked_observation_keys as string[]).map((k) => String(k).trim().toLowerCase()).filter(Boolean)
       : [];
+    // 2026-12-04: confirmed-observation ledger loaded the same way, so the fresh-question
+    // reset below can bound it to the current question (see CONFIRMED_LEDGER_RESET).
+    let _priorConfirmedObservationKeys: string[] = Array.isArray((sessionState as any)?.confirmed_observation_keys)
+      ? ((sessionState as any).confirmed_observation_keys as string[]).map((k) => String(k).trim().toLowerCase()).filter(Boolean)
+      : [];
 
     // FIX E2 (2026-07-28): Fresh-query state reset.
     {
@@ -1332,8 +1356,12 @@ serve(async (req) => {
 
         '',
       ).toUpperCase();
+      // 2026-12-06 — a typed question sent while old options were still pending is also fresh: the
+      // orchestrator's NewQueryDetector already cleared that stale clarification for this turn
+      // (live case: wheat, 4 options pending since 3 days, new fertiliser question, ledger kept at 30).
+      const _staleClarificationCleared = (orch as any)?.__staleClarificationClearedThisTurn === true;
       const _isFreshDiagnosticQuery =
-        (_loadedPendingOptions === 0) &&
+        (_loadedPendingOptions === 0 || _staleClarificationCleared) &&
         !Array.isArray(_tapKeys) &&
         (metadata as any)?.optionSelected !== true &&
         _intentCodeForReset !== 'CLARIFICATION_REPLY' &&
@@ -1347,6 +1375,20 @@ serve(async (req) => {
         _clarificationRoundCounter = 0;
         _priorAskedObservationKeys = [];
         // Do NOT clear pending_clarification_observation_keys itself — that
+      }
+      // 2026-12-04 — CONFIRMED_LEDGER_RESET. The confirmed-observation ledger only ever grew:
+      // every observation the farmer confirmed in any earlier question of this session was
+      // carried into each later option tap as if confirmed now (live case: 2 observations
+      // tapped, 80 old ones counted, and the prescription gate's low-confidence block was
+      // overridden as "strong confirmed evidence"). A fresh question starts a new evidence
+      // set, by the same test FIX E2 already uses for the asked-keys ledger. The ledger is
+      // read only by option-tap continuation turns, which are never "fresh".
+      if (_isFreshDiagnosticQuery && _priorConfirmedObservationKeys.length > 0) {
+        console.log(
+          `[CONFIRMED_LEDGER_RESET] trace=${traceId} reason=fresh_diagnostic_query ` +
+          `prior_confirmed=${_priorConfirmedObservationKeys.length} intent=${_intentCodeForReset || 'UNKNOWN'}`,
+        );
+        _priorConfirmedObservationKeys = [];
       }
     }
     try {
@@ -2578,6 +2620,47 @@ serve(async (req) => {
     // a confident-looking generic answer. Emit an honest, DB-sourced message
     // ALREADY IN THE FARMER'S LANGUAGE (system_config not_understood_<lang>)
     // so forceTranslate never has to run. No agronomy is asserted here.
+    // 2026-12-06 — English rule texts (decision_rules.action_text) rendered by the schedule-position
+    // reply below. They are database text, so the dosage provenance gate further down counts them as
+    // DB-backed; without this any Latin-digit dose in that reply was "unbacked" and the reply was
+    // replaced by the validation-failure fallback.
+    let _schedulePositionDbText = '';
+    // 2026-12-07 — FIELD WATER CHECK. A water question (intent scoped to `irrigation`) reads the
+    // land's own water records (decision/field-water-check.ts) on every path. It is placed after
+    // the field facts in the "understood, no rule" reply below; on any other path it is added after
+    // the reply text and as the first advisor-card note (further down, after the card is built).
+    let _waterCheck: { header: string; blocks: string[]; placed: boolean } | null = null;
+    try {
+      const _ws: any = getSessionSSOT(orchestratorResponse, orch);
+      // 2026-12-13 — not on the turn where the farmer answers a card: the check was shown with the question,
+      // and the answer can contradict it (live 12 Dec, wheat: "yellowing after waterlogging" was followed by
+      // "the soil is drying, give water in 1–2 days"). Same signal the session transition reads below.
+      const _cardAnswerTurn =
+        ((orchestratorResponse as any)?.session_state_update
+          ?? (orchestratorResponse.metadata as any)?.session_state_update
+          ?? (orchestratorResponse.decision_output as any)?.metadata?.session_state_update)?.clarification_answered === true;
+      if (_cardAnswerTurn) console.log(`[FIELD_WATER_CHECK_SKIP][${traceId}] reason=card_answer_turn intent=${_ws?.intent_code ?? 'none'}`);
+      if (_ws?.land_id && _ws?.intent_code && !_cardAnswerTurn) {
+        const _wl = (detectedLanguage || 'en').toLowerCase();
+        const _wc = await loadFieldWaterCheck(supabase, {
+          landId: _ws.land_id,
+          intentCode: _ws.intent_code,
+          language: _wl,
+          cropLabel: _ws.crop_code ?? null,
+          traceId,
+        });
+        if (_wc) {
+          const _wai = { db: supabase, farmerId: finalFarmerId, traceId };
+          const [_wHeader, ..._wBlocks] = await Promise.all([
+            translateBlockChecked(_wc.header, _wl, _wai, 'FIELD_WATER_CHECK'),
+            ..._wc.blocks.map((b) => (b.localized ? Promise.resolve(b.text) : translateBlockChecked(b.text, _wl, _wai, 'FIELD_WATER_CHECK'))),
+          ]);
+          _waterCheck = { header: _wHeader, blocks: _wBlocks, placed: false };
+        }
+      }
+    } catch (_wcErr) {
+      console.warn(`[FIELD_WATER_CHECK_SKIP][${traceId}] err=${(_wcErr as Error).message}`);
+    }
     try {
       const _zc: any = orchestratorResponse as any;
       const _noActions = !Array.isArray(actions_returned) || actions_returned.length === 0;
@@ -2590,6 +2673,63 @@ serve(async (req) => {
       if (_noActions && _noDecision && _noOptions && _noCodes) {
         const _lang = (detectedLanguage || 'en').toLowerCase();
         let _msg: string | null = null;
+        // 2026-12-06 — UNDERSTOOD, BUT NO RULE FOR TODAY'S STAGE. A direct question the brain
+        // classified (its intent has a direct_intent_rule_scope row) is NOT "not understood".
+        // Reply with the field facts and the schedule position read from decision_rules
+        // (nearest in-scope row before today, nearest after). Nothing is offered as today's action.
+        let _positionReply: string | null = null;
+        try {
+          const _zs: any = getSessionSSOT(orchestratorResponse, orch);
+          if (_zs?.crop_code && _zs?.intent_code && _zs?.land_id) {
+            const { data: _regRow } = await supabase
+              .from('v_land_region').select('region_code').eq('land_id', _zs.land_id).maybeSingle();
+            const _pos = await selectSchedulePosition(supabase, {
+              cropCode: _zs.crop_code,
+              growthStage: _zs.growth_stage,
+              das: _zs.days_since_sowing,
+              cultivationMethod: _zs.cultivation_method ?? null,
+              regionCode: (_regRow as any)?.region_code ?? null,
+              intentCode: _zs.intent_code,
+              traceId,
+            });
+            // 2026-12-07 — a classified question whose type has no direct-lane scope (for example a
+            // symptom question on a crop with no rows yet) is also "understood, nothing in the records":
+            // it gets the same honest reply with the field facts, never the "not understood" text.
+            const _intentKnown = String(_zs.intent_code).trim().toUpperCase() !== 'UNKNOWN';
+            if (_pos.in_scope || _intentKnown) {
+              const _blocks = buildSchedulePositionReply(_zs, _pos);
+              // English-only text — forceTranslateResponse() handles localization. Each block is
+              // translated on its own (in parallel) and kept only when every number survives as a
+              // whole token; a failed block is retried once, then left in English.
+              const _trOne = (_b: string): Promise<string> =>
+                translateBlockChecked(_b, _lang, { db: supabase, farmerId: finalFarmerId, traceId }, 'UNDERSTOOD_NO_RULE');
+              const _outBlocks = await Promise.all(_blocks.map(_trOne));
+              const _en = _blocks.join('\n\n');
+              _schedulePositionDbText = _en;
+              // 2026-12-07 — a water question gets the field water check right after the field facts.
+              const _waterOut = _waterCheck ? [_waterCheck.header, ..._waterCheck.blocks] : [];
+              if (_waterCheck) _waterCheck.placed = true;
+              const _out = [_outBlocks[0], ..._waterOut, ..._outBlocks.slice(1)].filter(Boolean).join('\n\n');
+              _positionReply = _out;
+              console.warn(
+                `[UNDERSTOOD_NO_RULE][${traceId}] intent=${_zs.intent_code} crop=${_zs.crop_code} stage=${_zs.growth_stage} ` +
+                  `das=${_zs.days_since_sowing} categories=${_pos.categories.join(',')} rows_in_scope=${_pos.rows_in_scope} ` +
+                  `previous=${_pos.previous.map((i) => i.rule_id).join(',') || 'none'} ` +
+                  `next=${_pos.next.map((i) => i.rule_id).join(',') || 'none'} lang=${_lang} translated=${_outBlocks.join('\n\n') !== _en} ` +
+                  `water_blocks=${_waterOut.length}`,
+              );
+            }
+          }
+        } catch (_posErr) {
+          console.warn(`[UNDERSTOOD_NO_RULE_SKIP][${traceId}] err=${(_posErr as Error).message}`);
+        }
+        if (_positionReply) {
+          responseContent = _positionReply;
+          try { (orchestratorResponse as any)._skipForceTranslate = true; } catch { /* noop */ }
+          // The text is an advisory note. The orchestrator's own type for an empty turn can be
+          // PHOTO_REQUEST (seen live), which would present this reply as a request for a photo.
+          (orchestratorResponse as any).type = 'ADVISORY_RESPONSE';
+        } else {
         try {
           const { data: _rows } = await supabase
             .from('system_config')
@@ -2611,6 +2751,7 @@ serve(async (req) => {
           try { (orchestratorResponse as any)._skipForceTranslate = true; } catch { /* noop */ }
         }
         (orchestratorResponse as any).type = 'CLARIFICATION_NEEDED';
+        }
       }
     } catch (_zcErr) {
       console.warn(`[ZERO_CODE_GUARD_SKIP][${traceId}] err=${(_zcErr as Error).message}`);
@@ -2662,6 +2803,7 @@ serve(async (req) => {
     try {
       const _dbCorpus = JSON.stringify(actions_returned ?? [])
         .concat(JSON.stringify(orchestratorResponse.decision_output ?? {}))
+        .concat(JSON.stringify(_schedulePositionDbText))
         .toLowerCase()
         .replace(/\s+/g, '');
       const _doseRe = /(\d+(?:[.,]\d+)?)\s*(ml|l|litre|liter|g|kg|gm|gram)\b/gi;
@@ -2781,7 +2923,7 @@ serve(async (req) => {
           const { buildAdvisorCard } = await import('./agents/advisor-card.ts');
           const { lookupMarketProductDetails } = await import('./agents/market-product-lookup.ts');
           const _ai = _d.primary_decision?.application_details?.active_ingredient || null;
-          const _prods = _ai ? await lookupMarketProductDetails(supabase, _ai, detectedLanguage) : [];
+          const _prods = _ai ? await lookupMarketProductDetails(supabase, _ai, detectedLanguage, 6, finalTenantId) : [];
           // the explainer's model chain comes from the AI model registry (task brain.explain); the
           // service-role client reads the route and writes the usage ledger for this farmer.
           const { explainerLLM: _explainerLLM } = await import('./agents/llm-response-formatter.ts');
@@ -2791,10 +2933,7 @@ serve(async (req) => {
             llm: (system: string, user: string) => _explainerLLM(system, user, { db: supabase, farmerId: finalFarmerId, traceId: _explainTrace }),
             landContext: (orchestratorResponse as any)?.land_context
               ?? (orchestratorResponse as any)?.decision_output?.land_context
-              ?? (orchestratorResponse as any)?.metadata?.land_context
-              // 2026-11-30 — recovered-primary turns carry the land only on dataAudit.land (same object stored as
-              // decision_brain_data.land_context below); without it the card had crop/stage/das/area = null.
-              ?? (orchestratorResponse as any)?.dataAudit?.land ?? null,
+              ?? (orchestratorResponse as any)?.metadata?.land_context ?? null,
             greetingFallback: getUiString('chat.greeting', detectedLanguage),
             products: _prods, traceId: (orchestratorResponse.metadata as any)?.trace_id,
           });
@@ -2809,6 +2948,26 @@ serve(async (req) => {
           ...(advisorCard.how_lines ?? []), ...(advisorCard.extras ?? []).map((e: any) => e?.text).filter(Boolean)]
           .filter((x: unknown) => typeof x === 'string' && String(x).trim()).join('\n\n');
         if (_cardText.trim()) { console.log(`   🗣️ [CARD_IS_CONTENT] ${advisorCard.source.explained_by}`); responseContent = _cardText; }
+      }
+
+      // 2026-12-07 — FIELD WATER CHECK on every path except the "understood, no rule" reply (which
+      // placed it already): after the reply text, and as the first advisor-card note, because the
+      // app shows the card instead of the text when a card exists.
+      if (_waterCheck && !_waterCheck.placed) {
+        try {
+          const _wText = _waterCheck.blocks.join('\n\n');
+          responseContent = [String(responseContent ?? '').trim(), _waterCheck.header, _wText].filter(Boolean).join('\n\n');
+          if (advisorCard && typeof advisorCard === 'object') {
+            advisorCard.extras = [
+              { title: _waterCheck.header, text: _wText },
+              ...(Array.isArray(advisorCard.extras) ? advisorCard.extras : []),
+            ];
+          }
+          _waterCheck.placed = true;
+          console.log(`[FIELD_WATER_CHECK_PLACED][${traceId}] after_reply=true card=${!!advisorCard}`);
+        } catch (_wpErr) {
+          console.warn(`[FIELD_WATER_CHECK_SKIP][${traceId}] place err=${(_wpErr as Error).message}`);
+        }
       }
 
       // Store assistant response with language-appropriate content
@@ -3033,14 +3192,18 @@ serve(async (req) => {
       (orchestratorResponse.decision_output as any)?.metadata?.clarification_resolved === true;
     
     // P0-3 FIX: Extract lockedCropContext for session persistence.
+    // 2026-12-04: this turn's land data audit comes first. The response metadata only echoes
+    // the context the session sent in, so preferring it re-saved an old stage on every turn
+    // (live case: session kept "nursery / day 20" while the land was "transplanting / day 27").
     const candidateLockedCropContextFromResponse =
-      (orchestratorResponse.decision_output as any)?.metadata?.lockedCropContext ||
-      (orchestratorResponse.metadata as any)?.lockedCropContext ||
       (orchestratorResponse.dataAudit?.land?.found ? {
         crop_name: orchestratorResponse.dataAudit.land.current_crop,
         growth_stage: orchestratorResponse.dataAudit.land.growth_stage,
         days_since_sowing: orchestratorResponse.dataAudit.land.days_since_sowing
-      } : null);
+      } : null) ||
+      (orchestratorResponse.decision_output as any)?.metadata?.lockedCropContext ||
+      (orchestratorResponse.metadata as any)?.lockedCropContext ||
+      null;
 
     const priorLockedCropContext = sessionState?.lockedCropContext || null;
 
@@ -3063,6 +3226,7 @@ serve(async (req) => {
           .from('crop_schedules')
           .select('sowing_date')
           .eq('land_id', landId)
+          .eq('is_active', true) // 2026-12-04: only the active schedule; an inactive one gave a wrong day count
           .not('sowing_date', 'is', null)
           .order('sowing_date', { ascending: false })
           .limit(1);
@@ -3220,11 +3384,18 @@ serve(async (req) => {
     ].slice(-10); // Keep last 10 problems
 
     // ── CUMULATIVE SYMBOLIC EVIDENCE LEDGERS (2026-07-27) ──────────────────
-    const _turnConfirmedKeys: string[] = Array.isArray((orch as any)?._lastRealObservations)
-      ? ((orch as any)._lastRealObservations as any[]).map((o) => String(o ?? '').trim().toLowerCase()).filter(Boolean)
+    // 2026-12-06 — _lastRealObservations also holds CANDIDATE and SYNTHETIC codes (it is an audit
+    // count). Saving it here recorded codes the farmer never confirmed as "confirmed" (live case: a
+    // fertiliser question with no symptom words saved confirmed=11). When the orchestrator exposes
+    // its CONFIRMED+EXTRACTED set for this turn, that set is the one persisted.
+    const _turnConfirmedSource: any[] | null = Array.isArray((orch as any)?._lastConfirmedObservationCodes)
+      ? (orch as any)._lastConfirmedObservationCodes
+      : (Array.isArray((orch as any)?._lastRealObservations) ? (orch as any)._lastRealObservations : null);
+    const _turnConfirmedKeys: string[] = _turnConfirmedSource
+      ? _turnConfirmedSource.map((o) => String(o ?? '').trim().toLowerCase()).filter(Boolean)
       : [];
     const cumulativeConfirmedObservationKeys = Array.from(new Set([
-      ...(((sessionState as any)?.confirmed_observation_keys ?? []) as string[]).map((k) => String(k).trim().toLowerCase()),
+      ..._priorConfirmedObservationKeys,
       ..._turnConfirmedKeys,
     ])).filter(Boolean);
     const cumulativeAskedObservationKeys = Array.from(new Set([
@@ -3499,11 +3670,14 @@ function verifyTranslationFidelity(
   const norm = (s: string) => toAsciiDigits(s).toLowerCase().replace(/\s+/g, '');
   const translatedNorm = norm(translated);
 
+  // 2026-12-06 — the number is compared as a WHOLE token. The substring test used before accepted
+  // "200 g" rewritten as "2000 g" (live case: Azotobacter 200 g per acre shown as 2000 g).
+  const translatedNumbers = new Set(numberTokensOf(translated));
   for (const dose of originalDoses) {
-    if (!translatedNorm.includes(norm(dose))) {
+    {
       // Unit words may legitimately localize; the NUMBER must never change.
-      const num = dose.match(/\d+(?:[.,]\d+)?/)?.[0];
-      if (!num || !translatedNorm.includes(num)) {
+      const num = numberTokensOf(dose)[0];
+      if (!num || !translatedNumbers.has(num)) {
         console.error(`🚨 [TRANSLATION_FIDELITY] dosage token lost/mutated: "${dose}" — falling back to untranslated advisory`);
         return false;
       }
@@ -3526,12 +3700,83 @@ function verifyTranslationFidelity(
 }
 
 
+// 2026-12-06 — reply for a direct question that was understood but has no rule for today's stage.
+// English-only — forceTranslateResponse() handles localization at runtime. Every agronomic sentence
+// is a decision_rules.action_text; this function adds field facts, labels and the timing reason
+// (how far the rule's own stage is from today, from crop_stage_master / the rule's age window).
+// Returned as separate blocks so each one is translated and number-checked on its own.
+function buildSchedulePositionReply(
+  ssot: { crop_code?: string | null; growth_stage?: string | null; days_since_sowing?: number | null },
+  pos: SchedulePosition,
+): string[] {
+  const label = (v: unknown) => String(v ?? '').replace(/_/g, ' ').trim();
+  const das = typeof ssot.days_since_sowing === 'number' ? ssot.days_since_sowing : null;
+  const nowStage = label(ssot.growth_stage);
+  const blocks: string[] = [];
+  const facts = [label(ssot.crop_code), nowStage ? `stage ${nowStage}` : '',
+    das !== null ? `day ${das}` : ''].filter(Boolean).join(', ');
+  // 2026-12-07 — "schedule advice" / "schedule task": a water question now also carries the field
+  // water check (its own verdict), so this line speaks only for the schedule rules.
+  blocks.push(`Your field: ${facts}.\nThere is no verified schedule advice in our records for this stage of the crop today, so no schedule task is due today.`);
+  for (const i of pos.previous) {
+    const ago = das !== null ? das - i.position_das : null;
+    const why = [
+      `Earlier in the schedule, at the ${label(i.stage)} stage.`,
+      ago !== null && ago > 0 ? `Its recommended time started about ${ago} days ago.` : '',
+      nowStage ? `Your crop is now at the ${nowStage} stage.` : '',
+    ].filter(Boolean).join(' ');
+    blocks.push(`${why}\n${i.action_text}`);
+  }
+  for (const i of pos.next) {
+    const ahead = das !== null ? i.position_das - das : null;
+    const why = [
+      `Next in the schedule, at the ${label(i.stage)} stage, from about day ${i.position_das}.`,
+      ahead !== null && ahead > 0 ? `Your crop reaches it in about ${ahead} days, so it is not due yet.` : '',
+    ].filter(Boolean).join(' ');
+    blocks.push(`${why}\n${i.action_text}`);
+  }
+  if (pos.next.length === 0) blocks.push('Verified advice for a later stage is not in our records yet.');
+  if (pos.previous.length > 0 || pos.next.length > 0) {
+    blocks.push('These schedule lines are shown for reference only. They are not advice to apply today.');
+  }
+  return blocks;
+}
+
+// Every number in a text as a normalised whole token: native digits → ASCII, thousands commas
+// removed, "4.0" and "4" equal. Used so a translated number is matched exactly, never as a substring.
+function numberTokensOf(text: string): string[] {
+  const raw = toAsciiDigits(String(text ?? '')).match(/\d+(?:,\d{3})*(?:\.\d+)?/g) ?? [];
+  return raw.map((t) => {
+    const n = Number(t.replace(/,/g, ''));
+    return Number.isFinite(n) ? String(n) : t.replace(/,/g, '');
+  });
+}
+
+// 2026-12-07 — one English block → the farmer's language, kept only when every number survives as a
+// whole token; retried once, then left in English. Shared by the schedule-position reply and the
+// field water check (same rule as before, moved out of the branch so both use one copy).
+async function translateBlockChecked(
+  block: string,
+  lang: string,
+  ai: { db: AITaskCall['db']; farmerId?: string | null; traceId?: string | null },
+  tag: string,
+): Promise<string> {
+  if (!block || lang === 'en') return block;
+  for (let _try = 0; _try < 2; _try++) {
+    const _t = await forceTranslateResponse(block, lang, ai);
+    if (_t !== block && verifyKnowledgeTranslationFidelity(block, _t)) return _t;
+  }
+  console.warn(`[${tag}][${ai.traceId ?? 'n/a'}] block kept in English (translation failed the number check twice)`);
+  return block;
+}
+
 function verifyKnowledgeTranslationFidelity(original: string, translated: string): boolean {
   if (typeof original !== 'string' || typeof translated !== 'string' || !translated.trim()) return false;
-  const numberTokens = toAsciiDigits(original).match(/\d+(?:[.,]\d+)?/g) ?? [];
-  const translatedNorm = toAsciiDigits(translated).replace(/[\s,]/g, '');
+  // 2026-12-06 — whole-token comparison (see numberTokensOf); a substring test let 200 pass as 2000.
+  const numberTokens = numberTokensOf(original);
+  const translatedNumbers = new Set(numberTokensOf(translated));
   for (const token of numberTokens) {
-    if (!translatedNorm.includes(token.replace(/,/g, ''))) {
+    if (!translatedNumbers.has(token)) {
       console.error(`[KNOWLEDGE_TRANSLATION_FIDELITY] numeric token lost: ${token}`);
       return false;
     }

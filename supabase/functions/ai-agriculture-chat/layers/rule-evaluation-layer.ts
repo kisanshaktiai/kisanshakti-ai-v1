@@ -1,4 +1,5 @@
 // CHANGE LOG (newest first)
+//   2026-12-04 12:30 UTC — Legacy fact builder: missing 24-hour rain gives recent_rain=false and soil_moisture_estimated='UNKNOWN' instead of treating it as 0 mm ('DRY').
 //   2026-09-26 16:15 UTC — Filled previously-missing required SymbolicFact fields (all_observations, has_pest_evidence, soil micronutrient ppm fields) with safe defaults in the legacy non-authoritative fact-builder branch so the literal satisfies SymbolicFact (type-only; this branch never sourced those values before either).
 // RULE EVALUATION LAYER - Layer 3 in 5-Layer Symbolic Brain Architecture
 
@@ -331,8 +332,11 @@ function buildFactsFromInput(
     ndvi_status: calculateNDVIStatus(landState?.ndvi.latest_value),
     temperature: landState?.weather.temperature ?? null,
     humidity: landState?.weather.humidity ?? null,
-    recent_rain: (landState?.weather.rainfall_last_24h || 0) > 5,
-    soil_moisture_estimated: estimateSoilMoisture(landState?.weather.rainfall_last_24h || 0),
+    // 2026-12-04: rain that is not known is "not evaluated", never 0.
+    recent_rain: typeof landState?.weather.rainfall_last_24h === 'number' && landState.weather.rainfall_last_24h > 5,
+    soil_moisture_estimated: typeof landState?.weather.rainfall_last_24h === 'number'
+      ? estimateSoilMoisture(landState.weather.rainfall_last_24h)
+      : 'UNKNOWN',
     
     // Soil facts
     soil_n: landState?.soil.nitrogen_kg_per_ha ?? null,

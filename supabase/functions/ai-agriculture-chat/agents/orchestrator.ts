@@ -9,6 +9,14 @@
 //   observation list; the answer carries the winning hypothesis's confidence; a no-rule result keeps the
 //   farmer's confirmed signs so they are not asked again; the two graph-gap question texts come from
 //   system_config.clarification_intro_<lang> instead of text written in this file. Live trace_mxhu1hdk_ypx8vz.
+// 2026-12-04 13:40 UTC — Canonical state receives the weather loaded for the turn (temperature, humidity,
+//   rain probability, reading time); before, it read fusedIntelligence.weather_data, which is never set.
+// 2026-12-04 12:30 UTC — fetchWeatherDataUncached reads the land's weather cell through loadLandCellWeather
+//   (weather_observations / weather_forecasts / land_weather_state by lands.cell_key); the 2-decimal key and
+//   nearest-record search on the expiring weather_current cache are removed; unknown rain is null, not 0.
+// 2026-12-03 17:40 UTC — Land context carries the resolver's crop code as current_crop when the stored crop
+//   name is a display label that is not the code (intent scope / vocabulary / rules / crop names all key on
+//   the code); knowledge-plane exit returns the full data audit instead of the land block only.
 // Change-log entries before 2026-12-01 for this file are kept in docs/changelog/ai-agriculture-chat/agents__orchestrator.md (moved 2026-12-12 to keep the function under the deploy size limit; no code changed).
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
 import { AsyncLocalStorage } from 'node:async_hooks';
@@ -329,6 +337,7 @@ import {
   loadAuthoritativeLandState,
   calculateDecisionConfidence,
   generateMissingDataQuestions,
+  loadLandCellWeather,
   type AuthoritativeLandState 
 } from '../decision/authoritative-state-loader.ts';
 
@@ -2278,6 +2287,9 @@ export class AIAgentOrchestrator {
           
           // CLEAR pending options - this is a NEW query, not an option selection
           pendingOptionsCount = 0;
+          // 2026-12-06: tell index.ts this turn is a fresh question, so its evidence-ledger
+          // reset (FIX E2 / CONFIRMED_LEDGER_RESET) also runs when stale options were pending.
+          (this as any).__staleClarificationClearedThisTurn = true;
           if (options.sessionState) {
             options.sessionState.pendingClarificationOptions = undefined;
             (options.sessionState as any).pendingClarificationScope = undefined;
@@ -4479,17 +4491,8 @@ export class AIAgentOrchestrator {
             return {
               type: 'DECISION_PROVIDED',
               session_id: sessionId,
-              dataAudit: landContext
-                ? {
-                    land: {
-                      found: true,
-                      land_id: landContext.land_id ?? null,
-                      current_crop: landContext.current_crop ?? null,
-                      growth_stage: landContext.growth_stage ?? null,
-                      days_since_sowing: landContext.days_since_sowing ?? null,
-                    },
-                  }
-                : undefined,
+              // 2026-12-03 — full data audit (land, soil, NDVI, schedule, weather), same builder as the other exits.
+              dataAudit: landContext ? this.buildDataAudit(landContext, await weatherPromise) : undefined,
               communication: {
                 message_id: crypto.randomUUID(),
                 decision_id: knowledgeDecisionId,
@@ -5039,8 +5042,24 @@ export class AIAgentOrchestrator {
       // PHASE-9.1-FIX PATCH 3: Use LOCKED crop context if available (from previous clarification)
       let cropContextAuthority: CropContextAuthority | null = null;
       
-      if (lockedCropContext && lockedCropContext.crop_name) {
-        // PATCH 3: Reuse locked context - this is the authoritative source during clarification
+      // 2026-12-06: this turn's land context is read from the database on every turn and is the
+      // authority. The session copy was preferred before, so a copy saved days ago kept feeding an
+      // old stage / day count into the pipeline (live cases: brinjal "nursery, DAS 20" for a
+      // transplanted crop at day 27; wheat DAS 3 at day 6). The session copy is now used only
+      // when this turn has no crop context of its own.
+      const _freshCropContextAuthority = landContext
+        ? buildCropContextFromLandContext({
+            current_crop: landContext.current_crop,
+            growth_stage: landContext.growth_stage,
+            days_since_sowing: landContext.days_since_sowing,
+            sowing_date: landContext.sowing_date,
+            expected_harvest_date: landContext.expected_harvest_date,
+            crop_variety: landContext.crop_variety,
+            crop_data_source: landContext.crop_data_source
+          })
+        : null;
+      if (!_freshCropContextAuthority && lockedCropContext && lockedCropContext.crop_name) {
+        // PATCH 3: Reuse locked context - only when this turn carries no land crop context
         console.log(`      🔐 Using LOCKED CropContext: ${lockedCropContext.crop_name}`);
         cropContextAuthority = {
           crop_name: lockedCropContext.crop_name,
@@ -5050,15 +5069,7 @@ export class AIAgentOrchestrator {
         };
       } else if (landContext) {
         // Build fresh from land context (crop_schedules is the authoritative source)
-        cropContextAuthority = buildCropContextFromLandContext({
-          current_crop: landContext.current_crop,
-          growth_stage: landContext.growth_stage,
-          days_since_sowing: landContext.days_since_sowing,
-          sowing_date: landContext.sowing_date,
-          expected_harvest_date: landContext.expected_harvest_date,
-          crop_variety: landContext.crop_variety,
-          crop_data_source: landContext.crop_data_source
-        });
+        cropContextAuthority = _freshCropContextAuthority;
         
         // PATCH 3: Lock this context for future clarification turns
         if (cropContextAuthority) {
@@ -5995,6 +6006,10 @@ export class AIAgentOrchestrator {
           .from(allObservationsForPreAuth)
           .filter((c) => isRealObservation(String(c)));
         (this as any)._lastRealObservations = _rc;
+        // 2026-12-06: the CONFIRMED+EXTRACTED set of this turn, for the session evidence ledger.
+        // _lastRealObservations above also counts CANDIDATE / SYNTHETIC codes and must not be
+        // persisted as farmer-confirmed evidence.
+        (this as any)._lastConfirmedObservationCodes = Array.from(confirmedObsCodes as Iterable<string>);
         try { ((this as any).__graphRuntimeState as GraphRuntimeState | undefined)?.setLastRealObservations(_rc); } catch {}
       } catch { /* audit-only, never throw */ }
       const cropDamageResult = detectCropDamageWithAuthority(
@@ -8333,6 +8348,20 @@ export class AIAgentOrchestrator {
           ? [..._graphTruthForBuild.canonical_observations]
           : [];
 
+        // 2026-12-04: the fusion result carries no weather_data field, so the canonical state
+        // never received the land's weather even when it was loaded. Pass the reading loaded for
+        // this turn (same per-turn value the data card shows). Unknown values stay undefined;
+        // the 24-hour rain is not passed as the 7-day rainfall this builder expects.
+        const _wxLoadedForCanonical: any = await weatherPromise;
+        const _canonicalWeather = (_wxLoadedForCanonical && !_wxLoadedForCanonical.is_default)
+          ? {
+              temperature: _wxLoadedForCanonical.current?.temperature_c ?? undefined,
+              humidity: _wxLoadedForCanonical.current?.humidity_percent ?? undefined,
+              rain_probability: _wxLoadedForCanonical.forecast_24h?.rain_probability_percent ?? undefined,
+              timestamp: _wxLoadedForCanonical.observation_time ?? undefined,
+            }
+          : undefined;
+
         canonicalState = buildCanonicalState({
           landContext,
           soilData: landContext?.soil_health,
@@ -8341,7 +8370,7 @@ export class AIAgentOrchestrator {
             trend: landContext.ndvi.ndvi_trend,
             captured_at: landContext.ndvi.captured_at
           } : undefined,
-          weatherData: fusedIntelligence.weather_data,
+          weatherData: fusedIntelligence.weather_data ?? _canonicalWeather,
           gddResult: gddResultForCanonical,
           farmerObservations: _realObsForBuild,
           nluOutput: nluOutput
@@ -11940,7 +11969,17 @@ export class AIAgentOrchestrator {
 
 
       // CRITICAL FIX: Prioritize crop_schedules, but FALLBACK to lands.current_crop
-      const effectiveCropName = cropSchedule?.crop_name || land.current_crop || null;
+      const storedCropName = cropSchedule?.crop_name || land.current_crop || null;
+      // 2026-12-03 — Crop key. Every DB lookup downstream (intent scope, crop vocabulary, decision rules,
+      // crop-names cache) matches lower(current_crop) against the crop code. When the stored name is a
+      // display label that is not the code, carry the resolver's crop code (crops.value) instead; the
+      // reply's crop name still comes from the crop-names cache by code. A stored name that already
+      // equals the code is passed through unchanged.
+      const resolvedCropCode = phenology?.crop_code ? String(phenology.crop_code).trim().toLowerCase() : null;
+      const effectiveCropName =
+        resolvedCropCode && String(storedCropName ?? '').trim().toLowerCase() !== resolvedCropCode
+          ? resolvedCropCode
+          : storedCropName;
       const effectiveCropVariety = cropSchedule?.crop_variety || null;
 
       // BiologicalState (when locked) is the sole authority for stage/DAS.
@@ -12339,16 +12378,20 @@ export class AIAgentOrchestrator {
   }
 
   private async fetchWeatherDataUncached(sessionId: string, landId?: string): Promise<any> {
-    // Weather data unavailable — return null values (no hardcoded defaults)
-    const defaultWeather = {
+    // 2026-12-04 — Weather is read by the land's own weather cell through the
+    // shared loader read (loadLandCellWeather). A fact that is not known stays
+    // null with a reason; it is never replaced by 0 or a default.
+    const unknownWeather = (reason: string) => ({
       is_default: true,
+      status: 'UNKNOWN' as const,
+      reason,
       confidence: 'LOW' as const,
       warning: 'Weather data unavailable — advisory based on general conditions only',
       current: {
         temperature_c: null as number | null,
         humidity_percent: null as number | null,
         wind_speed_kmh: null as number | null,
-        rainfall_last_24h_mm: 0
+        rainfall_last_24h_mm: null as number | null
       },
       forecast_24h: {
         rain_probability_percent: null as number | null,
@@ -12357,144 +12400,76 @@ export class AIAgentOrchestrator {
         wind_max_kmh: null as number | null
       },
       forecast_72h: []
-    };
-    
-    try {
-      // Try to get land coordinates for weather lookup
-      if (landId) {
-        const { data: land } = await this.supabase
-          .from('lands')
-          .select('center_lat, center_lon, district, state')
-          .eq('id', landId)
-          .single();
-        
-// @ts-ignore type-only widen (bulk pass 2026-09-26)
-        if (land?.center_lat && land?.center_lon) {
-// @ts-ignore type-only widen (bulk pass 2026-09-26)
-          const lat = Number(land.center_lat);
-// @ts-ignore type-only widen (bulk pass 2026-09-26)
-          const lon = Number(land.center_lon);
-          const locationKey = `${lat.toFixed(2)},${lon.toFixed(2)}`;
-          
-          // Strategy 1: Exact location_key match
-          let { data: weatherCurrent } = await this.supabase
-            .from('weather_current')
-            .select('temperature_celsius, humidity_percent, wind_speed_kmh, rain_1h_mm, rain_24h_mm, weather_main, weather_description, uv_index, cloud_cover_percent, feels_like_celsius, pressure_hpa, wind_direction_degrees, wind_gust_kmh, visibility_km, observation_time, location_key')
-            .eq('location_key', locationKey)
-            .order('observation_time', { ascending: false })
-            .limit(1)
-            .maybeSingle();
-          
-          // Strategy 2: Proximity search - find nearest weather record within ~50km
-          if (!weatherCurrent) {
-            console.log(`⚠️ [Orchestrator] No exact match for ${locationKey}, searching nearby records...`);
-            const latRange = 0.5; // ~55km
-            const lonRange = 0.5;
-            const { data: nearbyRecords } = await this.supabase
-              .from('weather_current')
-              .select('temperature_celsius, humidity_percent, wind_speed_kmh, rain_1h_mm, rain_24h_mm, weather_main, weather_description, uv_index, cloud_cover_percent, feels_like_celsius, pressure_hpa, wind_direction_degrees, wind_gust_kmh, visibility_km, observation_time, location_key, latitude, longitude')
-              .gte('latitude', lat - latRange)
-              .lte('latitude', lat + latRange)
-              .gte('longitude', lon - lonRange)
-              .lte('longitude', lon + lonRange)
-              .order('observation_time', { ascending: false })
-              .limit(5);
-            
-            if (nearbyRecords && nearbyRecords.length > 0) {
-              let closest = nearbyRecords[0];
-              let minDist = Infinity;
-              for (const rec of nearbyRecords) {
-// @ts-ignore type-only widen (bulk pass 2026-09-26)
-                const d = Math.sqrt(Math.pow((rec.latitude || 0) - lat, 2) + Math.pow((rec.longitude || 0) - lon, 2));
-                if (d < minDist) { minDist = d; closest = rec; }
-              }
-              weatherCurrent = closest;
-// @ts-ignore type-only widen (bulk pass 2026-09-26)
-              console.log(`✅ [Orchestrator] Found nearby weather at ${closest.location_key} (dist: ${(minDist * 111).toFixed(1)}km)`);
-            }
-          }
-          
-          if (weatherCurrent) {
-            const matchKey = (weatherCurrent as any).location_key || locationKey;
-            console.log(`🌤️ [Orchestrator] Using REAL weather data from weather_current (location_key: ${matchKey})`);
-            // Also fetch 24h forecast for rain probability
-            const { data: forecast } = await this.supabase
-              .from('weather_forecasts')
-              .select('temperature_celsius, temperature_min_celsius, temperature_max_celsius, rain_probability_percent, rain_amount_mm, wind_speed_kmh, wind_gust_kmh, weather_main')
-              .eq('location_key', matchKey)
-              .eq('forecast_type', 'daily')
-              .gte('forecast_time', new Date().toISOString())
-              .order('forecast_time', { ascending: true })
-              .limit(1)
-              .maybeSingle();
+    });
 
-            // Check weather freshness — flag stale data
-// @ts-ignore type-only widen (bulk pass 2026-09-26)
-            const obsTime = weatherCurrent.observation_time ? new Date(weatherCurrent.observation_time).getTime() : 0;
-            const ageHours = (Date.now() - obsTime) / (1000 * 60 * 60);
-            const isStale = ageHours > 6;
-            
-            return {
-              is_default: false,
-              data_source: 'weather_current',
-// @ts-ignore type-only widen (bulk pass 2026-09-26)
-              observation_time: weatherCurrent.observation_time,
-              confidence: isStale ? 'STALE' : 'HIGH',
-              ...(isStale ? { warning: `Weather data is ${Math.round(ageHours)}h old — accuracy may be reduced` } : {}),
-              current: {
-// @ts-ignore type-only widen (bulk pass 2026-09-26)
-                temperature_c: weatherCurrent.temperature_celsius ?? null,
-// @ts-ignore type-only widen (bulk pass 2026-09-26)
-                humidity_percent: weatherCurrent.humidity_percent ?? null,
-// @ts-ignore type-only widen (bulk pass 2026-09-26)
-                wind_speed_kmh: weatherCurrent.wind_speed_kmh ?? null,
-// @ts-ignore type-only widen (bulk pass 2026-09-26)
-                rainfall_last_24h_mm: weatherCurrent.rain_24h_mm ?? weatherCurrent.rain_1h_mm ?? 0,
-// @ts-ignore type-only widen (bulk pass 2026-09-26)
-                feels_like_c: weatherCurrent.feels_like_celsius,
-// @ts-ignore type-only widen (bulk pass 2026-09-26)
-                pressure_hpa: weatherCurrent.pressure_hpa,
-// @ts-ignore type-only widen (bulk pass 2026-09-26)
-                uv_index: weatherCurrent.uv_index,
-// @ts-ignore type-only widen (bulk pass 2026-09-26)
-                cloud_cover_percent: weatherCurrent.cloud_cover_percent,
-// @ts-ignore type-only widen (bulk pass 2026-09-26)
-                visibility_km: weatherCurrent.visibility_km,
-// @ts-ignore type-only widen (bulk pass 2026-09-26)
-                wind_direction_degrees: weatherCurrent.wind_direction_degrees,
-// @ts-ignore type-only widen (bulk pass 2026-09-26)
-                wind_gust_kmh: weatherCurrent.wind_gust_kmh,
-// @ts-ignore type-only widen (bulk pass 2026-09-26)
-                weather_condition: weatherCurrent.weather_main,
-// @ts-ignore type-only widen (bulk pass 2026-09-26)
-                weather_description: weatherCurrent.weather_description
-              },
-              forecast_24h: {
-// @ts-ignore type-only widen (bulk pass 2026-09-26)
-                rain_probability_percent: forecast?.rain_probability_percent ?? null,
-// @ts-ignore type-only widen (bulk pass 2026-09-26)
-                temperature_max_c: forecast?.temperature_max_celsius ?? null,
-// @ts-ignore type-only widen (bulk pass 2026-09-26)
-                temperature_min_c: forecast?.temperature_min_celsius ?? null,
-// @ts-ignore type-only widen (bulk pass 2026-09-26)
-                wind_max_kmh: forecast?.wind_gust_kmh ?? forecast?.wind_speed_kmh ?? null,
-// @ts-ignore type-only widen (bulk pass 2026-09-26)
-                rain_amount_mm: forecast?.rain_amount_mm ?? 0,
-// @ts-ignore type-only widen (bulk pass 2026-09-26)
-                weather_condition: forecast?.weather_main
-              },
-              forecast_72h: []
-            };
-          }
-        }
+    try {
+      if (!landId) {
+        console.log('🌤️ [Orchestrator] Weather unknown: no land selected');
+        return unknownWeather('NO_LAND');
       }
-      
-      // Fallback: Return reasonable defaults
-      console.log('🌤️ [Orchestrator] Using default weather data');
-      return defaultWeather;
+
+      const cw = await loadLandCellWeather(this.supabase, landId);
+      const fc = cw.forecast;
+      const forecast24h = {
+        rain_probability_percent: fc?.rain_probability_percent ?? null,
+        temperature_max_c: fc?.temperature_max_celsius ?? null,
+        temperature_min_c: fc?.temperature_min_celsius ?? null,
+        wind_max_kmh: fc?.wind_gust_kmh ?? fc?.wind_speed_kmh ?? null,
+        rain_amount_mm: fc?.rain_amount_mm ?? null,
+        weather_condition: fc?.weather_main ?? undefined
+      };
+
+      if (!cw.current) {
+        // No current reading for the cell. Rain and forecast are still carried
+        // when they exist, so a known fact is not thrown away with the unknown one.
+        console.log(`🌤️ [Orchestrator] Weather reading unknown for land ${landId} (reason: ${cw.reason ?? 'UNKNOWN'})`);
+        const unknown = unknownWeather(cw.reason ?? 'NO_OBSERVATION_FOR_CELL');
+        return {
+          ...unknown,
+          current: { ...unknown.current, rainfall_last_24h_mm: cw.rain_24h_mm },
+          rain_status: cw.rain_status,
+          rain_reason: cw.rain_reason,
+          rain_as_of: cw.rain_as_of,
+          forecast_status: cw.forecast_status,
+          forecast_24h: fc ? forecast24h : unknown.forecast_24h
+        };
+      }
+
+      const isStale = cw.status === 'STALE';
+      console.log(`🌤️ [Orchestrator] Using REAL weather data from ${cw.source} (location_key: ${cw.cell_key})`);
+      return {
+        is_default: false,
+        status: cw.status,
+        reason: cw.reason,
+        data_source: cw.source,
+        observation_time: cw.observed_at,
+        confidence: isStale ? 'STALE' : 'HIGH',
+        ...(isStale ? { warning: `Weather data is ${cw.age_hours}h old — accuracy may be reduced` } : {}),
+        rain_status: cw.rain_status,
+        rain_reason: cw.rain_reason,
+        rain_as_of: cw.rain_as_of,
+        forecast_status: cw.forecast_status,
+        current: {
+          temperature_c: cw.current.temperature_celsius,
+          humidity_percent: cw.current.humidity_percent,
+          wind_speed_kmh: cw.current.wind_speed_kmh,
+          rainfall_last_24h_mm: cw.rain_24h_mm,
+          feels_like_c: cw.current.feels_like_celsius,
+          pressure_hpa: cw.current.pressure_hpa,
+          uv_index: cw.current.uv_index,
+          cloud_cover_percent: cw.current.cloud_cover_percent,
+          visibility_km: cw.current.visibility_km,
+          wind_direction_degrees: cw.current.wind_direction_degrees,
+          wind_gust_kmh: cw.current.wind_gust_kmh,
+          weather_condition: cw.current.weather_main,
+          weather_description: cw.current.weather_description
+        },
+        forecast_24h: forecast24h,
+        forecast_72h: []
+      };
     } catch (error) {
       console.warn('⚠️ Weather fetch failed:', error);
-      return defaultWeather;
+      return unknownWeather('WEATHER_READ_FAILED');
     }
   }
   

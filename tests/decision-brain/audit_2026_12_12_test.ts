@@ -146,6 +146,12 @@ Deno.test('R2d stored wheat card: the "how" lines already said in how_to_fix / w
   assertEquals(c.extras.length, 1);
 });
 
+Deno.test('W1 index.ts: no field water check on a card-answer turn (source guard)', async () => {
+  const src = await Deno.readTextFile(new URL(`${BASE}/index.ts`, import.meta.url));
+  assert(src.includes('if (_ws?.land_id && _ws?.intent_code && !_cardAnswerTurn) {'), 'water check must be skipped when clarification_answered');
+  assert(src.includes('?.clarification_answered === true;'), 'skip signal is the session transition flag');
+});
+
 // ── 2026-12-13 second pass: the clarification builder hands the locked stage confidence to the graph ────────────────
 const hcb = await import(`${BASE}/decision/hypothesis-clarification-builder.ts`);
 async function builderGateLines(bio: any, trace: string): Promise<string> {

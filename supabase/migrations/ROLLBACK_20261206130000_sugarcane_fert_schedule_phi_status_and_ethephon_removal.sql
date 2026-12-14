@@ -1,0 +1,19 @@
+-- UNDO for 20261206130000 - run ONLY if you want the old rule text and status back.
+UPDATE public.decision_rules SET phi_status='PHI_REQUIRED_UNVERIFIED', phi_source=NULL, phi_verified_at=NULL
+ WHERE rule_id IN ('SC_FERT_SCHEDULE_GERMINATION_001','SC_FERT_SCHEDULE_TILLERING_001','SC_FERT_SCHEDULE_GRAND_GROWTH_001') AND phi_status='PHI_NOT_APPLICABLE';
+
+UPDATE public.decision_rules SET
+ action_text='MATURITY STAGE (150+ DAP) — NO NITROGEN. If potassium top-dress was missed at grand growth, apply MOP 25 kg/acre before 150 DAP only. For late-maturing or slow-maturing varieties: optional Ethephon 500 ppm foliar spray 30-45 days before planned harvest (2.5 ml Ethrel 39% per litre × 200L/acre in morning). Stop all irrigation 6-8 weeks before harvest to trigger sucrose loading. Monitor Brix weekly — target >18 Brix in field juice at harvest time.',
+ reason_text=replace(reason_text, 'directly reducing mill payment. [REGULATORY', 'directly reducing mill payment. Ethephon is an optional tool for yield improvement in late-maturing crops. [REGULATORY'),
+ chemical_class='Potassium chloride salt (MOP — if K top-dress needed); Ethylene releasing compound (Ethephon — maturity promoter, optional)',
+ knowledge_text='ICAR-SBI Maturity Stage Nutrition Protocol: (1) STOP ALL NITROGEN by 150 DAP — absolute rule. (2) STOP ALL FERTILIZER by 180 DAP. (3) STOP IRRIGATION 6-8 weeks before planned harvest — water stress triggers sucrose accumulation. (4) Optional: Ethephon 500 ppm at 30-45 days pre-harvest for varieties showing delayed maturity or green top. (5) Monitor: Brix reading from juice should be rising weekly — if Brix falling, extend growing period. Final CCS target: early-maturing varieties 10-11%, mid-season 11-12%, late-maturing 12-13%.',
+ mode_of_action=mode_of_action || ' Ethephon: degrades to ethylene in alkaline plant sap; ethylene promotes desiccation of outer leaf sheaths, increases stalk density, and activates sucrose-converting invertase suppression — net effect: sucrose content rises 0.5-1.0 unit CCS in 4-6 weeks post-spray.',
+ dosage_per_acre=dosage_per_acre || ' Maturity promoter (optional): Ethephon 500 ppm spray (2.5 ml Ethrel 39% per litre water, 200L per acre) at 30-45 days before harvest — improves CCS by 0.5-1.0 unit in late-maturing varieties.',
+ scientific_basis='ICAR-SBI maturity management research (2018-2022, n=35 farms): Ethephon at 500 ppm applied 30-45 days before harvest increased CCS by 0.7 units on average across early and mid-maturing varieties. No response in late-maturing varieties (>12 months) — sucrose already maximal. ' || scientific_basis,
+ active_ingredient=active_ingredient || ' Optional maturity promoter: Ethephon (2-chloroethyl phosphonic acid) 500 ppm — releases ethylene which promotes sucrose accumulation and natural desiccation.',
+ application_method=application_method || ' Ethephon spray (optional, 30-45 days pre-harvest): dissolve 2.5 ml Ethrel 39% in 1 litre water (= 500 ppm Ethephon), spray 200 litres per acre as fine mist covering full canopy in early morning. Do NOT spray if temperature >35°C — causes phytotoxicity. Do NOT apply if crop is water-stressed — exacerbates stress. Do NOT apply within 30 days of harvest as stalk water content drops excessively.',
+ water_volume_per_acre='200 litres per acre for Ethephon foliar spray (complete canopy coverage needed). ' || water_volume_per_acre,
+ research_paper_ref='Ethephon Application for Sugarcane Maturity Enhancement — ICAR-SBI Technical Bulletin 2021',
+ failure_indicators=array_append(failure_indicators, 'Ethephon scorch — temperature was too high at application'),
+ input_class='mixed_synthetic', phi_days=30, phi_status='PHI_REQUIRED_UNVERIFIED', phi_source=NULL, phi_verified_at=NULL
+ WHERE rule_id='SC_FERT_SCHEDULE_MATURITY_001' AND phi_status='PHI_NOT_APPLICABLE' AND active_ingredient !~* 'ethephon';

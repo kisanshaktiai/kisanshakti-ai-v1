@@ -294,16 +294,22 @@ export class SafetyGuardian {
   ): FoodSafetyCheck {
     const violations: FoodSafetyViolation[] = [];
     
-    if (!context.expected_harvest_date) {
-      // No harvest date - assume safe but recommend caution
+    const productName = decision.primary_decision?.application_details?.product_name?.toUpperCase().replace(/\s+/g, '_') || '';
+    // 2026-12-06 — the waiting period comes from the fired rule itself (decision_rules.phi_days, carried on
+    // application_details.phi_days). The legacy PHI_DATABASE map is read only when the rule carries none.
+    // Before this, a product missing from that map was never compared with the harvest date at all.
+    const rulePhiRaw = (decision.primary_decision?.application_details as any)?.phi_days;
+    const rulePhiDays = typeof rulePhiRaw === 'number' && Number.isFinite(rulePhiRaw) && rulePhiRaw > 0 ? rulePhiRaw : null;
+    const phiEntry = rulePhiDays != null ? { phi_days: rulePhiDays } : PHI_DATABASE[productName];
+    
+    if (!phiEntry) {
+      // No waiting period on the rule and none in the legacy map - nothing to compare
       return { passed: true, violations: [], action: 'ALLOW' };
     }
     
-    const productName = decision.primary_decision?.application_details?.product_name?.toUpperCase().replace(/\s+/g, '_') || '';
-    const phiEntry = PHI_DATABASE[productName];
-    
-    if (!phiEntry) {
-      // Product not in database - conservative approach
+    if (!context.expected_harvest_date) {
+      // No harvest date - cannot compare; the waiting period itself still reaches the farmer via phi_days
+      console.warn(`[FOOD_SAFETY_GATE] harvest_date=unknown product=${productName} phi_days=${phiEntry.phi_days} source=${rulePhiDays != null ? 'rule' : 'legacy_map'} action=ALLOW`);
       return { passed: true, violations: [], action: 'ALLOW' };
     }
     
@@ -324,6 +330,7 @@ export class SafetyGuardian {
       });
     }
     
+    console.log(`[FOOD_SAFETY_GATE] product=${productName} phi_days=${phiEntry.phi_days} source=${rulePhiDays != null ? 'rule' : 'legacy_map'} days_to_harvest=${daysToHarvest} gap_days=${gapDays} violations=${violations.length}`);
     return {
       passed: violations.length === 0,
       violations,
