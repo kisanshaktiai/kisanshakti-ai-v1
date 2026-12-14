@@ -1,0 +1,7809 @@
+{
+ "system_config": [
+  {
+   "config_key": "bio_stage_hard_gate_threshold",
+   "config_value": 0.6
+  }
+ ],
+ "decision_rules": [
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_IRRIGATION_GRAIN_FILLING_001",
+   "stage_applicable": [
+    "grain_filling"
+   ],
+   "crop_age_days_max": 130,
+   "crop_age_days_min": 105
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_DIAG_LOOSE_VS_KARNAL_BUNT_001",
+   "stage_applicable": [
+    "flowering",
+    "grain_filling",
+    "maturity"
+   ],
+   "crop_age_days_max": 150,
+   "crop_age_days_min": 95
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_DIAG_DEFICIT_DIFF_001",
+   "stage_applicable": [
+    "seedling",
+    "tillering",
+    "jointing",
+    "booting"
+   ],
+   "crop_age_days_max": 85,
+   "crop_age_days_min": 10
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_NUTRITION_LATE_N_BLOCK_001",
+   "stage_applicable": [
+    "jointing",
+    "flowering",
+    "grain_filling"
+   ],
+   "crop_age_days_max": 130,
+   "crop_age_days_min": 50
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_DISEASE_FLAG_SMUT_001",
+   "stage_applicable": [
+    "germination"
+   ],
+   "crop_age_days_max": 10,
+   "crop_age_days_min": 0
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_DIS_LOOSE_SMUT_CARBOXIN_THIRAM_SEED_CIBRC_001",
+   "stage_applicable": [
+    "sowing"
+   ],
+   "crop_age_days_max": null,
+   "crop_age_days_min": null
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_PEST_SHOOTFLY_CULTURAL_NIPHM_001",
+   "stage_applicable": [
+    "germination",
+    "seedling",
+    "cri",
+    "tillering"
+   ],
+   "crop_age_days_max": 45,
+   "crop_age_days_min": 0
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_STRESS_LODGING_RECOVERY_001",
+   "stage_applicable": [
+    "flowering",
+    "grain_filling"
+   ],
+   "crop_age_days_max": 130,
+   "crop_age_days_min": 95
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_MGMT_SEED_QUALITY_001",
+   "stage_applicable": [
+    "germination"
+   ],
+   "crop_age_days_max": 10,
+   "crop_age_days_min": 0
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_GATE_BIO_PRIORITY_001",
+   "stage_applicable": [
+    "tillering",
+    "jointing",
+    "flowering"
+   ],
+   "crop_age_days_max": 105,
+   "crop_age_days_min": 25
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_IPM_AVOID_LATE_SOWING_NIPHM_001",
+   "stage_applicable": [
+    "sowing"
+   ],
+   "crop_age_days_max": null,
+   "crop_age_days_min": null
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_WEATHER_HEAT_STRESS_KNO3_001",
+   "stage_applicable": [
+    "flowering",
+    "grain_filling"
+   ],
+   "crop_age_days_max": 130,
+   "crop_age_days_min": 95
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_STRESS_TERMINAL_HEAT_001",
+   "stage_applicable": [
+    "flowering",
+    "grain_filling"
+   ],
+   "crop_age_days_max": 130,
+   "crop_age_days_min": 95
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_PEST_NEMATODE_MOLYA_001",
+   "stage_applicable": [
+    "germination",
+    "tillering"
+   ],
+   "crop_age_days_max": 50,
+   "crop_age_days_min": 0
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_MGMT_SOWING_DATE_001",
+   "stage_applicable": [
+    "germination"
+   ],
+   "crop_age_days_max": 10,
+   "crop_age_days_min": 0
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_STR_FLOOD_RECOVERY_001",
+   "stage_applicable": [
+    "seedling",
+    "tillering",
+    "jointing",
+    "booting"
+   ],
+   "crop_age_days_max": 85,
+   "crop_age_days_min": 10
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_PEST_ARMYWORM_TREATMENT_001",
+   "stage_applicable": [
+    "tillering",
+    "jointing",
+    "flowering"
+   ],
+   "crop_age_days_max": 105,
+   "crop_age_days_min": 25
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_DIS_LOOSE_SMUT_TRICHODERMA_SEED_CIBRC_001",
+   "stage_applicable": [
+    "sowing"
+   ],
+   "crop_age_days_max": null,
+   "crop_age_days_min": null
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_DIAG_HEAT_VS_COLD_001",
+   "stage_applicable": [
+    "flowering",
+    "heading",
+    "grain_filling"
+   ],
+   "crop_age_days_max": 130,
+   "crop_age_days_min": 85
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_DISEASE_SEED_TREATMENT_001",
+   "stage_applicable": [
+    "sowing"
+   ],
+   "crop_age_days_max": null,
+   "crop_age_days_min": null
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_HARVEST_MOISTURE_COMPLIANCE_001",
+   "stage_applicable": [
+    "harvest"
+   ],
+   "crop_age_days_max": null,
+   "crop_age_days_min": null
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_DIAG_RUST_DIFFERENTIAL_001",
+   "stage_applicable": [
+    "jointing",
+    "booting",
+    "heading",
+    "flowering",
+    "grain_filling"
+   ],
+   "crop_age_days_max": 130,
+   "crop_age_days_min": 50
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_DISEASE_LOOSE_SMUT_TREATMENT_001",
+   "stage_applicable": [
+    "germination"
+   ],
+   "crop_age_days_max": 10,
+   "crop_age_days_min": 0
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_IPM_TERMITE_SMUT_IMIDA_HEXA_SEED_CIBRC_001",
+   "stage_applicable": [
+    "sowing"
+   ],
+   "crop_age_days_max": null,
+   "crop_age_days_min": null
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_DIS_LOOSE_SMUT_TEBUCONAZOLE_SEED_DRAFT_001",
+   "stage_applicable": [
+    "sowing"
+   ],
+   "crop_age_days_max": null,
+   "crop_age_days_min": null
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_ORG_BEAUVERIA_001",
+   "stage_applicable": [
+    "tillering",
+    "jointing",
+    "heading",
+    "flowering"
+   ],
+   "crop_age_days_max": 105,
+   "crop_age_days_min": 25
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_GATE_FUNGICIDE_ROTATION_001",
+   "stage_applicable": [
+    "jointing",
+    "flowering",
+    "grain_filling"
+   ],
+   "crop_age_days_max": 130,
+   "crop_age_days_min": 50
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_PEST_TERMITE_THIAMETHOXAM_FIPRONIL_002",
+   "stage_applicable": [
+    "sowing",
+    "cri_stage",
+    "tillering"
+   ],
+   "crop_age_days_max": 50,
+   "crop_age_days_min": 25
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_WEATHER_FROST_PROTECTIVE_IRRIGATION_001",
+   "stage_applicable": [
+    "jointing",
+    "flowering",
+    "grain_filling"
+   ],
+   "crop_age_days_max": 130,
+   "crop_age_days_min": 50
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_DIS_HILL_BUNT_CARBOXIN_SEED_CIBRC_001",
+   "stage_applicable": [
+    "germination"
+   ],
+   "crop_age_days_max": null,
+   "crop_age_days_min": null
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_PEST_APHID_THIAMETHOXAM_002",
+   "stage_applicable": [
+    "tillering",
+    "jointing",
+    "flowering",
+    "grain_filling"
+   ],
+   "crop_age_days_max": 130,
+   "crop_age_days_min": 25
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_PEST_ARMYWORM_IPM_NIPHM_001",
+   "stage_applicable": [
+    "tillering",
+    "jointing",
+    "booting",
+    "heading",
+    "flowering",
+    "grain_filling"
+   ],
+   "crop_age_days_max": null,
+   "crop_age_days_min": null
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_DIS_LOOSE_SMUT_SOLAR_SEED_TREATMENT_NIPHM_001",
+   "stage_applicable": [
+    "pre_sowing"
+   ],
+   "crop_age_days_max": null,
+   "crop_age_days_min": null
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_ORG_NEEM_OIL_001",
+   "stage_applicable": [
+    "tillering",
+    "jointing",
+    "booting",
+    "heading"
+   ],
+   "crop_age_days_max": 95,
+   "crop_age_days_min": 25
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_DIAG_ETL_PRE_SPRAY_001",
+   "stage_applicable": [
+    "tillering",
+    "jointing",
+    "booting",
+    "heading",
+    "flowering",
+    "grain_filling"
+   ],
+   "crop_age_days_max": 130,
+   "crop_age_days_min": 25
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_PEST_TERMITE_TREATMENT_001",
+   "stage_applicable": [
+    "sowing",
+    "cri_stage",
+    "tillering"
+   ],
+   "crop_age_days_max": 50,
+   "crop_age_days_min": 25
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_STR_HEAT_VARIETY_001",
+   "stage_applicable": [
+    "germination"
+   ],
+   "crop_age_days_max": 10,
+   "crop_age_days_min": 0
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_DISEASE_POWDERY_MILDEW_001",
+   "stage_applicable": [
+    "jointing",
+    "flowering"
+   ],
+   "crop_age_days_max": 105,
+   "crop_age_days_min": 50
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_SAFETY_THIAMETHOXAM_SEED_DOSE_BLOCK_001",
+   "stage_applicable": [
+    "sowing"
+   ],
+   "crop_age_days_max": null,
+   "crop_age_days_min": null
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_PEST_HELICOVERPA_TRICHOGRAMMA_NIPHM_001",
+   "stage_applicable": [
+    "heading",
+    "flowering",
+    "grain_filling"
+   ],
+   "crop_age_days_max": 130,
+   "crop_age_days_min": 80
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_NUTRITION_SULPHUR_001",
+   "stage_applicable": [
+    "sowing",
+    "cri_stage"
+   ],
+   "crop_age_days_max": null,
+   "crop_age_days_min": null
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_SAFETY_PHI_BEFORE_HARVEST_001",
+   "stage_applicable": [
+    "grain_filling"
+   ],
+   "crop_age_days_max": 130,
+   "crop_age_days_min": 105
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_MGMT_VARIETY_SELECTION_001",
+   "stage_applicable": [
+    "germination"
+   ],
+   "crop_age_days_max": 10,
+   "crop_age_days_min": 0
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_PEST_APHID_BIOCONTROL_001",
+   "stage_applicable": [
+    "heading",
+    "flowering",
+    "grain_filling"
+   ],
+   "crop_age_days_max": 130,
+   "crop_age_days_min": 85
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_NUTRITION_ZN_DEFICIENCY_001",
+   "stage_applicable": [
+    "sowing",
+    "cri_stage",
+    "tillering"
+   ],
+   "crop_age_days_max": 50,
+   "crop_age_days_min": 25
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_DISEASE_BLACK_RUST_001",
+   "stage_applicable": [
+    "flowering",
+    "grain_filling"
+   ],
+   "crop_age_days_max": 130,
+   "crop_age_days_min": 95
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_IPM_TERMITE_CHLORPYRIPHOS_SEED_DRAFT_001",
+   "stage_applicable": [
+    "sowing"
+   ],
+   "crop_age_days_max": null,
+   "crop_age_days_min": null
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_NDVI_TILLERING_VALID_001",
+   "stage_applicable": [
+    "tillering",
+    "jointing"
+   ],
+   "crop_age_days_max": 70,
+   "crop_age_days_min": 25
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_ORG_TRICHODERMA_SEED_001",
+   "stage_applicable": [
+    "germination"
+   ],
+   "crop_age_days_max": 10,
+   "crop_age_days_min": 0
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_SOIL_LAND_PREP_001",
+   "stage_applicable": [
+    "sowing"
+   ],
+   "crop_age_days_max": null,
+   "crop_age_days_min": null
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_SAFETY_BANNED_CHEMICALS_001",
+   "stage_applicable": [
+    "sowing",
+    "cri_stage",
+    "tillering",
+    "jointing",
+    "flowering",
+    "grain_filling"
+   ],
+   "crop_age_days_max": 130,
+   "crop_age_days_min": 25
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_DISEASE_ALTERNARIA_001",
+   "stage_applicable": [
+    "jointing",
+    "flowering",
+    "grain_filling"
+   ],
+   "crop_age_days_max": 130,
+   "crop_age_days_min": 50
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_DIS_HILL_BUNT_SEED_HYGIENE_NIPHM_001",
+   "stage_applicable": [
+    "heading",
+    "flowering",
+    "grain_filling",
+    "maturity",
+    "harvest"
+   ],
+   "crop_age_days_max": null,
+   "crop_age_days_min": null
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_NUTRITION_N_TOP_DRESS_1_001",
+   "stage_applicable": [
+    "cri_stage"
+   ],
+   "crop_age_days_max": null,
+   "crop_age_days_min": null
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_DIS_FOOT_ROT_CULTURAL_NIPHM_001",
+   "stage_applicable": [
+    "germination",
+    "seedling",
+    "cri"
+   ],
+   "crop_age_days_max": 30,
+   "crop_age_days_min": 0
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_PEST_BROWN_MITE_001",
+   "stage_applicable": [
+    "jointing",
+    "flowering"
+   ],
+   "crop_age_days_max": 105,
+   "crop_age_days_min": 50
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_DIAG_EXPERT_ESCALATION_001",
+   "stage_applicable": [
+    "germination",
+    "seedling",
+    "cri",
+    "tillering",
+    "jointing",
+    "booting",
+    "heading",
+    "flowering",
+    "grain_filling",
+    "maturity"
+   ],
+   "crop_age_days_max": 150,
+   "crop_age_days_min": 0
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_DISEASE_BROWN_RUST_001",
+   "stage_applicable": [
+    "jointing",
+    "flowering",
+    "grain_filling"
+   ],
+   "crop_age_days_max": 130,
+   "crop_age_days_min": 50
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_MGMT_SEED_RATE_001",
+   "stage_applicable": [
+    "germination"
+   ],
+   "crop_age_days_max": 10,
+   "crop_age_days_min": 0
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_STR_FROST_PROTECTIVE_001",
+   "stage_applicable": [
+    "flowering",
+    "heading"
+   ],
+   "crop_age_days_max": 105,
+   "crop_age_days_min": 85
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_SAFETY_BEE_PROTECTION_FLOWERING_001",
+   "stage_applicable": [
+    "flowering"
+   ],
+   "crop_age_days_max": 105,
+   "crop_age_days_min": 95
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_WEATHER_APHID_RISK_WINDOW_001",
+   "stage_applicable": [
+    "tillering",
+    "jointing",
+    "flowering",
+    "grain_filling"
+   ],
+   "crop_age_days_max": 130,
+   "crop_age_days_min": 25
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_WEATHER_OPTIMAL_SPRAY_WINDOW_001",
+   "stage_applicable": [
+    "cri_stage",
+    "tillering",
+    "jointing",
+    "flowering",
+    "grain_filling"
+   ],
+   "crop_age_days_max": 130,
+   "crop_age_days_min": 25
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_DISEASE_YELLOW_RUST_001",
+   "stage_applicable": [
+    "tillering",
+    "jointing",
+    "flowering"
+   ],
+   "crop_age_days_max": 105,
+   "crop_age_days_min": 25
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_PEST_HELICOVERPA_EARHEAD_MONITOR_NIPHM_001",
+   "stage_applicable": [
+    "heading",
+    "flowering",
+    "grain_filling",
+    "maturity"
+   ],
+   "crop_age_days_max": 150,
+   "crop_age_days_min": 80
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_PEST_GUJHIA_WEEVIL_001",
+   "stage_applicable": [
+    "sowing",
+    "cri_stage"
+   ],
+   "crop_age_days_max": null,
+   "crop_age_days_min": null
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_ORG_BEEJAMRUT_001",
+   "stage_applicable": [
+    "germination"
+   ],
+   "crop_age_days_max": 10,
+   "crop_age_days_min": 0
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_ORG_PSEUDOMONAS_001",
+   "stage_applicable": [
+    "germination",
+    "tillering"
+   ],
+   "crop_age_days_max": 50,
+   "crop_age_days_min": 0
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_NUTRITION_N_TOP_DRESS_2_001",
+   "stage_applicable": [
+    "tillering"
+   ],
+   "crop_age_days_max": 50,
+   "crop_age_days_min": 25
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_NUTRITION_BORON_001",
+   "stage_applicable": [
+    "sowing"
+   ],
+   "crop_age_days_max": null,
+   "crop_age_days_min": null
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_GATE_MULTI_DISEASE_001",
+   "stage_applicable": [
+    "jointing",
+    "flowering",
+    "grain_filling"
+   ],
+   "crop_age_days_max": 130,
+   "crop_age_days_min": 50
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_DIS_LOOSE_SMUT_PSEUDOMONAS_SEED_CIBRC_001",
+   "stage_applicable": [
+    "sowing"
+   ],
+   "crop_age_days_max": null,
+   "crop_age_days_min": null
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_DISEASE_SPOT_BLOTCH_001",
+   "stage_applicable": [
+    "tillering",
+    "jointing",
+    "flowering"
+   ],
+   "crop_age_days_max": 105,
+   "crop_age_days_min": 25
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_DISEASE_FUSARIUM_HEAD_BLIGHT_001",
+   "stage_applicable": [
+    "flowering",
+    "grain_filling"
+   ],
+   "crop_age_days_max": 130,
+   "crop_age_days_min": 95
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_WEATHER_RUST_RISK_WINDOW_001",
+   "stage_applicable": [
+    "tillering",
+    "jointing",
+    "flowering"
+   ],
+   "crop_age_days_max": 105,
+   "crop_age_days_min": 25
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_DIAG_CHARCOAL_VS_DROUGHT_001",
+   "stage_applicable": [
+    "grain_filling",
+    "maturity"
+   ],
+   "crop_age_days_max": 150,
+   "crop_age_days_min": 105
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_DISEASE_KARNAL_BUNT_001",
+   "stage_applicable": [
+    "booting",
+    "heading"
+   ],
+   "crop_age_days_max": 95,
+   "crop_age_days_min": 70
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_PEST_PINK_STEM_BORER_001",
+   "stage_applicable": [
+    "tillering",
+    "jointing"
+   ],
+   "crop_age_days_max": 70,
+   "crop_age_days_min": 25
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_PEST_APHID_TREATMENT_001",
+   "stage_applicable": [
+    "tillering",
+    "jointing",
+    "flowering",
+    "grain_filling"
+   ],
+   "crop_age_days_max": 130,
+   "crop_age_days_min": 25
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_IRRIGATION_WATERLOGGING_BLOCK_001",
+   "stage_applicable": [
+    "germination",
+    "seedling",
+    "sowing",
+    "cri",
+    "tillering",
+    "jointing",
+    "flowering",
+    "grain_filling"
+   ],
+   "crop_age_days_max": 130,
+   "crop_age_days_min": 0
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_SOIL_ZERO_TILL_HAPPY_SEEDER_001",
+   "stage_applicable": [
+    "sowing"
+   ],
+   "crop_age_days_max": null,
+   "crop_age_days_min": null
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_STRESS_WATERLOGGING_RECOVERY_001",
+   "stage_applicable": [
+    "cri_stage",
+    "tillering",
+    "jointing",
+    "flowering",
+    "grain_filling"
+   ],
+   "crop_age_days_max": 130,
+   "crop_age_days_min": 25
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_STRESS_COLD_FROST_PROTECTIVE_001",
+   "stage_applicable": [
+    "jointing",
+    "flowering",
+    "grain_filling"
+   ],
+   "crop_age_days_max": 130,
+   "crop_age_days_min": 50
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_GATE_SPRAY_INTERVAL_001",
+   "stage_applicable": [
+    "jointing",
+    "flowering",
+    "grain_filling"
+   ],
+   "crop_age_days_max": 130,
+   "crop_age_days_min": 50
+  },
+  {
+   "scope": "global",
+   "rule_id": "WHEAT_STR_RUST_RESISTANT_VAR_001",
+   "stage_applicable": [
+    "germination"
+   ],
+   "crop_age_days_max": 10,
+   "crop_age_days_min": 0
+  }
+ ],
+ "hypothesis_master": [
+  {
+   "crop_code": "wheat",
+   "is_active": true,
+   "crop_group": "wheat",
+   "cause_name_en": "Brown Rust (Leaf Rust)",
+   "hypothesis_id": "WH_BROWN_RUST",
+   "severity_model": "ECONOMIC_MODEL",
+   "canonical_group": "04_disease"
+  },
+  {
+   "crop_code": "wheat",
+   "is_active": true,
+   "crop_group": "wheat",
+   "cause_name_en": "Shoot Fly",
+   "hypothesis_id": "WH_SHOOTFLY",
+   "severity_model": "ETL_BASED",
+   "canonical_group": "03_pest"
+  },
+  {
+   "crop_code": "wheat",
+   "is_active": true,
+   "crop_group": "wheat",
+   "cause_name_en": "Brown Wheat Mite",
+   "hypothesis_id": "WH_BROWN_MITE",
+   "severity_model": "ETL_BASED",
+   "canonical_group": "03_pest"
+  },
+  {
+   "crop_code": "wheat",
+   "is_active": true,
+   "crop_group": "wheat",
+   "cause_name_en": "Spot Blotch (Helminthosporium)",
+   "hypothesis_id": "WH_SPOT_BLOTCH",
+   "severity_model": "ECONOMIC_MODEL",
+   "canonical_group": "04_disease"
+  },
+  {
+   "crop_code": "wheat",
+   "is_active": true,
+   "crop_group": "wheat",
+   "cause_name_en": "Gram pod borer / Helicoverpa armigera on ear heads",
+   "hypothesis_id": "WH_HELICOVERPA",
+   "severity_model": "SIMPLE",
+   "canonical_group": "03_pest"
+  },
+  {
+   "crop_code": "wheat",
+   "is_active": true,
+   "crop_group": "wheat",
+   "cause_name_en": "Powdery Mildew",
+   "hypothesis_id": "WH_POWDERY_MILDEW",
+   "severity_model": "SIMPLE",
+   "canonical_group": "04_disease"
+  },
+  {
+   "crop_code": "wheat",
+   "is_active": true,
+   "crop_group": "wheat",
+   "cause_name_en": "Black Rust (Stem Rust)",
+   "hypothesis_id": "WH_BLACK_RUST",
+   "severity_model": "ECONOMIC_MODEL",
+   "canonical_group": "04_disease"
+  },
+  {
+   "crop_code": "wheat",
+   "is_active": true,
+   "crop_group": "wheat",
+   "cause_name_en": "Zinc Deficiency",
+   "hypothesis_id": "WH_ZINC_DEFICIENCY",
+   "severity_model": "SIMPLE",
+   "canonical_group": "05_nutrition"
+  },
+  {
+   "crop_code": "wheat",
+   "is_active": true,
+   "crop_group": "wheat",
+   "cause_name_en": "Loose Smut",
+   "hypothesis_id": "WH_LOOSE_SMUT",
+   "severity_model": "SIMPLE",
+   "canonical_group": "04_disease"
+  },
+  {
+   "crop_code": "wheat",
+   "is_active": true,
+   "crop_group": "wheat",
+   "cause_name_en": "Terminal Heat Stress",
+   "hypothesis_id": "WH_TERMINAL_HEAT_STRESS",
+   "severity_model": "ECONOMIC_MODEL",
+   "canonical_group": "10_stress_weather"
+  },
+  {
+   "crop_code": "wheat",
+   "is_active": true,
+   "crop_group": "wheat",
+   "cause_name_en": "Boron Deficiency",
+   "hypothesis_id": "WH_BORON_DEFICIENCY",
+   "severity_model": "SIMPLE",
+   "canonical_group": "05_nutrition"
+  },
+  {
+   "crop_code": "wheat",
+   "is_active": true,
+   "crop_group": "wheat",
+   "cause_name_en": "Karnal Bunt",
+   "hypothesis_id": "WH_KARNAL_BUNT",
+   "severity_model": "SIMPLE",
+   "canonical_group": "04_disease"
+  },
+  {
+   "crop_code": "wheat",
+   "is_active": true,
+   "crop_group": "wheat",
+   "cause_name_en": "Fusarium Head Blight (Scab)",
+   "hypothesis_id": "WH_HEAD_BLIGHT_FUSARIUM",
+   "severity_model": "ECONOMIC_MODEL",
+   "canonical_group": "04_disease"
+  },
+  {
+   "crop_code": "wheat",
+   "is_active": true,
+   "crop_group": "wheat",
+   "cause_name_en": "Yellow Rust",
+   "hypothesis_id": "WH_YELLOW_RUST",
+   "severity_model": "ECONOMIC_MODEL",
+   "canonical_group": "04_disease"
+  },
+  {
+   "crop_code": "wheat",
+   "is_active": true,
+   "crop_group": "wheat",
+   "cause_name_en": "Aphid",
+   "hypothesis_id": "WH_APHID",
+   "severity_model": "ETL_BASED",
+   "canonical_group": "03_pest"
+  },
+  {
+   "crop_code": "wheat",
+   "is_active": true,
+   "crop_group": "wheat",
+   "cause_name_en": "Alternaria Leaf Blight",
+   "hypothesis_id": "WH_LEAF_BLIGHT_ALTERNARIA",
+   "severity_model": "SIMPLE",
+   "canonical_group": "04_disease"
+  },
+  {
+   "crop_code": "wheat",
+   "is_active": true,
+   "crop_group": "wheat",
+   "cause_name_en": "Foot rot (Pythium spp.)",
+   "hypothesis_id": "WH_FOOT_ROT",
+   "severity_model": "SIMPLE",
+   "canonical_group": "04_disease"
+  },
+  {
+   "crop_code": "wheat",
+   "is_active": true,
+   "crop_group": "wheat",
+   "cause_name_en": "Lodging",
+   "hypothesis_id": "WH_LODGING",
+   "severity_model": "SIMPLE",
+   "canonical_group": "10_stress_weather"
+  },
+  {
+   "crop_code": "wheat",
+   "is_active": true,
+   "crop_group": "wheat",
+   "cause_name_en": "Armyworm",
+   "hypothesis_id": "WH_ARMYWORM",
+   "severity_model": "ETL_BASED",
+   "canonical_group": "03_pest"
+  },
+  {
+   "crop_code": "wheat",
+   "is_active": true,
+   "crop_group": "wheat",
+   "cause_name_en": "Waterlogging Stress",
+   "hypothesis_id": "WH_WATERLOGGING_STRESS",
+   "severity_model": "SIMPLE",
+   "canonical_group": "10_stress_weather"
+  },
+  {
+   "crop_code": "all",
+   "is_active": true,
+   "crop_group": "all",
+   "cause_name_en": "Universal cross-crop safety / advisory hypothesis",
+   "hypothesis_id": "HYP_UNIVERSAL_SAFETY_001",
+   "severity_model": "SIMPLE",
+   "canonical_group": "12_safety"
+  },
+  {
+   "crop_code": "wheat",
+   "is_active": true,
+   "crop_group": "wheat",
+   "cause_name_en": "Cold/Frost Damage",
+   "hypothesis_id": "WH_COLD_FROST_DAMAGE",
+   "severity_model": "SIMPLE",
+   "canonical_group": "10_stress_weather"
+  },
+  {
+   "crop_code": "wheat",
+   "is_active": true,
+   "crop_group": "wheat",
+   "cause_name_en": "Manganese Deficiency",
+   "hypothesis_id": "WH_MANGANESE_DEFICIENCY",
+   "severity_model": "SIMPLE",
+   "canonical_group": "05_nutrition"
+  },
+  {
+   "crop_code": "wheat",
+   "is_active": true,
+   "crop_group": "wheat",
+   "cause_name_en": "Hill bunt / covered smut (Tilletia caries, T. foetida)",
+   "hypothesis_id": "WH_HILL_BUNT",
+   "severity_model": "SIMPLE",
+   "canonical_group": "04_disease"
+  },
+  {
+   "crop_code": "wheat",
+   "is_active": true,
+   "crop_group": "wheat",
+   "cause_name_en": "Gujhia Weevil",
+   "hypothesis_id": "WH_GUJHIA_WEEVIL",
+   "severity_model": "ETL_BASED",
+   "canonical_group": "03_pest"
+  },
+  {
+   "crop_code": "wheat",
+   "is_active": true,
+   "crop_group": "wheat",
+   "cause_name_en": "Nitrogen Deficiency",
+   "hypothesis_id": "WH_NITROGEN_DEFICIENCY",
+   "severity_model": "SIMPLE",
+   "canonical_group": "05_nutrition"
+  },
+  {
+   "crop_code": "wheat",
+   "is_active": true,
+   "crop_group": "wheat",
+   "cause_name_en": "Termite",
+   "hypothesis_id": "WH_TERMITE",
+   "severity_model": "SIMPLE",
+   "canonical_group": "03_pest"
+  },
+  {
+   "crop_code": "wheat",
+   "is_active": true,
+   "crop_group": "wheat",
+   "cause_name_en": "Flag Smut",
+   "hypothesis_id": "WH_FLAG_SMUT",
+   "severity_model": "SIMPLE",
+   "canonical_group": "04_disease"
+  },
+  {
+   "crop_code": "wheat",
+   "is_active": true,
+   "crop_group": "wheat",
+   "cause_name_en": "Sulphur Deficiency",
+   "hypothesis_id": "WH_SULPHUR_DEFICIENCY",
+   "severity_model": "SIMPLE",
+   "canonical_group": "05_nutrition"
+  },
+  {
+   "crop_code": "wheat",
+   "is_active": true,
+   "crop_group": "wheat",
+   "cause_name_en": "Pink Stem Borer",
+   "hypothesis_id": "WH_PINK_STEM_BORER",
+   "severity_model": "ETL_BASED",
+   "canonical_group": "03_pest"
+  }
+ ],
+ "observation_aliases": [
+  {
+   "active": true,
+   "alias_code": "XLAT_EN_4eb37b735406",
+   "canonical_code": "premature_leaf_drying"
+  },
+  {
+   "active": true,
+   "alias_code": "XLAT_HI_f76d1e9e1425",
+   "canonical_code": "premature_leaf_drying"
+  },
+  {
+   "active": true,
+   "alias_code": "XLAT_MR_b0b318fe8518",
+   "canonical_code": "premature_leaf_drying"
+  },
+  {
+   "active": true,
+   "alias_code": "XDESC_EN_dc9c783bfc6b",
+   "canonical_code": "premature_leaf_drying"
+  },
+  {
+   "active": true,
+   "alias_code": "XDESC_HI_b98dc97e8538",
+   "canonical_code": "premature_leaf_drying"
+  },
+  {
+   "active": true,
+   "alias_code": "XDESC_MR_defd86f58067",
+   "canonical_code": "premature_leaf_drying"
+  },
+  {
+   "active": true,
+   "alias_code": "XMASTER_59c16af7d7dc",
+   "canonical_code": "premature_leaf_drying"
+  }
+ ],
+ "hypothesis_conditions": [
+  {
+   "weight": 0.7,
+   "operator": "GTE",
+   "value_json": {
+    "field": "rainfall_last_24h",
+    "value": 50
+   },
+   "is_required": false,
+   "condition_key": "rainfall_last_24h",
+   "hypothesis_id": "WH_WATERLOGGING_STRESS",
+   "condition_type": "WEATHER",
+   "is_quarantined": false
+  },
+  {
+   "weight": 0.7,
+   "operator": "GTE",
+   "value_json": {
+    "field": "temperature",
+    "value": 25
+   },
+   "is_required": false,
+   "condition_key": "temperature",
+   "hypothesis_id": "WH_BLACK_RUST",
+   "condition_type": "WEATHER",
+   "is_quarantined": false
+  },
+  {
+   "weight": 0.6,
+   "operator": "GTE",
+   "value_json": {
+    "field": "humidity",
+    "value": 70
+   },
+   "is_required": false,
+   "condition_key": "humidity",
+   "hypothesis_id": "WH_HEAD_BLIGHT_FUSARIUM",
+   "condition_type": "WEATHER",
+   "is_quarantined": false
+  },
+  {
+   "weight": 0.5,
+   "operator": "GTE",
+   "value_json": {
+    "field": "humidity",
+    "value": 70
+   },
+   "is_required": false,
+   "condition_key": "humidity",
+   "hypothesis_id": "WH_KARNAL_BUNT",
+   "condition_type": "WEATHER",
+   "is_quarantined": false
+  },
+  {
+   "weight": 0.4,
+   "operator": "GT",
+   "value_json": {
+    "field": "humidity",
+    "value": 60
+   },
+   "is_required": false,
+   "condition_key": "humidity",
+   "hypothesis_id": "WH_YELLOW_RUST",
+   "condition_type": "WEATHER",
+   "is_quarantined": false
+  },
+  {
+   "weight": 0.5,
+   "operator": "GT",
+   "value_json": {
+    "field": "humidity",
+    "value": 70
+   },
+   "is_required": false,
+   "condition_key": "humidity",
+   "hypothesis_id": "WH_POWDERY_MILDEW",
+   "condition_type": "WEATHER",
+   "is_quarantined": false
+  },
+  {
+   "weight": 0.4,
+   "operator": "GT",
+   "value_json": {
+    "field": "humidity",
+    "value": 70
+   },
+   "is_required": false,
+   "condition_key": "humidity",
+   "hypothesis_id": "WH_SPOT_BLOTCH",
+   "condition_type": "WEATHER",
+   "is_quarantined": false
+  },
+  {
+   "weight": 0.4,
+   "operator": "GT",
+   "value_json": {
+    "field": "temperature",
+    "value": 20
+   },
+   "is_required": false,
+   "condition_key": "temperature",
+   "hypothesis_id": "WH_SPOT_BLOTCH",
+   "condition_type": "WEATHER",
+   "is_quarantined": false
+  },
+  {
+   "weight": 0.5,
+   "operator": "LT",
+   "value_json": {
+    "field": "humidity",
+    "value": 50
+   },
+   "is_required": false,
+   "condition_key": "humidity",
+   "hypothesis_id": "WH_BROWN_MITE",
+   "condition_type": "WEATHER",
+   "is_quarantined": false
+  },
+  {
+   "weight": 0.7,
+   "operator": "GT",
+   "value_json": {
+    "field": "temperature",
+    "value": 32
+   },
+   "is_required": false,
+   "condition_key": "temperature",
+   "hypothesis_id": "WH_TERMINAL_HEAT_STRESS",
+   "condition_type": "WEATHER",
+   "is_quarantined": false
+  },
+  {
+   "weight": 0.85,
+   "operator": "LT",
+   "value_json": {
+    "field": "temperature",
+    "value": 2
+   },
+   "is_required": false,
+   "condition_key": "temperature",
+   "hypothesis_id": "WH_COLD_FROST_DAMAGE",
+   "condition_type": "WEATHER",
+   "is_quarantined": false
+  },
+  {
+   "weight": 0.6,
+   "operator": "GTE",
+   "value_json": {
+    "field": "wind_speed",
+    "value": 20
+   },
+   "is_required": false,
+   "condition_key": "wind_speed",
+   "hypothesis_id": "WH_LODGING",
+   "condition_type": "WEATHER",
+   "is_quarantined": false
+  },
+  {
+   "weight": 0.95,
+   "operator": "CONTAINS",
+   "value_json": {
+    "code": "brown_necrotic_spots_middle"
+   },
+   "is_required": true,
+   "condition_key": "brown_necrotic_spots_middle",
+   "hypothesis_id": "WH_ZINC_DEFICIENCY",
+   "condition_type": "OBSERVATION",
+   "is_quarantined": false
+  },
+  {
+   "weight": 0.7,
+   "operator": "CONTAINS",
+   "value_json": {
+    "code": "lower_leaf_yellowing_wheat"
+   },
+   "is_required": false,
+   "condition_key": "lower_leaf_yellowing_wheat",
+   "hypothesis_id": "WH_SULPHUR_DEFICIENCY",
+   "condition_type": "OBSERVATION",
+   "is_quarantined": false
+  },
+  {
+   "weight": 0.6,
+   "operator": "CONTAINS",
+   "value_json": {
+    "code": "premature_leaf_drying"
+   },
+   "is_required": false,
+   "condition_key": "premature_leaf_drying",
+   "hypothesis_id": "WH_WATERLOGGING_STRESS",
+   "condition_type": "OBSERVATION",
+   "is_quarantined": false
+  },
+  {
+   "weight": 0.4,
+   "operator": "CONTAINS",
+   "value_json": {
+    "code": "yellowing_after_waterlogging"
+   },
+   "is_required": false,
+   "condition_key": "yellowing_after_waterlogging",
+   "hypothesis_id": "WH_COLD_FROST_DAMAGE",
+   "condition_type": "OBSERVATION",
+   "is_quarantined": false
+  },
+  {
+   "weight": 1.0,
+   "operator": "CONTAINS",
+   "value_json": {
+    "code": "yellow_stripes_on_leaves"
+   },
+   "is_required": true,
+   "condition_key": "yellow_stripes_on_leaves",
+   "hypothesis_id": "WH_YELLOW_RUST",
+   "condition_type": "OBSERVATION",
+   "is_quarantined": false
+  },
+  {
+   "weight": 0.85,
+   "operator": "CONTAINS",
+   "value_json": {
+    "code": "yellow_powder_on_hands"
+   },
+   "is_required": false,
+   "condition_key": "yellow_powder_on_hands",
+   "hypothesis_id": "WH_YELLOW_RUST",
+   "condition_type": "OBSERVATION",
+   "is_quarantined": false
+  },
+  {
+   "weight": 1.0,
+   "operator": "CONTAINS",
+   "value_json": {
+    "code": "orange_brown_pustules_leaf"
+   },
+   "is_required": true,
+   "condition_key": "orange_brown_pustules_leaf",
+   "hypothesis_id": "WH_BROWN_RUST",
+   "condition_type": "OBSERVATION",
+   "is_quarantined": false
+  },
+  {
+   "weight": 1.0,
+   "operator": "CONTAINS",
+   "value_json": {
+    "code": "dark_brown_pustules_stem"
+   },
+   "is_required": true,
+   "condition_key": "dark_brown_pustules_stem",
+   "hypothesis_id": "WH_BLACK_RUST",
+   "condition_type": "OBSERVATION",
+   "is_quarantined": false
+  },
+  {
+   "weight": 1.0,
+   "operator": "CONTAINS",
+   "value_json": {
+    "code": "black_spore_mass_at_heading"
+   },
+   "is_required": true,
+   "condition_key": "black_spore_mass_at_heading",
+   "hypothesis_id": "WH_LOOSE_SMUT",
+   "condition_type": "OBSERVATION",
+   "is_quarantined": false
+  },
+  {
+   "weight": 1.0,
+   "operator": "CONTAINS",
+   "value_json": {
+    "code": "partial_black_grain_fishy"
+   },
+   "is_required": true,
+   "condition_key": "partial_black_grain_fishy",
+   "hypothesis_id": "WH_KARNAL_BUNT",
+   "condition_type": "OBSERVATION",
+   "is_quarantined": false
+  },
+  {
+   "weight": 1.0,
+   "operator": "CONTAINS",
+   "value_json": {
+    "code": "brown_spots_yellow_halo"
+   },
+   "is_required": true,
+   "condition_key": "brown_spots_yellow_halo",
+   "hypothesis_id": "WH_SPOT_BLOTCH",
+   "condition_type": "OBSERVATION",
+   "is_quarantined": false
+  },
+  {
+   "weight": 1.0,
+   "operator": "CONTAINS",
+   "value_json": {
+    "code": "brown_irregular_spots_leaf"
+   },
+   "is_required": true,
+   "condition_key": "brown_irregular_spots_leaf",
+   "hypothesis_id": "WH_LEAF_BLIGHT_ALTERNARIA",
+   "condition_type": "OBSERVATION",
+   "is_quarantined": false
+  },
+  {
+   "weight": 1.0,
+   "operator": "CONTAINS",
+   "value_json": {
+    "code": "aphid_colonies_on_tillers"
+   },
+   "is_required": true,
+   "condition_key": "aphid_colonies_on_tillers",
+   "hypothesis_id": "WH_APHID",
+   "condition_type": "OBSERVATION",
+   "is_quarantined": false
+  },
+  {
+   "weight": 0.6,
+   "operator": "CONTAINS",
+   "value_json": {
+    "code": "sticky_leaves_honeydew_wheat"
+   },
+   "is_required": false,
+   "condition_key": "sticky_leaves_honeydew_wheat",
+   "hypothesis_id": "WH_APHID",
+   "condition_type": "OBSERVATION",
+   "is_quarantined": false
+  },
+  {
+   "weight": 1.0,
+   "operator": "CONTAINS",
+   "value_json": {
+    "code": "termite_mud_tubes_wheat"
+   },
+   "is_required": true,
+   "condition_key": "termite_mud_tubes_wheat",
+   "hypothesis_id": "WH_TERMITE",
+   "condition_type": "OBSERVATION",
+   "is_quarantined": false
+  },
+  {
+   "weight": 0.7,
+   "operator": "CONTAINS",
+   "value_json": {
+    "code": "wilted_plants_scattered"
+   },
+   "is_required": false,
+   "condition_key": "wilted_plants_scattered",
+   "hypothesis_id": "WH_TERMITE",
+   "condition_type": "OBSERVATION",
+   "is_quarantined": false
+  },
+  {
+   "weight": 1.0,
+   "operator": "CONTAINS",
+   "value_json": {
+    "code": "leaves_chewed_at_night"
+   },
+   "is_required": true,
+   "condition_key": "leaves_chewed_at_night",
+   "hypothesis_id": "WH_ARMYWORM",
+   "condition_type": "OBSERVATION",
+   "is_quarantined": false
+  },
+  {
+   "weight": 1.0,
+   "operator": "CONTAINS",
+   "value_json": {
+    "code": "dead_heart_tiller"
+   },
+   "is_required": true,
+   "condition_key": "dead_heart_tiller",
+   "hypothesis_id": "WH_PINK_STEM_BORER",
+   "condition_type": "OBSERVATION",
+   "is_quarantined": false
+  },
+  {
+   "weight": 1.0,
+   "operator": "CONTAINS",
+   "value_json": {
+    "code": "seedling_leaves_nibbled"
+   },
+   "is_required": true,
+   "condition_key": "seedling_leaves_nibbled",
+   "hypothesis_id": "WH_GUJHIA_WEEVIL",
+   "condition_type": "OBSERVATION",
+   "is_quarantined": false
+  },
+  {
+   "weight": 0.5,
+   "operator": "CONTAINS",
+   "value_json": {
+    "stages": [
+     "tillering",
+     "jointing"
+    ]
+   },
+   "is_required": false,
+   "condition_key": "growth_stage",
+   "hypothesis_id": "WH_SULPHUR_DEFICIENCY",
+   "condition_type": "STAGE",
+   "is_quarantined": false
+  },
+  {
+   "weight": 0.5,
+   "operator": "CONTAINS",
+   "value_json": {
+    "stages": [
+     "tillering",
+     "jointing"
+    ]
+   },
+   "is_required": false,
+   "condition_key": "growth_stage",
+   "hypothesis_id": "WH_ZINC_DEFICIENCY",
+   "condition_type": "STAGE",
+   "is_quarantined": false
+  },
+  {
+   "weight": 0.7,
+   "operator": "CONTAINS",
+   "value_json": {
+    "stages": [
+     "jointing",
+     "flowering"
+    ]
+   },
+   "is_required": false,
+   "condition_key": "growth_stage",
+   "hypothesis_id": "WH_BORON_DEFICIENCY",
+   "condition_type": "STAGE",
+   "is_quarantined": false
+  },
+  {
+   "weight": 0.9,
+   "operator": "CONTAINS",
+   "value_json": {
+    "stages": [
+     "sowing",
+     "cri_stage"
+    ]
+   },
+   "is_required": true,
+   "condition_key": "growth_stage",
+   "hypothesis_id": "WH_GUJHIA_WEEVIL",
+   "condition_type": "STAGE",
+   "is_quarantined": false
+  },
+  {
+   "weight": 1.0,
+   "operator": "CONTAINS",
+   "value_json": {
+    "code": "stippled_bronzed_leaves"
+   },
+   "is_required": true,
+   "condition_key": "stippled_bronzed_leaves",
+   "hypothesis_id": "WH_BROWN_MITE",
+   "condition_type": "OBSERVATION",
+   "is_quarantined": false
+  },
+  {
+   "weight": 0.6,
+   "operator": "CONTAINS",
+   "value_json": {
+    "code": "white_earhead_sterile"
+   },
+   "is_required": true,
+   "condition_key": "white_earhead_sterile",
+   "hypothesis_id": "WH_BORON_DEFICIENCY",
+   "condition_type": "OBSERVATION",
+   "is_quarantined": false
+  },
+  {
+   "weight": 0.95,
+   "operator": "CONTAINS",
+   "value_json": {
+    "code": "greyish_tan_necrotic_spots"
+   },
+   "is_required": true,
+   "condition_key": "greyish_tan_necrotic_spots",
+   "hypothesis_id": "WH_MANGANESE_DEFICIENCY",
+   "condition_type": "OBSERVATION",
+   "is_quarantined": false
+  },
+  {
+   "weight": 0.5,
+   "operator": "CONTAINS",
+   "value_json": {
+    "code": "sticky_leaves_honeydew_wheat"
+   },
+   "is_required": false,
+   "condition_key": "sticky_leaves_honeydew_wheat",
+   "hypothesis_id": "WH_ARMYWORM",
+   "condition_type": "OBSERVATION",
+   "is_quarantined": false
+  },
+  {
+   "weight": 0.7,
+   "operator": "CONTAINS",
+   "value_json": {
+    "code": "black_spore_mass_at_heading"
+   },
+   "is_required": false,
+   "condition_key": "black_spore_mass_at_heading",
+   "hypothesis_id": "WH_FLAG_SMUT",
+   "condition_type": "OBSERVATION",
+   "is_quarantined": false
+  },
+  {
+   "weight": 0.7,
+   "operator": "GTE",
+   "value_json": 7.5,
+   "is_required": false,
+   "condition_key": "soil_ph",
+   "hypothesis_id": "WH_MANGANESE_DEFICIENCY",
+   "condition_type": "SOIL",
+   "is_quarantined": false
+  },
+  {
+   "weight": 0.7,
+   "operator": "GTE",
+   "value_json": 7.5,
+   "is_required": false,
+   "condition_key": "soil_ph",
+   "hypothesis_id": "WH_ZINC_DEFICIENCY",
+   "condition_type": "SOIL",
+   "is_quarantined": false
+  },
+  {
+   "weight": 0.6,
+   "operator": "CONTAINS",
+   "value_json": [
+    "sandy",
+    "light",
+    "loam"
+   ],
+   "is_required": false,
+   "condition_key": "soil_type",
+   "hypothesis_id": "WH_TERMITE",
+   "condition_type": "SOIL",
+   "is_quarantined": false
+  },
+  {
+   "weight": 0.5,
+   "operator": "CONTAINS",
+   "value_json": {
+    "code": "brown_spots_yellow_halo"
+   },
+   "is_required": false,
+   "condition_key": "brown_spots_yellow_halo",
+   "hypothesis_id": "WH_LEAF_BLIGHT_ALTERNARIA",
+   "condition_type": "OBSERVATION",
+   "is_quarantined": false
+  },
+  {
+   "weight": 0.5,
+   "operator": "CONTAINS",
+   "value_json": {
+    "stages": [
+     "tillering",
+     "jointing",
+     "flowering"
+    ]
+   },
+   "is_required": false,
+   "condition_key": "growth_stage",
+   "hypothesis_id": "WH_YELLOW_RUST",
+   "condition_type": "STAGE",
+   "is_quarantined": false
+  },
+  {
+   "weight": 0.5,
+   "operator": "CONTAINS",
+   "value_json": {
+    "stages": [
+     "jointing",
+     "flowering",
+     "grain_filling"
+    ]
+   },
+   "is_required": false,
+   "condition_key": "growth_stage",
+   "hypothesis_id": "WH_BROWN_RUST",
+   "condition_type": "STAGE",
+   "is_quarantined": false
+  },
+  {
+   "weight": 0.5,
+   "operator": "CONTAINS",
+   "value_json": {
+    "stages": [
+     "flowering",
+     "grain_filling"
+    ]
+   },
+   "is_required": false,
+   "condition_key": "growth_stage",
+   "hypothesis_id": "WH_BLACK_RUST",
+   "condition_type": "STAGE",
+   "is_quarantined": false
+  },
+  {
+   "weight": 0.7,
+   "operator": "CONTAINS",
+   "value_json": {
+    "stages": [
+     "flowering"
+    ]
+   },
+   "is_required": true,
+   "condition_key": "growth_stage",
+   "hypothesis_id": "WH_LOOSE_SMUT",
+   "condition_type": "STAGE",
+   "is_quarantined": false
+  },
+  {
+   "weight": 0.6,
+   "operator": "CONTAINS",
+   "value_json": {
+    "stages": [
+     "grain_filling"
+    ]
+   },
+   "is_required": false,
+   "condition_key": "growth_stage",
+   "hypothesis_id": "WH_KARNAL_BUNT",
+   "condition_type": "STAGE",
+   "is_quarantined": false
+  },
+  {
+   "weight": 0.7,
+   "operator": "CONTAINS",
+   "value_json": {
+    "stages": [
+     "flowering",
+     "grain_filling"
+    ]
+   },
+   "is_required": true,
+   "condition_key": "growth_stage",
+   "hypothesis_id": "WH_HEAD_BLIGHT_FUSARIUM",
+   "condition_type": "STAGE",
+   "is_quarantined": false
+  },
+  {
+   "weight": 0.5,
+   "operator": "CONTAINS",
+   "value_json": {
+    "stages": [
+     "tillering",
+     "jointing",
+     "flowering"
+    ]
+   },
+   "is_required": false,
+   "condition_key": "growth_stage",
+   "hypothesis_id": "WH_APHID",
+   "condition_type": "STAGE",
+   "is_quarantined": false
+  },
+  {
+   "weight": 0.5,
+   "operator": "CONTAINS",
+   "value_json": {
+    "stages": [
+     "tillering",
+     "jointing"
+    ]
+   },
+   "is_required": false,
+   "condition_key": "growth_stage",
+   "hypothesis_id": "WH_PINK_STEM_BORER",
+   "condition_type": "STAGE",
+   "is_quarantined": false
+  },
+  {
+   "weight": 0.9,
+   "operator": "CONTAINS",
+   "value_json": {
+    "stages": [
+     "sowing",
+     "cri_stage"
+    ]
+   },
+   "is_required": true,
+   "condition_key": "growth_stage",
+   "hypothesis_id": "WH_SHOOTFLY",
+   "condition_type": "STAGE",
+   "is_quarantined": false
+  },
+  {
+   "weight": 0.7,
+   "operator": "CONTAINS",
+   "value_json": {
+    "code": "partial_black_grain_fishy"
+   },
+   "is_required": false,
+   "condition_key": "partial_black_grain_fishy",
+   "hypothesis_id": "WH_LOOSE_SMUT",
+   "condition_type": "OBSERVATION",
+   "is_quarantined": false
+  },
+  {
+   "weight": 0.7,
+   "operator": "CONTAINS",
+   "value_json": {
+    "code": "upper_leaf_yellowing_wheat"
+   },
+   "is_required": false,
+   "condition_key": "upper_leaf_yellowing_wheat",
+   "hypothesis_id": "WH_NITROGEN_DEFICIENCY",
+   "condition_type": "OBSERVATION",
+   "is_quarantined": false
+  },
+  {
+   "weight": 0.5,
+   "operator": "CONTAINS",
+   "value_json": {
+    "code": "seedling_leaves_nibbled"
+   },
+   "is_required": false,
+   "condition_key": "seedling_leaves_nibbled",
+   "hypothesis_id": "WH_PINK_STEM_BORER",
+   "condition_type": "OBSERVATION",
+   "is_quarantined": false
+  },
+  {
+   "weight": 0.5,
+   "operator": "GTE",
+   "value_json": {
+    "field": "temperature",
+    "value": 10
+   },
+   "is_required": false,
+   "condition_key": "temperature",
+   "hypothesis_id": "WH_YELLOW_RUST",
+   "condition_type": "WEATHER",
+   "is_quarantined": false
+  },
+  {
+   "weight": 0.5,
+   "operator": "GTE",
+   "value_json": {
+    "field": "temperature",
+    "value": 15
+   },
+   "is_required": false,
+   "condition_key": "temperature",
+   "hypothesis_id": "WH_BROWN_RUST",
+   "condition_type": "WEATHER",
+   "is_quarantined": false
+  },
+  {
+   "weight": 0.4,
+   "operator": "GTE",
+   "value_json": {
+    "field": "temperature",
+    "value": 15
+   },
+   "is_required": false,
+   "condition_key": "temperature",
+   "hypothesis_id": "WH_POWDERY_MILDEW",
+   "condition_type": "WEATHER",
+   "is_quarantined": false
+  },
+  {
+   "weight": 1.0,
+   "operator": "CONTAINS",
+   "value_json": {
+    "code": "black_streaks_leaf_stem"
+   },
+   "is_required": true,
+   "condition_key": "black_streaks_leaf_stem",
+   "hypothesis_id": "WH_FLAG_SMUT",
+   "condition_type": "OBSERVATION",
+   "is_quarantined": false
+  },
+  {
+   "weight": 1.0,
+   "operator": "CONTAINS",
+   "value_json": {
+    "code": "white_powdery_patches_leaves"
+   },
+   "is_required": true,
+   "condition_key": "white_powdery_patches_leaves",
+   "hypothesis_id": "WH_POWDERY_MILDEW",
+   "condition_type": "OBSERVATION",
+   "is_quarantined": false
+  },
+  {
+   "weight": 1.0,
+   "operator": "CONTAINS",
+   "value_json": {
+    "code": "bleached_spikelets_pink_mold"
+   },
+   "is_required": true,
+   "condition_key": "bleached_spikelets_pink_mold",
+   "hypothesis_id": "WH_HEAD_BLIGHT_FUSARIUM",
+   "condition_type": "OBSERVATION",
+   "is_quarantined": false
+  },
+  {
+   "weight": 0.6,
+   "operator": "CONTAINS",
+   "value_json": {
+    "code": "dead_heart_tiller"
+   },
+   "is_required": true,
+   "condition_key": "dead_heart_tiller",
+   "hypothesis_id": "WH_SHOOTFLY",
+   "condition_type": "OBSERVATION",
+   "is_quarantined": false
+  },
+  {
+   "weight": 1.0,
+   "operator": "CONTAINS",
+   "value_json": {
+    "code": "premature_leaf_drying"
+   },
+   "is_required": true,
+   "condition_key": "premature_leaf_drying",
+   "hypothesis_id": "WH_TERMINAL_HEAT_STRESS",
+   "condition_type": "OBSERVATION",
+   "is_quarantined": false
+  },
+  {
+   "weight": 0.85,
+   "operator": "CONTAINS",
+   "value_json": {
+    "code": "forced_maturity"
+   },
+   "is_required": false,
+   "condition_key": "forced_maturity",
+   "hypothesis_id": "WH_TERMINAL_HEAT_STRESS",
+   "condition_type": "OBSERVATION",
+   "is_quarantined": false
+  },
+  {
+   "weight": 0.9,
+   "operator": "CONTAINS",
+   "value_json": {
+    "code": "white_earhead_sterile"
+   },
+   "is_required": true,
+   "condition_key": "white_earhead_sterile",
+   "hypothesis_id": "WH_COLD_FROST_DAMAGE",
+   "condition_type": "OBSERVATION",
+   "is_quarantined": false
+  },
+  {
+   "weight": 1.0,
+   "operator": "CONTAINS",
+   "value_json": {
+    "code": "crop_lodged_fallen"
+   },
+   "is_required": true,
+   "condition_key": "crop_lodged_fallen",
+   "hypothesis_id": "WH_LODGING",
+   "condition_type": "OBSERVATION",
+   "is_quarantined": false
+  },
+  {
+   "weight": 1.0,
+   "operator": "CONTAINS",
+   "value_json": {
+    "code": "yellowing_after_waterlogging"
+   },
+   "is_required": true,
+   "condition_key": "yellowing_after_waterlogging",
+   "hypothesis_id": "WH_WATERLOGGING_STRESS",
+   "condition_type": "OBSERVATION",
+   "is_quarantined": false
+  },
+  {
+   "weight": 0.9,
+   "operator": "CONTAINS",
+   "value_json": {
+    "code": "lower_leaf_yellowing_wheat"
+   },
+   "is_required": true,
+   "condition_key": "lower_leaf_yellowing_wheat",
+   "hypothesis_id": "WH_NITROGEN_DEFICIENCY",
+   "condition_type": "OBSERVATION",
+   "is_quarantined": false
+  },
+  {
+   "weight": 0.6,
+   "operator": "CONTAINS",
+   "value_json": {
+    "code": "stunted_pale_tillers"
+   },
+   "is_required": false,
+   "condition_key": "stunted_pale_tillers",
+   "hypothesis_id": "WH_NITROGEN_DEFICIENCY",
+   "condition_type": "OBSERVATION",
+   "is_quarantined": false
+  },
+  {
+   "weight": 0.9,
+   "operator": "CONTAINS",
+   "value_json": {
+    "code": "upper_leaf_yellowing_wheat"
+   },
+   "is_required": true,
+   "condition_key": "upper_leaf_yellowing_wheat",
+   "hypothesis_id": "WH_SULPHUR_DEFICIENCY",
+   "condition_type": "OBSERVATION",
+   "is_quarantined": false
+  },
+  {
+   "weight": 0.9,
+   "operator": "CONTAINS",
+   "value_json": {
+    "code": "wheat_obs_shootfly"
+   },
+   "is_required": false,
+   "condition_key": "wheat_obs_shootfly",
+   "hypothesis_id": "WH_SHOOTFLY",
+   "condition_type": "OBSERVATION",
+   "is_quarantined": false
+  },
+  {
+   "weight": 0.7,
+   "operator": "CONTAINS",
+   "value_json": {
+    "stages": [
+     "flowering",
+     "grain_filling"
+    ]
+   },
+   "is_required": true,
+   "condition_key": "growth_stage",
+   "hypothesis_id": "WH_TERMINAL_HEAT_STRESS",
+   "condition_type": "STAGE",
+   "is_quarantined": false
+  },
+  {
+   "weight": 0.7,
+   "operator": "CONTAINS",
+   "value_json": {
+    "stages": [
+     "flowering"
+    ]
+   },
+   "is_required": true,
+   "condition_key": "growth_stage",
+   "hypothesis_id": "WH_BORON_DEFICIENCY",
+   "condition_type": "STAGE",
+   "is_quarantined": false
+  },
+  {
+   "weight": 0.6,
+   "operator": "CONTAINS",
+   "value_json": {
+    "stages": [
+     "tillering",
+     "jointing",
+     "flowering"
+    ]
+   },
+   "is_required": false,
+   "condition_key": "growth_stage",
+   "hypothesis_id": "WH_ARMYWORM",
+   "condition_type": "STAGE",
+   "is_quarantined": false
+  },
+  {
+   "weight": 0.6,
+   "operator": "CONTAINS",
+   "value_json": {
+    "stages": [
+     "tillering",
+     "jointing",
+     "flowering"
+    ]
+   },
+   "is_required": false,
+   "condition_key": "growth_stage",
+   "hypothesis_id": "WH_FLAG_SMUT",
+   "condition_type": "STAGE",
+   "is_quarantined": false
+  },
+  {
+   "weight": 1.0,
+   "operator": "CONTAINS",
+   "value_json": {
+    "code": "wheat_obs_earhead_caterpillar"
+   },
+   "is_required": true,
+   "condition_key": "wheat_obs_earhead_caterpillar",
+   "hypothesis_id": "WH_HELICOVERPA",
+   "condition_type": "OBSERVATION",
+   "is_quarantined": false
+  },
+  {
+   "weight": 0.6,
+   "operator": "CONTAINS",
+   "value_json": {
+    "stages": [
+     "flowering",
+     "grain_filling"
+    ]
+   },
+   "is_required": false,
+   "condition_key": "growth_stage",
+   "hypothesis_id": "WH_LEAF_BLIGHT_ALTERNARIA",
+   "condition_type": "STAGE",
+   "is_quarantined": false
+  },
+  {
+   "weight": 0.7,
+   "operator": "CONTAINS",
+   "value_json": {
+    "stages": [
+     "jointing",
+     "flowering",
+     "grain_filling"
+    ]
+   },
+   "is_required": false,
+   "condition_key": "growth_stage",
+   "hypothesis_id": "WH_LODGING",
+   "condition_type": "STAGE",
+   "is_quarantined": false
+  },
+  {
+   "weight": 0.5,
+   "operator": "CONTAINS",
+   "value_json": {
+    "stages": [
+     "tillering",
+     "jointing"
+    ]
+   },
+   "is_required": false,
+   "condition_key": "growth_stage",
+   "hypothesis_id": "WH_MANGANESE_DEFICIENCY",
+   "condition_type": "STAGE",
+   "is_quarantined": false
+  },
+  {
+   "weight": 0.5,
+   "operator": "CONTAINS",
+   "value_json": {
+    "code": "caterpillar_damage"
+   },
+   "is_required": false,
+   "condition_key": "caterpillar_damage",
+   "hypothesis_id": "WH_HELICOVERPA",
+   "condition_type": "OBSERVATION",
+   "is_quarantined": false
+  },
+  {
+   "weight": 1.0,
+   "operator": "CONTAINS",
+   "value_json": {
+    "code": "wheat_obs_foot_rot_seedling"
+   },
+   "is_required": true,
+   "condition_key": "wheat_obs_foot_rot_seedling",
+   "hypothesis_id": "WH_FOOT_ROT",
+   "condition_type": "OBSERVATION",
+   "is_quarantined": false
+  },
+  {
+   "weight": 0.7,
+   "operator": "CONTAINS",
+   "value_json": {
+    "code": "root_rot"
+   },
+   "is_required": false,
+   "condition_key": "root_rot",
+   "hypothesis_id": "WH_FOOT_ROT",
+   "condition_type": "OBSERVATION",
+   "is_quarantined": false
+  },
+  {
+   "weight": 0.4,
+   "operator": "CONTAINS",
+   "value_json": {
+    "code": "stunted_plants"
+   },
+   "is_required": false,
+   "condition_key": "stunted_plants",
+   "hypothesis_id": "WH_FOOT_ROT",
+   "condition_type": "OBSERVATION",
+   "is_quarantined": false
+  },
+  {
+   "weight": 1.0,
+   "operator": "CONTAINS",
+   "value_json": {
+    "code": "wheat_obs_hill_bunt"
+   },
+   "is_required": true,
+   "condition_key": "wheat_obs_hill_bunt",
+   "hypothesis_id": "WH_HILL_BUNT",
+   "condition_type": "OBSERVATION",
+   "is_quarantined": false
+  },
+  {
+   "weight": 0.5,
+   "operator": "CONTAINS",
+   "value_json": {
+    "code": "smut_symptoms"
+   },
+   "is_required": false,
+   "condition_key": "smut_symptoms",
+   "hypothesis_id": "WH_HILL_BUNT",
+   "condition_type": "OBSERVATION",
+   "is_quarantined": false
+  },
+  {
+   "weight": 0.7,
+   "operator": "LTE",
+   "value_json": {
+    "field": "rainfall_last_24h",
+    "value": 15
+   },
+   "is_required": false,
+   "condition_key": "rainfall_last_24h",
+   "hypothesis_id": "WH_BROWN_MITE",
+   "condition_type": "WEATHER",
+   "is_quarantined": false
+  }
+ ],
+ "hypothesis_rule_mapping": [
+  {
+   "rule_id": "WHEAT_DISEASE_BROWN_RUST_001",
+   "priority": 1,
+   "hypothesis_id": "WH_BROWN_RUST"
+  },
+  {
+   "rule_id": "WHEAT_DIAG_RUST_DIFFERENTIAL_001",
+   "priority": 1,
+   "hypothesis_id": "WH_BROWN_RUST"
+  },
+  {
+   "rule_id": "WHEAT_STR_RUST_RESISTANT_VAR_001",
+   "priority": 1,
+   "hypothesis_id": "WH_BROWN_RUST"
+  },
+  {
+   "rule_id": "WHEAT_GATE_FUNGICIDE_ROTATION_001",
+   "priority": 2,
+   "hypothesis_id": "WH_BROWN_RUST"
+  },
+  {
+   "rule_id": "WHEAT_GATE_MULTI_DISEASE_001",
+   "priority": 3,
+   "hypothesis_id": "WH_BROWN_RUST"
+  },
+  {
+   "rule_id": "WHEAT_WEATHER_RUST_RISK_WINDOW_001",
+   "priority": 4,
+   "hypothesis_id": "WH_BROWN_RUST"
+  },
+  {
+   "rule_id": "WHEAT_PEST_PINK_STEM_BORER_001",
+   "priority": 1,
+   "hypothesis_id": "WH_SHOOTFLY"
+  },
+  {
+   "rule_id": "WHEAT_PEST_SHOOTFLY_CULTURAL_NIPHM_001",
+   "priority": 1,
+   "hypothesis_id": "WH_SHOOTFLY"
+  },
+  {
+   "rule_id": "WHEAT_IPM_AVOID_LATE_SOWING_NIPHM_001",
+   "priority": 2,
+   "hypothesis_id": "WH_SHOOTFLY"
+  },
+  {
+   "rule_id": "WHEAT_PEST_BROWN_MITE_001",
+   "priority": 1,
+   "hypothesis_id": "WH_BROWN_MITE"
+  },
+  {
+   "rule_id": "WHEAT_DIAG_ETL_PRE_SPRAY_001",
+   "priority": 1,
+   "hypothesis_id": "WH_BROWN_MITE"
+  },
+  {
+   "rule_id": "WHEAT_ORG_NEEM_OIL_001",
+   "priority": 2,
+   "hypothesis_id": "WH_BROWN_MITE"
+  },
+  {
+   "rule_id": "WHEAT_DISEASE_SPOT_BLOTCH_001",
+   "priority": 1,
+   "hypothesis_id": "WH_SPOT_BLOTCH"
+  },
+  {
+   "rule_id": "WHEAT_ORG_TRICHODERMA_SEED_001",
+   "priority": 1,
+   "hypothesis_id": "WH_SPOT_BLOTCH"
+  },
+  {
+   "rule_id": "WHEAT_GATE_MULTI_DISEASE_001",
+   "priority": 2,
+   "hypothesis_id": "WH_SPOT_BLOTCH"
+  },
+  {
+   "rule_id": "WHEAT_PEST_HELICOVERPA_EARHEAD_MONITOR_NIPHM_001",
+   "priority": 1,
+   "hypothesis_id": "WH_HELICOVERPA"
+  },
+  {
+   "rule_id": "WHEAT_PEST_HELICOVERPA_TRICHOGRAMMA_NIPHM_001",
+   "priority": 2,
+   "hypothesis_id": "WH_HELICOVERPA"
+  },
+  {
+   "rule_id": "WHEAT_DISEASE_POWDERY_MILDEW_001",
+   "priority": 1,
+   "hypothesis_id": "WH_POWDERY_MILDEW"
+  },
+  {
+   "rule_id": "WHEAT_GATE_FUNGICIDE_ROTATION_001",
+   "priority": 2,
+   "hypothesis_id": "WH_POWDERY_MILDEW"
+  },
+  {
+   "rule_id": "WHEAT_GATE_MULTI_DISEASE_001",
+   "priority": 3,
+   "hypothesis_id": "WH_POWDERY_MILDEW"
+  },
+  {
+   "rule_id": "WHEAT_DISEASE_BLACK_RUST_001",
+   "priority": 1,
+   "hypothesis_id": "WH_BLACK_RUST"
+  },
+  {
+   "rule_id": "WHEAT_DIAG_RUST_DIFFERENTIAL_001",
+   "priority": 1,
+   "hypothesis_id": "WH_BLACK_RUST"
+  },
+  {
+   "rule_id": "WHEAT_DIAG_EXPERT_ESCALATION_001",
+   "priority": 1,
+   "hypothesis_id": "WH_BLACK_RUST"
+  },
+  {
+   "rule_id": "WHEAT_STR_RUST_RESISTANT_VAR_001",
+   "priority": 1,
+   "hypothesis_id": "WH_BLACK_RUST"
+  },
+  {
+   "rule_id": "WHEAT_GATE_FUNGICIDE_ROTATION_001",
+   "priority": 2,
+   "hypothesis_id": "WH_BLACK_RUST"
+  },
+  {
+   "rule_id": "WHEAT_WEATHER_RUST_RISK_WINDOW_001",
+   "priority": 3,
+   "hypothesis_id": "WH_BLACK_RUST"
+  },
+  {
+   "rule_id": "WHEAT_NUTRITION_ZN_DEFICIENCY_001",
+   "priority": 1,
+   "hypothesis_id": "WH_ZINC_DEFICIENCY"
+  },
+  {
+   "rule_id": "WHEAT_DIAG_DEFICIT_DIFF_001",
+   "priority": 1,
+   "hypothesis_id": "WH_ZINC_DEFICIENCY"
+  },
+  {
+   "rule_id": "WHEAT_DISEASE_SEED_TREATMENT_001",
+   "priority": 1,
+   "hypothesis_id": "WH_LOOSE_SMUT"
+  },
+  {
+   "rule_id": "WHEAT_DISEASE_LOOSE_SMUT_TREATMENT_001",
+   "priority": 1,
+   "hypothesis_id": "WH_LOOSE_SMUT"
+  },
+  {
+   "rule_id": "WHEAT_DIAG_LOOSE_VS_KARNAL_BUNT_001",
+   "priority": 1,
+   "hypothesis_id": "WH_LOOSE_SMUT"
+  },
+  {
+   "rule_id": "WHEAT_MGMT_SEED_QUALITY_001",
+   "priority": 1,
+   "hypothesis_id": "WH_LOOSE_SMUT"
+  },
+  {
+   "rule_id": "WHEAT_SOIL_LAND_PREP_001",
+   "priority": 2,
+   "hypothesis_id": "WH_LOOSE_SMUT"
+  },
+  {
+   "rule_id": "WHEAT_ORG_BEEJAMRUT_001",
+   "priority": 2,
+   "hypothesis_id": "WH_LOOSE_SMUT"
+  },
+  {
+   "rule_id": "WHEAT_MGMT_SEED_RATE_001",
+   "priority": 2,
+   "hypothesis_id": "WH_LOOSE_SMUT"
+  },
+  {
+   "rule_id": "WHEAT_DIS_LOOSE_SMUT_SOLAR_SEED_TREATMENT_NIPHM_001",
+   "priority": 2,
+   "hypothesis_id": "WH_LOOSE_SMUT"
+  },
+  {
+   "rule_id": "WHEAT_DIS_LOOSE_SMUT_TRICHODERMA_SEED_CIBRC_001",
+   "priority": 2,
+   "hypothesis_id": "WH_LOOSE_SMUT"
+  },
+  {
+   "rule_id": "WHEAT_DIS_LOOSE_SMUT_PSEUDOMONAS_SEED_CIBRC_001",
+   "priority": 2,
+   "hypothesis_id": "WH_LOOSE_SMUT"
+  },
+  {
+   "rule_id": "WHEAT_DIS_LOOSE_SMUT_CARBOXIN_THIRAM_SEED_CIBRC_001",
+   "priority": 2,
+   "hypothesis_id": "WH_LOOSE_SMUT"
+  },
+  {
+   "rule_id": "WHEAT_DIS_LOOSE_SMUT_TEBUCONAZOLE_SEED_DRAFT_001",
+   "priority": 2,
+   "hypothesis_id": "WH_LOOSE_SMUT"
+  },
+  {
+   "rule_id": "WHEAT_STRESS_TERMINAL_HEAT_001",
+   "priority": 1,
+   "hypothesis_id": "WH_TERMINAL_HEAT_STRESS"
+  },
+  {
+   "rule_id": "WHEAT_DIAG_HEAT_VS_COLD_001",
+   "priority": 1,
+   "hypothesis_id": "WH_TERMINAL_HEAT_STRESS"
+  },
+  {
+   "rule_id": "WHEAT_DIAG_CHARCOAL_VS_DROUGHT_001",
+   "priority": 1,
+   "hypothesis_id": "WH_TERMINAL_HEAT_STRESS"
+  },
+  {
+   "rule_id": "WHEAT_MGMT_VARIETY_SELECTION_001",
+   "priority": 1,
+   "hypothesis_id": "WH_TERMINAL_HEAT_STRESS"
+  },
+  {
+   "rule_id": "WHEAT_STR_HEAT_VARIETY_001",
+   "priority": 1,
+   "hypothesis_id": "WH_TERMINAL_HEAT_STRESS"
+  },
+  {
+   "rule_id": "WHEAT_WEATHER_HEAT_STRESS_KNO3_001",
+   "priority": 2,
+   "hypothesis_id": "WH_TERMINAL_HEAT_STRESS"
+  },
+  {
+   "rule_id": "WHEAT_IRRIGATION_GRAIN_FILLING_001",
+   "priority": 3,
+   "hypothesis_id": "WH_TERMINAL_HEAT_STRESS"
+  },
+  {
+   "rule_id": "WHEAT_NUTRITION_BORON_001",
+   "priority": 1,
+   "hypothesis_id": "WH_BORON_DEFICIENCY"
+  },
+  {
+   "rule_id": "WHEAT_DIAG_DEFICIT_DIFF_001",
+   "priority": 1,
+   "hypothesis_id": "WH_BORON_DEFICIENCY"
+  },
+  {
+   "rule_id": "WHEAT_DISEASE_SEED_TREATMENT_001",
+   "priority": 1,
+   "hypothesis_id": "WH_KARNAL_BUNT"
+  },
+  {
+   "rule_id": "WHEAT_DISEASE_KARNAL_BUNT_001",
+   "priority": 1,
+   "hypothesis_id": "WH_KARNAL_BUNT"
+  },
+  {
+   "rule_id": "WHEAT_DIAG_LOOSE_VS_KARNAL_BUNT_001",
+   "priority": 1,
+   "hypothesis_id": "WH_KARNAL_BUNT"
+  },
+  {
+   "rule_id": "WHEAT_DIAG_EXPERT_ESCALATION_001",
+   "priority": 1,
+   "hypothesis_id": "WH_KARNAL_BUNT"
+  },
+  {
+   "rule_id": "WHEAT_MGMT_SEED_QUALITY_001",
+   "priority": 1,
+   "hypothesis_id": "WH_KARNAL_BUNT"
+  },
+  {
+   "rule_id": "WHEAT_HARVEST_MOISTURE_COMPLIANCE_001",
+   "priority": 2,
+   "hypothesis_id": "WH_KARNAL_BUNT"
+  },
+  {
+   "rule_id": "WHEAT_DISEASE_FUSARIUM_HEAD_BLIGHT_001",
+   "priority": 1,
+   "hypothesis_id": "WH_HEAD_BLIGHT_FUSARIUM"
+  },
+  {
+   "rule_id": "WHEAT_HARVEST_MOISTURE_COMPLIANCE_001",
+   "priority": 2,
+   "hypothesis_id": "WH_HEAD_BLIGHT_FUSARIUM"
+  },
+  {
+   "rule_id": "WHEAT_DISEASE_YELLOW_RUST_001",
+   "priority": 1,
+   "hypothesis_id": "WH_YELLOW_RUST"
+  },
+  {
+   "rule_id": "WHEAT_DIAG_RUST_DIFFERENTIAL_001",
+   "priority": 1,
+   "hypothesis_id": "WH_YELLOW_RUST"
+  },
+  {
+   "rule_id": "WHEAT_DIAG_EXPERT_ESCALATION_001",
+   "priority": 1,
+   "hypothesis_id": "WH_YELLOW_RUST"
+  },
+  {
+   "rule_id": "WHEAT_MGMT_VARIETY_SELECTION_001",
+   "priority": 1,
+   "hypothesis_id": "WH_YELLOW_RUST"
+  },
+  {
+   "rule_id": "WHEAT_STR_RUST_RESISTANT_VAR_001",
+   "priority": 1,
+   "hypothesis_id": "WH_YELLOW_RUST"
+  },
+  {
+   "rule_id": "WHEAT_GATE_FUNGICIDE_ROTATION_001",
+   "priority": 2,
+   "hypothesis_id": "WH_YELLOW_RUST"
+  },
+  {
+   "rule_id": "WHEAT_ORG_PSEUDOMONAS_001",
+   "priority": 2,
+   "hypothesis_id": "WH_YELLOW_RUST"
+  },
+  {
+   "rule_id": "WHEAT_ORG_TRICHODERMA_SEED_001",
+   "priority": 2,
+   "hypothesis_id": "WH_YELLOW_RUST"
+  },
+  {
+   "rule_id": "WHEAT_WEATHER_RUST_RISK_WINDOW_001",
+   "priority": 3,
+   "hypothesis_id": "WH_YELLOW_RUST"
+  },
+  {
+   "rule_id": "WHEAT_GATE_SPRAY_INTERVAL_001",
+   "priority": 4,
+   "hypothesis_id": "WH_YELLOW_RUST"
+  },
+  {
+   "rule_id": "WHEAT_SAFETY_PHI_BEFORE_HARVEST_001",
+   "priority": 5,
+   "hypothesis_id": "WH_YELLOW_RUST"
+  },
+  {
+   "rule_id": "WHEAT_PEST_APHID_TREATMENT_001",
+   "priority": 1,
+   "hypothesis_id": "WH_APHID"
+  },
+  {
+   "rule_id": "WHEAT_DIAG_ETL_PRE_SPRAY_001",
+   "priority": 1,
+   "hypothesis_id": "WH_APHID"
+  },
+  {
+   "rule_id": "WHEAT_PEST_APHID_THIAMETHOXAM_002",
+   "priority": 1,
+   "hypothesis_id": "WH_APHID"
+  },
+  {
+   "rule_id": "WHEAT_GATE_BIO_PRIORITY_001",
+   "priority": 2,
+   "hypothesis_id": "WH_APHID"
+  },
+  {
+   "rule_id": "WHEAT_PEST_APHID_BIOCONTROL_001",
+   "priority": 2,
+   "hypothesis_id": "WH_APHID"
+  },
+  {
+   "rule_id": "WHEAT_ORG_NEEM_OIL_001",
+   "priority": 2,
+   "hypothesis_id": "WH_APHID"
+  },
+  {
+   "rule_id": "WHEAT_ORG_BEAUVERIA_001",
+   "priority": 2,
+   "hypothesis_id": "WH_APHID"
+  },
+  {
+   "rule_id": "WHEAT_WEATHER_APHID_RISK_WINDOW_001",
+   "priority": 3,
+   "hypothesis_id": "WH_APHID"
+  },
+  {
+   "rule_id": "WHEAT_SAFETY_BEE_PROTECTION_FLOWERING_001",
+   "priority": 4,
+   "hypothesis_id": "WH_APHID"
+  },
+  {
+   "rule_id": "WHEAT_DISEASE_ALTERNARIA_001",
+   "priority": 1,
+   "hypothesis_id": "WH_LEAF_BLIGHT_ALTERNARIA"
+  },
+  {
+   "rule_id": "WHEAT_DIS_FOOT_ROT_CULTURAL_NIPHM_001",
+   "priority": 1,
+   "hypothesis_id": "WH_FOOT_ROT"
+  },
+  {
+   "rule_id": "WHEAT_DISEASE_SEED_TREATMENT_001",
+   "priority": 2,
+   "hypothesis_id": "WH_FOOT_ROT"
+  },
+  {
+   "rule_id": "WHEAT_ORG_TRICHODERMA_SEED_001",
+   "priority": 3,
+   "hypothesis_id": "WH_FOOT_ROT"
+  },
+  {
+   "rule_id": "WHEAT_STRESS_LODGING_RECOVERY_001",
+   "priority": 1,
+   "hypothesis_id": "WH_LODGING"
+  },
+  {
+   "rule_id": "WHEAT_NUTRITION_LATE_N_BLOCK_001",
+   "priority": 2,
+   "hypothesis_id": "WH_LODGING"
+  },
+  {
+   "rule_id": "WHEAT_PEST_ARMYWORM_TREATMENT_001",
+   "priority": 1,
+   "hypothesis_id": "WH_ARMYWORM"
+  },
+  {
+   "rule_id": "WHEAT_DIAG_ETL_PRE_SPRAY_001",
+   "priority": 1,
+   "hypothesis_id": "WH_ARMYWORM"
+  },
+  {
+   "rule_id": "WHEAT_PEST_ARMYWORM_IPM_NIPHM_001",
+   "priority": 1,
+   "hypothesis_id": "WH_ARMYWORM"
+  },
+  {
+   "rule_id": "WHEAT_WEATHER_OPTIMAL_SPRAY_WINDOW_001",
+   "priority": 2,
+   "hypothesis_id": "WH_ARMYWORM"
+  },
+  {
+   "rule_id": "WHEAT_STRESS_WATERLOGGING_RECOVERY_001",
+   "priority": 1,
+   "hypothesis_id": "WH_WATERLOGGING_STRESS"
+  },
+  {
+   "rule_id": "WHEAT_STR_FLOOD_RECOVERY_001",
+   "priority": 1,
+   "hypothesis_id": "WH_WATERLOGGING_STRESS"
+  },
+  {
+   "rule_id": "WHEAT_IRRIGATION_WATERLOGGING_BLOCK_001",
+   "priority": 2,
+   "hypothesis_id": "WH_WATERLOGGING_STRESS"
+  },
+  {
+   "rule_id": "WHEAT_STRESS_COLD_FROST_PROTECTIVE_001",
+   "priority": 1,
+   "hypothesis_id": "WH_COLD_FROST_DAMAGE"
+  },
+  {
+   "rule_id": "WHEAT_DIAG_HEAT_VS_COLD_001",
+   "priority": 1,
+   "hypothesis_id": "WH_COLD_FROST_DAMAGE"
+  },
+  {
+   "rule_id": "WHEAT_STR_FROST_PROTECTIVE_001",
+   "priority": 1,
+   "hypothesis_id": "WH_COLD_FROST_DAMAGE"
+  },
+  {
+   "rule_id": "WHEAT_WEATHER_FROST_PROTECTIVE_IRRIGATION_001",
+   "priority": 2,
+   "hypothesis_id": "WH_COLD_FROST_DAMAGE"
+  },
+  {
+   "rule_id": "WHEAT_NUTRITION_SULPHUR_001",
+   "priority": 1,
+   "hypothesis_id": "WH_MANGANESE_DEFICIENCY"
+  },
+  {
+   "rule_id": "WHEAT_DIAG_DEFICIT_DIFF_001",
+   "priority": 1,
+   "hypothesis_id": "WH_MANGANESE_DEFICIENCY"
+  },
+  {
+   "rule_id": "WHEAT_DIS_HILL_BUNT_CARBOXIN_SEED_CIBRC_001",
+   "priority": 1,
+   "hypothesis_id": "WH_HILL_BUNT"
+  },
+  {
+   "rule_id": "WHEAT_DIS_HILL_BUNT_SEED_HYGIENE_NIPHM_001",
+   "priority": 2,
+   "hypothesis_id": "WH_HILL_BUNT"
+  },
+  {
+   "rule_id": "WHEAT_DISEASE_SEED_TREATMENT_001",
+   "priority": 3,
+   "hypothesis_id": "WH_HILL_BUNT"
+  },
+  {
+   "rule_id": "WHEAT_MGMT_SEED_QUALITY_001",
+   "priority": 4,
+   "hypothesis_id": "WH_HILL_BUNT"
+  },
+  {
+   "rule_id": "WHEAT_PEST_GUJHIA_WEEVIL_001",
+   "priority": 1,
+   "hypothesis_id": "WH_GUJHIA_WEEVIL"
+  },
+  {
+   "rule_id": "WHEAT_DIAG_ETL_PRE_SPRAY_001",
+   "priority": 1,
+   "hypothesis_id": "WH_GUJHIA_WEEVIL"
+  },
+  {
+   "rule_id": "WHEAT_NUTRITION_N_TOP_DRESS_1_001",
+   "priority": 1,
+   "hypothesis_id": "WH_NITROGEN_DEFICIENCY"
+  },
+  {
+   "rule_id": "WHEAT_DIAG_DEFICIT_DIFF_001",
+   "priority": 1,
+   "hypothesis_id": "WH_NITROGEN_DEFICIENCY"
+  },
+  {
+   "rule_id": "WHEAT_NUTRITION_N_TOP_DRESS_2_001",
+   "priority": 2,
+   "hypothesis_id": "WH_NITROGEN_DEFICIENCY"
+  },
+  {
+   "rule_id": "WHEAT_MGMT_SOWING_DATE_001",
+   "priority": 2,
+   "hypothesis_id": "WH_NITROGEN_DEFICIENCY"
+  },
+  {
+   "rule_id": "WHEAT_NDVI_TILLERING_VALID_001",
+   "priority": 3,
+   "hypothesis_id": "WH_NITROGEN_DEFICIENCY"
+  },
+  {
+   "rule_id": "WHEAT_NUTRITION_LATE_N_BLOCK_001",
+   "priority": 4,
+   "hypothesis_id": "WH_NITROGEN_DEFICIENCY"
+  },
+  {
+   "rule_id": "WHEAT_PEST_TERMITE_TREATMENT_001",
+   "priority": 1,
+   "hypothesis_id": "WH_TERMITE"
+  },
+  {
+   "rule_id": "WHEAT_DIAG_ETL_PRE_SPRAY_001",
+   "priority": 1,
+   "hypothesis_id": "WH_TERMITE"
+  },
+  {
+   "rule_id": "WHEAT_DIAG_EXPERT_ESCALATION_001",
+   "priority": 1,
+   "hypothesis_id": "WH_TERMITE"
+  },
+  {
+   "rule_id": "WHEAT_PEST_TERMITE_THIAMETHOXAM_FIPRONIL_002",
+   "priority": 1,
+   "hypothesis_id": "WH_TERMITE"
+  },
+  {
+   "rule_id": "WHEAT_SAFETY_BANNED_CHEMICALS_001",
+   "priority": 2,
+   "hypothesis_id": "WH_TERMITE"
+  },
+  {
+   "rule_id": "WHEAT_PEST_NEMATODE_MOLYA_001",
+   "priority": 2,
+   "hypothesis_id": "WH_TERMITE"
+  },
+  {
+   "rule_id": "WHEAT_IPM_TERMITE_SMUT_IMIDA_HEXA_SEED_CIBRC_001",
+   "priority": 2,
+   "hypothesis_id": "WH_TERMITE"
+  },
+  {
+   "rule_id": "WHEAT_IPM_TERMITE_CHLORPYRIPHOS_SEED_DRAFT_001",
+   "priority": 2,
+   "hypothesis_id": "WH_TERMITE"
+  },
+  {
+   "rule_id": "WHEAT_SAFETY_THIAMETHOXAM_SEED_DOSE_BLOCK_001",
+   "priority": 2,
+   "hypothesis_id": "WH_TERMITE"
+  },
+  {
+   "rule_id": "WHEAT_SOIL_LAND_PREP_001",
+   "priority": 3,
+   "hypothesis_id": "WH_TERMITE"
+  },
+  {
+   "rule_id": "WHEAT_DISEASE_SEED_TREATMENT_001",
+   "priority": 1,
+   "hypothesis_id": "WH_FLAG_SMUT"
+  },
+  {
+   "rule_id": "WHEAT_DISEASE_FLAG_SMUT_001",
+   "priority": 1,
+   "hypothesis_id": "WH_FLAG_SMUT"
+  },
+  {
+   "rule_id": "WHEAT_NUTRITION_SULPHUR_001",
+   "priority": 1,
+   "hypothesis_id": "WH_SULPHUR_DEFICIENCY"
+  },
+  {
+   "rule_id": "WHEAT_DIAG_DEFICIT_DIFF_001",
+   "priority": 1,
+   "hypothesis_id": "WH_SULPHUR_DEFICIENCY"
+  },
+  {
+   "rule_id": "WHEAT_PEST_PINK_STEM_BORER_001",
+   "priority": 1,
+   "hypothesis_id": "WH_PINK_STEM_BORER"
+  },
+  {
+   "rule_id": "WHEAT_DIAG_ETL_PRE_SPRAY_001",
+   "priority": 1,
+   "hypothesis_id": "WH_PINK_STEM_BORER"
+  },
+  {
+   "rule_id": "WHEAT_SOIL_ZERO_TILL_HAPPY_SEEDER_001",
+   "priority": 2,
+   "hypothesis_id": "WH_PINK_STEM_BORER"
+  }
+ ],
+ "_note": "Live rows from the shared database on 2026-12-14 (read-only export): every active wheat/all/universal hypothesis, its conditions and rule edges, the mapped rules (stage/age/scope only), the aliases of premature_leaf_drying and the graph system_config keys. Used to replay trace_mxn331us_30cjky (Kodoli Mala, wheat seedling day 14). intent_observation_mapping: every active row naming premature_leaf_drying (or its description alias) plus the wheat/all rows of those intents, so the removed peer tier can be replayed.",
+ "intent_observation_mapping": [
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "RATOON_VS_REPLANT_DECISION",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "ndvi_tillering_query"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WATERLOGGING_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "ndvi_tillering_query"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "RATOON_MANAGEMENT_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "phalaris_resistance"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "HEATWAVE_STRESS",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "grain_hardening_query"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "RATOON_MANAGEMENT_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "ndvi_tillering_query"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WATERLOGGING_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "grain_hardening_query"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SOIL_HEALTH_RESTORATION",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "phalaris_resistance"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "FROST_OR_COLD_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "grain_hardening_query"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "LODGING_OR_FALLING",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "ndvi_tillering_query"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SALINITY_PROBLEM",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "grain_hardening_query"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "DROUGHT_STRESS_SIGNAL",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "ndvi_tillering_query"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "CROP_ROTATION_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_terminal_heat"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SALINITY_PROBLEM",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "ndvi_tillering_query"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SEASONAL_TRANSITION_ALERT",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "phalaris_resistance"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "RATOON_MANAGEMENT_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "grain_hardening_query"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "RATOON_VS_REPLANT_DECISION",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "grain_hardening_query"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "MICRONUTRIENT_LOCKUP_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "n_strip"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "LODGING_OR_FALLING",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "grain_hardening_query"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "FROST_OR_COLD_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "ndvi_tillering_query"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "RATOON_VS_REPLANT_DECISION",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "phalaris_resistance"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "CROP_ROTATION_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "phalaris_resistance"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WIND_STORM_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "ndvi_tillering_query"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "DROUGHT_STRESS_SIGNAL",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "grain_hardening_query"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "STAGE_SPECIFIC_PROBLEM",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "grain_hardening_query"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "CROP_ROTATION_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_waterlog"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "HEATWAVE_STRESS",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "ndvi_tillering_query"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WIND_STORM_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "grain_hardening_query"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "STAGE_SPECIFIC_PROBLEM",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "ndvi_tillering_query"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "CROP_ROTATION_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_cold_frost"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "CROP_ROTATION_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_drought"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "CROP_ROTATION_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_grain_weevil"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "CROP_ROTATION_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_hail_damage"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "CROP_ROTATION_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_herbicide_injury"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "CROP_ROTATION_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_lodging"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "CROP_ROTATION_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_ndvi_collapse"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "CROP_ROTATION_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_ndvi_low"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "CROP_ROTATION_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_phalaris_resistance"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "CROP_ROTATION_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_storage_mold"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "CROP_ROTATION_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_weather_disease_risk"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "DROUGHT_STRESS_SIGNAL",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_maturity"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "DROUGHT_STRESS_SIGNAL",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_ndvi_collapse"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "DROUGHT_STRESS_SIGNAL",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_ndvi_low"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "DROUGHT_STRESS_SIGNAL",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_phalaris_resistance"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "DROUGHT_STRESS_SIGNAL",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_seedling"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "DROUGHT_STRESS_SIGNAL",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_terminal_heat"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "DROUGHT_STRESS_SIGNAL",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_tillering"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "DROUGHT_STRESS_SIGNAL",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_waterlog"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "DROUGHT_STRESS_SIGNAL",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_weather_disease_risk"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "rice",
+   "is_active": true,
+   "intent_code": "DROUGHT_STRESS_SIGNAL",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "premature_leaf_drying"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "rice",
+   "is_active": true,
+   "intent_code": "FLOOD_DROUGHT_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "premature_leaf_drying"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "FLOOD_DROUGHT_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_cold_frost"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "FLOOD_DROUGHT_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_drought"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "FLOOD_DROUGHT_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_hail_damage"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "FLOOD_DROUGHT_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_herbicide_injury"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "FLOOD_DROUGHT_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_lodging"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "FLOOD_DROUGHT_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_ndvi_collapse"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "FLOOD_DROUGHT_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_ndvi_low"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "rice",
+   "is_active": true,
+   "intent_code": "FROST_OR_COLD_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "premature_leaf_drying"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "FROST_OR_COLD_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_booting"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "FROST_OR_COLD_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_cold_frost"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "FROST_OR_COLD_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_cri"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "FROST_OR_COLD_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_drought"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "FROST_OR_COLD_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_flowering"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "FROST_OR_COLD_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_germination"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "FROST_OR_COLD_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_grain_filling"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "FROST_OR_COLD_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_hail_damage"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "FROST_OR_COLD_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_heading"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "FROST_OR_COLD_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_herbicide_injury"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "FROST_OR_COLD_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_jointing"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "FROST_OR_COLD_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_lodging"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "FROST_OR_COLD_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_maturity"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "FROST_OR_COLD_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_ndvi_collapse"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "FROST_OR_COLD_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_ndvi_low"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "FROST_OR_COLD_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_phalaris_resistance"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "FROST_OR_COLD_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_seedling"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "FROST_OR_COLD_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_terminal_heat"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "FROST_OR_COLD_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_tillering"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "FROST_OR_COLD_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_waterlog"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "FROST_OR_COLD_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_weather_disease_risk"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "rice",
+   "is_active": true,
+   "intent_code": "HEATWAVE_STRESS",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "premature_leaf_drying"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "HEATWAVE_STRESS",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_booting"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "HEATWAVE_STRESS",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_cold_frost"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "HEATWAVE_STRESS",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_cri"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "HEATWAVE_STRESS",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_drought"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "HEATWAVE_STRESS",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_flowering"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "HEATWAVE_STRESS",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_germination"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "HEATWAVE_STRESS",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_grain_filling"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "HEATWAVE_STRESS",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_hail_damage"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "HEATWAVE_STRESS",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_heading"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "HEATWAVE_STRESS",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_herbicide_injury"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "rice",
+   "is_active": true,
+   "intent_code": "IRRIGATION_METHOD_SELECTION",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "premature_leaf_drying"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "IRRIGATION_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_drought"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "IRRIGATION_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_waterlog"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "IRRIGATION_SCHEDULING_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_hail_damage"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "IRRIGATION_SCHEDULING_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_herbicide_injury"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "IRRIGATION_SCHEDULING_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_lodging"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "IRRIGATION_SCHEDULING_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_ndvi_collapse"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "IRRIGATION_SCHEDULING_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_ndvi_low"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "IRRIGATION_SCHEDULING_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_phalaris_resistance"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "IRRIGATION_SCHEDULING_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_terminal_heat"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "IRRIGATION_SCHEDULING_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_waterlog"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "IRRIGATION_SCHEDULING_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_weather_disease_risk"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "rice",
+   "is_active": true,
+   "intent_code": "LODGING_OR_FALLING",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "premature_leaf_drying"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "LODGING_OR_FALLING",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_booting"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "LODGING_OR_FALLING",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_cold_frost"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "LODGING_OR_FALLING",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_cri"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "LODGING_OR_FALLING",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_drought"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "LODGING_OR_FALLING",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_flowering"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "LODGING_OR_FALLING",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_germination"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "LODGING_OR_FALLING",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_grain_filling"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "LODGING_OR_FALLING",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_hail_damage"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "LODGING_OR_FALLING",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_heading"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "LODGING_OR_FALLING",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_herbicide_injury"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "LODGING_OR_FALLING",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_jointing"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "LODGING_OR_FALLING",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_maturity"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "LODGING_OR_FALLING",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_ndvi_collapse"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "LODGING_OR_FALLING",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_ndvi_low"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "LODGING_OR_FALLING",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_phalaris_resistance"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "LODGING_OR_FALLING",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_seedling"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "LODGING_OR_FALLING",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_terminal_heat"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "LODGING_OR_FALLING",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_tillering"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "LODGING_OR_FALLING",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_waterlog"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "LODGING_OR_FALLING",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_weather_disease_risk"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "rice",
+   "is_active": true,
+   "intent_code": "MICRONUTRIENT_LOCKUP_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "premature_leaf_drying"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "MICRONUTRIENT_LOCKUP_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_mn_deficit"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "MICRONUTRIENT_LOCKUP_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_n_deficit"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "MICRONUTRIENT_LOCKUP_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_ndvi_collapse"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "MICRONUTRIENT_LOCKUP_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_ndvi_low"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "MICRONUTRIENT_LOCKUP_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_p_deficit"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "MICRONUTRIENT_LOCKUP_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_phalaris_resistance"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "MICRONUTRIENT_LOCKUP_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_s_deficit"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "MICRONUTRIENT_LOCKUP_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_terminal_heat"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "MICRONUTRIENT_LOCKUP_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_waterlog"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "MICRONUTRIENT_LOCKUP_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_weather_disease_risk"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "MICRONUTRIENT_LOCKUP_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_zn_deficit"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "LODGING_OR_FALLING",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_lodging"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "RATOON_MANAGEMENT_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_booting"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "RATOON_MANAGEMENT_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_cold_frost"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "RATOON_MANAGEMENT_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_cri"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "RATOON_MANAGEMENT_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_drought"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "RATOON_MANAGEMENT_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_flowering"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "RATOON_MANAGEMENT_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_germination"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "RATOON_MANAGEMENT_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_grain_filling"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "RATOON_MANAGEMENT_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_grain_weevil"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "RATOON_MANAGEMENT_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_hail_damage"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "RATOON_MANAGEMENT_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_heading"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "RATOON_MANAGEMENT_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_herbicide_injury"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "RATOON_MANAGEMENT_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_jointing"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "RATOON_MANAGEMENT_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_lodging"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "RATOON_MANAGEMENT_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_maturity"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "RATOON_MANAGEMENT_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_ndvi_collapse"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "RATOON_MANAGEMENT_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_ndvi_low"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "RATOON_MANAGEMENT_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_phalaris_resistance"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "RATOON_MANAGEMENT_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_seedling"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "RATOON_MANAGEMENT_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_storage_mold"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "RATOON_MANAGEMENT_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_terminal_heat"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "RATOON_MANAGEMENT_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_tillering"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "RATOON_MANAGEMENT_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_waterlog"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "RATOON_MANAGEMENT_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_weather_disease_risk"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "RATOON_VS_REPLANT_DECISION",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_germination"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "RATOON_VS_REPLANT_DECISION",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_grain_filling"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "RATOON_VS_REPLANT_DECISION",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_grain_weevil"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "RATOON_VS_REPLANT_DECISION",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_hail_damage"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "RATOON_VS_REPLANT_DECISION",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_heading"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "RATOON_VS_REPLANT_DECISION",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_herbicide_injury"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "RATOON_VS_REPLANT_DECISION",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_jointing"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "RATOON_VS_REPLANT_DECISION",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_lodging"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "RATOON_VS_REPLANT_DECISION",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_maturity"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "RATOON_VS_REPLANT_DECISION",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_ndvi_collapse"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "RATOON_VS_REPLANT_DECISION",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_ndvi_low"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "RATOON_VS_REPLANT_DECISION",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_phalaris_resistance"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "RATOON_VS_REPLANT_DECISION",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_seedling"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "RATOON_VS_REPLANT_DECISION",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_storage_mold"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "RATOON_VS_REPLANT_DECISION",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_terminal_heat"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "RATOON_VS_REPLANT_DECISION",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_tillering"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "RATOON_VS_REPLANT_DECISION",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_waterlog"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "RATOON_VS_REPLANT_DECISION",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_weather_disease_risk"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SALINITY_PROBLEM",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_booting"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SALINITY_PROBLEM",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_cold_frost"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SALINITY_PROBLEM",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_cri"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SALINITY_PROBLEM",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_drought"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SALINITY_PROBLEM",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_flowering"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SALINITY_PROBLEM",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_germination"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SALINITY_PROBLEM",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_grain_filling"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SALINITY_PROBLEM",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_hail_damage"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SALINITY_PROBLEM",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_heading"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SALINITY_PROBLEM",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_herbicide_injury"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SALINITY_PROBLEM",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_jointing"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SALINITY_PROBLEM",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_lodging"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SALINITY_PROBLEM",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_maturity"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SALINITY_PROBLEM",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_ndvi_collapse"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SALINITY_PROBLEM",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_ndvi_low"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SALINITY_PROBLEM",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_phalaris_resistance"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SALINITY_PROBLEM",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_seedling"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SALINITY_PROBLEM",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_terminal_heat"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SALINITY_PROBLEM",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_tillering"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SALINITY_PROBLEM",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_waterlog"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SALINITY_PROBLEM",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_weather_disease_risk"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "rice",
+   "is_active": true,
+   "intent_code": "SEASONAL_TRANSITION_ALERT",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "premature_leaf_drying"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SEASONAL_TRANSITION_ALERT",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_cold_frost"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SEASONAL_TRANSITION_ALERT",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_drought"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SEASONAL_TRANSITION_ALERT",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_grain_weevil"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SEASONAL_TRANSITION_ALERT",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_hail_damage"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SEASONAL_TRANSITION_ALERT",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_herbicide_injury"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SEASONAL_TRANSITION_ALERT",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_lodging"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SEASONAL_TRANSITION_ALERT",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_ndvi_collapse"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SEASONAL_TRANSITION_ALERT",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_ndvi_low"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SEASONAL_TRANSITION_ALERT",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_phalaris_resistance"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SEASONAL_TRANSITION_ALERT",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_storage_mold"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SEASONAL_TRANSITION_ALERT",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_terminal_heat"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SEASONAL_TRANSITION_ALERT",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_waterlog"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SEASONAL_TRANSITION_ALERT",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_weather_disease_risk"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "rice",
+   "is_active": true,
+   "intent_code": "SOIL_HEALTH_RESTORATION",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "premature_leaf_drying"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SOIL_HEALTH_RESTORATION",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_cold_frost"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SOIL_HEALTH_RESTORATION",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_drought"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SOIL_HEALTH_RESTORATION",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_grain_weevil"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SOIL_HEALTH_RESTORATION",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_hail_damage"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SOIL_HEALTH_RESTORATION",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_herbicide_injury"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SOIL_HEALTH_RESTORATION",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_lodging"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SOIL_HEALTH_RESTORATION",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_ndvi_collapse"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SOIL_HEALTH_RESTORATION",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_ndvi_low"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SOIL_HEALTH_RESTORATION",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_phalaris_resistance"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SOIL_HEALTH_RESTORATION",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_storage_mold"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SOIL_HEALTH_RESTORATION",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_terminal_heat"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SOIL_HEALTH_RESTORATION",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_waterlog"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SOIL_HEALTH_RESTORATION",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_weather_disease_risk"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "rice",
+   "is_active": true,
+   "intent_code": "SOIL_TESTING_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "premature_leaf_drying"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "rice",
+   "is_active": true,
+   "intent_code": "SOIL_TYPE_MANAGEMENT",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "premature_leaf_drying"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SOIL_TYPE_MANAGEMENT",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_cold_frost"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SOIL_TYPE_MANAGEMENT",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_drought"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SOIL_TYPE_MANAGEMENT",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_hail_damage"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SOIL_TYPE_MANAGEMENT",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_herbicide_injury"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SOIL_TYPE_MANAGEMENT",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_lodging"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SOIL_TYPE_MANAGEMENT",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_ndvi_collapse"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SOIL_TYPE_MANAGEMENT",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_ndvi_low"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SOIL_TYPE_MANAGEMENT",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_phalaris_resistance"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SOIL_TYPE_MANAGEMENT",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_terminal_heat"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SOIL_TYPE_MANAGEMENT",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_waterlog"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SOIL_TYPE_MANAGEMENT",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_weather_disease_risk"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "rice",
+   "is_active": true,
+   "intent_code": "STAGE_SPECIFIC_PROBLEM",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "premature_leaf_drying"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "STAGE_SPECIFIC_PROBLEM",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_cold_frost"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "STAGE_SPECIFIC_PROBLEM",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_cri"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "STAGE_SPECIFIC_PROBLEM",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_drought"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "STAGE_SPECIFIC_PROBLEM",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_flowering"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "STAGE_SPECIFIC_PROBLEM",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_germination"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "STAGE_SPECIFIC_PROBLEM",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_grain_filling"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "STAGE_SPECIFIC_PROBLEM",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_hail_damage"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "STAGE_SPECIFIC_PROBLEM",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_heading"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "STAGE_SPECIFIC_PROBLEM",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_herbicide_injury"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "STAGE_SPECIFIC_PROBLEM",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_jointing"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "STAGE_SPECIFIC_PROBLEM",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_lodging"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "STAGE_SPECIFIC_PROBLEM",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_maturity"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "STAGE_SPECIFIC_PROBLEM",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_ndvi_collapse"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "STAGE_SPECIFIC_PROBLEM",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_ndvi_low"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "STAGE_SPECIFIC_PROBLEM",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_phalaris_resistance"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "STAGE_SPECIFIC_PROBLEM",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_seedling"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "STAGE_SPECIFIC_PROBLEM",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_terminal_heat"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "STAGE_SPECIFIC_PROBLEM",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_tillering"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "STAGE_SPECIFIC_PROBLEM",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_waterlog"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "STAGE_SPECIFIC_PROBLEM",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_weather_disease_risk"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "rice",
+   "is_active": true,
+   "intent_code": "WATER_STRESS_SIGNAL",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "premature_leaf_drying"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WATER_STRESS_SIGNAL",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_cold_frost"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WATER_STRESS_SIGNAL",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_drought"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WATER_STRESS_SIGNAL",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_hail_damage"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WATER_STRESS_SIGNAL",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_herbicide_injury"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WATER_STRESS_SIGNAL",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_lodging"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WATER_STRESS_SIGNAL",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_ndvi_collapse"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WATER_STRESS_SIGNAL",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_ndvi_low"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WATER_STRESS_SIGNAL",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_phalaris_resistance"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WATER_STRESS_SIGNAL",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_terminal_heat"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WATER_STRESS_SIGNAL",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_waterlog"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WATER_STRESS_SIGNAL",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_weather_disease_risk"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WATERLOGGING_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_booting"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WATERLOGGING_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_cold_frost"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WATERLOGGING_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_cri"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WATERLOGGING_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_drought"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WATERLOGGING_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_flowering"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WATERLOGGING_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_germination"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WATERLOGGING_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_grain_filling"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WATERLOGGING_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_hail_damage"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WATERLOGGING_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_heading"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WATERLOGGING_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_herbicide_injury"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WATERLOGGING_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_jointing"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WATERLOGGING_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_lodging"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "rice",
+   "is_active": true,
+   "intent_code": "WILTING_OR_DROOPING",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "premature_leaf_drying"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WILTING_OR_DROOPING",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_cold_frost"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WILTING_OR_DROOPING",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_drought"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WILTING_OR_DROOPING",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_hail_damage"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WILTING_OR_DROOPING",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_herbicide_injury"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WILTING_OR_DROOPING",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_lodging"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WILTING_OR_DROOPING",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_ndvi_collapse"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WILTING_OR_DROOPING",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_ndvi_low"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WILTING_OR_DROOPING",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_phalaris_resistance"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WILTING_OR_DROOPING",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_terminal_heat"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WIND_STORM_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_booting"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WIND_STORM_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_cold_frost"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WIND_STORM_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_cri"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WIND_STORM_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_drought"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WIND_STORM_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_terminal_heat"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WILTING_OR_DROOPING",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_foot_rot_seedling"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "CROP_ROTATION_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "crop_lodged_fallen"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "CROP_ROTATION_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "premature_leaf_drying"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "CROP_ROTATION_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "white_earhead_sterile"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "CROP_ROTATION_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "yellowing_after_waterlogging"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "DROUGHT_STRESS_SIGNAL",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "crop_lodged_fallen"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "DROUGHT_STRESS_SIGNAL",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "premature_leaf_drying"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "DROUGHT_STRESS_SIGNAL",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "white_earhead_sterile"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "DROUGHT_STRESS_SIGNAL",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "yellowing_after_waterlogging"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "FLOOD_DROUGHT_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "crop_lodged_fallen"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "FLOOD_DROUGHT_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "premature_leaf_drying"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "FLOOD_DROUGHT_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "white_earhead_sterile"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "FLOOD_DROUGHT_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "yellowing_after_waterlogging"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "FROST_OR_COLD_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "crop_lodged_fallen"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "FROST_OR_COLD_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "premature_leaf_drying"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "FROST_OR_COLD_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "white_earhead_sterile"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "FROST_OR_COLD_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "yellowing_after_waterlogging"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "HEATWAVE_STRESS",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "crop_lodged_fallen"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "HEATWAVE_STRESS",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "premature_leaf_drying"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "HEATWAVE_STRESS",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "white_earhead_sterile"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "HEATWAVE_STRESS",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "yellowing_after_waterlogging"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "IRRIGATION_METHOD_SELECTION",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "crop_lodged_fallen"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "IRRIGATION_METHOD_SELECTION",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "premature_leaf_drying"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "IRRIGATION_METHOD_SELECTION",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "white_earhead_sterile"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "IRRIGATION_METHOD_SELECTION",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "yellowing_after_waterlogging"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "IRRIGATION_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "premature_leaf_drying"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "IRRIGATION_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "yellowing_after_waterlogging"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "IRRIGATION_SCHEDULING_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "crop_lodged_fallen"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "IRRIGATION_SCHEDULING_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "premature_leaf_drying"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "IRRIGATION_SCHEDULING_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "white_earhead_sterile"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "IRRIGATION_SCHEDULING_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "yellowing_after_waterlogging"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "LODGING_OR_FALLING",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "crop_lodged_fallen"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "LODGING_OR_FALLING",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "premature_leaf_drying"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "LODGING_OR_FALLING",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "white_earhead_sterile"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "LODGING_OR_FALLING",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "yellowing_after_waterlogging"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "MICRONUTRIENT_LOCKUP_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "brown_necrotic_spots_middle"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "MICRONUTRIENT_LOCKUP_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "crop_lodged_fallen"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "MICRONUTRIENT_LOCKUP_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "greyish_tan_necrotic_spots"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "MICRONUTRIENT_LOCKUP_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "premature_leaf_drying"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "MICRONUTRIENT_LOCKUP_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "white_earhead_sterile"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "MICRONUTRIENT_LOCKUP_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "yellowing_after_waterlogging"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "RATOON_MANAGEMENT_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "crop_lodged_fallen"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "RATOON_MANAGEMENT_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "premature_leaf_drying"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "RATOON_MANAGEMENT_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "white_earhead_sterile"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "RATOON_MANAGEMENT_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "yellowing_after_waterlogging"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "RATOON_VS_REPLANT_DECISION",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "crop_lodged_fallen"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "RATOON_VS_REPLANT_DECISION",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "premature_leaf_drying"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "RATOON_VS_REPLANT_DECISION",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "white_earhead_sterile"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "RATOON_VS_REPLANT_DECISION",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "yellowing_after_waterlogging"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SALINITY_PROBLEM",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "crop_lodged_fallen"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SALINITY_PROBLEM",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "premature_leaf_drying"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SALINITY_PROBLEM",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "white_earhead_sterile"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SALINITY_PROBLEM",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "yellowing_after_waterlogging"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SEASONAL_TRANSITION_ALERT",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "crop_lodged_fallen"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SEASONAL_TRANSITION_ALERT",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "premature_leaf_drying"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SEASONAL_TRANSITION_ALERT",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "white_earhead_sterile"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SEASONAL_TRANSITION_ALERT",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "yellowing_after_waterlogging"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SOIL_HEALTH_RESTORATION",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "crop_lodged_fallen"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SOIL_HEALTH_RESTORATION",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "premature_leaf_drying"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SOIL_HEALTH_RESTORATION",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "white_earhead_sterile"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SOIL_HEALTH_RESTORATION",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "yellowing_after_waterlogging"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SOIL_TESTING_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "crop_lodged_fallen"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SOIL_TESTING_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "premature_leaf_drying"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SOIL_TESTING_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "white_earhead_sterile"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SOIL_TESTING_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "yellowing_after_waterlogging"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SOIL_TYPE_MANAGEMENT",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "crop_lodged_fallen"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SOIL_TYPE_MANAGEMENT",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "premature_leaf_drying"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SOIL_TYPE_MANAGEMENT",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "white_earhead_sterile"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SOIL_TYPE_MANAGEMENT",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "yellowing_after_waterlogging"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "STAGE_SPECIFIC_PROBLEM",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "crop_lodged_fallen"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "STAGE_SPECIFIC_PROBLEM",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "premature_leaf_drying"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "STAGE_SPECIFIC_PROBLEM",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "white_earhead_sterile"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "STAGE_SPECIFIC_PROBLEM",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "yellowing_after_waterlogging"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WATER_STRESS_SIGNAL",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "crop_lodged_fallen"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WATER_STRESS_SIGNAL",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "premature_leaf_drying"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WATER_STRESS_SIGNAL",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "white_earhead_sterile"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WATER_STRESS_SIGNAL",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "yellowing_after_waterlogging"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WATERLOGGING_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "crop_lodged_fallen"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WATERLOGGING_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "premature_leaf_drying"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WATERLOGGING_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "white_earhead_sterile"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WATERLOGGING_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "yellowing_after_waterlogging"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WILTING_OR_DROOPING",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "crop_lodged_fallen"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WILTING_OR_DROOPING",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "premature_leaf_drying"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WILTING_OR_DROOPING",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "white_earhead_sterile"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WILTING_OR_DROOPING",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "yellowing_after_waterlogging"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WIND_STORM_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "crop_lodged_fallen"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WIND_STORM_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "premature_leaf_drying"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WIND_STORM_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "white_earhead_sterile"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WIND_STORM_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 2,
+   "observation_code": "yellowing_after_waterlogging"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "rice",
+   "is_active": true,
+   "intent_code": "CROP_ROTATION_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "premature_leaf_drying"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "DROUGHT_STRESS_SIGNAL",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_booting"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "DROUGHT_STRESS_SIGNAL",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_cold_frost"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "DROUGHT_STRESS_SIGNAL",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_cri"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "DROUGHT_STRESS_SIGNAL",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_drought"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "DROUGHT_STRESS_SIGNAL",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_flowering"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "DROUGHT_STRESS_SIGNAL",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_germination"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "DROUGHT_STRESS_SIGNAL",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_grain_filling"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "DROUGHT_STRESS_SIGNAL",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_hail_damage"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "DROUGHT_STRESS_SIGNAL",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_heading"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "DROUGHT_STRESS_SIGNAL",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_herbicide_injury"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "DROUGHT_STRESS_SIGNAL",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_jointing"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "DROUGHT_STRESS_SIGNAL",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_lodging"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "FLOOD_DROUGHT_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_phalaris_resistance"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "FLOOD_DROUGHT_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_terminal_heat"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "FLOOD_DROUGHT_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_waterlog"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "FLOOD_DROUGHT_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_weather_disease_risk"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "HEATWAVE_STRESS",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_jointing"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "HEATWAVE_STRESS",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_lodging"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "HEATWAVE_STRESS",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_maturity"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "HEATWAVE_STRESS",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_ndvi_collapse"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "HEATWAVE_STRESS",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_ndvi_low"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "HEATWAVE_STRESS",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_phalaris_resistance"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "HEATWAVE_STRESS",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_seedling"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "HEATWAVE_STRESS",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_terminal_heat"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "HEATWAVE_STRESS",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_tillering"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "HEATWAVE_STRESS",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_waterlog"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "HEATWAVE_STRESS",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_weather_disease_risk"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "IRRIGATION_METHOD_SELECTION",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_cold_frost"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "IRRIGATION_METHOD_SELECTION",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_drought"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "IRRIGATION_METHOD_SELECTION",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_hail_damage"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "IRRIGATION_METHOD_SELECTION",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_herbicide_injury"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "IRRIGATION_METHOD_SELECTION",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_lodging"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "IRRIGATION_METHOD_SELECTION",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_ndvi_collapse"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "IRRIGATION_METHOD_SELECTION",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_ndvi_low"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "IRRIGATION_METHOD_SELECTION",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_phalaris_resistance"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "IRRIGATION_METHOD_SELECTION",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_terminal_heat"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "IRRIGATION_METHOD_SELECTION",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_waterlog"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "IRRIGATION_METHOD_SELECTION",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_weather_disease_risk"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "rice",
+   "is_active": true,
+   "intent_code": "IRRIGATION_SCHEDULING_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "premature_leaf_drying"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "IRRIGATION_SCHEDULING_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_cold_frost"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "IRRIGATION_SCHEDULING_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_drought"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "MICRONUTRIENT_LOCKUP_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_b_deficit"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "MICRONUTRIENT_LOCKUP_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_cold_frost"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "MICRONUTRIENT_LOCKUP_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_drought"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "MICRONUTRIENT_LOCKUP_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_hail_damage"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "MICRONUTRIENT_LOCKUP_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_herbicide_injury"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "MICRONUTRIENT_LOCKUP_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_k_deficit"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "MICRONUTRIENT_LOCKUP_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_lodging"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "RATOON_VS_REPLANT_DECISION",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_booting"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "RATOON_VS_REPLANT_DECISION",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_cold_frost"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "RATOON_VS_REPLANT_DECISION",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_cri"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "RATOON_VS_REPLANT_DECISION",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_drought"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "RATOON_VS_REPLANT_DECISION",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_flowering"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "rice",
+   "is_active": true,
+   "intent_code": "SALINITY_PROBLEM",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "premature_leaf_drying"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SOIL_TESTING_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_cold_frost"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SOIL_TESTING_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_drought"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SOIL_TESTING_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_hail_damage"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SOIL_TESTING_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_herbicide_injury"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SOIL_TESTING_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_lodging"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SOIL_TESTING_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_ndvi_collapse"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SOIL_TESTING_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_ndvi_low"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SOIL_TESTING_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_phalaris_resistance"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SOIL_TESTING_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_terminal_heat"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SOIL_TESTING_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_waterlog"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "SOIL_TESTING_QUERY",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_weather_disease_risk"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "STAGE_SPECIFIC_PROBLEM",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_booting"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "rice",
+   "is_active": true,
+   "intent_code": "WATERLOGGING_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "premature_leaf_drying"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WATERLOGGING_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_maturity"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WATERLOGGING_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_ndvi_collapse"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WATERLOGGING_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_ndvi_low"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WATERLOGGING_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_phalaris_resistance"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WATERLOGGING_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_seedling"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WATERLOGGING_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_terminal_heat"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WATERLOGGING_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_tillering"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WATERLOGGING_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_waterlog"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WATERLOGGING_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_weather_disease_risk"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WILTING_OR_DROOPING",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_waterlog"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WILTING_OR_DROOPING",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_weather_disease_risk"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "rice",
+   "is_active": true,
+   "intent_code": "WIND_STORM_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "premature_leaf_drying"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WIND_STORM_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_flowering"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WIND_STORM_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_germination"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WIND_STORM_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_grain_filling"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WIND_STORM_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_hail_damage"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WIND_STORM_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_heading"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WIND_STORM_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_herbicide_injury"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WIND_STORM_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_jointing"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WIND_STORM_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_maturity"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WIND_STORM_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_ndvi_collapse"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WIND_STORM_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_ndvi_low"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WIND_STORM_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_phalaris_resistance"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WIND_STORM_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_seedling"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WIND_STORM_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_lodging"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WIND_STORM_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_tillering"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WIND_STORM_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_waterlog"
+  },
+  {
+   "das_max": 999,
+   "das_min": 0,
+   "crop_code": "wheat",
+   "is_active": true,
+   "intent_code": "WIND_STORM_DAMAGE",
+   "growth_stage": "all",
+   "confidence_rank": 1,
+   "observation_code": "wheat_obs_weather_disease_risk"
+  }
+ ]
+}

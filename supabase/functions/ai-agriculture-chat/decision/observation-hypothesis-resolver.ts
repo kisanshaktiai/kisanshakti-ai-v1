@@ -1,6 +1,11 @@
 /**
  * ═══════════════════════════════════════════════════════════════════════════
  * CHANGE LOG (newest first)
+ * 2026-12-14 UTC — Tier 2 (intent_observation_mapping peers) removed. When the farmer's own signs left no
+ *   surviving cause, it added every sign that any related question type maps to (40 on wheat) and ran the
+ *   graph again as if the farmer had reported them; a cause whose required sign the farmer did not report
+ *   then won as "confirmed" (live trace_mxn331us_30cjky: premature leaf drying → waterlogging → "drain the
+ *   field"). Only the farmer's signs and their aliases (Tier 1, same sign) reach the graph now.
  * 2026-12-13 UTC — predicted_stage_confidence is passed to the graph evaluator (it defaulted to 1.0, so an
  *   estimated stage was treated as certain and the stage gate was hard). Audit 12 Dec, cause 9.
  * 2026-12-12 07:30 UTC — toResolution carries candidate_rule_link_priority (rule_id →
@@ -36,10 +41,7 @@ import {
 } from './hypothesis-graph-evaluator.ts';
 import { resolveObservationSymbols, type ResolvedObservationSymbol } from './symbol-resolver.ts';
 import { classifyEvidence } from '../runtime/evidence-classifier.ts';
-import {
-  expandObservationVocabularyViaAliases,
-  expandSeedsViaIntentPeers,
-} from './observation-code-mapper.ts';
+import { expandObservationVocabularyViaAliases } from './observation-code-mapper.ts';
 
 export interface ObservationHypothesisResolverInput {
   supabase: any;
@@ -67,7 +69,7 @@ export interface ObservationHypothesisResolution {
 
 export type ObservationEdgeResult = 'MATCHED' | 'PARTIAL_MATCH_ONLY' | 'NO_MATCH';
 
-export type SeedExpansionTier = 'CANONICAL' | 'ALIAS_CLOSURE' | 'INTENT_PEERS';
+export type SeedExpansionTier = 'CANONICAL' | 'ALIAS_CLOSURE';
 
 export interface ObservationHypothesisResolverResult {
   resolved_symbols: ResolvedObservationSymbol[];
@@ -175,36 +177,6 @@ export async function resolveHypothesesFromObservations(
       }
     } catch (e) {
       console.warn(`[OBS_CANONICAL_EXPAND] trace=${trace} tier=ALIAS_CLOSURE failed=${(e as Error).message}`);
-    }
-  }
-
-  // ── Tier 2: intent_observation_mapping peers ────────────────────────────
-  if (graphOut.candidates.length === 0 && canonicalSeeds.length > 0) {
-    try {
-      const { peer_codes } = await expandSeedsViaIntentPeers(
-        canonicalSeeds,
-        {
-          crop_code: input.crop_context?.crop_code ?? null,
-          growth_stage: input.crop_context?.growth_stage ?? null,
-          das: input.crop_context?.das ?? null,
-        },
-        input.supabase,
-      );
-      if (peer_codes.length > 0) {
-        const peerSeeds = Array.from(new Set([...seeds, ...peer_codes]));
-        console.log(
-          `[OBS_CANONICAL_EXPAND] trace=${trace} tier=INTENT_PEERS added=${peer_codes.length} ` +
-            `codes=[${peer_codes.slice(0, 20).join(',')}]`,
-        );
-        const peerOut = await runGraph(peerSeeds);
-        if (peerOut.candidates.length > 0) {
-          graphOut = peerOut;
-          seeds = peerSeeds;
-          seedExpansionTier = 'INTENT_PEERS';
-        }
-      }
-    } catch (e) {
-      console.warn(`[OBS_CANONICAL_EXPAND] trace=${trace} tier=INTENT_PEERS failed=${(e as Error).message}`);
     }
   }
 
