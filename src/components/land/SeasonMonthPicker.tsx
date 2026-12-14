@@ -91,7 +91,7 @@ export function SeasonMonthPicker({
               'shrink-0 px-3.5 h-11 rounded-full border text-sm font-semibold min-w-[56px]',
               'transition-colors active:scale-[0.96]',
               parsed.year === y
-                ? 'bg-foreground text-background border-foreground'
+                ? 'bg-primary text-primary-foreground border-primary'
                 : 'bg-card border-border text-muted-foreground',
             )}
           >

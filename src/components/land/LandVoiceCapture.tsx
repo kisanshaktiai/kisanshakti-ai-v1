@@ -8,6 +8,8 @@ interface LandVoiceCaptureProps {
   language: string; // BCP-47 e.g. "hi-IN", "mr-IN", "en-IN"
   onTranscript: (text: string) => void;
   className?: string;
+  /** Round button only; the hint is its label and what is heard shows in a bubble above it. */
+  compact?: boolean;
 }
 
 const LANG_MAP: Record<string, string> = {
@@ -15,11 +17,18 @@ const LANG_MAP: Record<string, string> = {
   te: 'te-IN', kn: 'kn-IN', gu: 'gu-IN', bn: 'bn-IN',
 };
 
-export function LandVoiceCapture({ language, onTranscript, className }: LandVoiceCaptureProps) {
+export function LandVoiceCapture({ language, onTranscript, className, compact }: LandVoiceCaptureProps) {
   const { t, i18n } = useTranslation();
   const [partial, setPartial] = useState('');
   const bcp47 = LANG_MAP[language] || LANG_MAP[i18n.language?.split('-')[0]] || 'en-IN';
   const finalRef = useRef('');
+  // Compact mode: the "hold to talk" hint shows above the button for a few seconds after the page opens.
+  const [hint, setHint] = useState(!!compact);
+  useEffect(() => {
+    if (!compact) return;
+    const id = window.setTimeout(() => setHint(false), 6000);
+    return () => window.clearTimeout(id);
+  }, [compact]);
 
   const { isListening, isSupported, startListening, stopListening } = useSpeechRecognition({
     language: bcp47,
@@ -49,6 +58,7 @@ export function LandVoiceCapture({ language, onTranscript, className }: LandVoic
 
   useEffect(() => () => { if (isListening) stopListening(); }, [isListening, stopListening]);
 
+  if (!isSupported && compact) return null;
   if (!isSupported) {
     return (
       <button
@@ -62,6 +72,36 @@ export function LandVoiceCapture({ language, onTranscript, className }: LandVoic
         <MicOff className="h-4 w-4" />
         {t('lands.smartConfirm.voiceUnsupported', { defaultValue: 'Voice not supported' })}
       </button>
+    );
+  }
+
+  if (compact) {
+    return (
+      <div className={cn('relative shrink-0', className)}>
+        {(isListening || hint) && (
+          <span role="status" className="lf-cap absolute bottom-full start-0 mb-2 w-max max-w-[70vw] rounded-2xl border border-border bg-card px-3 py-2 text-foreground shadow-sm" style={{ lineHeight: 1.4 }}>
+            {isListening
+              ? (partial || t('lands.smartConfirm.listening', { defaultValue: 'Listening…' }))
+              : t('lands.smartConfirm.holdToTalk', { defaultValue: 'Hold to talk' })}
+          </span>
+        )}
+        <button
+          type="button"
+          onPointerDown={(e) => { setHint(false); handleDown(e); }}
+          onPointerUp={handleUp}
+          onPointerCancel={handleUp}
+          onPointerLeave={handleUp}
+          onContextMenu={(e) => e.preventDefault()}
+          className={cn(
+            'grid h-14 w-14 place-items-center rounded-full border select-none touch-none transition-colors',
+            isListening ? 'border-destructive bg-destructive text-destructive-foreground' : 'border-primary/30 bg-primary/10 text-primary',
+          )}
+          aria-label={t('lands.smartConfirm.holdToTalk', { defaultValue: 'Hold to talk' })}
+          title={t('lands.smartConfirm.holdToTalk', { defaultValue: 'Hold to talk' })}
+        >
+          <Mic className="h-6 w-6" aria-hidden />
+        </button>
+      </div>
     );
   }
 

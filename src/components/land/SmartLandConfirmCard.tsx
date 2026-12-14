@@ -2,9 +2,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ArrowLeft, Loader2, Save, Tag, FileText, Sprout, Droplet,
-  Tractor, History, ChevronDown, Sparkles, MapPin, Wheat,
-  Mountain, Globe, Store,
+  Tractor, History, Sparkles, MapPin, Wheat,
+  Mountain, Globe, Store, House, ScrollText, Handshake,
 } from 'lucide-react';
+import '@/living/living.css';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -132,7 +133,7 @@ export function SmartLandConfirmCard({
               const c = (res.crops || []).find(c => c.id === fld.current_crop_id || c.value === fld.current_crop);
               if (c?.duration_days) next.current_crop_duration = c.duration_days;
             }
-            if (!next.name && fld.village) next.name = `${fld.village} field`;
+            if (!next.name && fld.village) next.name = t('lands.smartConfirm.defaultName', { village: fld.village });
             return next;
           });
         },
@@ -366,21 +367,22 @@ export function SmartLandConfirmCard({
     >
       {/* ───────── Sticky header with map thumb ───────── */}
       <div className="border-b border-border bg-background">
-        <div className="flex items-center gap-2 px-3 py-2">
-          <Button variant="ghost" size="icon" onClick={onCancel} aria-label="Back" className="shrink-0">
-            <ArrowLeft className="h-5 w-5" />
-          </Button>
-          <h1 className="text-base font-semibold flex-1 truncate">
+        <div className="flex items-center gap-3 py-2" style={{ paddingInline: 'var(--lf-gut)' }}>
+          <button type="button" onClick={onCancel} aria-label={t('common.back')}
+            className="lf-round shrink-0 border border-border bg-card text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <ArrowLeft className="h-5 w-5 rtl:rotate-180" aria-hidden />
+          </button>
+          <h1 className="lf-head min-w-0 flex-1 truncate text-foreground">
             {t('lands.smartConfirm.title', { defaultValue: 'Confirm your land' })}
           </h1>
           {inference.isPending && (
-            <div className="flex items-center gap-1 lf-fs-cap text-muted-foreground shrink-0">
-              <Sparkles className="h-3 w-3" />
+            <span className="lf-pill lf-pill-sm shrink-0 bg-primary/10 text-primary">
+              <Sparkles className="h-4 w-4" aria-hidden />
               {t('lands.smartConfirm.thinking', { defaultValue: 'AI…' })}
-            </div>
+            </span>
           )}
         </div>
-        <div className="flex items-center gap-3 px-3 pb-3">
+        <div className="flex items-center gap-3 pb-3" style={{ paddingInline: 'var(--lf-gut)' }}>
           <LandMapThumb boundary={boundary} size={64} onClick={onCancel} />
           <div className="min-w-0 flex-1">
             <Input
@@ -388,14 +390,17 @@ export function SmartLandConfirmCard({
               value={form.name}
               onChange={(e) => setForm(f => ({ ...f, name: e.target.value }))}
               placeholder={t('lands.smartConfirm.namePlaceholder', { defaultValue: 'Name this land' })}
-              className="h-11 rounded-2xl text-sm font-semibold"
+              className="h-11 rounded-2xl lf-lab"
               aria-label={t('lands.smartConfirm.name', { defaultValue: 'Land name' })}
             />
-            <p className="lf-fs-cap text-muted-foreground mt-1 truncate">
-              {area.acres.toFixed(2)} ac · {area.guntha.toFixed(1)} guntha
+            <p className="lf-cap mt-1 flex flex-wrap items-center gap-x-2 text-muted-foreground" style={{ fontVariantNumeric: 'tabular-nums' }}>
+              <span>{t('lands.smartConfirm.areaLine', {
+                acres: area.acres.toFixed(2), acresUnit: t('lands.map.area.acres'),
+                guntha: area.guntha.toFixed(1), gunthaUnit: t('lands.map.area.guntha'),
+              })}</span>
               {typeof form.elevation_meters === 'number' && (
-                <span className="inline-flex items-center gap-0.5 ml-2">
-                  <Mountain className="h-2.5 w-2.5" />
+                <span className="inline-flex items-center gap-1">
+                  <Mountain className="h-3.5 w-3.5" aria-hidden />
                   {form.elevation_meters} m
                 </span>
               )}
@@ -406,19 +411,39 @@ export function SmartLandConfirmCard({
 
       {/* ───────── Scrollable body ───────── */}
       <div
-        className="flex-1 overflow-y-auto overscroll-contain px-3 py-3 space-y-3"
-        style={{ paddingBottom: '140px' }}
+        className="flex-1 overflow-y-auto overscroll-contain py-3 space-y-3"
+        style={{ paddingInline: 'var(--lf-gut)', paddingBottom: 'calc(var(--safe-bottom) + 104px)' }}
       >
         {/* Location card */}
         <ReviewCard
-          icon={<MapPin className="h-5 w-5 text-success dark:text-success" />}
+          key={locationFilled ? 'loc-filled' : 'loc-empty'}
+          icon={<MapPin className="h-5 w-5 text-primary" />}
           title={t('lands.smartConfirm.whereIsIt', { defaultValue: 'Where is it?' })}
-          summary={locationSummary}
+          summary={inference.isPending && !locationFilled ? t('lands.smartConfirm.finding') : locationSummary}
+          detail={locationFilled ? (
+            <div>
+              <dl className="grid grid-cols-2 gap-2">
+                {([
+                  ['village', form.village], ['taluka', form.taluka], ['district', form.district], ['state', form.state],
+                ] as const).map(([k, v]) => (
+                  <div key={k} className="min-w-0 rounded-2xl bg-card px-3 py-2 border border-border/70">
+                    <dt className="lf-cap text-muted-foreground" style={{ lineHeight: 1.3 }}>{t(`lands.location.${k}`)}</dt>
+                    <dd className="lf-lab text-foreground" style={{ lineHeight: 1.3, overflowWrap: 'anywhere' }}>{v || '—'}</dd>
+                  </div>
+                ))}
+              </dl>
+              {locationFromAi && (
+                <p className="lf-cap mt-2 flex items-center gap-1.5 text-muted-foreground">
+                  <Sparkles className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden />
+                  {t('lands.smartConfirm.fromMap')}
+                </p>
+              )}
+            </div>
+          ) : undefined}
           state={locationState}
           required
           collapsible
-          defaultOpen={!locationFilled || locationFromAi}
-          alwaysShowChildrenWhenAi
+          defaultOpen={!locationFilled && !inference.isPending}
           onConfirm={() => {
             setConfirmed(c => ({ ...c, location: true }));
             (['country','state','district','taluka','village'] as const).forEach(k => {
@@ -457,7 +482,7 @@ export function SmartLandConfirmCard({
 
         {/* Crop & dates card */}
         <ReviewCard
-          icon={<Wheat className="h-5 w-5 text-warning dark:text-warning" />}
+          icon={<Wheat className="h-5 w-5 text-warning" />}
           title={t('lands.smartConfirm.whatsGrowing', { defaultValue: "What's growing?" })}
           summary={cropSummary}
           state={cropState}
@@ -545,7 +570,7 @@ export function SmartLandConfirmCard({
 
         {/* Land character — collapsed by default */}
         <ReviewCard
-          icon={<Sprout className="h-5 w-5 text-success dark:text-success" />}
+          icon={<Sprout className="h-5 w-5 text-success" />}
           title={t('lands.smartConfirm.character', { defaultValue: 'Land character' })}
           summary={characterSummary}
           state={characterState}
@@ -580,7 +605,7 @@ export function SmartLandConfirmCard({
 
         {/* Ownership + survey — collapsed by default */}
         <ReviewCard
-          icon={<FileText className="h-5 w-5 text-foreground/80 dark:text-muted-foreground" />}
+          icon={<FileText className="h-5 w-5 text-info" />}
           title={t('lands.smartConfirm.ownershipTitle', { defaultValue: 'Ownership & survey' })}
           summary={ownershipLabel(form.ownership_type, t) + (form.survey_number ? ` · #${form.survey_number}` : '')}
           state={'manual'}
@@ -601,7 +626,7 @@ export function SmartLandConfirmCard({
                     : 'bg-card border-border',
                 )}
               >
-                <span className="text-xl">{ownershipEmoji(kind)}</span>
+                {(() => { const Icon = ownershipIcon(kind); return <Icon className="h-6 w-6" aria-hidden />; })()}
                 <span className="lf-cap font-medium mt-1">{ownershipLabel(kind, t)}</span>
               </button>
             ))}
@@ -614,7 +639,7 @@ export function SmartLandConfirmCard({
               id="survey"
               value={form.survey_number}
               onChange={(e) => setForm(f => ({ ...f, survey_number: e.target.value }))}
-              placeholder="e.g. 123/A"
+              placeholder={t('lands.smartConfirm.surveyExample')}
               className="h-11 rounded-2xl mt-1"
             />
           </div>
@@ -622,7 +647,7 @@ export function SmartLandConfirmCard({
 
         {/* Previous cycle — collapsed */}
         <ReviewCard
-          icon={<History className="h-5 w-5 text-primary dark:text-primary" />}
+          icon={<History className="h-5 w-5 text-primary" />}
           title={t('lands.smartConfirm.previousCycle', { defaultValue: 'Previous cycle' })}
           summary={
             form.previous_crop
@@ -655,7 +680,7 @@ export function SmartLandConfirmCard({
 
         {/* Notes + marketplace */}
         <ReviewCard
-          icon={<Store className="h-5 w-5 text-warning dark:text-warning" />}
+          icon={<Store className="h-5 w-5 text-warning" />}
           title={t('lands.smartConfirm.moreDetails', { defaultValue: 'More details' })}
           summary={form.notes ? form.notes.slice(0, 60) : t('lands.smartConfirm.optional', { defaultValue: 'Notes & marketplace (optional)' })}
           state={form.notes ? 'manual' : 'empty'}
@@ -683,26 +708,20 @@ export function SmartLandConfirmCard({
         </ReviewCard>
       </div>
 
-      {/* ───────── Floating voice mic FAB ───────── */}
+      {/* ───────── Save bar: hold-to-talk mic beside the save button (never over the form) ───────── */}
       <div
-        className="absolute right-3 z-[5] rounded-full bg-background/90 border border-border p-1.5"
-        style={{ bottom: 'calc(var(--safe-bottom) + 92px)' }}
+        className="absolute bottom-0 inset-x-0 flex items-center gap-3 border-t border-border bg-background pt-3"
+        style={{ paddingInline: 'var(--lf-gut)', paddingBottom: 'calc(var(--safe-bottom) + 12px)' }}
       >
         <LandVoiceCapture
+          compact
           language={i18n.language?.split('-')[0] || 'en'}
           onTranscript={handleVoiceTranscript}
         />
-      </div>
-
-      {/* ───────── Sticky save bar ───────── */}
-      <div
-        className="absolute bottom-0 inset-x-0 border-t border-border bg-background px-3 pt-3"
-        style={{ paddingBottom: 'calc(var(--safe-bottom) + 12px)' }}
-      >
         <Button
           onClick={handleSave}
           disabled={saving}
-          className="w-full h-14 rounded-2xl text-base font-semibold"
+          className="h-14 flex-1 rounded-full lf-lab"
         >
           {saving
             ? <><Loader2 className="h-5 w-5 mr-2 animate-spin" />{t('common.saving', { defaultValue: 'Saving…' })}</>
@@ -833,6 +852,6 @@ function ownershipLabel(kind: OwnershipType, t: any): string {
   if (kind === 'leased') return t('lands.smartConfirm.leased', { defaultValue: 'Leased' });
   return t('lands.smartConfirm.shared', { defaultValue: 'Shared' });
 }
-function ownershipEmoji(kind: OwnershipType): string {
-  return kind === 'owned' ? '🏡' : kind === 'leased' ? '📜' : '🤝';
+function ownershipIcon(kind: OwnershipType) {
+  return kind === 'owned' ? House : kind === 'leased' ? ScrollText : Handshake;
 }

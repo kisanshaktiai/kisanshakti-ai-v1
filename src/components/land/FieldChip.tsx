@@ -36,7 +36,7 @@ export function FieldChip({
         'w-full flex items-center justify-between gap-3 px-4 py-3 text-left cursor-pointer',
         'rounded-2xl border bg-card transition-colors min-h-[60px] active:scale-[0.98] select-none',
         needsAttention
-          ? 'border-destructive/60 bg-destructive/5'
+          ? 'border-dashed border-primary/50 bg-primary/5'
           : isAi
             ? 'border-warning/50 dark:border-warning'
             : 'border-border hover:border-primary/40',

@@ -104,6 +104,40 @@
         "start_mapping": "Start Mapping",
         "skip_instructions": "Skip instructions and start now",
         "voice_guide": "Voice Guide"
+      },
+      "guide": {
+        "title": "Add your field",
+        "stepOf": "Step {{n}} of {{total}}",
+        "replay": "Watch again",
+        "back": "Back",
+        "next": "Next",
+        "start": "Open the map",
+        "skip": "Skip, open the map",
+        "s1": {
+          "title": "Find your field on the map",
+          "text": "The map opens at the place where you are. Spread two fingers on the screen to zoom in until you can see the bunds of your field clearly.",
+          "tip": "For the most accurate result, do this while standing in or next to your field."
+        },
+        "s2": {
+          "title": "Tap each corner of the field",
+          "text": "Tap the corners of your field one after another, going round the field in order. A numbered dot appears where you tap, and a line joins the dots.",
+          "tip": "A dot in the wrong place? Drag it to the right spot, or press the undo button to remove the last dot."
+        },
+        "s3": {
+          "title": "Or walk along the bund",
+          "text": "Choose “{{walk}}”, press “{{start}}” and walk once round the whole field along the bund. When you are back where you started, press “{{stop}}”.",
+          "tip": "Keep your phone’s location (GPS) on. Walking is optional; tapping the corners is enough."
+        },
+        "s4": {
+          "title": "Check the area and save",
+          "text": "Once you have 3 or more corners, the field is drawn and its area is shown in guntha and acres. If the shape looks right, press “{{save}}”.",
+          "tip": "The area comes from the shape you drew, so check that the dots sit on the bunds."
+        },
+        "s5": {
+          "title": "Check the field’s details",
+          "text": "The app fills in the village, taluka, district and state from your field’s place on the map. Check them, choose the crop and the sowing month, and save the land.",
+          "tip": "If anything is wrong, tap it and choose the correct one."
+        }
       }
     },
     "map": {
@@ -477,7 +511,7 @@
       "title": "Confirm your land",
       "thinking": "AI is thinking…",
       "confirmed": "Confirmed",
-      "aiPrompt": "AI guessed this. Looks right?",
+      "aiPrompt": "Is this correct?",
       "voiceCaptured": "Voice captured",
       "savedTitle": "Land saved",
       "savedDesc": "Your land is ready for AI advice.",
@@ -529,7 +563,12 @@
       "holdToTalk": "Hold to talk",
       "listening": "Listening…",
       "stageEstimated": "estimated from calendar",
-      "voiceUnsupported": "Voice not supported"
+      "voiceUnsupported": "Voice not supported",
+      "defaultName": "{{village}} field",
+      "fromMap": "Found from your field’s place on the map",
+      "finding": "Finding your village…",
+      "surveyExample": "e.g. 123/A",
+      "areaLine": "{{acres}} {{acresUnit}} · {{guntha}} {{gunthaUnit}}"
     },
     "location": {
       "title": "Location",
