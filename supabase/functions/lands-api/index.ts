@@ -8,6 +8,7 @@ import { handleAnalytics } from './analytics.ts';
 import { corsHeaders } from '../_shared/cors.ts';
 import { guardTenantAccess } from '../_shared/tenantAccessGuard.ts';
 import { retryDatabaseRead } from '../_shared/readResilience.ts';
+import { resolveAdminArea } from './adminArea.ts';
 
 serve(async (req) => {
   // Handle CORS preflight requests
@@ -173,7 +174,9 @@ serve(async (req) => {
         // 1) Reverse geocode (Google) — vernacular language hint included
         if (GOOGLE_KEY) {
           try {
-            const geoUrl = `https://maps.googleapis.com/maps/api/geocode/json?latlng=${centroid.lat},${centroid.lng}&language=${encodeURIComponent(language)}&key=${GOOGLE_KEY}`;
+            // English names: they are matched against our English master tables. The farmer sees the
+            // master's names, so his language does not change what is matched.
+            const geoUrl = `https://maps.googleapis.com/maps/api/geocode/json?latlng=${centroid.lat},${centroid.lng}&language=en&key=${GOOGLE_KEY}`;
             const geoRes = await fetch(geoUrl);
             const geo = await geoRes.json();
             const result = geo?.results?.[0];
@@ -189,7 +192,8 @@ serve(async (req) => {
                 formatted_address: result.formatted_address,
                 place_id: result.place_id,
                 address_components: result.address_components,
-                language,
+                language: 'en',
+                farmer_language: language,
               };
               confidence.location = 0.9;
               confidence.country = 0.99;
@@ -213,15 +217,30 @@ serve(async (req) => {
                   .trim();
               };
 
+              // A revenue division ("Pune Division") is above the district: it must never be read as one.
+              const notDivision = (raw: string | null) => (raw && /\bdivision\b/i.test(raw) ? null : raw);
               // Candidate pool from Google, ordered by likelihood per slot
               const cand = {
                 l1: clean(get('administrative_area_level_1')),
-                l2: clean(get('administrative_area_level_2')),
-                l3: clean(get('administrative_area_level_3')),
+                l2: clean(notDivision(get('administrative_area_level_2'))),
+                l3: clean(notDivision(get('administrative_area_level_3'))),
                 l4: clean(get('administrative_area_level_4')),
                 locality: clean(get('locality')),
                 sublocality: clean(get('sublocality') || get('sublocality_level_1')),
               };
+
+              // FIRST: the land's own point against our village master (see adminArea.ts).
+              const area = await resolveAdminArea(supabase, centroid.lat, centroid.lng,
+                [cand.locality, cand.sublocality, cand.l4].filter(Boolean) as string[]).catch(() => null);
+              if (area) {
+                fields.state = area.state.name; fields.state_id = area.state.id;
+                fields.district = area.district.name; fields.district_id = area.district.id;
+                fields.taluka = area.taluka.name; fields.taluka_id = area.taluka.id;
+                fields.village = area.village.name; fields.village_id = area.village.id;
+                Object.assign(confidence, area.confidence);
+                for (const k of ['state', 'district', 'taluka', 'village']) sources[k] = 'village_master_point';
+                fields.location_context.village_master = { village_by: area.village_by, distance_m: area.distance_m };
+              } else {
 
               // Lookup helpers — exact ilike, optionally scoped to a parent.
               const lookup = async (
@@ -325,6 +344,7 @@ serve(async (req) => {
                 confidence.village = 0.4;
                 sources.village = 'google_reverse_geocode';
               }
+              } // end: no village-master match, Google names used
             } else {
               // No geocode result — still default the country so the form has a value.
               fields.country = 'India';
@@ -352,6 +372,20 @@ serve(async (req) => {
           }
         } else {
           console.warn('[infer-context] GOOGLE_MAPS_API_KEY missing — skipping geocode/elevation');
+        }
+
+        // Village master by point alone, when Google gave nothing usable (no key, no result, or failed).
+        if (!fields.district_id) {
+          const area = await resolveAdminArea(supabase, centroid.lat, centroid.lng).catch(() => null);
+          if (area) {
+            fields.state = area.state.name; fields.state_id = area.state.id;
+            fields.district = area.district.name; fields.district_id = area.district.id;
+            fields.taluka = area.taluka.name; fields.taluka_id = area.taluka.id;
+            fields.village = area.village.name; fields.village_id = area.village.id;
+            fields.country = fields.country || 'India'; fields.country_code = fields.country_code || 'IN';
+            Object.assign(confidence, area.confidence);
+            for (const k of ['state', 'district', 'taluka', 'village']) sources[k] = 'village_master_point';
+          }
         }
 
         // 3) Neighbour summary via Postgres helper
