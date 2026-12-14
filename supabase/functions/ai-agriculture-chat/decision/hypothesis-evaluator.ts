@@ -788,7 +788,7 @@ async function evaluateCandidateHypothesesUncached(
     
     const cropVariants = getCropCodeVariantsForDB(crop_code);
     const stageVariants = getStageQueryVariants(growth_stage, crop_code);
-    const dbStage = normalizeStageForDB(growth_stage);
+    const dbStage = normalizeStageForDB(growth_stage, crop_code);
     
     console.log(`   [HypothesisEval] Crop variants for query: [${cropVariants.join(', ')}]`);
     console.log(`   [HypothesisEval] Stage variants for query: [${stageVariants.slice(0, 5).join(', ')}...]`);

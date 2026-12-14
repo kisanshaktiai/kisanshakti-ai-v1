@@ -1,5 +1,12 @@
 /**
  * CHANGE LOG
+ * 2026-12-14 UTC — normalizeStageForDB(stage, crop?, cultivationMethod?): with a crop, a stage keeps the name the
+ *   crop's own chain gives it (crop_stage_master via stage-knowledge-cache.resolveCropStageName: alias rows follow
+ *   canonical_stage_id, other rows keep their name). STAGE_DB_MAP is used only when the crop has no row of that
+ *   name. Live 14 Dec: a wheat field at seedling (its own stage, day 10-17) was read as germination, so
+ *   germination-only rules (seed treatment, sowing rate) were offered on day 14; cotton/brinjal/tomato/onion/potato
+ *   'vegetative', cotton 'boll_development', rice 'seedling', maize/soybean 'emergence' were renamed to stages
+ *   those chains do not have. The crop is now passed by every caller that has it.
  * 2026-07-29 10:50 UTC — FIX C1-b: optional trailing `cultivationMethod` on
  *   areStagesCompatible / calculateStageRelevanceScore, forwarded to
  *   stagesEquivalent. Omitted → request-scoped lane (AsyncLocalStorage).
@@ -101,12 +108,29 @@ const STAGE_DB_MAP: Record<string, string> = {
 // MAIN FUNCTIONS
 
 // Normalize a stage name to database-compatible format.
-export function normalizeStageForDB(stage: string | undefined | null): string {
+// With a crop: the crop's own stage chain decides (crop_stage_master); STAGE_DB_MAP only when the crop has no
+// row of that name (or the stage cache is not loaded).
+export function normalizeStageForDB(
+  stage: string | undefined | null,
+  crop?: string | null,
+  cultivationMethod?: string | null,
+): string {
   if (!stage) return 'unknown';
-  
+
   // Convert to lowercase and replace spaces/hyphens with underscores
   const key = stage.toLowerCase().trim().replace(/[\s-]+/g, '_');
-  
+
+  if (crop) {
+    try {
+      // deno-lint-ignore no-explicit-any
+      const cache = (globalThis as any).__stageKnowledgeCacheRef;
+      if (cache && typeof cache.resolveCropStageName === 'function') {
+        const own = cache.resolveCropStageName(String(crop).toLowerCase(), key, cultivationMethod ?? null);
+        if (own) return own;
+      }
+    } catch { /* fall through to the map */ }
+  }
+
   // Look up in mapping
   return STAGE_DB_MAP[key] || key;
 }
@@ -139,7 +163,7 @@ export function getStageQueryVariants(
 ): string[] {
   if (!stage) return ['all', '*'];
 
-  const dbStage = normalizeStageForDB(stage);
+  const dbStage = normalizeStageForDB(stage, crop);
   const variants = new Set<string>([
     dbStage,
     dbStage.toLowerCase(),
@@ -166,8 +190,8 @@ export function areStagesCompatible(
   if (!ruleStage || ruleStage === '*' || ruleStage.toLowerCase() === 'all') return true;
   if (!currentStage) return false;
 
-  const a = normalizeStageForDB(ruleStage);
-  const b = normalizeStageForDB(currentStage);
+  const a = normalizeStageForDB(ruleStage, crop, cultivationMethod);
+  const b = normalizeStageForDB(currentStage, crop, cultivationMethod);
   if (a === b) return true;
   return stagesEquivalent(a, b, crop ?? null, cultivationMethod);
 }
@@ -183,15 +207,15 @@ export function calculateStageRelevanceScore(
     return 0.5; // Universal rules get base score
   }
 
-  const current = normalizeStageForDB(currentStage).toLowerCase();
+  const current = normalizeStageForDB(currentStage, crop, cultivationMethod).toLowerCase();
 
-  if (stageApplicable.some((s) => normalizeStageForDB(s).toLowerCase() === current)) {
+  if (stageApplicable.some((s) => normalizeStageForDB(s, crop, cultivationMethod).toLowerCase() === current)) {
     return 1.0;
   }
 
   if (
     stageApplicable.some((s) =>
-      stagesEquivalent(normalizeStageForDB(s).toLowerCase(), current, crop ?? null, cultivationMethod)
+      stagesEquivalent(normalizeStageForDB(s, crop, cultivationMethod).toLowerCase(), current, crop ?? null, cultivationMethod)
     )
   ) {
     return 0.8;

@@ -1,4 +1,6 @@
 // DB-backed stage symbol resolver.
+// 2026-12-14 — canonicalize() takes the crop, so a stage keeps the name its crop's own chain gives it
+//   (utils/stage-normalizer.ts normalizeStageForDB).
 
 import { normalizeStageForDB } from '../utils/stage-normalizer.ts';
 import { normalizeStageKey, stageFamily, stagesEquivalent } from '../runtime/stage-family-shim.ts';
@@ -20,8 +22,8 @@ export interface StageCompatibility {
   expected: ResolvedStageSymbol[];
 }
 
-function canonicalize(raw: unknown): string | null {
-  const s = normalizeStageKey(normalizeStageForDB(String(raw ?? '')));
+function canonicalize(raw: unknown, crop?: string | null): string | null {
+  const s = normalizeStageKey(normalizeStageForDB(String(raw ?? ''), crop ?? null));
   if (!s || s === 'unknown' || s === 'null' || s === 'undefined') return null;
   return s
     .replace(/^stage_/, '')
@@ -33,7 +35,7 @@ export function resolveStageSymbol(
   raw: unknown,
   crop?: string | null,
 ): ResolvedStageSymbol {
-  const canonical = canonicalize(raw);
+  const canonical = canonicalize(raw, crop);
   const rawText = String(raw ?? '').trim();
   if (!canonical) {
     return { raw: rawText, canonical: null, family: [], resolved: false, source: 'unknown' };

@@ -1,5 +1,8 @@
 /**
  * CHANGE LOG
+ * 2026-12-14 — resolveCropStageName(): the crop's own name for a stage (an 'alias' row → the stage its
+ *   canonical_stage_id points to; any other row → its own name; no row → null). Read by
+ *   stage-normalizer.normalizeStageForDB so a stage is no longer renamed by one fixed map for every crop.
  * 2026-12-12 — OPEN OPERATIONS + STAGE POINTERS (active only when system_config.stage_operation_policy.enabled
  *   is true; a missing row keeps the previous behaviour): (1) request-scoped open operations
  *   (enterOpenOperations / currentOpenOperations) so a rule that names an operation (sowing, harvest ...)
@@ -434,6 +437,26 @@ export function getStageRow(
     );
   }
   return picked;
+}
+
+/**
+ * 2026-12-14 — The name this crop's own stage chain gives a stage. An 'alias' row (crop_stage_master.stage_node_type)
+ * is another name of the stage its canonical_stage_id points to; any other row is a stage of its own. Null when the
+ * crop has no row of that name, or the cache is not loaded — the caller keeps its previous behaviour.
+ */
+export function resolveCropStageName(
+  crop: string,
+  stage: string,
+  cultivationMethod?: string | null,
+): string | null {
+  if (!cache || !crop || !stage) return null;
+  const row = getStageRow(crop, stage, cultivationMethod);
+  if (!row) return null;
+  if (String(row.stage_node_type ?? '').toLowerCase() === 'alias' && row.canonical_stage_id) {
+    const canonical = cache.masterById.get(String(row.canonical_stage_id));
+    if (canonical?.growth_stage) return String(canonical.growth_stage).toLowerCase();
+  }
+  return String(row.growth_stage ?? '').toLowerCase() || null;
 }
 
 export function getStageKnowledge(crop: string, stage: string): StageKnowledgeRow | null {
