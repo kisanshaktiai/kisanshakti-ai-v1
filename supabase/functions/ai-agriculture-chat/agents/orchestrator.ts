@@ -3032,6 +3032,16 @@ export class AIAgentOrchestrator {
           // Use unified crop code normalizer for consistent rule filtering
           const cropCodeForRules = unifiedNormalizeCropCode(cropName).toLowerCase();
           let allRulesForOption = await getAllRulesWithBundled(cropCodeForRules);
+          // 2026-12-14 — the farmer's own signs left no surviving cause: no rule is evaluated. The whole crop
+          // rule set used to be scored here, and stage-scheduled rows score as evidenced by stage alone, so an
+          // unrelated rule could become the answer. The no-decision path below asks the next question instead.
+          if (optionGraphResolution.hypotheses.length === 0 && optionEvidence.real_symptom_count > 0) {
+            console.warn(
+              `[OPTION_NO_SURVIVING_CAUSE] trace=${traceId} observations=[${optionEvidence.real_codes.join(',')}] ` +
+              `gap=${optionGraphResolution.structured_gap_reason ?? 'none'} → no rule evaluated`,
+            );
+            allRulesForOption = [];
+          }
           if (optionGraphRuleIds.length > 0) {
             // ═══════════════════════════════════════════════════════════════
             // CHANGE LOG 2026-07-26 — HYPOTHESIS→RULE SCOPE COLLAPSE FIX.
