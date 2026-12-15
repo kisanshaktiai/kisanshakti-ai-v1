@@ -3,7 +3,7 @@ name: Deploy Living Farm UI to aapn.kisanshaktiai.in
 on:
   push:
     # Only the living-farm-ui branch deploys from this workflow, and only to the
-    # aapn.kisanshaktiai.in folder. The production workflow (deploy-hostinger.yml,
+    # appn.kisanshaktiai.in folder. The production workflow (deploy-hostinger.yml,
     # app.kisanshaktiai.in) is untouched and keeps its own main/production triggers.
     branches: [living-farm-ui]
   workflow_dispatch:
