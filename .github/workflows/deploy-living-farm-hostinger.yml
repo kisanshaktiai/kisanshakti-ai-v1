@@ -5,6 +5,8 @@ on:
     # Only the living-farm-ui branch deploys from this workflow, and only to the
     # appn.kisanshaktiai.in folder. The production workflow (deploy-hostinger.yml,
     # app.kisanshaktiai.in) is untouched and keeps its own main/production triggers.
+    # The appn folder is worked out from production's own HOST_REMOTE_DIR secret
+    # (the sibling folder next to it), so it uses the same kind of path that main uses.
     branches: [living-farm-ui]
   workflow_dispatch:
 
@@ -23,19 +25,16 @@ jobs:
       CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
       CF_ZONE_ID: ${{ secrets.CF_ZONE_ID }}
     steps:
-      - name: 🛡️ Guard deploy target (must be a separate folder from production)
+      - name: 🛡️ Work out the appn folder from production's path
         env:
-          TARGET_DIR: ${{ secrets.HOST_REMOTE_DIR_APPN }}
           PROD_DIR: ${{ secrets.HOST_REMOTE_DIR }}
         run: |
           set -eu
-          t="${TARGET_DIR%/}"
           p="${PROD_DIR%/}"
-          if [ -z "$t" ]; then echo "❌ HOST_REMOTE_DIR_APPN secret is empty - refusing to deploy"; exit 1; fi
-          if [ -z "$p" ]; then echo "❌ HOST_REMOTE_DIR secret is empty - cannot confirm the target is not production"; exit 1; fi
-          case "$t/" in "$p/"*) echo "❌ HOST_REMOTE_DIR_APPN is the same as, or inside, the production folder - rsync --delete would hit production"; exit 1;; esac
-          case "$p/" in "$t/"*) echo "❌ The production folder is inside HOST_REMOTE_DIR_APPN - rsync --delete would wipe production"; exit 1;; esac
-          echo "✅ Deploy target is separate from production"
+          if [ -z "$p" ]; then echo "❌ HOST_REMOTE_DIR secret is empty - cannot work out the appn folder"; exit 1; fi
+          if [ "$(basename "$p")" != "app" ]; then echo "❌ HOST_REMOTE_DIR does not end in /app - stopping, nothing was uploaded"; exit 1; fi
+          echo "TARGET_DIR=$(dirname "$p")/appn" >> "$GITHUB_ENV"
+          echo "✅ Deploy target is the appn folder next to production's app folder"
       - name: 📥 Checkout repository
         uses: actions/checkout@v6
       - name: 🔧 Setup Node.js
@@ -64,9 +63,12 @@ jobs:
           chmod 600 "$HOME/.ssh/deploy_key"
           if [ -n "${{ secrets.HOST_SFTP_KNOWN_HOSTS }}" ]; then echo "${{ secrets.HOST_SFTP_KNOWN_HOSTS }}" > "$HOME/.ssh/known_hosts"; else ssh-keyscan -p "${{ secrets.HOST_SFTP_PORT }}" "${{ secrets.HOST_SFTP_HOST }}" >> "$HOME/.ssh/known_hosts" 2>/dev/null; fi
           chmod 600 "$HOME/.ssh/known_hosts"
+      - name: 🔎 Confirm the appn folder already exists on the server
+        run: |
+          ssh -i "$HOME/.ssh/deploy_key" -p "${{ secrets.HOST_SFTP_PORT }}" -o StrictHostKeyChecking=no "${{ secrets.HOST_SFTP_USER }}@${{ secrets.HOST_SFTP_HOST }}" "test -d '${TARGET_DIR}'" || { echo "❌ The appn folder does not exist on the server at the expected place - stopping so rsync does not create a stray folder"; exit 1; }
       - name: 🚀 Deploy to Hostinger
         run: |
-          rsync -avz --delete -e "ssh -i $HOME/.ssh/deploy_key -p ${{ secrets.HOST_SFTP_PORT }} -o StrictHostKeyChecking=no" --exclude='.git*' --exclude='node_modules' --progress ./dist/ "${{ secrets.HOST_SFTP_USER }}@${{ secrets.HOST_SFTP_HOST }}:${{ secrets.HOST_REMOTE_DIR_APPN }}/"
+          rsync -avz --delete -e "ssh -i $HOME/.ssh/deploy_key -p ${{ secrets.HOST_SFTP_PORT }} -o StrictHostKeyChecking=no" --exclude='.git*' --exclude='node_modules' --progress ./dist/ "${{ secrets.HOST_SFTP_USER }}@${{ secrets.HOST_SFTP_HOST }}:${TARGET_DIR}/"
       - name: 🔄 Purge Cloudflare cache (this hostname only)
         if: ${{ env.CF_API_TOKEN != '' && env.CF_ZONE_ID != '' }}
         run: |
