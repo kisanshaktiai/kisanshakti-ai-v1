@@ -7,6 +7,11 @@
 // data_authority_rank, so the third-choice rule was served first. Rule, hypothesis and link rows in
 // fixture_confirmed_hypothesis.json are copied from the live tables. The system_config row used in
 // LP5 is TEST-ONLY.
+//
+// 2026-12-15 — with one sign-matching rule (no 2026-12-11 bypass) and migration fix5, only the rules that carry the
+// farmer's weed signs match: BRINJAL_WEED_MANUAL_001 (hand weeding). BRINJAL_WEED_INTERCROP_001 keeps only the
+// management_planning placeholder and no longer matches a weed sign, so the live 12 Dec result (intercrop served first)
+// cannot recur with or without the link order; LP6 still shows the link order is ignored when not farmer-confirmed.
 import { assertEquals, assert } from './assert.ts';
 import { makeMockSupabase } from './mock_supabase.ts';
 
@@ -46,21 +51,22 @@ Deno.test('LP0 fixture carries the live link order: manual 1, mulch 2, intercrop
   assertEquals(Object.entries(LINK).sort(), [['BRINJAL_WEED_INTERCROP_001', 3], ['BRINJAL_WEED_MANUAL_001', 1], ['BRINJAL_WEED_MULCH_001', 2]]);
 });
 
-Deno.test('LP1 the live result: no link order handed over → intercrop (rank 83) is served before manual (rank 80)', () => {
+Deno.test('LP1 no link order handed over: hand weeding is primary — intercrop carries no weed sign and does not match', () => {
   const r = lre.evaluateRulesLayered(RULES, state());
-  assertEquals(r.primary_decision?.rule_id, 'BRINJAL_WEED_INTERCROP_001');
+  assertEquals(r.primary_decision?.rule_id, 'BRINJAL_WEED_MANUAL_001');
+  assert(!(r.matched_responses ?? []).some((m: any) => m.rule_id === 'BRINJAL_WEED_INTERCROP_001'), 'intercrop must not match a weed sign');
 });
 
 Deno.test('LP2 link order handed over for the farmer-confirmed hypothesis → the first-choice rule (manual) is primary', () => {
   const r = lre.evaluateRulesLayered(RULES, state({ winning_hypothesis_rule_link_priority: LINK }));
   assertEquals(r.primary_decision?.rule_id, 'BRINJAL_WEED_MANUAL_001');
-  assert((r.matched_responses ?? []).some((m: any) => m.rule_id === 'BRINJAL_WEED_INTERCROP_001'), 'intercrop stays as a matched, secondary rule');
+  assert(!(r.matched_responses ?? []).some((m: any) => m.rule_id === 'BRINJAL_WEED_INTERCROP_001'), 'intercrop must not match a weed sign');
 });
 
-Deno.test('LP3 equal link numbers decide nothing: data_authority_rank decides as before', () => {
+Deno.test('LP3 equal link numbers decide nothing: the only weed-sign rule inside its window (hand weeding) answers', () => {
   const same = { BRINJAL_WEED_INTERCROP_001: 1, BRINJAL_WEED_MANUAL_001: 1, BRINJAL_WEED_MULCH_001: 1 };
   const r = lre.evaluateRulesLayered(RULES, state({ winning_hypothesis_rule_link_priority: same }));
-  assertEquals(r.primary_decision?.rule_id, 'BRINJAL_WEED_INTERCROP_001');
+  assertEquals(r.primary_decision?.rule_id, 'BRINJAL_WEED_MANUAL_001');
 });
 
 Deno.test('LP4 no system_config row: the graph evaluator hands over no link order (previous behaviour)', async () => {
