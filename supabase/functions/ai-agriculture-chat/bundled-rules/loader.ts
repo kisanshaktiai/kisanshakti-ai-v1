@@ -6,6 +6,14 @@
  * STATUS:    ACTIVE
  *
  * CHANGE LOG (newest first):
+ *   2026-12-15 — evaluateConditionsJson: ONE sign-matching rule. A farmer's sign matches a rule's sign only when
+ *       the two codes are the same (case, space and dash folded) or are joined by an observation_aliases row.
+ *       Removed: substring matching and the "shared word longer than 3 letters" match. Every crop-prefixed code
+ *       shares its crop word (brinjal_obs_sudden_wilt "matched" brinjal_obs_waterlog_damage), so one confirmed
+ *       sign matched ~70 rules of the crop; live 14 Dec trace_mxndzi1b_tdq9ls served "drain the standing water"
+ *       for a wilt on a dry field. The alias map is now keyed in the same folded form as the input (its rows are
+ *       lower case, the input was upper case, so the alias step never fired). The 2026-12-11 bypass is removed:
+ *       a rule linked to the farmer-confirmed hypothesis still has to share one of the farmer's signs.
  *   2026-12-11 09:30 UTC — evaluateConditionsJson: a rule mapped to the farmer-confirmed hypothesis no longer
  *       re-checks its own `observations` list (input.hypothesis_confirmed, set by convertBundledToRule); a stage
  *       spelled like the legacy default is gated when the caller marks it authoritative (input.stage_known).
@@ -563,8 +571,7 @@ function evaluateBooleanGate(key: string, condValue: any, input: DecisionInput, 
   // Generic observation-based boolean flags
   const keySymbol = key.toUpperCase().replace(/[\s-]/g, '_');
   if (expected) {
-    const obsMatch = expandedObs.has(keySymbol) ||
-      [...expandedObs].some(o => o.includes(keySymbol) || keySymbol.includes(o)) ||
+    const obsMatch = expandedObs.has(keySymbol) || // 2026-12-15 — same code only
       inputQuery.includes(keySymbol);
     // PHASE 2 FIX: Return FAILED (not SKIPPED_NO_DATA) for unmatched observation flags
     // This prevents rules with unrecognized condition keys from silently passing
@@ -686,16 +693,8 @@ export function evaluateConditionsJson(
     if (key === 'observations' || key === 'symptom' || key === 'primary_symptom' || key === 'required_symptoms') {
       const isRequiredSymptoms = key === 'required_symptoms';
       const obsList = Array.isArray(condValue) ? condValue : [condValue];
-      // 2026-12-11 — the farmer already confirmed the hypothesis this rule is mapped to
-      // (hypothesis_rule_mapping). The hypothesis's own conditions carried the field evidence,
-      // so the rule's observation list is not evaluated a second time.
-      if (obsList.length > 0 && (input as any).hypothesis_confirmed === true) {
-        ledger.push({
-          key, status: ConditionStatus.PASSED, required: isRequiredSymptoms ? false : true,
-          inputValue: 'CONFIRMED_HYPOTHESIS', ruleValue: obsList
-        });
-        continue;
-      }
+      // 2026-12-15 — no bypass for a rule mapped to the farmer-confirmed hypothesis: it must share
+      // one of the farmer's signs like every other rule (see CHANGE LOG).
       if (obsList.length > 0) {
         // PHASE 7: Validate observation codes against observation_master cache
         if (cachedObservationCodes && ruleId) {
@@ -708,18 +707,9 @@ export function evaluateConditionsJson(
         }
         
         if (expandedObs.size > 0) {
-          const obsMatch = obsList.some((obs: string) => {
-            const obsUpper = String(obs).toUpperCase().replace(/[\s-]/g, '_');
-            for (const inputObs of expandedObs) {
-              if (inputObs === obsUpper || inputObs.includes(obsUpper) || obsUpper.includes(inputObs)) return true;
-              // AUDIT FIX: Root-word matching for related codes
-              const obsWords = obsUpper.split('_');
-              const inputWords = inputObs.split('_');
-              const sharedWords = obsWords.filter(w => inputWords.includes(w) && w.length > 3);
-              if (sharedWords.length > 0) return true;
-            }
-            return false;
-          });
+          // 2026-12-15 — same code, or joined by an alias row (expandedObs already holds the aliases).
+          const obsMatch = obsList.some((obs: string) =>
+            expandedObs.has(String(obs).toUpperCase().replace(/[\s-]/g, '_')));
           ledger.push({
             key, status: obsMatch ? ConditionStatus.PASSED : ConditionStatus.FAILED,
             // FORENSIC FIX 1A: required_symptoms is soft (required: false) since farmers
@@ -760,7 +750,7 @@ export function evaluateConditionsJson(
     if (CATEGORY_G_KEYS.has(key)) {
       if (typeof condValue === 'string') {
         const valUpper = condValue.toUpperCase().replace(/[\s-]/g, '_');
-        const matches = inputQuery.includes(valUpper) || [...expandedObs].some(o => o.includes(valUpper));
+        const matches = inputQuery.includes(valUpper) || expandedObs.has(valUpper); // 2026-12-15 — same code only
         ledger.push({
           key, status: matches ? ConditionStatus.PASSED : ConditionStatus.SKIPPED_NO_DATA,
           required: false, ruleValue: condValue
@@ -821,8 +811,7 @@ export function evaluateConditionsJson(
     // ─── Unrecognized keys: Domain-specific observation flags ───
     if (condValue === true || condValue === 'true') {
       const keySymbol = key.toUpperCase().replace(/[\s-]/g, '_');
-      const match = expandedObs.has(keySymbol) ||
-        [...expandedObs].some(o => o.includes(keySymbol) || keySymbol.includes(o)) ||
+      const match = expandedObs.has(keySymbol) || // 2026-12-15 — same code only
         inputQuery.includes(keySymbol);
       ledger.push({
         key, status: match ? ConditionStatus.PASSED : ConditionStatus.SKIPPED_NO_DATA,
@@ -853,7 +842,7 @@ export function evaluateConditionsJson(
       // String match against observations/query
       // v7.6: Unknown string keys are soft — don't block rules
       const valUpper = condValue.toUpperCase().replace(/[\s-]/g, '_');
-      const match = [...expandedObs].some(o => o.includes(valUpper) || valUpper.includes(o)) || inputQuery.includes(valUpper);
+      const match = expandedObs.has(valUpper) || inputQuery.includes(valUpper); // 2026-12-15 — same code only
       ledger.push({ key, status: match ? ConditionStatus.PASSED : ConditionStatus.SKIPPED_NO_DATA, required: false, ruleValue: condValue });
       continue;
     }
@@ -861,7 +850,7 @@ export function evaluateConditionsJson(
     if (condValue === false || condValue === 'false') {
       // Negative assertion - passes unless contradicted
       const keySymbol = key.toUpperCase().replace(/[\s-]/g, '_');
-      const present = expandedObs.has(keySymbol) || [...expandedObs].some(o => o.includes(keySymbol));
+      const present = expandedObs.has(keySymbol); // 2026-12-15 — same code only
       ledger.push({ key, status: present ? ConditionStatus.FAILED : ConditionStatus.PASSED, required: false, ruleValue: condValue });
       continue;
     }
@@ -900,7 +889,7 @@ export function evaluateConditionsJson(
         // Treat unknown array keys as soft observation lists
         const arrMatch = condValue.some((v: any) => {
           const vUpper = String(v).toUpperCase().replace(/[\s-]/g, '_');
-          return expandedObs.has(vUpper) || [...expandedObs].some(o => o.includes(vUpper) || vUpper.includes(o));
+          return expandedObs.has(vUpper); // 2026-12-15 — same code only
         });
         ledger.push({ key, status: arrMatch ? ConditionStatus.PASSED : ConditionStatus.SKIPPED_NO_DATA, required: false, ruleValue: condValue });
         continue;
@@ -1029,15 +1018,18 @@ export async function loadAllRules(): Promise<ExecutableRule[]> {
         }
 
         if (aliases.length > 0) {
+          // 2026-12-15 — keys and values folded the same way as the input signs (upper case, space/dash → _);
+          // the rows are lower case and the input is upper case, so unfolded keys were never found.
+          const fold = (s: string) => String(s ?? '').toUpperCase().replace(/[\s-]/g, '_');
           const aliasMap: Record<string, string[]> = {};
           for (const row of aliases) {
-            if (!aliasMap[row.alias_code]) aliasMap[row.alias_code] = [];
-            aliasMap[row.alias_code].push(row.canonical_code);
+            const a = fold(row.alias_code), c = fold(row.canonical_code);
+            if (!a || !c) continue;
+            if (!aliasMap[a]) aliasMap[a] = [];
+            if (!aliasMap[a].includes(c)) aliasMap[a].push(c);
             // Also add reverse mapping
-            if (!aliasMap[row.canonical_code]) aliasMap[row.canonical_code] = [];
-            if (!aliasMap[row.canonical_code].includes(row.alias_code)) {
-              aliasMap[row.canonical_code].push(row.alias_code);
-            }
+            if (!aliasMap[c]) aliasMap[c] = [];
+            if (!aliasMap[c].includes(a)) aliasMap[c].push(a);
           }
           cachedObservationAliases = aliasMap;
           aliasesCacheExpiry = now + CACHE_TTL;

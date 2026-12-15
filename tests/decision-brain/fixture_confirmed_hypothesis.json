@@ -64,7 +64,13 @@
    "conditions_json": {
     "trigger": "weed_emergence_observed",
     "observations": [
-     "management_planning"
+     "management_planning",
+     "broadleaf_weeds_present",
+     "broadleaf_weeds_visible",
+     "grass_weeds_present",
+     "weed_density",
+     "weeds_between_rows",
+     "weeds_emerging"
     ]
    },
    "stage_applicable": [
@@ -111,7 +117,13 @@
    "conditions_json": {
     "trigger": "transplanting_done",
     "observations": [
-     "brinjal_obs_transplanted"
+     "brinjal_obs_transplanted",
+     "broadleaf_weeds_present",
+     "broadleaf_weeds_visible",
+     "grass_weeds_present",
+     "weed_density",
+     "weeds_between_rows",
+     "weeds_emerging"
     ]
    },
    "stage_applicable": [

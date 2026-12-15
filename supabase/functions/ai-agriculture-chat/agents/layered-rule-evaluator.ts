@@ -1,5 +1,8 @@
 /**
  * CHANGE LOG (audit trail — newest first, keep entries short)
+ * 2026-12-15 — Fallback evidence scoring compares a rule's sign with the farmer's signs by equal code only (no
+ *   substring), the same rule as bundled-rules/loader.ts. The 2026-12-11 "not re-checked" note below no longer
+ *   holds: the loader now checks a confirmed hypothesis's rules against the farmer's signs too.
  * 2026-12-12 12:40 UTC — StageGate: a rule whose stage list names an operation (sowing, harvest ...) matches while
  *   that operation's window is open on the land (state.open_operations, else the request-scoped list).
  * 2026-12-12 07:30 UTC — P0c: two rules that both sit on the farmer-confirmed winning hypothesis's edge are
@@ -1020,7 +1023,27 @@ export function evaluateRulesLayered(
     if (_renderableCandidates.length < _poolForPrimary.length) {
       console.log(`   🧠 [BRAIN_ONLY_EXCLUDED] not eligible for primary (diagnosis/differential text): ${_poolForPrimary.filter(r => !_renderable(r)).map(r => r.rule_id).join(',')}`);
     }
-    const candidatesForPrimary = _renderableCandidates;
+    // 2026-12-15 — CONTEXT EVIDENCE is for a turn with no farmer sign (see 2026-09-04 note below). When the
+    // farmer gave signs, a CONTEXT_SCHEDULE row is primary-eligible only if its own observation list holds one
+    // of them; otherwise its crop/stage match alone made it outrank every sign rule (whole-crop gate: two
+    // sugarcane water-schedule rows were primary for 105 of 116 sugarcane signs). CONTEXT_BLOCK rows are
+    // restrictions and are not touched here.
+    const _turnSigns = new Set(((((state as any).confirmed_observations?.length ? (state as any).confirmed_observations
+      : (state as any).visual_symptoms) ?? []) as unknown[]).map((s) => canonicalObsCode(String(s ?? ''))).filter(Boolean));
+    // "holds one of them" = the loader's own condition ledger has a PASSED sign-list entry for this rule
+    // (same code or alias row — the one matching rule of bundled-rules/loader.ts).
+    const _SIGN_KEYS = new Set(['observations', 'symptom', 'primary_symptom', 'required_symptoms']);
+    const _scheduleWithoutSign = (r: any) => {
+      const tc = String(r?.trigger_class ?? r?.application_details?.trigger_class ?? '').toUpperCase();
+      if (tc !== 'CONTEXT_SCHEDULE' || _turnSigns.size === 0) return false;
+      const ledger = getConditionLedger(r.rule_id) ?? [];
+      return !ledger.some((e: any) => _SIGN_KEYS.has(e.key) && e.status === ConditionStatus.PASSED);
+    };
+    const _scheduleOff = _renderableCandidates.filter(_scheduleWithoutSign);
+    if (_scheduleOff.length > 0) {
+      console.log(`   🧭 [CONTEXT_SCHEDULE_NOT_PRIMARY] farmer signs=${_turnSigns.size} rules=${_scheduleOff.map((r: any) => r.rule_id).join(',')}`);
+    }
+    const candidatesForPrimary = _renderableCandidates.filter((r: any) => !_scheduleWithoutSign(r));
     if (candidatesForPrimary.length === 0) {
       // every matched rule is brain-only → no farmer-renderable primary; the
       // orchestrator's existing no-primary path (clarification / escalation) owns the turn.
@@ -1099,7 +1122,7 @@ export function evaluateRulesLayered(
       if (ruleObs.length > 0 && currentSymptoms.length > 0) {
         for (const o of ruleObs) {
           const oNorm = canonicalObsCode(o);
-          if (currentSymptoms.some((sym: string) => sym.includes(oNorm) || oNorm.includes(sym))) {
+          if (currentSymptoms.some((sym: string) => sym === oNorm)) { // 2026-12-15 — equal code only
             matchedConditions++;
           }
         }
