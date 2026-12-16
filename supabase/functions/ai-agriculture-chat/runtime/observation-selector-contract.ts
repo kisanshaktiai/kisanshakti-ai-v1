@@ -1,5 +1,11 @@
 /**
  * CHANGE LOG (audit trail — newest first, keep entries short)
+ * 2026-12-16 UTC — Fallback cards are bound to the field's crop. When the hypothesis graph gives no card,
+ *   the router fallback and the intent-group fallback offer only a sign that is an OBSERVATION condition
+ *   of an active cause of this crop (hypothesis_master.crop_group, as the builder's stage recovery reads it)
+ *   whose required STAGE condition, if any, admits the current stage. Before, the intent-group fallback read
+ *   observation_master for every crop (a brinjal fruit-drop question got rice emergence cards) and the router
+ *   fallback rendered card-table codes that lead to no cause. Unknown crop: unchanged. No such sign: no card.
  * 2026-12-03 18:19 UTC — Preserve nonempty DB knowledge replies regardless of length; rescue or escalate empty decisions instead of throwing HTTP 500.
  * 2026-09-26 18:20 UTC — Empty CLARIFICATION options with zero confirmed observations no longer throw (HTTP 500); logs the violation, tries DB rescue, then true escalation.
  * 2026-09-26 21:40 UTC — Type-only fix: literal 'hypothesis_graph' in graphOptions map now uses `as const` so it matches ObservationOption.source's string-literal type instead of widening to `string`.
@@ -23,7 +29,12 @@
 
 // OBSERVATION SELECTOR CONTRACT
 
-import { buildHypothesisClarificationOptions, withPhotoOption } from '../decision/hypothesis-clarification-builder.ts';
+import {
+  buildHypothesisClarificationOptions,
+  withPhotoOption,
+  extractObservationCodes,
+  stageAllowedByGraphCondition,
+} from '../decision/hypothesis-clarification-builder.ts';
 import { getSessionSSOT, type SessionSSOT } from './session-ssot.ts';
 import { canonicalObsCode } from '../utils/canonical-code.ts';
 
@@ -140,6 +151,50 @@ export async function loadObservationSelectorOptions(
   }
 }
 
+// 2026-12-16 — Signs a fallback card may carry for this crop: OBSERVATION condition codes of the
+// crop's active causes (hypothesis_master.crop_group = crop or 'all', or empty — the same test as the
+// builder's stage recovery), skipping a cause whose required STAGE condition rejects the current stage
+// (the graph's REQUIRED_STAGE_FAILED gate). Returns null when the crop is unknown, so callers keep their
+// old behaviour; an empty set means this crop has no such sign and the fallback offers no card.
+async function loadCropCauseSigns(ctx: ObservationContractContext): Promise<Set<string> | null> {
+  const crop = canonicalObsCode(String(ctx.cropCode ?? ''));
+  if (!crop || !ctx.supabase) return null;
+  const { data: hypRows, error: hypErr } = await ctx.supabase
+    .from('hypothesis_master')
+    .select('hypothesis_id, crop_group')
+    .eq('is_active', true);
+  if (hypErr) throw new Error(`hypothesis_master: ${hypErr.message}`);
+  const hypIds = (hypRows ?? [])
+    .filter((h: any) => {
+      const g = canonicalObsCode(String(h?.crop_group ?? ''));
+      return !g || g === crop || g === 'all';
+    })
+    .map((h: any) => String(h.hypothesis_id));
+  const signs = new Set<string>();
+  if (hypIds.length === 0) return signs;
+  const { data: condRows, error: condErr } = await ctx.supabase
+    .from('hypothesis_conditions')
+    .select('id, hypothesis_id, condition_type, condition_key, operator, value_json, is_required, is_discriminator, weight')
+    .eq('is_quarantined', false)
+    .in('hypothesis_id', hypIds);
+  if (condErr) throw new Error(`hypothesis_conditions: ${condErr.message}`);
+  const stageRejected = new Set<string>();
+  for (const c of condRows ?? []) {
+    if (c?.condition_type === 'STAGE' && c?.is_required === true && ctx.growthStage &&
+        !stageAllowedByGraphCondition(c, ctx.growthStage, ctx.cropCode)) {
+      stageRejected.add(String(c.hypothesis_id));
+    }
+  }
+  for (const c of condRows ?? []) {
+    if (c?.condition_type !== 'OBSERVATION' || stageRejected.has(String(c.hypothesis_id))) continue;
+    for (const code of extractObservationCodes(c)) {
+      const k = canonicalObsCode(code);
+      if (k) signs.add(k);
+    }
+  }
+  return signs;
+}
+
 // 2026-08-12 — Render a fixed list of observation codes into farmer-facing
 // options. Mirrors loadIntentGroupOptions exactly (same tables, same
 // farmer-lang→en labels, [OBS_LABEL_MISSING] drop, label dedupe, photo option)
@@ -152,12 +207,27 @@ async function renderObservationCodeOptions(
   const confirmed = new Set(
     (ctx.confirmedObservationCodes ?? []).map((c) => canonicalObsCode(String(c ?? ''))).filter(Boolean),
   );
-  const candidates = Array.from(new Set(
+  let candidates = Array.from(new Set(
     codes.map((c) => canonicalObsCode(String(c ?? ''))).filter(Boolean),
-  )).filter((c) => !confirmed.has(c)).slice(0, 12);
+  )).filter((c) => !confirmed.has(c));
   if (candidates.length === 0) return [];
 
   try {
+    // 2026-12-16 — only a sign of an active cause of this crop (see loadCropCauseSigns).
+    const cropSigns = await loadCropCauseSigns(ctx);
+    if (cropSigns) {
+      const kept = candidates.filter((c) => cropSigns.has(c));
+      if (kept.length < candidates.length) {
+        console.warn(
+          `[FALLBACK_CARD_NOT_CROP_CAUSE] site=router crop=${ctx.cropCode} stage=${ctx.growthStage ?? '?'} ` +
+          `dropped=[${candidates.filter((c) => !cropSigns.has(c)).slice(0, 12).join(',')}] kept=${kept.length}`,
+        );
+      }
+      candidates = kept;
+      if (candidates.length === 0) return [];
+    }
+    candidates = candidates.slice(0, 12);
+
     // Farmer-observable gate — never surface an internal-only code.
     const { data: masterRows, error: masterErr } = await ctx.supabase
       .from('observation_master')
@@ -284,11 +354,23 @@ async function loadIntentGroupOptions(
   );
 
   try {
-    const { data: masterRows, error: masterErr } = await ctx.supabase
+    // 2026-12-16 — read only the signs of this crop's active causes (see loadCropCauseSigns); the
+    // whole observation_master is read only when the crop is unknown.
+    const cropSigns = await loadCropCauseSigns(ctx);
+    if (cropSigns && cropSigns.size === 0) {
+      console.warn(
+        `[CONTRACT_FALLBACK_DB] groups=[${groups.join(',')}] crop=${ctx.cropCode} stage=${ctx.growthStage ?? '?'} ` +
+        `no sign of an active cause of this crop → no fallback card`,
+      );
+      return [];
+    }
+    let masterQuery = ctx.supabase
       .from('observation_master')
       .select('observation_code, canonical_group, can_generate_question, discriminator_score, clarity_score')
       .eq('is_active', true)
-      .eq('is_farmer_observable', true)
+      .eq('is_farmer_observable', true);
+    if (cropSigns) masterQuery = masterQuery.in('observation_code', Array.from(cropSigns));
+    const { data: masterRows, error: masterErr } = await masterQuery
       .order('discriminator_score', { ascending: false, nullsFirst: false })
       .limit(400);
     if (masterErr) {

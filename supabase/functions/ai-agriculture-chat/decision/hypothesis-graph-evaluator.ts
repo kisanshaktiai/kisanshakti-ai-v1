@@ -1,5 +1,12 @@
 /**
  * CHANGE LOG (audit trail — newest first, keep entries short)
+ * 2026-12-16 UTC — Land weather and soil (decision brain item 3). A WEATHER / SOIL condition in the structured form
+ *   of decision/land-environment.ts is checked against the land's own daily weather and soil (land id from
+ *   canonical_context). role rule_out that fails with complete data eliminates the cause as ENV_RULED_OUT (an agronomic
+ *   contradiction, like the stage gate); role rank moves confidence by system_config hypothesis_environment_rank_weight
+ *   (default 0.05) per row, capped at hypothesis_environment_rank_cap (default 0.15) — graph math, not agronomy. Rows in
+ *   any other form are ignored as before; missing data is skipped. The land id is part of the memo key. Each candidate
+ *   carries `environment` (checks, no_data fields) for the answer's missing-data note.
  * 2026-12-12 07:30 UTC — each candidate carries candidate_rule_link_priority (rule_id → hypothesis_rule_mapping.priority) when system_config.hypothesis_rule_link_order is 1; with no row it stays empty (previous behaviour). Live trace 2026-12-12 01:53 UTC (brinjal weed).
  * 2026-12-11 09:30 UTC — The required-evidence share of a hypothesis that has NO required sign is read from system_config.hypothesis_no_required_sign_share (0..1); with no row it stays 1, the value this file used before. Graph math, not agronomy.
  * 2026-10-05 10:30 UTC — LATENCY: condition codes for ALL anchor hypotheses resolved in ONE buildCanonicalCodeMap call before the loop (was one DB round-trip per hypothesis).
@@ -63,6 +70,14 @@
 import { normalizeStageForDB } from '../utils/stage-normalizer.ts';
 import { stageCompatibility } from './stage-symbol-resolver.ts';
 import { resolveObservationSymbolMap } from './symbol-resolver.ts';
+import {
+  evaluateHypothesisEnvironment,
+  hasStructuredEnvironmentRows,
+  landIdFromContext,
+  loadLandEnvironment,
+  type HypothesisEnvironmentResult,
+} from './land-environment.ts';
+import { getConfigNumber } from '../utils/db-ssot/system-config-cache.ts';
 
 export interface GraphHypothesisInput {
   crop_code: string | null;
@@ -284,6 +299,8 @@ export interface GraphHypothesisCandidate {
   selected_rule_id: null;        // populated later by rule evaluator
   eliminated: boolean;
   eliminated_reason?: HypothesisEliminationReason | string;
+  /** 2026-12-16 — land weather / soil checks (structured rows only); null when the cause has none. */
+  environment?: HypothesisEnvironmentResult | null;
 }
 
 export interface GraphHypothesisResult {
@@ -339,6 +356,8 @@ function graphMemoKey(input: GraphHypothesisInput): string {
   const applicability = APPLICABILITY_DIMENSIONS
     .map((d) => `${d.contextField}=${_readCanonicalContextField(input.canonical_context, d.contextField) ?? ''}`)
     .join(',');
+  // 2026-12-16 — land weather / soil checks read the land, so the land is part of the identity.
+  const land = `land=${landIdFromContext(input.canonical_context) ?? ''}`;
   return [
     String(input.crop_code ?? ''),
     String(input.crop_group ?? ''),
@@ -346,6 +365,7 @@ function graphMemoKey(input: GraphHypothesisInput): string {
     String(input.das ?? ''),
     conf,
     applicability,
+    land,
     obs,
   ].join('::').toLowerCase();
 }
@@ -421,6 +441,17 @@ async function evaluateHypothesisGraphUncached(
 
   // Step 2 — pull FULL condition sets for those hypotheses (positive + negative)
   const allConditions = await queryAllConditions(input.supabase, anchorHypIds);
+
+  // 2026-12-16 — land weather / soil: read the land only when a structured WEATHER / SOIL row exists.
+  const envNeeded = hasStructuredEnvironmentRows(Array.from(allConditions.values()).flat());
+  const envLandId = landIdFromContext(input.canonical_context);
+  const landEnv = envNeeded ? await loadLandEnvironment(input.supabase, envLandId) : null;
+  const envRankWeight = getConfigNumber('hypothesis_environment_rank_weight', 0.05);
+  const envRankCap = getConfigNumber('hypothesis_environment_rank_cap', 0.15);
+  if (envNeeded) {
+    console.log(`[HYP_ENV_CONTEXT] trace=${trace} land=${envLandId ?? 'none'} loaded=${!!landEnv} ` +
+      `weather_days=${landEnv?.days.size ?? 0} soil=${landEnv?.soil ? (landEnv.soil.source ?? 'unknown') : 'none'}`);
+  }
 
   // v5-P8 — biological stage-authority threshold (graph math, not agronomy).
   const bioStageThreshold = await readBioStageHardGateThreshold(input.supabase);
@@ -596,6 +627,45 @@ async function evaluateHypothesisGraphUncached(
       continue;
     }
 
+    // ── 2026-12-16 — LAND WEATHER / SOIL (structured rows only) ──────────
+    const envResult = envNeeded ? evaluateHypothesisEnvironment(conds, landEnv) : null;
+    if (envResult) {
+      console.log(`[HYP_ENV_CHECK] trace=${trace} hypothesis_id=${hid} ruled_out=${!!envResult.ruled_out} ` +
+        `passed=${envResult.passed} failed=${envResult.failed} no_data=[${envResult.no_data.join(',')}] ` +
+        `checks=${JSON.stringify(envResult.checks.map((c) => `${c.field}:${c.role}:${c.status}`))}`);
+    }
+    if (envResult?.ruled_out) {
+      const reason = envResult.ruled_out;
+      console.warn(`[HYP_ENV_RULED_OUT] eliminated hypothesis=${hid} reason=${reason} trace=${trace}`);
+      eliminated.push({
+        hypothesis_id: hid,
+        cause_en: m.cause_name_en ?? null,
+        cause_hi: m.cause_name_hi ?? null,
+        cause_mr: m.cause_name_mr ?? null,
+        canonical_group: m.canonical_group ?? null,
+        crop_group: m.crop_group ?? null,
+        severity_model: m.severity_model ?? null,
+        positive_matches: buckets.positive_matches,
+        negative_matches: buckets.negative_matches,
+        missing_required: buckets.missing_required,
+        blocking_conditions: buckets.blocking_conditions,
+        required_total: requiredTotal,
+        required_matched: requiredMatched,
+        required_match_pct: requiredPct,
+        supporting_score: supportingScore,
+        confidence: 0,
+        context_gaps: [],
+        warnings: [`ELIMINATED:${reason}`],
+        clarification_required: false,
+        candidate_rule_ids: [],
+        selected_rule_id: null,
+        eliminated: true,
+        eliminated_reason: reason,
+        environment: envResult,
+      } as GraphHypothesisCandidate);
+      continue;
+    }
+
     if ((stagePass.required_fail || dasPass.required_fail) && !hasObservationEvidence) {
 
       const reason = stagePass.required_fail
@@ -663,6 +733,11 @@ async function evaluateHypothesisGraphUncached(
       (buckets.negative_matches.length + buckets.blocking_conditions.length * 0.5) / 4,
     );
     let confidence = 0.6 * requiredPct + 0.3 * supportingScore - 0.1 * negativePenalty - contextPenalty - softPenalty;
+    // 2026-12-16 — favourable / unfavourable land weather or soil moves the cause up or down (never removes it).
+    if (envResult && (envResult.passed > 0 || envResult.failed > 0)) {
+      const envShift = Math.max(-envRankCap, Math.min(envRankCap, envRankWeight * (envResult.passed - envResult.failed)));
+      confidence += envShift;
+    }
     confidence = Math.max(0, Math.min(1, confidence));
 
     const candidate: GraphHypothesisCandidate = {
@@ -694,6 +769,7 @@ async function evaluateHypothesisGraphUncached(
       candidate_rule_link_priority: ruleLinkOrder === 1 ? (ruleEdges.priority.get(hid) ?? {}) : {},
       selected_rule_id: null,
       eliminated: false,
+      environment: envResult,
     };
 
     // ── ELIMINATION: only true agronomic contradictions may remove ────────
@@ -802,7 +878,7 @@ async function evaluateHypothesisGraphUncached(
   // ── GRAPH DEATH INVARIANT ─────────────────────────────────────────────
   const CONTRADICTION_REASONS = new Set(['CONTRADICTORY_OBSERVATION', 'NO_REQUIRED_MATCH']);
   // S2 (2026-07-28): applicability mismatch is a true agronomic contradiction —
-  const CONTRADICTION_PREFIXES = ['IMPOSSIBLE_CROP', 'APPLICABILITY_MISMATCH'];
+  const CONTRADICTION_PREFIXES = ['IMPOSSIBLE_CROP', 'APPLICABILITY_MISMATCH', 'ENV_RULED_OUT'];
   const DB_REQUIRED_GATE_PREFIXES = ['REQUIRED_STAGE_FAILED', 'REQUIRED_DAS_FAILED'];
   const isDbRequiredGateElimination = (r?: string) =>
     !!r && DB_REQUIRED_GATE_PREFIXES.some((p) => r.startsWith(p));

@@ -1,6 +1,7 @@
 // Minimal PostgREST-like query builder over a JSON fixture. Supports the chain
 // used by context-rule-selector / symbolic-reasoner / rule-repository:
-// from().select().eq().neq().in().is().or().order().limit().range().maybeSingle()
+// from().select().eq().neq().gte().lte().in().is().or().order().limit().range().maybeSingle()
+// (gte/lte added 2026-12-16 for decision/land-environment.ts)
 export function makeMockSupabase(fixture: Record<string, any[]>) {
   const log: string[] = [];
   function parseOr(expr: string): ((r: any) => boolean)[] {
@@ -41,6 +42,8 @@ export function makeMockSupabase(fixture: Record<string, any[]>) {
     eq(c: string, v: any) { this.filters.push((r) => r[c] === v); return this; }
     neq(c: string, v: any) { this.filters.push((r) => r[c] !== v); return this; }
     is(c: string, v: any) { this.filters.push((r) => (r[c] ?? null) === v); return this; }
+    gte(c: string, v: any) { this.filters.push((r) => r[c] != null && r[c] >= v); return this; }
+    lte(c: string, v: any) { this.filters.push((r) => r[c] != null && r[c] <= v); return this; }
     in(c: string, list: any[]) { const s = new Set(list.map(String)); this.filters.push((r) => s.has(String(r[c]))); return this; }
     or(expr: string) { const ps = parseOr(expr); this.filters.push((r) => ps.some((p) => p(r))); return this; }
     order(c: string, o?: any) { this._order = [c, o?.ascending !== false]; return this; }
