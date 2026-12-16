@@ -1,6 +1,9 @@
 /**
  * ═══════════════════════════════════════════════════════════════════════════
  * CHANGE LOG (newest first)
+ * 2026-12-16 UTC — optional canonical_context is passed to the graph evaluator unchanged, so the evaluator can
+ *   check a cause's structured WEATHER / SOIL rows against that land (decision brain item 3). Callers that do not
+ *   pass it behave exactly as before.
  * 2026-12-14 UTC — Tier 2 (intent_observation_mapping peers) removed. When the farmer's own signs left no
  *   surviving cause, it added every sign that any related question type maps to (40 on wheat) and ran the
  *   graph again as if the farmer had reported them; a cause whose required sign the farmer did not report
@@ -55,6 +58,8 @@ export interface ObservationHypothesisResolverInput {
   /** Locked BiologicalState.predicted_stage_confidence (0..1); omitted = the evaluator's own default. */
   predicted_stage_confidence?: number | null;
   trace_id?: string | null;
+  /** 2026-12-16 — field context for the graph (callers pass only { land_id } for the weather / soil check). */
+  canonical_context?: any;
 }
 
 export interface ObservationHypothesisResolution {
@@ -148,6 +153,7 @@ export async function resolveHypothesesFromObservations(
       trace_id: trace,
       ...(typeof input.predicted_stage_confidence === 'number'
         ? { predicted_stage_confidence: input.predicted_stage_confidence } : {}),
+      ...(input.canonical_context ? { canonical_context: input.canonical_context } : {}),
     });
 
   let seedExpansionTier: SeedExpansionTier = 'CANONICAL';

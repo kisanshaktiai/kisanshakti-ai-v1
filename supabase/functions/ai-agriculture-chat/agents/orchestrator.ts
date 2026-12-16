@@ -1,4 +1,6 @@
 // CHANGE LOG (newest first)
+// 2026-12-16 — Card-selection path passes only the land id to resolveHypothesesFromObservations, so the graph checks the
+//   land's own weather / soil for causes that have structured WEATHER / SOIL rows (decision brain item 3).
 // 2026-12-12 — Land context carries open_operations (public.resolve_open_operations_for_land) and binds them
 //   for the request; read only when system_config.stage_operation_policy.enabled is true.
 // 2026-12-11 — Land context carries the variety id (lands.current_crop_variety_id, crop_schedules.variety_id)
@@ -2745,6 +2747,9 @@ export class AIAgentOrchestrator {
             predicted_stage_confidence:
               ((landContextForOptionSelection as any)?.biological_state?.predicted_stage_confidence ?? null),
             trace_id: traceId,
+            // 2026-12-16 — only the land id, so the graph checks this land's weather / soil (structured rows only).
+            ...((landContextForOptionSelection as any)?.land_id
+              ? { canonical_context: { land_id: (landContextForOptionSelection as any).land_id } } : {}),
           });
           const optionGraphRuleIds = Array.from(new Set(
             optionGraphResolution.hypotheses.flatMap((h) => h.candidate_rule_ids || []).filter(Boolean),

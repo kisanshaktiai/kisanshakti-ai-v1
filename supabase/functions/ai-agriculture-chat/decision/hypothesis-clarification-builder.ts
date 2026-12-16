@@ -2,6 +2,15 @@
  * ═══════════════════════════════════════════════════════════════════════════
  * CHANGE LOG (newest first)
  * ───────────────────────────────────────────────────────────────────────────
+ * 2026-12-16 UTC — Land weather and soil (decision brain item 3): after the applicability gate, each cause's
+ *   structured WEATHER / SOIL rows (decision/land-environment.ts) are checked against the land's own weather
+ *   and soil. A rule_out row that fails with complete data drops the cause ([HYP_CLARIFICATION_ENV_RULED_OUT]);
+ *   rank rows move a card's aggregate_score by the best shift among its causes (system_config
+ *   hypothesis_environment_rank_weight / _cap, defaults 0.05 / 0.15). The land id (and only the land id) is
+ *   passed to the resolver and the seed graph so they apply the same check. Rows in any other form are ignored,
+ *   so nothing changes until sourced rows exist. ENV_RULED_OUT joins CONTRADICTION_PREFIXES.
+ * 2026-12-16 UTC — extractObservationCodes is exported so the observation-selector fallbacks read a
+ *   cause's sign codes exactly as this builder does. No behaviour change here.
  * 2026-12-11 09:30 UTC — STAGE SCOPE (off unless system_config.clarification_stage_scope
  *   is 1): a card whose observation_master.applies_to_stages names stages of this crop
  *   (crop_stage_master) and does not include the current stage is not offered; logs
@@ -56,6 +65,8 @@ import { normalizeStageForDB } from '../utils/stage-normalizer.ts';
 import { stagesEquivalent, isKnownStage } from '../runtime/stage-family-shim.ts';
 import { classifyEvidence } from '../runtime/evidence-classifier.ts';
 import type { SessionSSOT } from '../runtime/session-ssot.ts';
+import { evaluateHypothesisEnvironment, hasStructuredEnvironmentRows, landIdFromContext, loadLandEnvironment } from './land-environment.ts';
+import { getConfigNumber } from '../utils/db-ssot/system-config-cache.ts';
 
 
 export interface HypothesisClarificationInput {
@@ -204,6 +215,9 @@ export async function buildHypothesisClarificationOptions(
     ...((input as any).canonical_context ?? {}),
     cultivation_method: cultivationMethod,
   };
+  // 2026-12-16 — the land whose weather and soil the WEATHER / SOIL rows are checked against.
+  const envLandId = landIdFromContext((input as any).canonical_context, input.land_context, _ssot);
+  const envGraphContext = envLandId ? { land_id: envLandId } : undefined;
 
   if (!cultivationMethod) {
     console.warn(
@@ -282,6 +296,7 @@ export async function buildHypothesisClarificationOptions(
     crop_context: { crop_code: crop || null, crop_group: crop || null, growth_stage: stage, das: typeof das === 'number' ? das : null },
     predicted_stage_confidence: predictedStageConfidence,
     trace_id: trace,
+    ...(envGraphContext ? { canonical_context: envGraphContext } : {}),
   });
 
   // Patch C — union matched + nearest hypotheses so competing lineage survives.
@@ -295,6 +310,7 @@ export async function buildHypothesisClarificationOptions(
     'REQUIRED_STAGE_FAILED',
     'REQUIRED_DAS_FAILED',
     'RULE_SCOPE_INCOHERENT',
+    'ENV_RULED_OUT',
   ];
   const _nearestAll = resolver.nearest_hypotheses;
   const _nearestKept = _nearestAll.filter((h) => {
@@ -325,6 +341,7 @@ export async function buildHypothesisClarificationOptions(
       // FIX D1 — lane-aware stage gating downstream
       cultivation_method: cultivationMethod,
       ...(predictedStageConfidence !== undefined ? { predicted_stage_confidence: predictedStageConfidence } : {}),
+      ...(envGraphContext ? { canonical_context: envGraphContext } : {}),
     } as any);
     hypothesisIds = Array.from(new Set(graphOut.candidates.map((c) => c.hypothesis_id)));
   }
@@ -421,6 +438,31 @@ export async function buildHypothesisClarificationOptions(
 
 
 
+  // 2026-12-16 — LAND WEATHER / SOIL (structured rows only; missing data never blocks).
+  const envShiftByHyp = new Map<string, number>();
+  if (hypothesisIds.length > 0 && hasStructuredEnvironmentRows(hypothesisIds.flatMap((h) => condsByHyp.get(h) ?? []))) {
+    const landEnv = await loadLandEnvironment(input.supabase, envLandId);
+    const rankWeight = getConfigNumber('hypothesis_environment_rank_weight', 0.05);
+    const rankCap = getConfigNumber('hypothesis_environment_rank_cap', 0.15);
+    const envKept: string[] = [];
+    for (const hypId of hypothesisIds) {
+      const env = evaluateHypothesisEnvironment(condsByHyp.get(hypId) ?? [], landEnv);
+      if (env?.ruled_out) {
+        console.warn(`[HYP_CLARIFICATION_ENV_RULED_OUT] hypothesis=${hypId} reason=${env.ruled_out} trace=${trace}`);
+        continue;
+      }
+      if (env && (env.passed > 0 || env.failed > 0)) {
+        envShiftByHyp.set(hypId, Math.max(-rankCap, Math.min(rankCap, rankWeight * (env.passed - env.failed))));
+      }
+      envKept.push(hypId);
+    }
+    console.log(
+      `[HYP_CLARIFICATION_ENV_SUMMARY] trace=${trace} land=${envLandId ?? 'none'} loaded=${!!landEnv} ` +
+      `in=${hypothesisIds.length} out=${envKept.length} ranked=${envShiftByHyp.size}`,
+    );
+    hypothesisIds = envKept;
+  }
+
   if (hypothesisIds.length === 0) {
     console.warn(
       `[HYP_CLARIFICATION] trace=${trace} graph_gap=NO_APPLICABLE_HYPOTHESES ` +
@@ -491,10 +533,13 @@ export async function buildHypothesisClarificationOptions(
     if (edge.condition.is_required) b.is_required = true;
   }
   for (const b of buckets.values()) {
+    // 2026-12-16 — the best land weather / soil shift among the causes this sign belongs to (0 when none).
+    const envShifts = Array.from(b.hypothesis_ids).map((h) => envShiftByHyp.get(String(h))).filter((x): x is number => typeof x === 'number');
     b.aggregate_score =
       b.max_weight +
       (b.is_discriminator ? tun.discriminator_bonus : 0) +
-      (b.is_required ? tun.required_bonus : 0);
+      (b.is_required ? tun.required_bonus : 0) +
+      (envShifts.length > 0 ? Math.max(...envShifts) : 0);
   }
 
   const edgesPreDedup = optionEdges.length;
@@ -847,7 +892,7 @@ export async function withPhotoOption<T extends { observation_key?: string }>(
 }
 
 
-function extractObservationCodes(condition: ConditionRow): string[] {
+export function extractObservationCodes(condition: ConditionRow): string[] {
   const out: string[] = [];
   const push = (v: any) => {
     if (v == null || typeof v === 'boolean' || typeof v === 'number') return;
