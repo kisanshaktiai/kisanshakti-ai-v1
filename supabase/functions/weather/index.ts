@@ -27,6 +27,15 @@
 //                 which IMD and the OpenWeather free tier do not publish.
 //   Tomorrow.io now has a real job instead of being a dead failover.
 //
+// 2026-12-18 — MEASURED DAY (Tomorrow.io + OpenWeather only):
+//   • The recent-history answer already fetched once per cell per day for rain
+//     also holds each hour's measured temperature, humidity and dew point. It is
+//     now summarised in full (summarizeMeasuredHours in derive-pipeline.ts): the
+//     daily derive takes the day's highest / lowest temperature, mean humidity
+//     and leaf-wetness hours from it. No extra provider call.
+//   • A land-scoped weather_aggregates row whose range is already 'observed'
+//     is no longer overwritten by a synthesized range on the next weather fetch.
+//
 // 2026-10-04 — RAIN FOR THE WATER BALANCE:
 //   • The daily derive (derive_land_state, daily_derive) now gets a measured
 //     24-hour rain total per cell from Tomorrow.io recent history
@@ -77,7 +86,7 @@ import {
   type HourlyWetnessInput,
 } from "./agricultural-calculations.ts";
 import { loadSciMethods, type MethodsMap } from "./sci-methods.ts";
-import { runDailyDerive, writeForecastSpine, type RainTruth, type RainTruthResolver } from "./derive-pipeline.ts";
+import { runDailyDerive, summarizeMeasuredHours, writeForecastSpine, type RainTruth, type RainTruthResolver } from "./derive-pipeline.ts";
 
 
 // Scientific coefficients come from public.sci_method_registry. ONE read per
@@ -604,26 +613,8 @@ async function fetchTomorrowIoRecentRain(lat: number, lon: number, apiKey: strin
   if (!res.ok) throw new Error(`Tomorrow.io history: ${res.status} - ${(await res.text()).slice(0, 200)}`);
   const d = await res.json();
   const hourlyTl: any[] = d.timelines?.hourly ?? [];
-  let rainMm = 0;
-  let hours = 0;
-  let first = Infinity;
-  let last = -Infinity;
-  for (const h of hourlyTl) {
-    const t = new Date(h?.time).getTime();
-    const v = Number(h?.values?.rainAccumulation);
-    if (!Number.isFinite(t) || !Number.isFinite(v) || v < 0 || v > CONFIG.BOUNDS.rain.max) continue;
-    rainMm += v;
-    hours++;
-    first = Math.min(first, t);
-    last = Math.max(last, t);
-  }
-  return {
-    rain_mm: Math.round(rainMm * 100) / 100,
-    hours,
-    window_start: Number.isFinite(first) ? new Date(first).toISOString() : "",
-    window_end: Number.isFinite(last) ? new Date(last + 3600 * 1000).toISOString() : "",
-    source: "Tomorrow.io",
-  };
+  // 2026-12-18: the same hours' temperature, humidity and dew point are kept too.
+  return summarizeMeasuredHours(hourlyTl, CONFIG.BOUNDS, "Tomorrow.io");
 }
 
 /** Rain lookup handed to the daily derive: budget-gated, one call per cell per run, logged like every provider call. */
@@ -639,7 +630,10 @@ function makeRainTruthResolver(supabase: SupabaseClient, runId: string, apiKey: 
     try {
       const truth = await fetchTomorrowIoRecentRain(lat, lon, apiKey, runId);
       await logCall(supabase, runId, "Tomorrow.io", "history_recent", true, Date.now() - t0);
-      log(runId, "info", "rain_truth", { cell: cellKey, rain_mm: truth.rain_mm, hours: truth.hours, window_end: truth.window_end });
+      log(runId, "info", "rain_truth", {
+        cell: cellKey, rain_mm: truth.rain_mm, hours: truth.hours, window_end: truth.window_end,
+        temp_hours: truth.temp_hours, tmax_c: truth.tmax_c, tmin_c: truth.tmin_c, rh_hours: truth.rh_hours, rh_mean_pct: truth.rh_mean_pct,
+      });
       return truth;
     } catch (e) {
       await logCall(supabase, runId, "Tomorrow.io", "history_recent", false, Date.now() - t0, String(e));
@@ -1275,6 +1269,12 @@ async function updateWeatherAggregate(
     // key (tenant, location_key, date, land_id) — never a blind insert, which is
     // what produced the duplicate for land 6b0d9b65 on 2026-01-06.
     if (landId) {
+      // 2026-12-18: a range already marked 'observed' (written by the daily
+      // derive from measured hours) is kept; a synthesized range never replaces it.
+      const { data: landAggPrev } = await supabase.from("weather_aggregates").select("temp_source")
+        .eq("tenant_id", tenantId).eq("location_key", locationKey).eq("aggregate_date", today).eq("land_id", landId)
+        .maybeSingle();
+      const keepObserved = landAggPrev?.temp_source === "observed" && extremes.source !== "observed";
       const { error: landAggErr } = await supabase.from("weather_aggregates").upsert({
         tenant_id: tenantId,
         farmer_id: farmerId ?? null,
@@ -1282,9 +1282,11 @@ async function updateWeatherAggregate(
         location_key: locationKey,
         aggregate_date: today,
         rain_mm_total: rain24,
-        temp_min_celsius: extremes.tmin,
-        temp_max_celsius: extremes.tmax,
-        temp_source: extremes.source,
+        ...(keepObserved ? {} : {
+          temp_min_celsius: extremes.tmin,
+          temp_max_celsius: extremes.tmax,
+          temp_source: extremes.source,
+        }),
         temp_avg_celsius: current.temp,
         humidity_avg_percent: current.humidity,
         wind_speed_avg_kmh: current.wind_speed * 3.6,

@@ -4,6 +4,23 @@
  * ═══════════════════════════════════════════════════════════════════════════
  *
  * CHANGE LOG (newest first)
+ * 2026-12-18 — The day's temperature, humidity and leaf wetness come from measured hours:
+ *   (1) MEASURED DAY. The provider answer already fetched once per cell for rain (24 hourly values ending at this
+ *       run) also carries each hour's air temperature, humidity and dew point. summarizeMeasuredHours() keeps them:
+ *       the day's highest / lowest / mean temperature and mean humidity. Before, Tmax/Tmin came from
+ *       weather_aggregates, where every row since 2026-09 is temp_source 'mean_only_synthesized' (a fixed seasonal
+ *       width around the mean of a few readings — 14 °C in winter), and that invented range fed ET0, stress
+ *       degree-hours, frost risk and (through accumulate_gdd_for_land) the crop's degree-days.
+ *   (2) ORDER OF TRUST (resolveDailyTemps): measured hours → an aggregate row whose temp_source is 'observed' or
+ *       'reanalysis' → the provider's daily forecast for the same IST day → none (the land is skipped with
+ *       MISSING_TMAXMIN, as before). A 'mean_only_synthesized' aggregate is never an input.
+ *   (3) The measured extremes are written back to the cell's weather_aggregates rows of the day as temp_source
+ *       'observed' (once per cell per run), so the degree-day accumulator reads real values. The weather function
+ *       already keeps an 'observed' range and only widens it with real readings.
+ *   (4) Leaf wetness counts the measured hours (same LWD_RH_THRESHOLD rule). It used forecast rows: 3-hourly, and
+ *       36 h of them, so the count was not a day's wet hours. Without measured hours it is null (LWD_NOT_MEASURED).
+ *   (5) Spine: measured AIR_TEMP_MAX / AIR_TEMP_MIN / RH are written under the measuring provider's source.
+ *   Providers in use: Tomorrow.io and OpenWeather only.
  * 2026-10-04 — Water balance runs on measured rain, not snapshots:
  *   (1) RAIN TRUTH. The bucket's rain was weather_aggregates.rain_mm_total,
  *       the sum of whatever "rain in the last hour" reading each weather call
@@ -99,6 +116,114 @@ export interface RainTruth {
   window_end: string;
   /** Provider label, mapped to env_source_registry by providerSourceId(). */
   source: string;
+  /** 2026-12-18 — the same hours' measured air temperature (°C) and humidity (%); absent when not supplied. */
+  temp_hours?: number;
+  tmax_c?: number | null;
+  tmin_c?: number | null;
+  tmean_c?: number | null;
+  rh_hours?: number;
+  rh_mean_pct?: number | null;
+  /** One entry per hour that has a humidity value, oldest first (leaf wetness input). */
+  hourly?: HourlyWetnessInput[];
+}
+
+export interface MeasuredHourBounds {
+  temp: { min: number; max: number };
+  humidity: { min: number; max: number };
+  rain: { min: number; max: number };
+}
+
+/**
+ * 2026-12-18 — one provider answer of hourly measured values → the day's rain total, temperature extremes and
+ * mean, mean humidity and the hourly series for leaf wetness. Nothing is filled in: an hour without a numeric,
+ * in-bounds value is not counted for that quantity, and each quantity reports how many hours it has.
+ */
+export function summarizeMeasuredHours(
+  rows: Array<{ time?: unknown; values?: Record<string, unknown> | null }>,
+  bounds: MeasuredHourBounds,
+  source: string,
+): RainTruth {
+  const ok = (v: unknown, b: { min: number; max: number }): number | null => {
+    if (v === null || v === undefined || v === "") return null;
+    const n = Number(v);
+    return Number.isFinite(n) && n >= b.min && n <= b.max ? n : null;
+  };
+  let rainMm = 0, hours = 0, first = Infinity, last = -Infinity;
+  const temps: number[] = [];
+  const rhs: number[] = [];
+  const timed: Array<{ t: number; h: HourlyWetnessInput }> = [];
+  for (const row of rows ?? []) {
+    const t = new Date(String(row?.time)).getTime();
+    if (!Number.isFinite(t)) continue;
+    const v = row?.values ?? {};
+    const rain = ok(v.rainAccumulation, bounds.rain);
+    if (rain !== null) {
+      rainMm += rain;
+      hours++;
+      first = Math.min(first, t);
+      last = Math.max(last, t);
+    }
+    const temp = ok(v.temperature, bounds.temp);
+    if (temp !== null) temps.push(temp);
+    const rh = ok(v.humidity, bounds.humidity);
+    if (rh !== null) {
+      rhs.push(rh);
+      const dew = ok(v.dewPoint, bounds.temp);
+      timed.push({ t, h: {
+        rh,
+        ...(temp !== null ? { temp } : {}),
+        ...(dew !== null ? { dew_point: dew } : {}),
+        ...(rain !== null ? { rain_mm: rain } : {}),
+      } });
+    }
+  }
+  const r1 = (n: number) => Math.round(n * 10) / 10;
+  const mean = (a: number[]) => a.reduce((s, x) => s + x, 0) / a.length;
+  return {
+    rain_mm: Math.round(rainMm * 100) / 100,
+    hours,
+    window_start: Number.isFinite(first) ? new Date(first).toISOString() : "",
+    window_end: Number.isFinite(last) ? new Date(last + 3600 * 1000).toISOString() : "",
+    source,
+    temp_hours: temps.length,
+    tmax_c: temps.length ? r1(Math.max(...temps)) : null,
+    tmin_c: temps.length ? r1(Math.min(...temps)) : null,
+    tmean_c: temps.length ? r1(mean(temps)) : null,
+    rh_hours: rhs.length,
+    rh_mean_pct: rhs.length ? r1(mean(rhs)) : null,
+    hourly: timed.sort((a, b) => a.t - b.t).map((x) => x.h),
+  };
+}
+
+export type DailyTempSource = "measured_hourly" | "aggregate_observed" | "forecast_daily";
+
+/** A complete measured day: enough hours and a real diurnal range. */
+export function measuredDay(truth: RainTruth | null | undefined): { tmax: number; tmin: number } | null {
+  if (!truth || (truth.temp_hours ?? 0) < RAIN_TRUTH_MIN_HOURS) return null;
+  const tmax = truth.tmax_c, tmin = truth.tmin_c;
+  if (typeof tmax !== "number" || typeof tmin !== "number" || !(tmax > tmin)) return null;
+  return { tmax, tmin };
+}
+
+/**
+ * 2026-12-18 — the day's Tmax / Tmin by order of trust. A 'mean_only_synthesized' aggregate (or one with no
+ * temp_source) is never used: its range is a seasonal constant, not weather.
+ */
+export function resolveDailyTemps(
+  truth: RainTruth | null | undefined,
+  agg: { temp_max_celsius?: unknown; temp_min_celsius?: unknown; temp_source?: unknown } | null | undefined,
+  todayDaily: { temperature_max_celsius?: unknown; temperature_min_celsius?: unknown } | null | undefined,
+): { tmax: number | null; tmin: number | null; source: DailyTempSource | null } {
+  const m = measuredDay(truth);
+  if (m) return { tmax: m.tmax, tmin: m.tmin, source: "measured_hourly" };
+  const src = String(agg?.temp_source ?? "");
+  const aMax = num(agg?.temp_max_celsius), aMin = num(agg?.temp_min_celsius);
+  if ((src === "observed" || src === "reanalysis") && aMax !== null && aMin !== null) {
+    return { tmax: aMax, tmin: aMin, source: "aggregate_observed" };
+  }
+  const fMax = num(todayDaily?.temperature_max_celsius), fMin = num(todayDaily?.temperature_min_celsius);
+  if (fMax !== null && fMin !== null) return { tmax: fMax, tmin: fMin, source: "forecast_daily" };
+  return { tmax: null, tmin: null, source: null };
 }
 
 /** Supplied by the caller (the weather function owns provider calls and quota). */
@@ -415,17 +540,9 @@ export async function deriveLandDaily(
 
   const todayDaily = dailyRows.find((d) => istDayString(new Date(String(d.forecast_time))) === day) ?? null;
 
-  // Tmax/Tmin: measured aggregate first, forecast for the same IST day second.
-  const tmax = num(agg?.temp_max_celsius) ?? num(todayDaily?.temperature_max_celsius);
-  const tmin = num(agg?.temp_min_celsius) ?? num(todayDaily?.temperature_min_celsius);
-  const rhMean = num(agg?.humidity_avg_percent) ?? num(todayDaily?.humidity_percent) ?? num(cur?.humidity_percent);
-  const windKmh = num(agg?.wind_speed_avg_kmh) ?? num(todayDaily?.wind_speed_kmh);
-  const curWindKmh = num(cur?.wind_speed_kmh);
-  const wind10 = windKmh !== null ? windKmh / 3.6 : (curWindKmh !== null ? curWindKmh / 3.6 : null);
-  const rain = num(agg?.rain_mm_total) ?? num(todayDaily?.rain_amount_mm) ?? 0;
   // 2026-10-04: the water balance uses only a complete measured 24-hour total
-  // (RainTruth). `rain` above is the snapshot sum and stays in its old uses
-  // only when no measured total exists (disease index, spine raw RAIN).
+  // (RainTruth). 2026-12-18: the same answer carries the measured hours' air
+  // temperature and humidity, so it is read before Tmax/Tmin are chosen.
   let truth: RainTruth | null = null;
   if (rainTruth && lat !== null && lon !== null) {
     try {
@@ -434,6 +551,20 @@ export async function deriveLandDaily(
       log(runId, "warn", "rain_truth_failed", { land_id: land.id, cell, error: String(e) });
     }
   }
+  // Tmax/Tmin by order of trust (resolveDailyTemps): measured hours, an observed
+  // aggregate, the forecast for the same IST day. Never a synthesized range.
+  const temps = resolveDailyTemps(truth, agg, todayDaily);
+  const tmax = temps.tmax;
+  const tmin = temps.tmin;
+  if (temps.source && temps.source !== "measured_hourly") out.reasons.push(`TEMP_${temps.source.toUpperCase()}`);
+  const rhMeasured = truth && (truth.rh_hours ?? 0) >= RAIN_TRUTH_MIN_HOURS ? num(truth.rh_mean_pct) : null;
+  const rhMean = rhMeasured ?? num(agg?.humidity_avg_percent) ?? num(todayDaily?.humidity_percent) ?? num(cur?.humidity_percent);
+  const windKmh = num(agg?.wind_speed_avg_kmh) ?? num(todayDaily?.wind_speed_kmh);
+  const curWindKmh = num(cur?.wind_speed_kmh);
+  const wind10 = windKmh !== null ? windKmh / 3.6 : (curWindKmh !== null ? curWindKmh / 3.6 : null);
+  const rain = num(agg?.rain_mm_total) ?? num(todayDaily?.rain_amount_mm) ?? 0;
+  // `rain` above is the snapshot sum and stays in its old uses only when no
+  // measured total exists (disease index, spine raw RAIN).
   const rainMeasured: number | null = truth && truth.hours >= RAIN_TRUTH_MIN_HOURS ? truth.rain_mm : null;
   if (rainMeasured === null) out.reasons.push(REASON_RAIN_UNVERIFIED);
   const cloud = num(todayDaily?.cloud_cover_percent) ?? num(cur?.cloud_cover_percent);
@@ -455,14 +586,13 @@ export async function deriveLandDaily(
     (anchor.getTime() - Date.UTC(new Date(anchor).getUTCFullYear(), 0, 0)) / 86400000,
   );
 
-  // ---- hourly series (LWD + spray window) ---------------------------------
-  const wetness: HourlyWetnessInput[] = hourlyRows.map((h) => ({
-    rh: num(h.humidity_percent) ?? 0,
-    temp: num(h.temperature_celsius) ?? undefined,
-    rain_mm: num(h.rain_amount_mm) ?? 0,
-    dt: Math.floor(new Date(String(h.forecast_time)).getTime() / 1000),
-  })).filter((h) => Number.isFinite(h.rh));
-  if (!wetness.length) out.reasons.push("NO_HOURLY_SERIES");
+  // ---- hourly series (LWD) --------------------------------------------------
+  // 2026-12-18: the measured hours of the last 24 h (no `dt`, so every hour of
+  // the window is counted). Forecast rows are no longer counted as wet hours.
+  const wetness: HourlyWetnessInput[] = truth?.hourly && truth.hourly.length >= RAIN_TRUTH_MIN_HOURS
+    ? truth.hourly
+    : [];
+  if (!wetness.length) out.reasons.push("LWD_NOT_MEASURED");
 
   // ---- (a) ET0 -------------------------------------------------------------
   const pm = calculateET0PenmanMonteith({
@@ -816,12 +946,16 @@ export async function deriveLandDaily(
   }
 
   // ---- DUAL-WRITE TO THE OBSERVATION SPINE --------------------------------
+  const measuredSrc = truth ? providerSourceId(truth.source) : null;
   const spine = await writeSpine(supabase, runId, {
     land, day, anchor, nowIso, providerSrc, methods, skill: skillTemp,
     raw: {
-      AIR_TEMP_MAX: tmax, AIR_TEMP_MIN: tmin,
+      // 2026-12-18: measured values are written below under the measuring provider's source.
+      AIR_TEMP_MAX: measuredSrc && temps.source === "measured_hourly" ? null : tmax,
+      AIR_TEMP_MIN: measuredSrc && temps.source === "measured_hourly" ? null : tmin,
       // 2026-10-04: a measured 24-hour total is written below under its own source.
-      RH: rhMean, RAIN: rainMeasured === null ? rain : null, WIND_10M: wind10,
+      RH: measuredSrc && rhMeasured !== null ? null : rhMean,
+      RAIN: rainMeasured === null ? rain : null, WIND_10M: wind10,
     },
     extraObs: [
       ...(ndviPick?.mode === "OPTICAL" && sourceCodeMap?.["SENTINEL2"]
@@ -832,6 +966,23 @@ export async function deriveLandDaily(
             qc_level: 2, qc_flags: ndviPick.qcFlags,
             confidence: Math.round(ndviPick.confidence * 1000) / 1000,
           }]
+        : []),
+      ...(measuredSrc
+        ? ([
+            ["AIR_TEMP_MAX", temps.source === "measured_hourly" ? tmax : null],
+            ["AIR_TEMP_MIN", temps.source === "measured_hourly" ? tmin : null],
+            ["RH", rhMeasured],
+          ] as Array<[string, number | null]>)
+          .filter(([, v]) => v !== null)
+          .map(([property, v]) => ({
+            land_id: land.id, cell_key: land.cell_key, property_code: property,
+            valid_time: anchor.toISOString(), issue_time: anchor.toISOString(),
+            value: v as number, source_id: measuredSrc,
+            qc_level: qcFor(property, v as number).level, qc_flags: qcFor(property, v as number).flags,
+            confidence: Math.round(computeConfidence({
+              agreement: 1.0, freshnessAgeMin: 0, ttlMin: 1440, horizonDays: 0, skill: skillTemp,
+            }, methods) * 1000) / 1000,
+          }))
         : []),
       ...(rainMeasured !== null && truth && providerSourceId(truth.source)
         ? [{
@@ -1110,6 +1261,28 @@ async function upsertRiskEpisodes(
 // BATCH ENTRY POINT
 // ---------------------------------------------------------------------------
 
+/**
+ * 2026-12-18 — write a complete measured day's Tmax / Tmin to the cell's weather_aggregates rows of the IST day
+ * (the shared cell row and any land-scoped row) as temp_source 'observed', so accumulate_gdd_for_land reads real
+ * extremes. Rows are only updated, never created; a failure is logged and never stops the derive.
+ */
+async function persistMeasuredExtremes(supabase: Sb, runId: string, cellKey: string, truth: RainTruth | null, log: LogFn) {
+  const m = measuredDay(truth);
+  if (!m) return;
+  try {
+    const { error } = await supabase.from("weather_aggregates")
+      .update({
+        temp_max_celsius: m.tmax, temp_min_celsius: m.tmin, temp_source: "observed",
+        updated_at: new Date().toISOString(),
+      })
+      .eq("location_key", cellKey).eq("aggregate_date", istDayString());
+    if (error) log(runId, "warn", "measured_extremes_write_failed", { cell: cellKey, error: error.message });
+    else log(runId, "info", "measured_extremes_written", { cell: cellKey, tmax: m.tmax, tmin: m.tmin, hours: truth?.temp_hours });
+  } catch (e) {
+    log(runId, "warn", "measured_extremes_write_failed", { cell: cellKey, error: String(e) });
+  }
+}
+
 export async function runDailyDerive(
   supabase: Sb,
   runId: string,
@@ -1122,7 +1295,11 @@ export async function runDailyDerive(
   const rainByCell = new Map<string, Promise<RainTruth | null>>();
   const cellRain: RainTruthResolver | undefined = rainTruth
     ? (cellKey, lat, lon) => {
-      if (!rainByCell.has(cellKey)) rainByCell.set(cellKey, rainTruth(cellKey, lat, lon).catch(() => null));
+      if (!rainByCell.has(cellKey)) {
+        rainByCell.set(cellKey, rainTruth(cellKey, lat, lon)
+          .then(async (t) => { await persistMeasuredExtremes(supabase, runId, cellKey, t, log); return t; })
+          .catch(() => null));
+      }
       return rainByCell.get(cellKey)!;
     }
     : undefined;
