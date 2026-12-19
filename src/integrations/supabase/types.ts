@@ -8752,6 +8752,122 @@ export type Database = {
           },
         ]
       }
+      crop_sowing_window: {
+        Row: {
+          created_at: string
+          crop_code: string
+          cultivation_method: string | null
+          end_day: number
+          end_month: number
+          id: string
+          is_active: boolean
+          notes: string | null
+          region_code: string | null
+          review_status: string
+          season: string
+          season_domain: string
+          source_code: string
+          source_excerpt: string
+          source_locator: string
+          start_day: number
+          start_month: number
+          updated_at: string
+          water_regime: string
+          window_class: string
+          window_event: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          crop_code: string
+          cultivation_method?: string | null
+          end_day: number
+          end_month: number
+          id?: string
+          is_active?: boolean
+          notes?: string | null
+          region_code?: string | null
+          review_status?: string
+          season: string
+          season_domain?: string
+          source_code: string
+          source_excerpt: string
+          source_locator: string
+          start_day: number
+          start_month: number
+          updated_at?: string
+          water_regime?: string
+          window_class: string
+          window_event: string
+        }
+        Update: {
+          created_at?: string
+          crop_code?: string
+          cultivation_method?: string | null
+          end_day?: number
+          end_month?: number
+          id?: string
+          is_active?: boolean
+          notes?: string | null
+          region_code?: string | null
+          review_status?: string
+          season?: string
+          season_domain?: string
+          source_code?: string
+          source_excerpt?: string
+          source_locator?: string
+          start_day?: number
+          start_month?: number
+          updated_at?: string
+          water_regime?: string
+          window_class?: string
+          window_event?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crop_sowing_window_crop_code_fkey"
+            columns: ["crop_code"]
+            isOneToOne: false
+            referencedRelation: "crop_code_registry"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "crop_sowing_window_crop_code_fkey"
+            columns: ["crop_code"]
+            isOneToOne: false
+            referencedRelation: "v_crop_codes"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "crop_sowing_window_cultivation_method_fkey"
+            columns: ["cultivation_method"]
+            isOneToOne: false
+            referencedRelation: "cultivation_method_master"
+            referencedColumns: ["method_code"]
+          },
+          {
+            foreignKeyName: "crop_sowing_window_season_fk"
+            columns: ["season_domain", "season"]
+            isOneToOne: false
+            referencedRelation: "scope_vocabulary"
+            referencedColumns: ["domain", "code"]
+          },
+          {
+            foreignKeyName: "crop_sowing_window_source_code_fkey"
+            columns: ["source_code"]
+            isOneToOne: false
+            referencedRelation: "knowledge_sources"
+            referencedColumns: ["source_code"]
+          },
+          {
+            foreignKeyName: "crop_sowing_window_source_code_fkey"
+            columns: ["source_code"]
+            isOneToOne: false
+            referencedRelation: "v_sources_currency_due"
+            referencedColumns: ["source_code"]
+          },
+        ]
+      }
       crop_stage_aliases: {
         Row: {
           alias_text: string
@@ -41505,6 +41621,7 @@ export type Database = {
           description: string | null
           id: string
           is_active: boolean | null
+          is_irrigated: boolean | null
           label: string
           label_as: string | null
           label_bn: string | null
@@ -41527,6 +41644,7 @@ export type Database = {
           description?: string | null
           id?: string
           is_active?: boolean | null
+          is_irrigated?: boolean | null
           label: string
           label_as?: string | null
           label_bn?: string | null
@@ -41548,6 +41666,7 @@ export type Database = {
           description?: string | null
           id?: string
           is_active?: boolean | null
+          is_irrigated?: boolean | null
           label?: string
           label_as?: string | null
           label_bn?: string | null
