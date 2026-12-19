@@ -4,6 +4,9 @@
  * ═══════════════════════════════════════════════════════════════════════════
  *
  * CHANGE LOG (newest first)
+ * 2026-12-19 — IMD's 7-day forecast now enters env_observations (source IMD_API) for accuracy comparison only.
+ *   The state confidence reads weather_cell_bias for the cell; IMD's rows there are left out, so IMD's score can
+ *   never change a farm's confidence. No other change.
  * 2026-12-18 — The day's temperature, humidity and leaf wetness come from measured hours:
  *   (1) MEASURED DAY. The provider answer already fetched once per cell for rain (24 hourly values ending at this
  *       run) also carries each hour's air temperature, humidity and dew point. summarizeMeasuredHours() keeps them:
@@ -873,8 +876,13 @@ export async function deriveLandDaily(
 
 
   // ---- confidence ----------------------------------------------------------
-  const { data: biasRows } = await supabase.from("weather_cell_bias")
+  // 2026-12-19: IMD's forecast is in the spine for accuracy comparison only, so
+  // its weather_cell_bias rows never feed the state confidence.
+  const imdSourceId = providerSourceId("IMD");
+  let biasQ = supabase.from("weather_cell_bias")
     .select("property_code, rolling_mae, sample_n").eq("cell_key", cell);
+  if (imdSourceId) biasQ = biasQ.neq("source_id", imdSourceId);
+  const { data: biasRows } = await biasQ;
   const biasByProp: Record<string, { rolling_mae: number | null; sample_n: number | null }> = {};
   for (const b of biasRows ?? []) biasByProp[b.property_code] = b;
   const skillTemp = skillFromBias(biasByProp.AIR_TEMP_MAX ?? biasByProp.AIR_TEMP, sigmaRefFor("AIR_TEMP", methods));
