@@ -507,7 +507,7 @@ export async function generateBaseline(
 
 
   // ── Fertilizer split tasks ─────────────────────────────────────────────────
-  const fert = await getFertilizerPlan(supabase, inputs.cropCode, inputs.regionCode, inputs.soilFertilityClass, [inputs.cultivationMethod, inputs.stageClockMethod].filter(Boolean) as string[], inputs.cropCycle ?? null);
+  const fert = await getFertilizerPlan(supabase, inputs.cropCode, inputs.regionCode, inputs.soilFertilityClass, [inputs.cultivationMethod, inputs.stageClockMethod].filter(Boolean) as string[], inputs.cropCycle ?? null, inputs.waterRegime ?? null);
   coverage.fertilizer = !!fert && fert.splits.length > 0;
   // Clock-origin names of this crop (DB) and the establishment stage of THIS graph: the stage at
   // day 0 of the schedule clock. Used only to re-anchor a split written against another method's
