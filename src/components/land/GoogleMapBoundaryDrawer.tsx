@@ -8,7 +8,7 @@ import { AreaDisplay } from './AreaDisplay';
 import { useToast } from '@/components/ui/use-toast';
 import LocationService from '@/services/LocationService';
 import { Card } from '@/components/ui/card';
-import { Loader2, AlertCircle, WifiOff, RefreshCw } from 'lucide-react';
+import { Loader2, AlertCircle, WifiOff, RefreshCw, Navigation2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useGoogleMapsScript } from '@/components/maps/GoogleMapsScriptProvider';
 import { Button } from '@/components/ui/button';
@@ -40,6 +40,19 @@ const mapContainerStyle: React.CSSProperties = {
   userSelect: 'none',
 };
 
+// Walk-the-edge recording filter.
+// Right after GPS starts, a phone first reports a cell-tower / Wi-Fi estimate
+// (often ±100 m or worse), and even a phone held still drifts a few metres.
+// Every such fix used to become a boundary corner, which scattered points
+// around the field. A fix is now recorded only when it is accurate enough,
+// the farmer has really moved, and it is not a jump no walker could make.
+const WALK_MAX_ACCURACY_M = 20; // MapControls already shows ±20 m and worse as poor (red)
+const WALK_MIN_STEP_M = 3;
+const WALK_MAX_SPEED_MPS = 4; // faster than walking or jogging along a bund = GPS jump
+
+const distanceMeters = (a: LatLng, b: LatLng): number =>
+  turf.distance([a.lng, a.lat], [b.lng, b.lat], { units: 'meters' });
+
 
 export function GoogleMapBoundaryDrawer({ 
   onSave, 
@@ -69,6 +82,11 @@ export function GoogleMapBoundaryDrawer({
   const [locationAccuracy, setLocationAccuracy] = useState<number>(0);
   const watchIdRef = useRef<number | null>(null);
   const nativeWatchIdRef = useRef<string | null>(null);
+  // True only between Start and Stop, so a late GPS callback can never add a point.
+  const trackingRef = useRef(false);
+  // Last point the walk recorded, with the time it was received (for the jump check).
+  const lastWalkPointRef = useRef<{ point: LatLng; at: number } | null>(null);
+  const [heading, setHeading] = useState(0);
 
   const [isMapInitialized, setIsMapInitialized] = useState(false);
   const [userHasInteracted, setUserHasInteracted] = useState(false);
@@ -136,9 +154,17 @@ export function GoogleMapBoundaryDrawer({
       // 'greedy' is required so Google Maps captures every touch on iOS
       // instead of letting WKWebView treat the second finger as page-zoom.
       gestureHandling: 'greedy',
-      // Allow tilt+rotation on raster (satellite/hybrid) maps. Setting tilt:0
-      // (the previous value) globally disabled the two-finger rotate gesture.
-      tilt: 45,
+      // A <div> map is raster by default, and a raster map cannot be rotated by
+      // the farmer at all (tilt:45 only switches to Google's 45° aerial photos).
+      // Vector rendering (no Map ID needed) gives the two-finger rotate gesture.
+      // If the phone has no WebGL the map falls back to raster and simply stays
+      // north-up, as before.
+      renderingType: google.maps.RenderingType?.VECTOR ?? ('VECTOR' as google.maps.RenderingType),
+      headingInteractionEnabled: true,
+      // The map stays flat (looking straight down) so the marked corners sit
+      // exactly on the field edges; only rotation is given to the farmer.
+      tiltInteractionEnabled: false,
+      tilt: 0,
       heading: 0,
       rotateControl: false,
       isFractionalZoomEnabled: true,
@@ -275,6 +301,11 @@ export function GoogleMapBoundaryDrawer({
     console.log('Map loaded successfully');
     setMap(mapInstance);
     mapInstance.setMapTypeId('hybrid');
+    // Keep the north-up button in step with the farmer's two-finger rotation.
+    mapInstance.addListener('heading_changed', () => setHeading(mapInstance.getHeading() ?? 0));
+    mapInstance.addListener('renderingtype_changed', () => {
+      console.log('🗺️ [GoogleMapBoundaryDrawer] Rendering type:', mapInstance.getRenderingType());
+    });
     
     if (!initialZoomSet.current) {
       if (initialCenter) {
@@ -366,11 +397,31 @@ export function GoogleMapBoundaryDrawer({
   // GPS tracking - uses Capacitor on native (CoreLocation on iOS / FusedLocation on Android)
   const startTracking = useCallback(async () => {
     setIsTracking(true);
+    trackingRef.current = true;
+    lastWalkPointRef.current = null;
+    setGpsAccuracy(0);
 
     const handlePoint = (lat: number, lng: number, accuracy: number) => {
+      if (!trackingRef.current) return;
       const newPoint: LatLng = { lat, lng };
+      // The blue dot and the ±m chip always show the latest fix, good or bad.
       setCurrentPosition(newPoint);
       setGpsAccuracy(accuracy);
+
+      // Not accurate enough yet (cell-tower / Wi-Fi estimate): show, don't record.
+      if (!(accuracy > 0) || accuracy > WALK_MAX_ACCURACY_M) return;
+
+      const now = Date.now();
+      const last = lastWalkPointRef.current;
+      if (last) {
+        const moved = distanceMeters(last.point, newPoint);
+        // Standing still, the fix drifts inside its own accuracy circle.
+        if (moved < Math.max(WALK_MIN_STEP_M, accuracy)) return;
+        const seconds = Math.max(1, (now - last.at) / 1000);
+        if (moved / seconds > WALK_MAX_SPEED_MPS) return;
+      }
+
+      lastWalkPointRef.current = { point: newPoint, at: now };
       setBoundary(prev => [...prev, newPoint]);
       if (map) map.panTo(newPoint);
     };
@@ -382,12 +433,13 @@ export function GoogleMapBoundaryDrawer({
           const req = await Geolocation.requestPermissions({ permissions: ['location'] });
           if (req.location !== 'granted') {
             toast({ title: t('lands.add_land.error.gps_not_available'), variant: 'destructive' });
+            trackingRef.current = false;
             setIsTracking(false);
             return;
           }
         }
         const id = await Geolocation.watchPosition(
-          { enableHighAccuracy: true, timeout: 10000 },
+          { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 },
           (position, err) => {
             if (err || !position) {
               console.error('Native GPS error:', err);
@@ -400,11 +452,17 @@ export function GoogleMapBoundaryDrawer({
             );
           }
         );
+        // Stop was pressed while the watch was still starting: end it at once.
+        if (!trackingRef.current) {
+          Geolocation.clearWatch({ id }).catch(() => {});
+          return;
+        }
         nativeWatchIdRef.current = id;
         return;
       } catch (err) {
         console.error('Native watchPosition failed:', err);
         toast({ title: t('lands.add_land.error.gps_error'), variant: 'destructive' });
+        trackingRef.current = false;
         setIsTracking(false);
         return;
       }
@@ -412,6 +470,7 @@ export function GoogleMapBoundaryDrawer({
 
     if (!navigator.geolocation) {
       toast({ title: t('lands.add_land.error.gps_not_available'), variant: 'destructive' });
+      trackingRef.current = false;
       setIsTracking(false);
       return;
     }
@@ -424,8 +483,18 @@ export function GoogleMapBoundaryDrawer({
       ),
       (error) => {
         console.error('GPS error:', error);
-        toast({ title: t('lands.add_land.error.gps_error'), variant: 'destructive' });
-        setIsTracking(false);
+        // A timeout or a lost signal does not end the watch: the browser keeps
+        // sending fixes. Before, the button went back to "Start" here while the
+        // watch kept adding points. Only a refused permission really ends it.
+        if (error.code === error.PERMISSION_DENIED) {
+          if (watchIdRef.current !== null) {
+            navigator.geolocation.clearWatch(watchIdRef.current);
+            watchIdRef.current = null;
+          }
+          trackingRef.current = false;
+          setIsTracking(false);
+          toast({ title: t('lands.add_land.error.gps_error'), variant: 'destructive' });
+        }
       },
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
     );
@@ -433,6 +502,8 @@ export function GoogleMapBoundaryDrawer({
   }, [map, toast, t]);
 
   const stopTracking = useCallback(() => {
+    trackingRef.current = false;
+    lastWalkPointRef.current = null;
     if (nativeWatchIdRef.current !== null) {
       Geolocation.clearWatch({ id: nativeWatchIdRef.current }).catch(() => {});
       nativeWatchIdRef.current = null;
@@ -446,6 +517,7 @@ export function GoogleMapBoundaryDrawer({
 
   useEffect(() => {
     return () => {
+      trackingRef.current = false;
       if (nativeWatchIdRef.current !== null) {
         Geolocation.clearWatch({ id: nativeWatchIdRef.current }).catch(() => {});
       }
@@ -463,6 +535,17 @@ export function GoogleMapBoundaryDrawer({
       startTracking();
     }
   }, [isTracking, startTracking, stopTracking]);
+
+  // Leaving "Walk the edge" must also stop the GPS; before, it kept adding
+  // walk points while the farmer was tapping corners.
+  const handleModeChange = useCallback((next: 'draw' | 'walk') => {
+    if (next !== 'walk' && isTracking) stopTracking();
+    setMode(next);
+  }, [isTracking, stopTracking]);
+
+  const handleResetNorth = useCallback(() => {
+    map?.setHeading(0);
+  }, [map]);
 
   // While walking the edge the screen stays on, so the phone keeps recording
   // in the pocket-to-hand moments. Phones without the API simply skip this.
@@ -744,6 +827,21 @@ export function GoogleMapBoundaryDrawer({
         )}
       </button>
 
+      {/* North-up button — shown only after the farmer has rotated the map */}
+      {Math.abs(heading) > 1 && Math.abs(heading) < 359 && (
+        <button
+          onClick={handleResetNorth}
+          aria-label={t('lands.map.actions.north_up')}
+          className="absolute right-3 z-20 h-12 w-12 bg-background rounded-full flex items-center justify-center hover:bg-accent/10 transition-colors border border-border/60"
+          style={{ bottom: 'calc(var(--safe-bottom) + 276px)' }}
+        >
+          <Navigation2
+            className="h-5 w-5 text-primary"
+            style={{ transform: `rotate(${-heading}deg)` }}
+          />
+        </button>
+      )}
+
       <GoogleMap
         mapContainerStyle={mapContainerStyle}
         center={center}
@@ -829,7 +927,7 @@ export function GoogleMapBoundaryDrawer({
 
       <MapControls
         mode={mode}
-        onModeChange={setMode}
+        onModeChange={handleModeChange}
         onUndo={handleUndo}
         onDeleteAll={handleDeleteAll}
         onSave={handleSave}
@@ -839,6 +937,8 @@ export function GoogleMapBoundaryDrawer({
         isTracking={isTracking}
         onToggleTracking={mode === 'walk' ? handleToggleTracking : undefined}
         gpsAccuracy={gpsAccuracy}
+        gpsWaiting={isTracking && (gpsAccuracy <= 0 || gpsAccuracy > WALK_MAX_ACCURACY_M)}
+        gpsMaxAccuracy={WALK_MAX_ACCURACY_M}
         hasValidationError={!!validationError}
       />
     </div>

@@ -24,6 +24,10 @@ interface MapControlsProps {
   isTracking?: boolean;
   onToggleTracking?: () => void;
   gpsAccuracy?: number;
+  /** Walking, but the GPS is not yet accurate enough to record a point. */
+  gpsWaiting?: boolean;
+  /** Accuracy (m) a fix needs before the walk records it. */
+  gpsMaxAccuracy?: number;
   hasValidationError?: boolean;
 }
 
@@ -49,6 +53,8 @@ export function MapControls({
   isTracking = false,
   onToggleTracking,
   gpsAccuracy,
+  gpsWaiting = false,
+  gpsMaxAccuracy,
   hasValidationError = false,
 }: MapControlsProps) {
   const { t } = useTranslation();
@@ -126,6 +132,13 @@ export function MapControls({
                 </span>
               )}
             </Button>
+          )}
+
+          {/* Walking, but no point is recorded until the GPS is accurate enough */}
+          {mode === 'walk' && isTracking && gpsWaiting && (
+            <p className="lf-cap text-warning text-center font-medium" role="status">
+              {t('lands.map.gps.waiting_signal', { meters: gpsMaxAccuracy })}
+            </p>
           )}
 
           {/* Action row: undo / clear / save */}

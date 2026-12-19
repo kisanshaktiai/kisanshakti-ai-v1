@@ -147,12 +147,14 @@
       },
       "gps": {
         "start_tracking": "Start GPS Tracking",
-        "stop_tracking": "Stop Tracking"
+        "stop_tracking": "Stop Tracking",
+        "waiting_signal": "Waiting for a strong GPS signal (±{{meters}} m or better). Stand under open sky — no point is added until then."
       },
       "actions": {
         "undo": "Undo last point",
         "clear_all": "Clear all points",
-        "save_boundary": "Save Boundary"
+        "save_boundary": "Save Boundary",
+        "north_up": "Turn map north-up"
       },
       "area": {
         "points_marked": "{{count}} points marked",
