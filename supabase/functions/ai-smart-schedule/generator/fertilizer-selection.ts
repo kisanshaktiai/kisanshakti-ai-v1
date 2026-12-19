@@ -16,6 +16,17 @@
  *  - A context is a hard gate only when it NAMES a different cultivation method or crop cycle
  *    (vocabulary supplied by the caller from the DB masters). Any other context wording is kept
  *    and reported so an agronomist can structure it.
+ *
+ * 2026-12-20 — water regime. A state recommendation prints separate doses for irrigated and rainfed
+ * crops (wheat, Maharashtra: 120:60:40 irrigated, 40:20:0 rainfed). The selection did not know the
+ * land's regime, so two approved rows for one crop and state were told apart by row id only.
+ *  - When the land's regime is known (lands.water_source -> water_sources.is_irrigated), the row
+ *    written for that regime is used; failing that, a row that names no regime.
+ *  - Only when the crop has neither is the other regime's row used, as before this change, and
+ *    the mismatch is reported as a gap so the missing dose can be loaded.
+ *  - When the land's regime is not known, a row that names no regime is preferred; if the best rows
+ *    name different regimes, no row is selected (the dose is not guessed).
+ *  - Two best rows that still tie with different doses are reported as a gap, never hidden.
  */
 
 export interface FertilizerRow {
@@ -37,6 +48,8 @@ export interface FertilizerSelectionContext {
   methodVocabulary: string[];
   /** Every crop cycle this crop's stage graph defines (crop_stage_master.crop_cycle). */
   cycleVocabulary: string[];
+  /** The land's water regime ("irrigated" | "rainfed"), or null when the land's water source is not known. */
+  waterRegime?: string | null;
 }
 
 export type FertilizerBasis = "soil_test_class_matched" | "state_recommended_dose";
@@ -62,6 +75,16 @@ export function normalizeFertilityClass(value: unknown): string | null {
   return FERTILITY_SYNONYMS[key] ?? null;
 }
 
+/** Spellings of the two water regimes (the classes of crop_sowing_window.water_regime). Vocabulary only. */
+const WATER_REGIME_SYNONYMS: Record<string, string> = {
+  irrigated: "irrigated",
+  rainfed: "rainfed", "rain fed": "rainfed",
+};
+
+export function normalizeWaterRegime(value: unknown): string | null {
+  return WATER_REGIME_SYNONYMS[words(value)] ?? null;
+}
+
 const containsPhrase = (haystack: string, phrase: string) =>
   !!phrase && new RegExp(`(?:^|[^a-z0-9])${phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:$|[^a-z0-9])`).test(haystack);
 
@@ -74,6 +97,15 @@ function namedTerms(context: string, vocabulary: string[]): string[] {
     if (containsPhrase(context, phrase)) out.push(norm(term));
   }
   return out;
+}
+
+/** Water regimes the row's context text names (empty when it names none). */
+export function namedWaterRegimes(row: FertilizerRow): string[] {
+  const context = words(row.cultivation_context);
+  if (!context) return [];
+  const out = new Set<string>();
+  for (const [phrase, regime] of Object.entries(WATER_REGIME_SYNONYMS)) if (containsPhrase(context, phrase)) out.add(regime);
+  return [...out];
 }
 
 export function contextVerdict(row: FertilizerRow, ctx: FertilizerSelectionContext): "conflict" | "match" | "neutral" {
@@ -98,20 +130,33 @@ export function selectFertilizerRow<R extends FertilizerRow>(
   const landClass = normalizeFertilityClass(ctx.soilFertilityClass);
   const candidates = rows
     .filter((r) => !norm(r.region_code) || (!!region && norm(r.region_code) === region))
-    .map((r) => ({ row: r, verdict: contextVerdict(r, ctx), rowClass: normalizeFertilityClass(r.soil_fertility_class) }))
+    .map((r) => ({ row: r, verdict: contextVerdict(r, ctx), rowClass: normalizeFertilityClass(r.soil_fertility_class), regimes: namedWaterRegimes(r) }))
     .filter((c) => c.verdict !== "conflict");
   if (!candidates.length) return null;
 
+  const regime = normalizeWaterRegime(ctx.waterRegime);
   const rank = (c: typeof candidates[number]) =>
-    (landClass && c.rowClass === landClass ? 8 : 0) +
+    (landClass && c.rowClass === landClass ? 32 : 0) +
+    // A row written for the land's own water regime outranks a row that names none, which
+    // outranks a row written for the other regime. With the regime unknown, the row that names
+    // none is the general one.
+    (regime ? (c.regimes.includes(regime) ? 16 : c.regimes.length ? 0 : 8) : (c.regimes.length ? 0 : 16)) +
     (c.verdict === "match" ? 4 : 0) +
     (norm(c.row.region_code) ? 2 : 0) +
     // With no class match, prefer the row with no class or the general (medium) row over a
     // low/high-specific row: a class-specific dose is never the default.
     (!c.rowClass || c.rowClass === "medium" ? 1 : 0);
-  const best = [...candidates].sort((a, b) => rank(b) - rank(a) || String(a.row.id).localeCompare(String(b.row.id)))[0];
+  const ordered = [...candidates].sort((a, b) => rank(b) - rank(a) || String(a.row.id).localeCompare(String(b.row.id)));
+  const best = ordered[0];
+  const tied = ordered.filter((c) => rank(c) === rank(best));
+  // Regime unknown and the best rows are written for different regimes: the dose is not guessed.
+  if (!regime && new Set(tied.map((c) => [...c.regimes].sort().join("+"))).size > 1) return null;
 
   const gaps: string[] = [];
+  if (regime && best.regimes.length && !best.regimes.includes(regime))
+    gaps.push(`fertilizer_dose_written_for_other_water_regime:${best.regimes.join("+")}->${regime}`);
+  const dose = (r: FertilizerRow) => [r.n_kg_ha, r.p2o5_kg_ha, r.k2o_kg_ha].map((v) => String(v ?? "")).join(":");
+  if (new Set(tied.map((c) => dose(c.row))).size > 1) gaps.push(`fertilizer_rows_tied_selected_by_row_id:${tied.length}`);
   const classMatched = !!landClass && best.rowClass === landClass;
   // A row written for low or high fertility is not a general recommendation.
   if (!classMatched && best.rowClass && best.rowClass !== "medium") return null;

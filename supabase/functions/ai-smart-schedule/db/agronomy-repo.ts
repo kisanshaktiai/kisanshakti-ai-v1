@@ -18,6 +18,8 @@
 //       fertilizers so a nutrient dose can be shown as an equivalent product quantity (pure
 //       arithmetic on catalog percentages).
 //   (4) getLaborRate re-wired to the real labor_rates columns (state, operation_type, daily_wage).
+// 2026-12-20 — getFertilizerPlan passes the land's water regime to the row selection, so a dose
+//   written for irrigated or for rainfed crops is used only on a land of that regime.
 // 2026-09-04 — P0: baseline CONTEXT_SCHEDULE rules now use the same safety/servability
 //   contract as the Harness evidence layer. Unsafe/non-farmer-servable rules must never
 //   become required baseline candidates. This is a governance filter only; no agronomy is
@@ -247,7 +249,7 @@ export async function getSeedRate(
 
 export interface FertilizerPlan { n_kg_ha:number|null;p2o5_kg_ha:number|null;k2o_kg_ha:number|null;splits:Array<Record<string,unknown>>;gaps:string[];provenance:Provenance;cultivation_context:string|null;basis:FertilizerBasis; }
 import { selectFertilizerRow, type FertilizerBasis, type FertilizerRow } from "../generator/fertilizer-selection.ts";
-export async function getFertilizerPlan(supabase:SupabaseClient,cropCode:string,regionCode:string|null,fertilityClass:string|null,methodTokens:string[]=[],cropCycle:string|null=null):Promise<FertilizerPlan|null>{
+export async function getFertilizerPlan(supabase:SupabaseClient,cropCode:string,regionCode:string|null,fertilityClass:string|null,methodTokens:string[]=[],cropCycle:string|null=null,waterRegime:string|null=null):Promise<FertilizerPlan|null>{
   const {data}=await supabase.from("fertilizer_recommendation_master").select("id, crop_code, region_code, soil_fertility_class, n_kg_ha, p2o5_kg_ha, k2o_kg_ha, split_schedule, source, authority, confidence, cultivation_context, review_status").ilike("crop_code",cropCode).eq("review_status","approved");const rows=(data||[]) as FertilizerRow[];if(!rows.length)return null;
   // 2026-11-12: selection moved to generator/fertilizer-selection.ts (pure). Vocabulary for
   // "does this context name ANOTHER method / crop cycle" comes from the DB masters only.
@@ -255,7 +257,7 @@ export async function getFertilizerPlan(supabase:SupabaseClient,cropCode:string,
     supabase.from("cultivation_method_master").select("method_code").limit(500),
     supabase.from("crop_stage_master").select("crop_cycle").ilike("crop_code",cropCode).eq("is_active",true).limit(1000),
   ]);
-  const selection=selectFertilizerRow(rows,{regionCode,soilFertilityClass:fertilityClass,methodCodes:methodTokens,cropCycle,
+  const selection=selectFertilizerRow(rows,{regionCode,soilFertilityClass:fertilityClass,methodCodes:methodTokens,cropCycle,waterRegime,
     methodVocabulary:[...new Set((methodRows||[]).map((r:Record<string,unknown>)=>String(r.method_code??"")).filter(Boolean))],
     cycleVocabulary:[...new Set((cycleRows||[]).map((r:Record<string,unknown>)=>String(r.crop_cycle??"")).filter(Boolean))]});
   if(!selection)return null;

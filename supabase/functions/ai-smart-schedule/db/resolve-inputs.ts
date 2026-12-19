@@ -1,4 +1,9 @@
 // CHANGE LOG
+// 2026-12-20 — WATER REGIME: new ResolvedInputs.waterRegime ("irrigated" | "rainfed" | null), read
+//   from the land's own water source (lands.water_source) through the water_sources master
+//   (value -> is_irrigated). Never guessed: a land with no water source, or one whose value is not
+//   in the master, resolves to null and the gap "water_regime_unknown" is recorded. Used to select
+//   the state fertilizer dose written for that regime.
 // 2026-08-28 — P0 counter-audit fixes (verified live 2026-08-28):
 //   (1) REGION: district_zone_mapping scan removed — the live table is (id, district_id,
 //       zone_id) with ZERO rows and no name/zone_code columns, so the scan resolved nothing.
@@ -65,6 +70,8 @@ export interface ResolvedInputs {
   regionCode: string | null;
   soilFertilityClass: string | null;
   soilTestId: string | null;
+  /** The land's water regime from lands.water_source -> water_sources.is_irrigated; null when not known. */
+  waterRegime?: "irrigated" | "rainfed" | null;
   sowingDate: string | null;
   transplantDate: string | null;
   /** Farmer's app language — carried so DB-backed labels are read in that language. */
@@ -289,7 +296,7 @@ export async function resolveInputs(
 
   const { data: land } = await supabase
     .from("lands")
-    .select("id, area_acres, area_guntas, state, district, taluka, soil_type, crop_cycle, transplant_date, cultivation_date, planting_date")
+    .select("id, area_acres, area_guntas, state, district, taluka, soil_type, crop_cycle, transplant_date, cultivation_date, planting_date, water_source")
     .eq("id", params.landId)
     .maybeSingle();
 
@@ -435,6 +442,19 @@ export async function resolveInputs(
   }
   if (!regionCode) gaps.push("region_code_unresolved");
 
+  // Water regime: the land's water source, classed by the water_sources master (never assumed).
+  let waterRegime: "irrigated" | "rainfed" | null = null;
+  const landWaterSource = norm(land?.water_source);
+  if (landWaterSource) {
+    const { data: sources } = await supabase.from("water_sources").select("value, is_irrigated");
+    const source = (sources || []).find((r: Record<string, unknown>) => norm(r.value) === landWaterSource);
+    if (source && typeof source.is_irrigated === "boolean") {
+      waterRegime = source.is_irrigated ? "irrigated" : "rainfed";
+      provenance.water_regime = { table: "water_sources", source: `value:${landWaterSource}` };
+    }
+  }
+  if (!waterRegime) gaps.push("water_regime_unknown");
+
   return {
     cropCode,
     cropId: (cropRow.id as string) || null,
@@ -453,6 +473,7 @@ export async function resolveInputs(
     regionCode,
     soilFertilityClass,
     soilTestId,
+    waterRegime,
     farmingPolicy: params.farmingType ? String(params.farmingType) : null,
     sowingDate: params.sowingDate || (land?.planting_date as string) || (land?.cultivation_date as string) || null,
     transplantDate: params.transplantDate || (land?.transplant_date as string) || null,
