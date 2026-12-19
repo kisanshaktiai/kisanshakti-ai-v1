@@ -979,12 +979,14 @@ button, a, [role="button"], input, select, textarea, label,
 /* Safe-area space (notch, status bar, home bar). Every screen reads these four values instead of
    env() directly. Inside another page's frame (an editor preview, an embed) env() reports the
    OUTER page's insets, which do not apply to the frame's own box, so they are zeroed there:
-   index.html adds `in-frame` to <html> when the app is not the top-level page. */
+   index.html adds `in-frame` to <html> when the app is not the top-level page.
+   In the Android app (Capacitor 8) the SystemBars plugin injects --safe-area-inset-* because
+   older Android WebViews report env() as 0; those win when present, env() is the fallback. */
 :root {
-  --safe-top: env(safe-area-inset-top, 0px);
-  --safe-bottom: env(safe-area-inset-bottom, 0px);
-  --safe-left: env(safe-area-inset-left, 0px);
-  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --safe-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+  --safe-left: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
+  --safe-right: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
 }
 html.in-frame {
   --safe-top: 0px;

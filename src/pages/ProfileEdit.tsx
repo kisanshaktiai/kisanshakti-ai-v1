@@ -116,9 +116,8 @@ export default function ProfileEdit() {
     gender: user?.gender || '',
     email: '',
     bio: '',
-    aadhaarNumber: '',
     preferredContactMethod: 'phone',
-    
+
     // Address
     addressLine1: '',
     addressLine2: '',
@@ -164,7 +163,6 @@ export default function ProfileEdit() {
           gender: profileData?.gender || user.gender || '',
           email: profileData?.email || '',
           bio: profileData?.bio || '',
-          aadhaarNumber: profileData?.aadhaar_number || farmerData?.aadhaar_number || '',
           preferredContactMethod: farmerData?.preferred_contact_method || 'phone',
           addressLine1: profileData?.address_line1 || '',
           addressLine2: profileData?.address_line2 || '',
@@ -236,7 +234,6 @@ export default function ProfileEdit() {
         gender: formData.gender,
         email: formData.email,
         bio: formData.bio,
-        aadhaarNumber: formData.aadhaarNumber,
         preferredContactMethod: formData.preferredContactMethod,
         addressLine1: formData.addressLine1,
         addressLine2: formData.addressLine2,
@@ -431,18 +428,6 @@ export default function ProfileEdit() {
                     onChange={(e) => handleInputChange('email', e.target.value)}
                     placeholder={t('profile_edit.emailOptionalPlaceholder')}
                     autoComplete="email"
-                    className={inputClass}
-                  />
-                </Field>
-
-                <Field id="aadhaarNumber" label={t('profile_edit.aadhaar')}>
-                  <Input
-                    id="aadhaarNumber"
-                    value={formData.aadhaarNumber}
-                    onChange={(e) => handleInputChange('aadhaarNumber', e.target.value)}
-                    placeholder={t('profile_edit.aadhaarPlaceholder')}
-                    maxLength={12}
-                    inputMode="numeric"
                     className={inputClass}
                   />
                 </Field>

@@ -5,8 +5,9 @@ const config: CapacitorConfig = {
   appName: 'KisanShakti',
   webDir: 'dist',
   server: {
-    // Production web application URL used by native builds.
-    url: 'https://app.kisanshaktiai.in',
+    // Web application URL used by native builds: the Living Farm UI site, deployed
+    // from the living-farm-ui branch (deploy-living-farm-hostinger.yml).
+    url: 'https://appn.kisanshaktiai.in',
     cleartext: false
   },
   plugins: {
@@ -26,9 +27,9 @@ const config: CapacitorConfig = {
     },
   },
   android: {
-    allowMixedContent: true,
+    allowMixedContent: false,
     captureInput: true,
-    webContentsDebuggingEnabled: true,
+    webContentsDebuggingEnabled: false,
   },
   ios: {
     contentInset: 'automatic',

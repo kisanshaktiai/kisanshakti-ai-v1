@@ -25,3 +25,8 @@ dist-ssr
 
 # graphify generated output
 graphify-out/
+
+# Android signing keys must never be committed (the release workflow gets them from GitHub secrets)
+*.jks
+*.keystore
+*.p12
