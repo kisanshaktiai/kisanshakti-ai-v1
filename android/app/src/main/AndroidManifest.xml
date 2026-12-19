@@ -45,6 +45,9 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <!-- Voice questions (speech-recognition plugin) and voice in community posts. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Capacitor's WebView asks for this together with RECORD_AUDIO when a page uses the
+         microphone; if it is not declared, the page's microphone request is refused. -->
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
 
     <!-- Hardware is optional so Google Play does not hide the app from devices without it. -->
     <uses-feature android:name="android.hardware.camera" android:required="false" />
