@@ -104,6 +104,40 @@
         "start_mapping": "Start Mapping",
         "skip_instructions": "Skip instructions and start now",
         "voice_guide": "Voice Guide"
+      },
+      "guide": {
+        "title": "Add your field",
+        "stepOf": "Step {{n}} of {{total}}",
+        "replay": "Watch again",
+        "back": "Back",
+        "next": "Next",
+        "start": "Open the map",
+        "skip": "Skip, open the map",
+        "s1": {
+          "title": "Find your field on the map",
+          "text": "The map opens where you are standing. Zoom in with two fingers until you can see the bunds clearly.",
+          "tip": "Standing in or next to the field gives the most accurate place."
+        },
+        "s2": {
+          "title": "Tap the corners",
+          "text": "Going round the field in order, tap each corner once. Each tap adds a numbered dot, and a line joins the dots.",
+          "tip": "For a small field, zoom in further so that you can tap each corner exactly."
+        },
+        "s3": {
+          "title": "Record the boundary by walking",
+          "text": "Choose the “{{walk}}” option and press the “{{start}}” button. Then walk once round the whole field. When you are back at the start, press the “{{stop}}” button.",
+          "tip": "Keep your phone’s GPS on for this. This way is optional."
+        },
+        "s4": {
+          "title": "Check the area",
+          "text": "With 3 or more corners, the shape of the field appears and its area is shown in guntha and acres. If a dot is not on the bund, use the “{{tap}}” option, press the dot with your finger and drag it to the exact spot. When the shape is right, press the “{{save}}” button.",
+          "tip": "The undo button removes the last dot. To add a corner, drag the small dot in the middle of a side."
+        },
+        "s5": {
+          "title": "Check the details",
+          "text": "The app fills in the village, taluka, district and state from the field’s place on the map. Then choose the crop and the sowing month, and save the land.",
+          "tip": "If anything is wrong, tap it and choose the correct option."
+        }
       }
     },
     "map": {
@@ -113,12 +147,14 @@
       },
       "gps": {
         "start_tracking": "Start GPS Tracking",
-        "stop_tracking": "Stop Tracking"
+        "stop_tracking": "Stop Tracking",
+        "waiting_signal": "Waiting for a strong GPS signal (±{{meters}} m or better). Stand under open sky — no point is added until then."
       },
       "actions": {
         "undo": "Undo last point",
         "clear_all": "Clear all points",
-        "save_boundary": "Save Boundary"
+        "save_boundary": "Save Boundary",
+        "north_up": "Turn map north-up"
       },
       "area": {
         "points_marked": "{{count}} points marked",
@@ -474,47 +510,47 @@
       "loading": "Loading land details…"
     },
     "smartConfirm": {
-      "title": "Confirm your land",
+      "title": "Check your land",
       "thinking": "AI is thinking…",
       "confirmed": "Confirmed",
-      "aiPrompt": "AI guessed this. Looks right?",
+      "aiPrompt": "Is this correct?",
       "voiceCaptured": "Voice captured",
       "savedTitle": "Land saved",
       "savedDesc": "Your land is ready for AI advice.",
-      "save": "Save Land",
+      "save": "Save land",
       "name": "Land name",
       "namePlaceholder": "Name this land",
       "tapToSet": "Tap to set",
-      "tapToAdd": "Tap to add crop",
-      "tapToAddCharacter": "Add soil, water, irrigation",
+      "tapToAdd": "Choose the crop and the sowing month",
+      "tapToAddCharacter": "Add the soil, water source and irrigation",
       "whereIsIt": "Where is it?",
       "outsideIndia": "Outside India?",
-      "whatsGrowing": "What's growing?",
+      "whatsGrowing": "What is growing now?",
       "currentCrop": "Current crop",
       "previousCrop": "Previous crop",
       "suggestedCrops": "Suggested for your field",
-      "sowedOn": "When was it sowed?",
-      "sowed": "Sowed",
-      "landPrep": "Land prepared",
+      "sowedOn": "When was it sown?",
+      "sowed": "Sown",
+      "landPrep": "When was the land prepared?",
       "sameDay": "Same day",
       "7days": "7 days before",
       "14days": "14 days before",
       "expectedHarvest": "Expected harvest",
       "stageNow": "Stage now",
-      "character": "Land character",
+      "character": "About the land",
       "soil": "Soil type",
       "water": "Water source",
       "irrigation": "Irrigation type",
-      "ownershipTitle": "Ownership & survey",
+      "ownershipTitle": "Ownership and survey",
       "owned": "Owned",
       "leased": "Leased",
       "shared": "Shared",
       "survey": "Survey number (optional)",
-      "previousCycle": "Previous cycle",
-      "tapAddPrevious": "Tap to add (helps AI)",
+      "previousCycle": "Previous season",
+      "tapAddPrevious": "Add it to get better advice",
       "lastHarvest": "Last harvest month",
       "moreDetails": "More details",
-      "optional": "Notes & marketplace (optional)",
+      "optional": "Notes and market listing (optional)",
       "notesPlaceholder": "Anything else worth remembering…",
       "marketplace": "List on marketplace",
       "errors": {
@@ -529,7 +565,19 @@
       "holdToTalk": "Hold to talk",
       "listening": "Listening…",
       "stageEstimated": "estimated from calendar",
-      "voiceUnsupported": "Voice not supported"
+      "voiceUnsupported": "Voice not supported",
+      "defaultName": "{{village}} field",
+      "fromMap": "Found from your field’s place on the map",
+      "finding": "Finding your village…",
+      "surveyExample": "e.g. 123/A",
+      "areaLine": "{{acres}} {{acresUnit}} · {{guntha}} {{gunthaUnit}}",
+      "chooseVillage": "Choose the village",
+      "choose": "Choose",
+      "fromNeighbours": "Suggested from fields near yours",
+      "regionalCrops": "Crops grown most in your district",
+      "regionalSource": "From government district crop statistics",
+      "regionalCropsNearby": "Crops grown in your area",
+      "regionalSourceNearby": "From fields of farmers near you"
     },
     "location": {
       "title": "Location",
@@ -570,7 +618,8 @@
       "sprinkler": "Sprinkler",
       "tank": "Tank",
       "pond": "Pond"
-    }
+    },
+    "page_title": "My lands"
   },
   "__qa": {
     "voice_examples_en": [

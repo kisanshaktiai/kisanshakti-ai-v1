@@ -24,6 +24,10 @@ interface MapControlsProps {
   isTracking?: boolean;
   onToggleTracking?: () => void;
   gpsAccuracy?: number;
+  /** Walking, but the GPS is not yet accurate enough to record a point. */
+  gpsWaiting?: boolean;
+  /** Accuracy (m) a fix needs before the walk records it. */
+  gpsMaxAccuracy?: number;
   hasValidationError?: boolean;
 }
 
@@ -49,6 +53,8 @@ export function MapControls({
   isTracking = false,
   onToggleTracking,
   gpsAccuracy,
+  gpsWaiting = false,
+  gpsMaxAccuracy,
   hasValidationError = false,
 }: MapControlsProps) {
   const { t } = useTranslation();
@@ -60,14 +66,14 @@ export function MapControls({
       {/* Bottom action sheet — glass card, safe-area aware */}
       <div
         className="absolute left-0 right-0 bottom-0 z-30 pointer-events-none"
-        style={{ paddingBottom: 'max(env(safe-area-inset-bottom, 0px), 8px)' }}
+        style={{ paddingBottom: 'max(var(--safe-bottom), 8px)' }}
       >
-        <div className="pointer-events-auto mx-3 mb-2 rounded-3xl bg-background/92 backdrop-blur-xl shadow-2xl border border-border/60 p-3 space-y-2.5">
+        <div className="pointer-events-auto mx-3 mb-2 rounded-3xl bg-background border border-border/60 p-3 space-y-2.5">
           {/* Segmented mode switcher */}
           <div className="relative grid grid-cols-2 bg-muted/60 rounded-2xl p-1">
             <span
               className={cn(
-                'absolute top-1 bottom-1 w-[calc(50%-4px)] rounded-xl bg-background shadow-md transition-transform duration-300 ease-out',
+                'absolute top-1 bottom-1 w-[calc(50%-4px)] rounded-2xl bg-background border border-border transition-transform duration-300 ease-out',
                 mode === 'walk' ? 'translate-x-[calc(100%+4px)]' : 'translate-x-0'
               )}
               style={{ left: 4 }}
@@ -80,7 +86,7 @@ export function MapControls({
                 onModeChange('draw');
               }}
               className={cn(
-                'relative z-10 min-h-11 flex items-center justify-center gap-1.5 rounded-xl px-2 text-sm font-medium leading-tight transition-colors',
+                'relative z-10 min-h-11 flex items-center justify-center gap-1.5 rounded-2xl px-2 text-sm font-medium leading-tight transition-colors',
                 mode === 'draw' ? 'text-foreground' : 'text-muted-foreground'
               )}
               aria-pressed={mode === 'draw'}
@@ -95,7 +101,7 @@ export function MapControls({
                 onModeChange('walk');
               }}
               className={cn(
-                'relative z-10 min-h-11 flex items-center justify-center gap-1.5 rounded-xl px-2 text-sm font-medium leading-tight transition-colors',
+                'relative z-10 min-h-11 flex items-center justify-center gap-1.5 rounded-2xl px-2 text-sm font-medium leading-tight transition-colors',
                 mode === 'walk' ? 'text-foreground' : 'text-muted-foreground'
               )}
               aria-pressed={mode === 'walk'}
@@ -120,12 +126,19 @@ export function MapControls({
                 ? t('lands.map.gps.stop_tracking')
                 : t('lands.map.gps.start_tracking')}
               {gpsAccuracy !== undefined && gpsAccuracy > 0 && (
-                <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-background/20 px-2 py-0.5 text-xs font-semibold tabular-nums">
+                <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-background/20 px-2 py-0.5 lf-cap font-semibold tabular-nums">
                   <LocateFixed className={cn('h-3 w-3', gpsAccuracy < 10 ? 'text-success' : gpsAccuracy < 20 ? 'text-warning' : 'text-destructive')} />
                   ±{gpsAccuracy.toFixed(0)} m
                 </span>
               )}
             </Button>
+          )}
+
+          {/* Walking, but no point is recorded until the GPS is accurate enough */}
+          {mode === 'walk' && isTracking && gpsWaiting && (
+            <p className="lf-cap text-warning text-center font-medium" role="status">
+              {t('lands.map.gps.waiting_signal', { meters: gpsMaxAccuracy })}
+            </p>
           )}
 
           {/* Action row: undo / clear / save */}
@@ -167,7 +180,7 @@ export function MapControls({
               }}
               disabled={!saveEnabled}
               className={cn(
-                'flex-1 h-12 rounded-2xl text-base font-semibold bg-primary text-primary-foreground shadow-lg',
+                'flex-1 h-12 rounded-2xl text-base font-semibold bg-primary text-primary-foreground border border-border',
                 saveEnabled && 'ring-2 ring-primary/30'
               )}
             >
