@@ -20,12 +20,27 @@
 //
 // WHAT THIS DOES INSTEAD:
 //   Provider strategy is CAPABILITY-BASED, not failover-based:
-//     current   : IMD -> OpenWeather -> Tomorrow.io
-//     daily     : IMD -> OpenWeather -> Tomorrow.io
+//     current   : OpenWeather -> Tomorrow.io       (IMD is not a serving source; 2026-12-19)
+//     daily     : OpenWeather -> Tomorrow.io       (IMD is not a serving source; 2026-12-19)
 //     hourly    : OpenWeather -> Tomorrow.io      (IMD has no hourly product)
 //     enrichment: Tomorrow.io fills UV / dew point / precip probability,
 //                 which IMD and the OpenWeather free tier do not publish.
 //   Tomorrow.io now has a real job instead of being a dead failover.
+//
+// 2026-12-19 — IMD: DISTRICT WARNINGS + FORECAST COMPARISON ONLY:
+//   • IMD is no longer tier 1 for current weather or the daily forecast; those
+//     come from OpenWeather / Tomorrow.io exactly as before.
+//   • IMD district warnings are still fetched, saved to weather_alerts and
+//     returned as current_alert (IMD is the only warning source).
+//   • IMD's 7-day station forecast is fetched after the serving chain and
+//     written ONLY to the forecast spine (env_observations, source IMD_API),
+//     max / min temperature only. run_env_verification then scores it per
+//     cell next to OpenWeather and Tomorrow.io in weather_cell_bias. It is not
+//     written to weather_forecasts, which the app, the daily derive, the chat
+//     brain and proactive alerts read.
+//   • All IMD calls go through the relay on imd.kisanshaktiai.in (Hostinger,
+//     IP 178.16.136.31, approved by IMD): IMD_BASE_URL, IMD_TOKEN_URL,
+//     IMD_RELAY_SECRET, IMD_API_KEY_RELAY.
 //
 // 2026-12-18 — MEASURED DAY (Tomorrow.io + OpenWeather only):
 //   • The recent-history answer already fetched once per cell per day for rain
@@ -35,6 +50,10 @@
 //     and leaf-wetness hours from it. No extra provider call.
 //   • A land-scoped weather_aggregates row whose range is already 'observed'
 //     is no longer overwritten by a synthesized range on the next weather fetch.
+//   • 2026-12-19 (seen on the first live day): a land row first created after
+//     the daily derive copies the cell's observed range; and the per-fetch
+//     land metrics writer no longer writes lwd_est_hours (it replaced the
+//     measured leaf-wetness hours with a forecast count or null).
 //
 // 2026-10-04 — RAIN FOR THE WATER BALANCE:
 //   • The daily derive (derive_land_state, daily_derive) now gets a measured
@@ -58,10 +77,10 @@ import { resolveTenantFromRequest } from "../_shared/tenantMiddleware.ts";
 import { withTenantBlocker } from "../_shared/tenantBlocker.ts";
 import { corsHeaders } from "../_shared/cors.ts";
 import {
-  fetchImdCurrent,
   fetchImdForecast,
   fetchImdDistrictWarnings,
   imdCacheStatus,
+  type ImdDailyForecast,
 } from "./imd-provider.ts";
 import {
   persistImdWarnings,
@@ -1271,10 +1290,19 @@ async function updateWeatherAggregate(
     if (landId) {
       // 2026-12-18: a range already marked 'observed' (written by the daily
       // derive from measured hours) is kept; a synthesized range never replaces it.
-      const { data: landAggPrev } = await supabase.from("weather_aggregates").select("temp_source")
-        .eq("tenant_id", tenantId).eq("location_key", locationKey).eq("aggregate_date", today).eq("land_id", landId)
-        .maybeSingle();
+      // 2026-12-19: a land row first created after the daily derive takes the
+      // cell's observed range of the day instead of a synthesized one.
+      const { data: dayRows } = await supabase.from("weather_aggregates")
+        .select("land_id, temp_source, temp_max_celsius, temp_min_celsius")
+        .eq("tenant_id", tenantId).eq("location_key", locationKey).eq("aggregate_date", today);
+      const landAggPrev = (dayRows ?? []).find((r: { land_id: string | null }) => r.land_id === landId);
+      const cellObserved = (dayRows ?? []).find((r: { land_id: string | null; temp_source: string | null }) =>
+        r.land_id === null && r.temp_source === "observed");
       const keepObserved = landAggPrev?.temp_source === "observed" && extremes.source !== "observed";
+      const landExtremes = !keepObserved && extremes.source !== "observed" && cellObserved
+          && cellObserved.temp_max_celsius !== null && cellObserved.temp_min_celsius !== null
+        ? { tmin: Number(cellObserved.temp_min_celsius), tmax: Number(cellObserved.temp_max_celsius), source: "observed" }
+        : extremes;
       const { error: landAggErr } = await supabase.from("weather_aggregates").upsert({
         tenant_id: tenantId,
         farmer_id: farmerId ?? null,
@@ -1283,9 +1311,9 @@ async function updateWeatherAggregate(
         aggregate_date: today,
         rain_mm_total: rain24,
         ...(keepObserved ? {} : {
-          temp_min_celsius: extremes.tmin,
-          temp_max_celsius: extremes.tmax,
-          temp_source: extremes.source,
+          temp_min_celsius: landExtremes.tmin,
+          temp_max_celsius: landExtremes.tmax,
+          temp_source: landExtremes.source,
         }),
         temp_avg_celsius: current.temp,
         humidity_avg_percent: current.humidity,
@@ -1475,7 +1503,9 @@ async function computeLandWeatherMetrics(
       et0_mm: et0,
       et0_method: indices.et0_method,
       u_std_et0: indices.et0_u_std,
-      lwd_est_hours: indices.leaf_wetness_hours,
+      // 2026-12-19: lwd_est_hours is written only by the daily derive (measured
+      // hours). This writer used to overwrite it with a forecast-row count, or
+      // with null, each time a land's weather was fetched.
       vpd_kpa: indices.vpd_kpa,
       disease_risk_score: indices.disease_risk.score,
       disease_risk_level: indices.disease_risk.level,
@@ -1832,7 +1862,9 @@ serve(async (req: Request): Promise<Response> => {
       "Tomorrow.io": tomorrowIoApiKey ? await getUsedToday(supabase, "Tomorrow.io") : Infinity,
     };
 
-    // -- TIER 1: IMD (authoritative for India, effectively unmetered) --------
+    // -- IMD district warnings (official; IMD is the only warning source) ----
+    // 2026-12-19: IMD is not a serving source for current weather or the
+    // daily forecast any more; see the forecast comparison after the chain.
     if (imdCreds && budgets.IMD < CONFIG.DAILY_BUDGET.IMD) {
       if (action === "all" && landData?.district) {
         const t0 = Date.now();
@@ -1847,38 +1879,6 @@ serve(async (req: Request): Promise<Response> => {
           attempts.push({ provider: "IMD", capability: "district_warning", ok: false, ms: Date.now() - t0, error: String(e) });
           await logCall(supabase, runId, "IMD", "district_warning", false, Date.now() - t0, String(e));
           log(runId, "warn", "imd_warning_failed", { error: String(e), district: landData.district });
-        }
-      }
-      if (needCurrent) {
-        const t0 = Date.now();
-        try {
-          const c = await fetchImdCurrent(rounded.lat, rounded.lon, imdCreds, supabase, imdLog);
-          if (validateCurrent(c as CurrentWeatherData, runId)) {
-            current = c as CurrentWeatherData;
-            dataProvider = "IMD";
-          }
-          attempts.push({ provider: "IMD", capability: "current", ok: !!current, ms: Date.now() - t0 });
-          await logCall(supabase, runId, "IMD", "current", !!current, Date.now() - t0);
-        } catch (e) {
-          attempts.push({ provider: "IMD", capability: "current", ok: false, ms: Date.now() - t0, error: String(e) });
-          await logCall(supabase, runId, "IMD", "current", false, Date.now() - t0, String(e));
-          log(runId, "warn", "imd_current_failed", { error: String(e) });
-        }
-      }
-      if (needForecast) {
-        const t0 = Date.now();
-        try {
-          const f = await fetchImdForecast(rounded.lat, rounded.lon, imdCreds, supabase, imdLog);
-          if (f.forecast.length) {
-            forecast = f.forecast as DailyForecast[];
-            if (dataProvider === "unknown") dataProvider = "IMD";
-          }
-          attempts.push({ provider: "IMD", capability: "daily", ok: !!forecast, ms: Date.now() - t0 });
-          await logCall(supabase, runId, "IMD", "forecast", !!forecast, Date.now() - t0);
-        } catch (e) {
-          attempts.push({ provider: "IMD", capability: "daily", ok: false, ms: Date.now() - t0, error: String(e) });
-          await logCall(supabase, runId, "IMD", "forecast", false, Date.now() - t0, String(e));
-          log(runId, "warn", "imd_forecast_failed", { error: String(e) });
         }
       }
     }
@@ -1981,6 +1981,22 @@ serve(async (req: Request): Promise<Response> => {
 
 
 
+    // -- IMD FORECAST FOR ACCURACY COMPARISON (non-serving) -----------------
+    // 2026-12-19: fetched only to be scored against observations. It goes to
+    // the forecast spine in STEP 4b and nowhere else.
+    let imdCompareForecast: ImdDailyForecast[] | undefined;
+    if (needForecast && forecast && imdCreds && budgets.IMD < CONFIG.DAILY_BUDGET.IMD) {
+      const t0 = Date.now();
+      try {
+        const f = await fetchImdForecast(rounded.lat, rounded.lon, imdCreds, supabase, imdLog);
+        imdCompareForecast = f.forecast;
+        await logCall(supabase, runId, "IMD", "forecast_compare", true, Date.now() - t0);
+      } catch (e) {
+        await logCall(supabase, runId, "IMD", "forecast_compare", false, Date.now() - t0, String(e));
+        log(runId, "warn", "imd_forecast_compare_failed", { error: String(e) });
+      }
+    }
+
     log(runId, "info", "provider_chain_complete", {
       provider: dataProvider,
       attempts: attempts.map((a) => `${a.provider}:${a.capability}:${a.ok ? "ok" : "fail"}:${a.ms}ms`),
@@ -2038,6 +2054,27 @@ serve(async (req: Request): Promise<Response> => {
           ensembleForecast?.length ? { provider: "Tomorrow.io", days: ensembleForecast } : null,
           methods,
         );
+
+        // 2026-12-19: IMD forecast for accuracy comparison only. IMD's city
+        // forecast publishes max / min temperature; its rain amount, rain
+        // probability and wind on this product are not IMD numbers (0 =
+        // unquantified, probability guessed from text, wind not published), so
+        // they are passed as NaN and the spine skips them instead of scoring them.
+        if (imdCompareForecast?.length) {
+          await writeForecastSpine(
+            supabase, runId, rounded.key,
+            {
+              provider: "IMD",
+              days: imdCompareForecast.map((d) => ({
+                dt: d.dt,
+                temp: { max: d.imd_tmax ?? NaN, min: d.imd_tmin ?? NaN },
+                pop: NaN, rain: NaN, wind_speed: NaN,
+              })),
+            },
+            null,
+            methods,
+          );
+        }
       } catch (e) {
         log(runId, "warn", "forecast_spine_stage_failed", { error: String(e) });
       }

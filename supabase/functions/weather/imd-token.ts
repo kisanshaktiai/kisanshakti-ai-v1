@@ -27,26 +27,31 @@ export interface ImdCredentials {
 /**
  * IMD binds each API key to a single registered server IP.
  *
- * IMD_API_KEY_SB is the key registered against the Supabase Edge Function
- * egress IP and is therefore preferred. IMD_API_KEY (registered to a
- * different host) is retained as a fallback so the function still works if
- * it is ever run from that host, and so removing one secret cannot break
- * the other path.
+ * 2026-12-19: Supabase Edge Functions leave from changing IPs, which IMD
+ * refuses ("IP address … not authorized" on every call since 2026-08-06).
+ * IMD calls now go through the relay on the Hostinger account whose IP
+ * (178.16.136.31) IMD has approved — see IMD_BASE_URL / IMD_TOKEN_URL /
+ * IMD_RELAY_SECRET. IMD_API_KEY_RELAY is the key registered to that IP and is
+ * therefore preferred. IMD_API_KEY_SB and IMD_API_KEY are kept as fallbacks so
+ * removing one secret cannot break the other path.
  *
  * The key SOURCE NAME is logged so a 403 can be diagnosed instantly. The key
  * VALUE is never logged.
  */
 export function getImdCredentials(log: LogFn): ImdCredentials | null {
+  const keyRelay = env("IMD_API_KEY_RELAY");
   const keySb = env("IMD_API_KEY_SB");
   const keyLegacy = env("IMD_API_KEY");
-  const apiKey = keySb || keyLegacy;
-  const apiKeySource = keySb ? "IMD_API_KEY_SB" : keyLegacy ? "IMD_API_KEY" : "";
+  const apiKey = keyRelay || keySb || keyLegacy;
+  const apiKeySource = keyRelay
+    ? "IMD_API_KEY_RELAY"
+    : keySb ? "IMD_API_KEY_SB" : keyLegacy ? "IMD_API_KEY" : "";
 
   const email = env("IMD_EMAIL");
   const password = env("IMD_PASSWORD");
 
   const missing: string[] = [];
-  if (!apiKey) missing.push("IMD_API_KEY_SB or IMD_API_KEY");
+  if (!apiKey) missing.push("IMD_API_KEY_RELAY, IMD_API_KEY_SB or IMD_API_KEY");
   if (!email) missing.push("IMD_EMAIL");
   if (!password) missing.push("IMD_PASSWORD");
 
@@ -62,6 +67,7 @@ export function getImdCredentials(log: LogFn): ImdCredentials | null {
     api_key_source: apiKeySource,
     api_key_length: apiKey.length, // length only, never the value
     using_supabase_registered_key: apiKeySource === "IMD_API_KEY_SB",
+    using_relay: !!env("IMD_RELAY_SECRET"),
   });
 
   return { apiKey, email, password, apiKeySource };
@@ -158,6 +164,7 @@ async function login(
         "Content-Type": "application/json",
         accept: "application/json",
         "X-API-KEY": creds.apiKey,
+        ...imdRelayHeaders(),
       },
       body: JSON.stringify({ email: creds.email, password: creds.password }),
       signal: ctrl.signal,
@@ -331,5 +338,15 @@ export function imdAuthHeaders(apiKey: string, token: string): Record<string, st
   return {
     "X-API-KEY": apiKey,
     Authorization: `Bearer ${token}`,
+    ...imdRelayHeaders(),
   };
+}
+
+/**
+ * 2026-12-19: the relay on imd.kisanshaktiai.in refuses any request without
+ * this header. Empty when IMD_RELAY_SECRET is not set (direct calls to IMD).
+ */
+export function imdRelayHeaders(): Record<string, string> {
+  const secret = env("IMD_RELAY_SECRET");
+  return secret ? { "X-Relay-Secret": secret } : {};
 }

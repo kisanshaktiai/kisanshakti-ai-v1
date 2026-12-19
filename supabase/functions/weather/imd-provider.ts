@@ -85,9 +85,16 @@ export interface ImdDailyForecast {
   weather: Array<{ description: string; main: string; icon: string }>;
   pop: number; rain: number; uv_index: number; moon_phase: number;
   pop_source: string;          // provenance for the derived probability
+  // 2026-12-19: the max / min exactly as IMD published them (null when IMD gave
+  // none). temp.max / temp.min above fill a missing side from the other or 0,
+  // so the accuracy comparison reads these instead.
+  imd_tmax: number | null;
+  imd_tmin: number | null;
 }
 
-const IMD_BASE = "https://api.imd.gov.in/api/v1";
+// 2026-12-19: IMD_BASE_URL points at the relay (https://imd.kisanshaktiai.in/api/v1)
+// because IMD refuses Supabase's changing egress IPs. Unset = direct to IMD.
+const IMD_BASE = Deno.env.get("IMD_BASE_URL") ?? "https://api.imd.gov.in/api/v1";
 const HTTP_TIMEOUT_MS = 15000;
 const STATION_CACHE_TTL_MS = 6 * 60 * 60 * 1000;   // 6 hours
 const MAX_STATION_DISTANCE_KM = 150;                // IMD city stations are sparse
@@ -506,6 +513,8 @@ export async function fetchImdForecast(
       uv_index: 0,
       moon_phase: 0,
       pop_source: source,
+      imd_tmax: tmax,
+      imd_tmin: tmin,
     });
   }
 
