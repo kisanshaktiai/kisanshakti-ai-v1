@@ -21,6 +21,7 @@ import { ScrollContext } from './layout/ScrollContext';
 import { GuideOverlay } from '@/living/helper/GuideOverlay';
 import { HelperButton } from '@/living/helper/HelperButton';
 import { HarvestConfirmPopup } from '@/components/proactive/HarvestConfirmPopup';
+import { ImdWarningPopup } from '@/components/weather/ImdWarningPopup';
 
 export function AppLayout() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -160,6 +161,8 @@ export function AppLayout() {
             {/* Harvest card — on app open, after a crop's harvest date until its land is freed
                 (not over the land-boundary drawing screens) */}
             <HarvestConfirmPopup hidden={isLandMapRoute} />
+            {/* IMD district weather warning (2026-12-19): opens once per new warning */}
+            <ImdWarningPopup hidden={isLandMapRoute} />
           </div>
         </ScrollContext.Provider>
       </SubscriptionProvider>

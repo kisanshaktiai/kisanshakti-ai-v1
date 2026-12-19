@@ -203,6 +203,41 @@
     },
     "actions": {
       "refresh": "Refresh"
+    },
+    "imd_alert": {
+      "title": "IMD weather warning for {{district}}",
+      "level": {
+        "red": "Red alert — take action",
+        "orange": "Orange alert — be prepared",
+        "yellow": "Yellow alert — stay alert"
+      },
+      "advice": {
+        "red": "IMD expects dangerous weather in your district. Keep your family and animals safe, and avoid field work while the warning lasts.",
+        "orange": "IMD expects bad weather in your district. Plan field work, spraying and irrigation keeping this in mind.",
+        "yellow": "IMD expects some bad weather in your district. Check the weather before you start field work."
+      },
+      "types": {
+        "HEAVY_RAIN": "Heavy rain",
+        "VERY_HEAVY_RAIN": "Very heavy rain",
+        "EXTREMELY_HEAVY_RAIN": "Extremely heavy rain",
+        "THUNDERSTORM": "Thunderstorm with lightning",
+        "HAILSTORM": "Hailstorm",
+        "STRONG_WIND": "Strong wind",
+        "DUST_STORM": "Dust storm",
+        "DUST_RAISING_WINDS": "Dust-raising winds",
+        "HEAT_WAVE": "Heat wave",
+        "HOT_DAY": "Hot day",
+        "WARM_NIGHT": "Warm night",
+        "COLD_WAVE": "Cold wave",
+        "COLD_DAY": "Cold day",
+        "GROUND_FROST": "Ground frost",
+        "FOG": "Fog",
+        "HEAVY_SNOW": "Heavy snowfall"
+      },
+      "valid_until": "Valid until {{time}}",
+      "source": "Source: India Meteorological Department (IMD) district warning",
+      "see_weather": "See weather",
+      "ok": "OK, understood"
     }
   }
 }
