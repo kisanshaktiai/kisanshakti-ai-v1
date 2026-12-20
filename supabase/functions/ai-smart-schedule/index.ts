@@ -442,16 +442,16 @@ serve(async (req) => {
       if (harnessFlag.enabled) {
         const evidencePack = await (async () => {
           const { buildAgronomicEvidencePack } = await import("./harness/evidence-pack.ts");
-          const { getStages } = await import("./db/agronomy-repo.ts");
-          const stages = await getStages(supabase, inputs.cropCode!, inputs.cropCycle, inputs.stageClockMethod ?? inputs.cultivationMethod, inputs.varietyId);
+          const { getStages, regionalStageScope } = await import("./db/agronomy-repo.ts");
+          const stages = await getStages(supabase, inputs.cropCode!, inputs.cropCycle, inputs.stageClockMethod ?? inputs.cultivationMethod, inputs.varietyId, regionalStageScope(inputs));
           return buildAgronomicEvidencePack(supabase, inputs, stages, baseline.tasks);
         })();
         // ── LLM enrichment tier: fill only what the DB left empty, verified before it is ever shown ──
         if (enrichBudgetMs >= 20_000) {
           try {
             const { proposeAndVerifyCandidates } = await import("./harness/llm-candidates.ts");
-            const { getStages } = await import("./db/agronomy-repo.ts");
-            const stages = await getStages(supabase, inputs.cropCode!, inputs.cropCycle, inputs.stageClockMethod ?? inputs.cultivationMethod, inputs.varietyId);
+            const { getStages, regionalStageScope } = await import("./db/agronomy-repo.ts");
+            const stages = await getStages(supabase, inputs.cropCode!, inputs.cropCycle, inputs.stageClockMethod ?? inputs.cultivationMethod, inputs.varietyId, regionalStageScope(inputs));
             const enrichment = await proposeAndVerifyCandidates(supabase, inputs, stages, baseline.tasks, evidencePack, { tenantId, farmerId, landId, deadlineAt: Date.now() + enrichBudgetMs, landContext });
             for (const c of enrichment.candidates) {
               evidencePack.candidates.push(c);
@@ -486,8 +486,8 @@ serve(async (req) => {
     // from the rule's own timing inside its stage, and on one day inputs before the operation,
     // then water, then the crop check.
     {
-      const { getStages, getRuleStageOffsets } = await import("./db/agronomy-repo.ts");
-      const stageRows = await getStages(supabase, inputs.cropCode!, inputs.cropCycle, inputs.stageClockMethod ?? inputs.cultivationMethod, inputs.varietyId);
+      const { getStages, getRuleStageOffsets, regionalStageScope } = await import("./db/agronomy-repo.ts");
+      const stageRows = await getStages(supabase, inputs.cropCode!, inputs.cropCycle, inputs.stageClockMethod ?? inputs.cultivationMethod, inputs.varietyId, regionalStageScope(inputs));
       const order = biologicalStageOrder(stageRows, computeTransplantOffset(stageRows, inputs.sowingDate, inputs.transplantDate));
       planOrder = order;
       const offsets = await getRuleStageOffsets(supabase, baseline.tasks.flatMap((t) => t.rule_ids ?? []));
@@ -543,8 +543,8 @@ serve(async (req) => {
     // Crop-clock and post-harness task safety is checked AFTER the harness and
     // before any schedule or farmer task is persisted.
     {
-      const {getStages}=await import("./db/agronomy-repo.ts");
-      const selected=await getStages(supabase,inputs.cropCode!,inputs.cropCycle,inputs.stageClockMethod??inputs.cultivationMethod,inputs.varietyId);
+      const {getStages,regionalStageScope}=await import("./db/agronomy-repo.ts");
+      const selected=await getStages(supabase,inputs.cropCode!,inputs.cropCycle,inputs.stageClockMethod??inputs.cultivationMethod,inputs.varietyId,regionalStageScope(inputs));
       const offset=computeTransplantOffset(selected,inputs.sowingDate,inputs.transplantDate);
       const errors=validateScientificTasks(baseline.tasks,
         selected.map(s=>({id:s.id,growth_stage:s.growth_stage,das_min:toDas(s,s.das_min,offset)})));
@@ -555,8 +555,8 @@ serve(async (req) => {
 
     // ── Calendar shape: timing window on every task, then the season-plan header ──────────
     try {
-      const { getStages } = await import("./db/agronomy-repo.ts");
-      const stageRows = await getStages(supabase, inputs.cropCode!, inputs.cropCycle, inputs.stageClockMethod ?? inputs.cultivationMethod, inputs.varietyId);
+      const { getStages, regionalStageScope } = await import("./db/agronomy-repo.ts");
+      const stageRows = await getStages(supabase, inputs.cropCode!, inputs.cropCycle, inputs.stageClockMethod ?? inputs.cultivationMethod, inputs.varietyId, regionalStageScope(inputs));
       const tpOffset = computeTransplantOffset(stageRows, inputs.sowingDate, inputs.transplantDate);
       const byId = new Map(stageRows.map((r) => [r.id, r]));
       for (const t of baseline.tasks) {

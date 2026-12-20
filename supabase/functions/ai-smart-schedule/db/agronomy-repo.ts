@@ -18,6 +18,15 @@
 //       fertilizers so a nutrient dose can be shown as an equivalent product quantity (pure
 //       arithmetic on catalog percentages).
 //   (4) getLaborRate re-wired to the real labor_rates columns (state, operation_type, daily_wage).
+// 2026-12-20 — REGIONAL STAGE CALENDAR: getStages applies the land's own regional stage windows
+//   (crop_stage_regional_window) to the crop-level graph, before the variety's own windows.
+//   crop_stage_master holds one calendar per crop with no region, so a north-India calendar
+//   (wheat flowering at day 95) was served in Maharashtra, where the state university prints
+//   flowering at 60-65 days. A regional row replaces the window of the SAME stage row; a row
+//   marked stage_present=false takes a stage the region's source does not print out of that
+//   region's calendar instead of leaving it at another region's day. Nothing is scaled or
+//   interpolated. No table, no rows, or an unknown region: the graph is returned unchanged.
+// 2026-12-20 — getFertilizerPlan also passes the class of the sowing date (resolve-inputs).
 // 2026-12-20 — getFertilizerPlan passes the land's water regime to the row selection, so a dose
 //   written for irrigated or for rainfed crops is used only on a land of that regime.
 // 2026-09-04 — P0: baseline CONTEXT_SCHEDULE rules now use the same safety/servability
@@ -36,9 +45,57 @@
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.57.2";
 
 export interface Provenance { table: string; row_id?: string | null; source?: string | null; authority?: string | null; confidence?: number | null; }
-export interface StageRow { id:string; crop_code:string; growth_stage:string; stage_code:string|null; das_min:number|null; das_max:number|null; das_reference:string|null; clock_reference:string|null; gdd_min:number|null; gdd_max:number|null; base_temperature_c:number|null; cultivation_method:string|null; crop_cycle:string|null; is_moisture_critical:boolean|null; kc_coefficient:number|null; boundary_grace_days:number|null;  /** Set when the selected variety's own stage window (variety_phenology_profile) replaced the crop-level one. */ variety_window_source?:string|null; /** calendar_reliability of that variety window (e.g. indicative for a derived profile). */ variety_window_reliability?:string|null;  /** crop_stage_master.phenology_index: the stage's position in the crop's biological sequence (null on some operational stages). */ phenology_index?:number|null; }
+export interface StageRow { id:string; crop_code:string; growth_stage:string; stage_code:string|null; das_min:number|null; das_max:number|null; das_reference:string|null; clock_reference:string|null; gdd_min:number|null; gdd_max:number|null; base_temperature_c:number|null; cultivation_method:string|null; crop_cycle:string|null; is_moisture_critical:boolean|null; kc_coefficient:number|null; boundary_grace_days:number|null;  /** Set when the selected variety's own stage window (variety_phenology_profile) replaced the crop-level one. */ regional_window_source?:string|null; variety_window_source?:string|null; /** calendar_reliability of that variety window (e.g. indicative for a derived profile). */ variety_window_reliability?:string|null;  /** crop_stage_master.phenology_index: the stage's position in the crop's biological sequence (null on some operational stages). */ phenology_index?:number|null; }
 
 /** One active variety_phenology_profile row: the variety's own window for one crop stage. */
+/** One row of crop_stage_regional_window. */
+export interface RegionalStageWindow { id?:string|null; stage_uuid:string|null; region_code:string|null; cultivation_method:string|null; season:string|null; window_class:string|null; water_regime:string|null; stage_present:boolean|null; das_min_override:number|null; das_max_override:number|null; das_reference:string|null; source_code:string|null; }
+/** The land and crop context a regional stage window must fit. */
+export interface RegionalStageScope { regionCode:string|null; waterRegime:string|null; season:string|null; sowingClass:string|null; }
+export function regionalStageScope(inputs:{regionCode?:string|null;waterRegime?:string|null;sowingSeason?:string|null;sowingClass?:string|null}|null|undefined):RegionalStageScope|null {
+  if(!inputs?.regionCode) return null;
+  return {regionCode:inputs.regionCode,waterRegime:inputs.waterRegime??null,season:inputs.sowingSeason??null,sowingClass:inputs.sowingClass??null};
+}
+/**
+ * Applies the region's own stage windows to the crop-level graph (pure).
+ * A window fits when it is written for the land's state and, for each of method, season, sowing
+ * class and water regime, either names none (or "any") or names the land's own value; a window
+ * that names a value the land's context does not have (or that is not known) never fits. Among
+ * the windows that fit a stage, the one that names the most of the land's context wins.
+ */
+export function applyRegionalStageWindows(rows:StageRow[],windows:RegionalStageWindow[],cultivationMethod:string|null,scope:RegionalStageScope|null):StageRow[] {
+  if(!windows.length||!scope?.regionCode) return rows;
+  const norm=(v:unknown)=>String(v??"").trim().toLowerCase();
+  const region=norm(scope.regionCode);
+  const dims:Array<[keyof RegionalStageWindow,string]>=[["cultivation_method",norm(cultivationMethod)],["season",norm(scope.season)],["window_class",norm(scope.sowingClass)],["water_regime",norm(scope.waterRegime)]];
+  const best=new Map<string,{w:RegionalStageWindow;score:number}>();
+  for(const w of windows){
+    if(!w.stage_uuid||norm(w.region_code)!==region) continue;
+    let score=0,fits=true;
+    for(const [col,mine] of dims){const named=norm(w[col]);if(!named||named==="any"||named==="all") continue;if(named!==mine){fits=false;break;}score++;}
+    if(!fits) continue;
+    const present=w.stage_present!==false;
+    if(present&&(w.das_min_override==null||w.das_max_override==null||Number(w.das_min_override)>Number(w.das_max_override))) continue;
+    const prev=best.get(w.stage_uuid);
+    if(!prev||score>prev.score||(score===prev.score&&String(w.id??"")<String(prev.w.id??""))) best.set(w.stage_uuid,{w,score});
+  }
+  if(!best.size) return rows;
+  const out:StageRow[]=[];
+  for(const r of rows){
+    const hit=best.get(r.id)?.w;
+    if(!hit){out.push(r);continue;}
+    if(hit.stage_present===false) continue;
+    const stageClock=norm(r.clock_reference??r.das_reference), windowClock=norm(hit.das_reference);
+    if(stageClock&&windowClock&&stageClock!==windowClock){out.push(r);continue;}
+    out.push({...r,das_min:Number(hit.das_min_override),das_max:Number(hit.das_max_override),regional_window_source:hit.source_code??"crop_stage_regional_window"});
+  }
+  return out.sort((a,b)=>(a.das_min??0)-(b.das_min??0)||String(a.stage_code??"").localeCompare(String(b.stage_code??"")));
+}
+/** Stage codes the region's calendar leaves out (stage_present=false rows that fit the scope). */
+export function regionalStagesNotPublished(before:StageRow[],after:StageRow[]):string[] {
+  const kept=new Set(after.map(r=>r.id));
+  return before.filter(r=>!kept.has(r.id)).map(r=>String(r.stage_code??r.growth_stage??r.id));
+}
 export interface VarietyStageWindow { stage_uuid:string|null; das_min_override:number|null; das_max_override:number|null; das_reference:string|null; cultivation_method:string|null; source:string|null; calendar_reliability:string|null; }
 /**
  * 2026-11-13 — the SELECTED VARIETY's stage windows replace the crop-level ones.
@@ -71,7 +128,7 @@ export function applyVarietyStageWindows(rows:StageRow[],windows:VarietyStageWin
   return out.sort((a,b)=>(a.das_min??0)-(b.das_min??0)||String(a.stage_code??"").localeCompare(String(b.stage_code??"")));
 }
 
-export async function getStages(supabase:SupabaseClient,cropCode:string,cropCycle:string|null,cultivationMethod:string|null,varietyId:string|null=null):Promise<StageRow[]> {
+export async function getStages(supabase:SupabaseClient,cropCode:string,cropCycle:string|null,cultivationMethod:string|null,varietyId:string|null=null,regional:RegionalStageScope|null=null):Promise<StageRow[]> {
   let q=supabase.from("crop_stage_master").select("id, crop_code, growth_stage, stage_code, das_min, das_max, das_reference, clock_reference, gdd_min, gdd_max, base_temperature_c, cultivation_method, crop_cycle, is_moisture_critical, kc_coefficient, boundary_grace_days, stage_node_type, phenology_index").eq("crop_code",cropCode).eq("is_active",true).order("das_min",{ascending:true,nullsFirst:true});
   if(cropCycle) q=q.or(`crop_cycle.eq.${cropCycle},crop_cycle.eq.universal,crop_cycle.is.null`);
   const {data}=await q;
@@ -81,6 +138,10 @@ export async function getStages(supabase:SupabaseClient,cropCode:string,cropCycl
   if(cropCycle){const wanted=cropCycle.toLowerCase();const byKey=new Map<string,StageRow>();for(const r of rows){const key=(r.stage_code||r.growth_stage||r.id).toLowerCase();const prev=byKey.get(key);if(!prev){byKey.set(key,r);continue;}const rs=String(r.crop_cycle??"").toLowerCase()===wanted;const ps=String(prev.crop_cycle??"").toLowerCase()===wanted;if(rs&&!ps)byKey.set(key,r);}rows=[...byKey.values()];}
   if(cultivationMethod){const wanted=cultivationMethod.toLowerCase();rows=rows.filter(r=>{const m=String(r.cultivation_method??"").trim().toLowerCase();return !m||m==="any"||m===wanted;});}
   rows=rows.sort((a,b)=>(a.das_min??0)-(b.das_min??0)||String(a.stage_code??"").localeCompare(String(b.stage_code??"")));
+  if(regional?.regionCode&&rows.length){
+    const {data:regionalWindows,error:regionalError}=await supabase.from("crop_stage_regional_window").select("id, stage_uuid, region_code, cultivation_method, season, window_class, water_regime, stage_present, das_min_override, das_max_override, das_reference, source_code").ilike("crop_code",cropCode).eq("region_code",regional.regionCode).eq("review_status","approved").eq("is_active",true);
+    if(!regionalError) rows=applyRegionalStageWindows(rows,(regionalWindows??[]) as RegionalStageWindow[],cultivationMethod,regional);
+  }
   if(!varietyId||!rows.length) return rows;
   const {data:windows,error}=await supabase.from("variety_phenology_profile").select("stage_uuid, das_min_override, das_max_override, das_reference, cultivation_method, source, calendar_reliability").eq("variety_id",varietyId).eq("is_active",true);
   if(error) return rows;
@@ -249,7 +310,7 @@ export async function getSeedRate(
 
 export interface FertilizerPlan { n_kg_ha:number|null;p2o5_kg_ha:number|null;k2o_kg_ha:number|null;splits:Array<Record<string,unknown>>;gaps:string[];provenance:Provenance;cultivation_context:string|null;basis:FertilizerBasis; }
 import { selectFertilizerRow, type FertilizerBasis, type FertilizerRow } from "../generator/fertilizer-selection.ts";
-export async function getFertilizerPlan(supabase:SupabaseClient,cropCode:string,regionCode:string|null,fertilityClass:string|null,methodTokens:string[]=[],cropCycle:string|null=null,waterRegime:string|null=null):Promise<FertilizerPlan|null>{
+export async function getFertilizerPlan(supabase:SupabaseClient,cropCode:string,regionCode:string|null,fertilityClass:string|null,methodTokens:string[]=[],cropCycle:string|null=null,waterRegime:string|null=null,sowingClass:string|null=null):Promise<FertilizerPlan|null>{
   const {data}=await supabase.from("fertilizer_recommendation_master").select("id, crop_code, region_code, soil_fertility_class, n_kg_ha, p2o5_kg_ha, k2o_kg_ha, split_schedule, source, authority, confidence, cultivation_context, review_status").ilike("crop_code",cropCode).eq("review_status","approved");const rows=(data||[]) as FertilizerRow[];if(!rows.length)return null;
   // 2026-11-12: selection moved to generator/fertilizer-selection.ts (pure). Vocabulary for
   // "does this context name ANOTHER method / crop cycle" comes from the DB masters only.
@@ -257,7 +318,7 @@ export async function getFertilizerPlan(supabase:SupabaseClient,cropCode:string,
     supabase.from("cultivation_method_master").select("method_code").limit(500),
     supabase.from("crop_stage_master").select("crop_cycle").ilike("crop_code",cropCode).eq("is_active",true).limit(1000),
   ]);
-  const selection=selectFertilizerRow(rows,{regionCode,soilFertilityClass:fertilityClass,methodCodes:methodTokens,cropCycle,waterRegime,
+  const selection=selectFertilizerRow(rows,{regionCode,soilFertilityClass:fertilityClass,methodCodes:methodTokens,cropCycle,waterRegime,sowingClass,
     methodVocabulary:[...new Set((methodRows||[]).map((r:Record<string,unknown>)=>String(r.method_code??"")).filter(Boolean))],
     cycleVocabulary:[...new Set((cycleRows||[]).map((r:Record<string,unknown>)=>String(r.crop_cycle??"")).filter(Boolean))]});
   if(!selection)return null;

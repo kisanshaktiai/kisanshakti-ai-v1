@@ -30,7 +30,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.57.2";
 import type { BaselineTask } from "../generator/baseline-generator.ts";
 import type { AgronomicEvidencePack } from "./evidence-pack.ts";
 import { buildAgronomicEvidencePack } from "./evidence-pack.ts";
-import { getStages } from "../db/agronomy-repo.ts";
+import { getStages, regionalStageScope } from "../db/agronomy-repo.ts";
 import type { ResolvedInputs } from "../db/resolve-inputs.ts";
 import type { LandContext } from "../db/land-context.ts";
 import {
@@ -322,7 +322,7 @@ export async function applyScheduleHarness(
       Deno.env.get("SUPABASE_URL") || "",
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "",
     );
-    stages ??= await getStages(supabase, legacy.cropCode, legacy.cropCycle, legacy.resolvedInputs?.stageClockMethod ?? legacy.cultivationMethod, legacy.resolvedInputs?.varietyId ?? null);
+    stages ??= await getStages(supabase, legacy.cropCode, legacy.cropCycle, legacy.resolvedInputs?.stageClockMethod ?? legacy.cultivationMethod, legacy.resolvedInputs?.varietyId ?? null, regionalStageScope(legacy.resolvedInputs));
     evidencePack = legacy.resolvedInputs
       ? await buildAgronomicEvidencePack(supabase, legacy.resolvedInputs, stages, tasks)
       : await buildSafeEvidencePack(legacy, tasks);
