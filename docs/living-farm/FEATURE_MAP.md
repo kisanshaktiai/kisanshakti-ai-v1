@@ -545,3 +545,4 @@ Two links corrected (2026-11-30):
 - `hooks/useFieldSky.ts`: `zone.quarters` (ndvi and ndmi per quarter) passed through from the pipeline metadata. No change to the stage or weather logic.
 - `pages/FieldHome.tsx`: a "look here" pin on the quarter the pipeline flags (`level` watch/check, `weakest`) and a "drier here" pin on the quarter it marks for water; tapping the field or these pins opens `/app/lands/:id/ndvi`.
 - New keys `living.scene.{check_here, dry_here, open_satellite}` in en/hi/mr.
+- (later, same day) `living/FieldScene.tsx`: the cane shape is one jointed stalk with a crown of long leaves and the single-stem shape has drooping leaves and a head, because the first drawings could not be told from the old sprout on a phone; the tree crown is smaller. `living/fieldLook.ts`: a quarter gets its own colour only when the pipeline's zone verdict is watch or check; when it reports none (small field, or the gap is within noise) the block has one colour.
