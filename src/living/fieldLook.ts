@@ -57,7 +57,9 @@ export function fieldLook(sky: Pick<FieldSky, 'cropActive' | 'state' | 'stage' |
   if (!sky.cropActive || !READ_STATES.has(sky.state) || !sky.stage.reading) return null;
   const ripeness = ripenessOf(sky.stage.ladder, sky.stage.index);
   const tone = (ndvi: number | null) => toneOf(ripeness, shortfallOf(ndvi, sky.stage.expectedMin));
-  const q = sky.zone.quarters;
+  // Quarters get their own colour only when the pipeline itself found a real difference inside the field
+  // (zone level watch/check). On a small field, or when the gap is within noise, it reports none: one colour then.
+  const q = sky.zone.level !== 'none' ? sky.zone.quarters : null;
   return {
     ripeness,
     whole: tone(sky.stage.reading.value),

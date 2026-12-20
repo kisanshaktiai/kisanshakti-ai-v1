@@ -41,4 +41,10 @@ describe('fieldLook', () => {
     expect(look?.quarters?.NW).toBe(look?.quarters?.SE);
     expect(look?.quarters?.NE).not.toBe(look?.quarters?.NW);
   });
+  it('keeps one colour when the pipeline found no real difference between the quarters', () => {
+    const look = fieldLook(sky({ zone: { level: 'none', quarter: null, pattern: null, reason: 'evidence_below_medium', water: { level: 'none', quarter: null },
+      quarters: { NE: { ndvi: 0.4, ndmi: null }, NW: { ndvi: 0.7, ndmi: null }, SE: { ndvi: 0.7, ndmi: null }, SW: { ndvi: 0.72, ndmi: null } } } }));
+    expect(look?.quarters).toBeNull();
+    expect(look?.whole).toBeTruthy();
+  });
 });
