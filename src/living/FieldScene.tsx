@@ -51,9 +51,16 @@ function plantGlyph(form: string | null | undefined, x: number, y: number, h: nu
     case 'clump_grass':
       return { width: 1.8, dots: [], d: [[-5, 1], [0, 1.08], [5, 1], [-8, 0.62], [8, 0.62]].map(([dx, k]) => `M${n(x)} ${n(y)} q${n(dx * 0.15)} ${n(-h * k * 0.6)} ${n(dx)} ${n(-h * k)}`).join(' ') };
     case 'tall_cane': {
-      const H = h * 1.4;
-      const cane = (cx: number, top: number) => `M${n(cx)} ${n(y)} V${n(y - top)} M${n(cx)} ${n(y - top)} q-6 -5 -9 2 M${n(cx)} ${n(y - top)} q6 -5 9 2 M${n(cx)} ${n(y - top)} q1 ${n(-H * 0.18)} 3 ${n(-H * 0.26)}`;
-      return { width: 2.2, dots: [], d: `${cane(x - 2.5, H * 0.74)} ${cane(x + 2.5, H * 0.62)}` };
+      // one thick jointed stalk with a crown of long arching leaves
+      const H = h * 1.5, top = y - H * 0.68;
+      const joints = [0.24, 0.46].map((k) => `M${n(x - 1.8)} ${n(y - H * k)} h3.6`).join(' ');
+      const crown = `M${n(x)} ${n(top)} q${n(-H * 0.2)} ${n(-H * 0.3)} ${n(-H * 0.42)} ${n(-H * 0.04)} M${n(x)} ${n(top)} q${n(H * 0.2)} ${n(-H * 0.3)} ${n(H * 0.42)} ${n(-H * 0.04)} M${n(x)} ${n(top)} q${n(H * 0.03)} ${n(-H * 0.2)} ${n(H * 0.08)} ${n(-H * 0.32)}`;
+      return { width: 2.2, dots: [], d: `M${n(x)} ${n(y)} V${n(top)} ${joints} ${crown}` };
+    }
+    case 'upright_single': {
+      // one straight stem, leaves that bend down on alternate sides, a head on top
+      const leaf = (k: number, side: number) => `M${n(x)} ${n(y - h * k)} q${n(side * h * 0.2)} ${n(-h * 0.16)} ${n(side * h * 0.36)} ${n(h * 0.06)}`;
+      return { width: 2, d: `M${n(x)} ${n(y)} v${n(-h * 0.92)} ${leaf(0.3, -1)} ${leaf(0.5, 1)} ${leaf(0.68, -1)}`, dots: [[x, y - h, Math.max(1.5, h * 0.12)]] };
     }
     case 'bushy_broadleaf': {
       const r = Math.max(2, h * 0.2);
@@ -67,7 +74,7 @@ function plantGlyph(form: string | null | undefined, x: number, y: number, h: nu
     }
     case 'tree': {
       const H = h * 1.25;
-      return { width: 3, d: `M${n(x)} ${n(y)} v${n(-H * 0.6)}`, dots: [[x, y - H * 0.95, H * 0.42]] };
+      return { width: 3, d: `M${n(x)} ${n(y)} v${n(-H * 0.6)}`, dots: [[x, y - H * 0.9, H * 0.34]] };
     }
     default:
       return { width: 2.4, dots: [], d: `M${n(x)} ${n(y)} v${n(-h)} M${n(x)} ${n(y - h * 0.55)} q-6 -3 -7 -9 M${n(x)} ${n(y - h * 0.7)} q6 -3 7 -9` };
