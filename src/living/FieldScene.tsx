@@ -5,7 +5,7 @@ import type { FieldLook } from './fieldLook';
 import { SunDisc } from './SunDisc';
 import { sunLook } from './sunLook';
 
-export interface FieldPin { key: string; icon: LucideIcon; tone: 'do' | 'warn' | 'stop'; label: string; onSelect: () => void;
+export interface FieldPin { key: string; icon: LucideIcon; tone: 'do' | 'warn' | 'stop' | 'note'; label: string; onSelect: () => void;
   /** stands in this quarter of the field (a place the satellite says to look at) instead of near the middle */
   at?: FieldQuarter }
 
@@ -86,11 +86,12 @@ const PLACE_STEP: Record<string, number> = { tree: 3 };
 /** First scene row drawn when the sky is left out (the block's highest possible point is 139). */
 const LAND_ONLY_TOP = 118;
 const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(1)}%`;
-const TONE_FILL: Record<FieldPin['tone'], string> = { do: 'hsl(var(--primary))', warn: 'hsl(var(--warning))', stop: 'hsl(var(--destructive))' };
+const TONE_FILL: Record<FieldPin['tone'], string> = { do: 'hsl(var(--primary))', warn: 'hsl(var(--warning))', stop: 'hsl(var(--destructive))', note: 'hsl(var(--muted-foreground))' };
 const TONE_PILL: Record<FieldPin['tone'], string> = {
   do: 'bg-primary text-primary-foreground',
   warn: 'bg-card text-warning border-[1.5px] border-warning',
   stop: 'bg-card text-destructive border-[1.5px] border-destructive',
+  note: 'bg-card text-foreground border-[1.5px] border-border',
 };
 
 /** The farmer's field as a tilted block: crop on top, soil and water on the edge, sky above. Static SVG, no animation. */

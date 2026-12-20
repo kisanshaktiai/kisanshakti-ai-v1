@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle, ArrowRight, CalendarCheck, CloudRain, Droplet, MessageCircleQuestion, Plus, ScanSearch, Tractor, Volume2, VolumeX } from 'lucide-react';
+import { AlertTriangle, ArrowRight, CalendarCheck, CloudRain, Droplet, MessageCircleQuestion, Plus, ScanSearch, Tractor, Volume2, VolumeX, Satellite } from 'lucide-react';
 import { useLands } from '@/hooks/useLands';
 import { useFeatures } from '@/hooks/useFeatures';
 import { useWeather } from '@/hooks/useWeather';
@@ -115,6 +115,8 @@ export default function FieldHome() {
   // Places the satellite pipeline says to look at stand on that quarter of the field and open the satellite page.
   if (sky.cropActive && sky.zone.level !== 'none' && sky.zone.quarter) pins.push({ key: 'zone', icon: ScanSearch, tone: sky.zone.level === 'check' ? 'stop' : 'warn', label: t('living.scene.check_here'), at: sky.zone.quarter, onSelect: () => navigate(land ? `/app/lands/${land.id}/ndvi` : '/app/ndvi') });
   if (sky.cropActive && sky.zone.water.level !== 'none' && sky.zone.water.quarter && sky.zone.water.quarter !== sky.zone.quarter) pins.push({ key: 'zone-water', icon: Droplet, tone: 'warn', label: t('living.scene.dry_here'), at: sky.zone.water.quarter, onSelect: () => navigate(land ? `/app/lands/${land.id}/ndvi` : '/app/ndvi') });
+  // A field with too few satellite pixels gets no verdict and no colour; this note says why, and opens the satellite page.
+  if (sky.cropActive && sky.state === 'stage_unverified' && sky.sky.evidence === 'insufficient') pins.push({ key: 'small', icon: Satellite, tone: 'note', label: t('living.scene.too_small'), onSelect: () => navigate(land ? `/app/lands/${land.id}/ndvi` : '/app/ndvi') });
   // The block's colours from the newest clear satellite reading, and the plant drawn the way this crop is built.
   const look = useMemo(() => fieldLook(sky), [sky]);
   const plantForm = (resolveCrop(land?.current_crop, land?.current_crop_id)?.metadata as { plant_form?: string } | null | undefined)?.plant_form ?? null;
