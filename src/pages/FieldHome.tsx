@@ -119,6 +119,8 @@ export default function FieldHome() {
   if (sky.cropActive && sky.state === 'stage_unverified' && sky.sky.evidence === 'insufficient') pins.push({ key: 'small', icon: Satellite, tone: 'note', label: t('living.scene.too_small'), onSelect: () => navigate(land ? `/app/lands/${land.id}/ndvi` : '/app/ndvi') });
   // The block's colours from the newest clear satellite reading, and the plant drawn the way this crop is built.
   const look = useMemo(() => fieldLook(sky), [sky]);
+  // A weak reading (small field) still colours the whole block; this mark says the colour is approximate.
+  if (look && sky.sky.evidence === 'low') pins.push({ key: 'approx', icon: Satellite, tone: 'note', label: t('living.scene.approx'), onSelect: () => navigate(land ? `/app/lands/${land.id}/ndvi` : '/app/ndvi') });
   const plantForm = (resolveCrop(land?.current_crop, land?.current_crop_id)?.metadata as { plant_form?: string } | null | undefined)?.plant_form ?? null;
 
   const farmServicesOn = useFarmServicesFlag();
