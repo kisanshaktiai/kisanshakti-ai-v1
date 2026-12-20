@@ -19,6 +19,9 @@
  *    still to open): the crop is managed as late sown. effectiveClass is "late" and
  *    beyondLastWindow is true, so the schedule can say that the sowing is outside the
  *    recommendation. Sown BEFORE a window opens: no class is inferred.
+ *  - Outside every window, the season returned is that of the NEARER window (the one that ended
+ *    fewer days ago, or the one that opens in fewer days). A crop with several planting seasons
+ *    planted a few days before a season opens belongs to that season, not to the one before it.
  *  - Windows that contain the date but disagree on season or class: nothing is assigned.
  * Nothing here is crop-specific.
  */
@@ -158,7 +161,7 @@ export function classifySowingWindow(rows: SowingWindowRow[], ctx: SowingWindowC
   const beyondLastWindow = after.days < before.days;
   if (beyondLastWindow) gaps.push(`sowing_after_last_published_window_managed_as_late:${after.days}_days_after_${after.season}_${after.windowClass}`);
   return {
-    status: "outside", season: beyondLastWindow ? after.season : null, windowClass: null,
+    status: "outside", season: beyondLastWindow ? after.season : before.season, windowClass: null,
     effectiveClass: beyondLastWindow ? "late" : null, beyondLastWindow, event, row: null, after, before, gaps,
   };
 }

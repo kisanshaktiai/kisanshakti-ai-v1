@@ -26,6 +26,8 @@
 //   marked stage_present=false takes a stage the region's source does not print out of that
 //   region's calendar instead of leaving it at another region's day. Nothing is scaled or
 //   interpolated. No table, no rows, or an unknown region: the graph is returned unchanged.
+// 2026-12-20 — getFertilizerPlan also passes the crop's season (with the DB season vocabulary) and
+//   the schedule's variety, for doses printed per planting season and per variety.
 // 2026-12-20 — getFertilizerPlan also passes the class of the sowing date (resolve-inputs).
 // 2026-12-20 — getFertilizerPlan passes the land's water regime to the row selection, so a dose
 //   written for irrigated or for rainfed crops is used only on a land of that regime.
@@ -310,15 +312,18 @@ export async function getSeedRate(
 
 export interface FertilizerPlan { n_kg_ha:number|null;p2o5_kg_ha:number|null;k2o_kg_ha:number|null;splits:Array<Record<string,unknown>>;gaps:string[];provenance:Provenance;cultivation_context:string|null;basis:FertilizerBasis; }
 import { selectFertilizerRow, type FertilizerBasis, type FertilizerRow } from "../generator/fertilizer-selection.ts";
-export async function getFertilizerPlan(supabase:SupabaseClient,cropCode:string,regionCode:string|null,fertilityClass:string|null,methodTokens:string[]=[],cropCycle:string|null=null,waterRegime:string|null=null,sowingClass:string|null=null):Promise<FertilizerPlan|null>{
-  const {data}=await supabase.from("fertilizer_recommendation_master").select("id, crop_code, region_code, soil_fertility_class, n_kg_ha, p2o5_kg_ha, k2o_kg_ha, split_schedule, source, authority, confidence, cultivation_context, review_status").ilike("crop_code",cropCode).eq("review_status","approved");const rows=(data||[]) as FertilizerRow[];if(!rows.length)return null;
+export async function getFertilizerPlan(supabase:SupabaseClient,cropCode:string,regionCode:string|null,fertilityClass:string|null,methodTokens:string[]=[],cropCycle:string|null=null,waterRegime:string|null=null,sowingClass:string|null=null,season:string|null=null,varietyId:string|null=null):Promise<FertilizerPlan|null>{
+  // select("*"): variety_id is read when the column exists and is simply absent before it does.
+  const {data}=await supabase.from("fertilizer_recommendation_master").select("*").ilike("crop_code",cropCode).eq("review_status","approved");const rows=(data||[]) as FertilizerRow[];if(!rows.length)return null;
   // 2026-11-12: selection moved to generator/fertilizer-selection.ts (pure). Vocabulary for
   // "does this context name ANOTHER method / crop cycle" comes from the DB masters only.
-  const [{data:methodRows},{data:cycleRows}]=await Promise.all([
+  const [{data:methodRows},{data:cycleRows},{data:seasonRows}]=await Promise.all([
     supabase.from("cultivation_method_master").select("method_code").limit(500),
     supabase.from("crop_stage_master").select("crop_cycle").ilike("crop_code",cropCode).eq("is_active",true).limit(1000),
+    supabase.from("scope_vocabulary").select("code").eq("domain","season").limit(200),
   ]);
-  const selection=selectFertilizerRow(rows,{regionCode,soilFertilityClass:fertilityClass,methodCodes:methodTokens,cropCycle,waterRegime,sowingClass,
+  const selection=selectFertilizerRow(rows,{regionCode,soilFertilityClass:fertilityClass,methodCodes:methodTokens,cropCycle,waterRegime,sowingClass,season,varietyId,
+    seasonVocabulary:[...new Set((seasonRows||[]).map((r:Record<string,unknown>)=>String(r.code??"")).filter(Boolean))],
     methodVocabulary:[...new Set((methodRows||[]).map((r:Record<string,unknown>)=>String(r.method_code??"")).filter(Boolean))],
     cycleVocabulary:[...new Set((cycleRows||[]).map((r:Record<string,unknown>)=>String(r.crop_cycle??"")).filter(Boolean))]});
   if(!selection)return null;
