@@ -545,4 +545,3 @@ Two links corrected (2026-11-30):
 - `hooks/useFieldSky.ts`: `zone.quarters` (ndvi and ndmi per quarter) passed through from the pipeline metadata. No change to the stage or weather logic.
 - `pages/FieldHome.tsx`: a "look here" pin on the quarter the pipeline flags (`level` watch/check, `weakest`) and a "drier here" pin on the quarter it marks for water; tapping the field or these pins opens `/app/lands/:id/ndvi`.
 - New keys `living.scene.{check_here, dry_here, open_satellite}` in en/hi/mr.
-- (later, same day) Fix: the crop-shaped plants did not appear in the live app. `pages/FieldHome.tsx` read the plant form with `resolveCrop`, but nothing on the home page loaded the crop table, so the answer was always empty and every field kept the old sprout. The page now calls `useCropNames()` (the existing hook), which reads the table once and redraws the page when it arrives.
