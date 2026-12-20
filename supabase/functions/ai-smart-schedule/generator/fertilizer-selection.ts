@@ -27,6 +27,11 @@
  *  - When the land's regime is not known, a row that names no regime is preferred; if the best rows
  *    name different regimes, no row is selected (the dose is not guessed).
  *  - Two best rows that still tie with different doses are reported as a gap, never hidden.
+ *
+ * 2026-12-20 — sowing class. A state recommendation also prints a separate dose for a late-sown
+ * crop. The class of the sowing date (generator/sowing-window.ts) is ranked exactly like the water
+ * regime, one level below it: the row written for the crop's own sowing class, then a row that
+ * names no class, then (reported) a row written for another class.
  */
 
 export interface FertilizerRow {
@@ -50,6 +55,8 @@ export interface FertilizerSelectionContext {
   cycleVocabulary: string[];
   /** The land's water regime ("irrigated" | "rainfed"), or null when the land's water source is not known. */
   waterRegime?: string | null;
+  /** The class of the sowing date ("early" | "timely" | "late"), or null when it is not known. */
+  sowingClass?: string | null;
 }
 
 export type FertilizerBasis = "soil_test_class_matched" | "state_recommended_dose";
@@ -85,6 +92,13 @@ export function normalizeWaterRegime(value: unknown): string | null {
   return WATER_REGIME_SYNONYMS[words(value)] ?? null;
 }
 
+/** Spellings of the sowing-date classes (the classes of crop_sowing_window.window_class). Vocabulary only. */
+const SOWING_CLASS_SYNONYMS: Record<string, string> = {
+  "early sown": "early", "early sowing": "early",
+  "timely sown": "timely", "timely sowing": "timely",
+  "late sown": "late", "late sowing": "late",
+};
+
 const containsPhrase = (haystack: string, phrase: string) =>
   !!phrase && new RegExp(`(?:^|[^a-z0-9])${phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:$|[^a-z0-9])`).test(haystack);
 
@@ -105,6 +119,15 @@ export function namedWaterRegimes(row: FertilizerRow): string[] {
   if (!context) return [];
   const out = new Set<string>();
   for (const [phrase, regime] of Object.entries(WATER_REGIME_SYNONYMS)) if (containsPhrase(context, phrase)) out.add(regime);
+  return [...out];
+}
+
+/** Sowing-date classes the row's context text names (empty when it names none). */
+export function namedSowingClasses(row: FertilizerRow): string[] {
+  const context = words(row.cultivation_context);
+  if (!context) return [];
+  const out = new Set<string>();
+  for (const [phrase, cls] of Object.entries(SOWING_CLASS_SYNONYMS)) if (containsPhrase(context, phrase)) out.add(cls);
   return [...out];
 }
 
@@ -130,17 +153,20 @@ export function selectFertilizerRow<R extends FertilizerRow>(
   const landClass = normalizeFertilityClass(ctx.soilFertilityClass);
   const candidates = rows
     .filter((r) => !norm(r.region_code) || (!!region && norm(r.region_code) === region))
-    .map((r) => ({ row: r, verdict: contextVerdict(r, ctx), rowClass: normalizeFertilityClass(r.soil_fertility_class), regimes: namedWaterRegimes(r) }))
+    .map((r) => ({ row: r, verdict: contextVerdict(r, ctx), rowClass: normalizeFertilityClass(r.soil_fertility_class), regimes: namedWaterRegimes(r), sowingClasses: namedSowingClasses(r) }))
     .filter((c) => c.verdict !== "conflict");
   if (!candidates.length) return null;
 
   const regime = normalizeWaterRegime(ctx.waterRegime);
+  const sowingClass = norm(ctx.sowingClass);
   const rank = (c: typeof candidates[number]) =>
-    (landClass && c.rowClass === landClass ? 32 : 0) +
+    (landClass && c.rowClass === landClass ? 128 : 0) +
     // A row written for the land's own water regime outranks a row that names none, which
     // outranks a row written for the other regime. With the regime unknown, the row that names
     // none is the general one.
-    (regime ? (c.regimes.includes(regime) ? 16 : c.regimes.length ? 0 : 8) : (c.regimes.length ? 0 : 16)) +
+    (regime ? (c.regimes.includes(regime) ? 64 : c.regimes.length ? 0 : 32) : (c.regimes.length ? 0 : 64)) +
+    // The same three levels for the class of the sowing date, one level below the water regime.
+    (sowingClass ? (c.sowingClasses.includes(sowingClass) ? 16 : c.sowingClasses.length ? 0 : 8) : (c.sowingClasses.length ? 0 : 16)) +
     (c.verdict === "match" ? 4 : 0) +
     (norm(c.row.region_code) ? 2 : 0) +
     // With no class match, prefer the row with no class or the general (medium) row over a
@@ -155,6 +181,8 @@ export function selectFertilizerRow<R extends FertilizerRow>(
   const gaps: string[] = [];
   if (regime && best.regimes.length && !best.regimes.includes(regime))
     gaps.push(`fertilizer_dose_written_for_other_water_regime:${best.regimes.join("+")}->${regime}`);
+  if (sowingClass && best.sowingClasses.length && !best.sowingClasses.includes(sowingClass))
+    gaps.push(`fertilizer_dose_written_for_other_sowing_class:${best.sowingClasses.join("+")}->${sowingClass}`);
   const dose = (r: FertilizerRow) => [r.n_kg_ha, r.p2o5_kg_ha, r.k2o_kg_ha].map((v) => String(v ?? "")).join(":");
   if (new Set(tied.map((c) => dose(c.row))).size > 1) gaps.push(`fertilizer_rows_tied_selected_by_row_id:${tied.length}`);
   const classMatched = !!landClass && best.rowClass === landClass;

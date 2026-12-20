@@ -94,6 +94,7 @@ import {
   getStages,
   getSeedRate,
   getFertilizerPlan,
+  regionalStageScope,
   getIrrigationGuidelines,
   getFieldActionRules,
   getDiagnosticCodes,
@@ -373,8 +374,12 @@ export async function generateBaseline(
     inputs.cropCycle,
     inputs.stageClockMethod ?? inputs.cultivationMethod,
     inputs.varietyId,
+    regionalStageScope(inputs),
   );
   coverage.stages = stages.length > 0;
+  // 2026-12-20: the land's own regional stage calendar replaced crop-level windows.
+  const regionalCalendar = stages.some((s) => s.regional_window_source);
+  if (regionalCalendar) gaps.push(`stage_windows_from_regional_calendar:${inputs.regionCode}`);
   if (stages.some((s) => s.variety_window_source)) gaps.push("stage_windows_from_variety_phenology_profile");
   if (!stages.length) {
     gaps.push(inputs.cultivationMethod ? "crop_stage_master_no_rows_for_method" : "crop_stage_master_no_rows");
@@ -507,7 +512,7 @@ export async function generateBaseline(
 
 
   // ── Fertilizer split tasks ─────────────────────────────────────────────────
-  const fert = await getFertilizerPlan(supabase, inputs.cropCode, inputs.regionCode, inputs.soilFertilityClass, [inputs.cultivationMethod, inputs.stageClockMethod].filter(Boolean) as string[], inputs.cropCycle ?? null, inputs.waterRegime ?? null);
+  const fert = await getFertilizerPlan(supabase, inputs.cropCode, inputs.regionCode, inputs.soilFertilityClass, [inputs.cultivationMethod, inputs.stageClockMethod].filter(Boolean) as string[], inputs.cropCycle ?? null, inputs.waterRegime ?? null, inputs.sowingClass ?? null);
   coverage.fertilizer = !!fert && fert.splits.length > 0;
   // Clock-origin names of this crop (DB) and the establishment stage of THIS graph: the stage at
   // day 0 of the schedule clock. Used only to re-anchor a split written against another method's
@@ -686,6 +691,12 @@ export async function generateBaseline(
     const namedStage = stages.find(
       (s) => (s.growth_stage || "").toLowerCase() === String(g.growthStage ?? "").toLowerCase(),
     );
+    // 2026-12-20: under a regional stage calendar, a guideline row written for a stage that
+    // calendar leaves out belongs to another region's crop. It is not placed by its generic day.
+    if (regionalCalendar && !namedStage && String(g.growthStage ?? "").trim()) {
+      gaps.push(`irrigation_row_stage_not_in_regional_calendar:${g.growthStage}`);
+      continue;
+    }
     const stage = namedStage || stageForDas(stages, g.dasStart, transplantOffset);
     // 2026-11-13: a guideline row names its growth stage; its water belongs to THAT stage's window
     // on this crop's own calendar (variety-scaled stage graph). The row's generic DAS range is kept

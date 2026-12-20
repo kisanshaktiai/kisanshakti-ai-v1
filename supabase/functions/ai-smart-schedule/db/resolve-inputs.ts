@@ -1,4 +1,9 @@
 // CHANGE LOG
+// 2026-12-20 — SOWING WINDOW: new ResolvedInputs.sowingSeason / sowingClass / sowingBeyondLastWindow,
+//   from the crop's approved published sowing windows (crop_sowing_window) for the land's state,
+//   method and water regime (generator/sowing-window.ts). Never guessed: no window data, or a date
+//   that fits no rule, leaves them null and records a gap. Used to select the dose written for
+//   that sowing class and the region's own stage calendar.
 // 2026-12-20 — WATER REGIME: new ResolvedInputs.waterRegime ("irrigated" | "rainfed" | null), read
 //   from the land's own water source (lands.water_source) through the water_sources master
 //   (value -> is_irrigated). Never guessed: a land with no water source, or one whose value is not
@@ -45,6 +50,7 @@
 // 2026-08-25 18:55 UTC — P0-2B: resolveCrop now delegates to the SHARED DB-backed
 //   canonical crop resolver (_shared/crop-resolver.ts) so the weather derive pipeline
 //   and the schedule resolver use ONE lookup algorithm (crops SSOT + crop_synonyms).
+import { classifySowingWindow, type SowingWindowResult, type SowingWindowRow } from "../generator/sowing-window.ts";
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.57.2";
 import { resolveCropCanonical } from "../../_shared/crop-resolver.ts";
 
@@ -72,6 +78,12 @@ export interface ResolvedInputs {
   soilTestId: string | null;
   /** The land's water regime from lands.water_source -> water_sources.is_irrigated; null when not known. */
   waterRegime?: "irrigated" | "rainfed" | null;
+  /** Season of the published sowing window the crop belongs to; null when not known. */
+  sowingSeason?: string | null;
+  /** Sowing class the crop is managed under ("early" | "timely" | "late"); null when not known. */
+  sowingClass?: string | null;
+  /** True when the crop was sown after the last published window ended. */
+  sowingBeyondLastWindow?: boolean;
   sowingDate: string | null;
   transplantDate: string | null;
   /** Farmer's app language — carried so DB-backed labels are read in that language. */
@@ -455,6 +467,25 @@ export async function resolveInputs(
   }
   if (!waterRegime) gaps.push("water_regime_unknown");
 
+  // Sowing window: where the sowing date falls in the crop's published windows (never assumed).
+  const sowingDate = params.sowingDate || (land?.planting_date as string) || (land?.cultivation_date as string) || null;
+  const transplantDate = params.transplantDate || (land?.transplant_date as string) || null;
+  let sowingWindow: SowingWindowResult | null = null;
+  if (cropCode) {
+    const { data: windows } = await supabase
+      .from("crop_sowing_window")
+      .select("id, cultivation_method, region_code, season, window_class, water_regime, window_event, start_month, start_day, end_month, end_day")
+      .ilike("crop_code", cropCode)
+      .eq("review_status", "approved")
+      .eq("is_active", true);
+    sowingWindow = classifySowingWindow((windows || []) as SowingWindowRow[], {
+      regionCode, waterRegime, sowingDate, transplantDate,
+      methodCodes: [cultivationMethod, stageClockMethod].filter((m): m is string => !!m && m !== AMBIGUOUS_CULTIVATION_METHOD),
+    });
+    gaps.push(...sowingWindow.gaps);
+    if (sowingWindow.row) provenance.sowing_window = { table: "crop_sowing_window", source: `${sowingWindow.event}:${sowingWindow.season}:${sowingWindow.windowClass}` };
+  }
+
   return {
     cropCode,
     cropId: (cropRow.id as string) || null,
@@ -474,9 +505,12 @@ export async function resolveInputs(
     soilFertilityClass,
     soilTestId,
     waterRegime,
+    sowingSeason: sowingWindow?.season ?? null,
+    sowingClass: sowingWindow?.effectiveClass ?? null,
+    sowingBeyondLastWindow: sowingWindow?.beyondLastWindow ?? false,
     farmingPolicy: params.farmingType ? String(params.farmingType) : null,
-    sowingDate: params.sowingDate || (land?.planting_date as string) || (land?.cultivation_date as string) || null,
-    transplantDate: params.transplantDate || (land?.transplant_date as string) || null,
+    sowingDate,
+    transplantDate,
     gaps,
     provenance,
   };
