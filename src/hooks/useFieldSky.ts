@@ -89,7 +89,9 @@ export interface FieldSky {
   sky: { state: SkyState; ageDays: number | null; cloudPct: number | null; fieldSeenPct: number | null; evidence: string | null; epc: number | null; purity: number | null };
   /** "where to check" quarters from the pipeline (ndvi_data.metadata.zones): growth and, independently, moisture */
   zone: { level: 'none' | 'watch' | 'check'; quarter: Quarter | null; pattern: string | null; reason: string | null;
-          water: { level: 'none' | 'watch' | 'check'; quarter: Quarter | null } };
+          water: { level: 'none' | 'watch' | 'check'; quarter: Quarter | null };
+          /** each quarter's own greenness (NDVI) and canopy moisture (NDMI) on the newest pass, as the pipeline stored them; null when the field is too small to split */
+          quarters: Record<Quarter, { ndvi: number | null; ndmi: number | null }> | null };
   /** every dated image per layer (newest first) with the bounds the pipeline wrote — drives the map */
   layerFrames: { vigour: LayerFrame[]; moisture: LayerFrame[]; standing: LayerFrame[] };
   stage: { state: StageState; das: number | null; stageCode: string | null; stageName: string | null; expectedMin: number | null; expectedMax: number | null; sowingDate: string | null; cropCode: string | null;
@@ -331,8 +333,11 @@ export function useFieldSky(landId: string | null, reloadKey = 0): FieldSky {
         const lv = z?.level === 'watch' || z?.level === 'check' ? (z.level as 'watch' | 'check') : 'none';
         const w = (z?.water ?? null) as Record<string, unknown> | null;
         const wl = w?.level === 'watch' || w?.level === 'check' ? (w.level as 'watch' | 'check') : 'none';
+        const qs = (z?.quarters ?? null) as Record<string, Record<string, unknown>> | null;
+        const one = (q: Quarter) => ({ ndvi: n(qs?.[q]?.ndvi), ndmi: n(qs?.[q]?.ndmi) });
+        const quarters = qs && (['NE', 'NW', 'SE', 'SW'] as Quarter[]).every((q) => n(qs[q]?.ndvi) != null) ? { NE: one('NE'), NW: one('NW'), SE: one('SE'), SW: one('SW') } : null;
         return { level: lv, quarter: lv === 'none' ? null : asQuarter(z?.weakest), pattern: typeof z?.pattern === 'string' ? z.pattern : null, reason: typeof z?.reason === 'string' ? z.reason : null,
-                 water: { level: wl, quarter: wl === 'none' ? null : asQuarter(w?.weakest) } };
+                 water: { level: wl, quarter: wl === 'none' ? null : asQuarter(w?.weakest) }, quarters };
       })(),
       layerFrames: {
         vigour: (history || []).flatMap((h): LayerFrame[] => {

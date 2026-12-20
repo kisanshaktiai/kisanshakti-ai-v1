@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle, ArrowRight, CalendarCheck, CloudRain, Droplet, MessageCircleQuestion, Plus, Tractor, Volume2, VolumeX } from 'lucide-react';
+import { AlertTriangle, ArrowRight, CalendarCheck, CloudRain, Droplet, MessageCircleQuestion, Plus, ScanSearch, Tractor, Volume2, VolumeX } from 'lucide-react';
 import { useLands } from '@/hooks/useLands';
 import { useFeatures } from '@/hooks/useFeatures';
 import { useWeather } from '@/hooks/useWeather';
@@ -14,6 +14,8 @@ import { useMinuteTick } from '@/hooks/useMinuteTick';
 import { FieldScene, type FieldPin } from '@/living/FieldScene';
 import { normaliseRing, ringFromBoundary, sunProgress } from '@/living/fieldGeometry';
 import { chooseBrief, topAlert, type BriefTone } from '@/living/fieldBrief';
+import { fieldLook } from '@/living/fieldLook';
+import { resolveCrop } from '@/lib/cropNames';
 import { useTodayTasks } from '@/living/useTodayTasks';
 import { LandBar } from '@/living/LandBar';
 import { useChosenLand } from '@/living/useChosenLand';
@@ -110,6 +112,13 @@ export default function FieldHome() {
   if (tasks.length) pins.push({ key: 'tasks', icon: CalendarCheck, tone: 'do', label: t('living.pins.tasks', { count: tasks.length }), onSelect: () => navigate('/app/schedule') });
   if (alerts.length) pins.push({ key: 'alerts', icon: AlertTriangle, tone: brief.kind === 'alert' && brief.tone === 'stop' ? 'stop' : 'warn', label: t('living.pins.alerts', { count: alerts.length }), onSelect: () => navigate('/app/proactive-alerts') });
 
+  // Places the satellite pipeline says to look at stand on that quarter of the field and open the satellite page.
+  if (sky.cropActive && sky.zone.level !== 'none' && sky.zone.quarter) pins.push({ key: 'zone', icon: ScanSearch, tone: sky.zone.level === 'check' ? 'stop' : 'warn', label: t('living.scene.check_here'), at: sky.zone.quarter, onSelect: () => navigate(land ? `/app/lands/${land.id}/ndvi` : '/app/ndvi') });
+  if (sky.cropActive && sky.zone.water.level !== 'none' && sky.zone.water.quarter && sky.zone.water.quarter !== sky.zone.quarter) pins.push({ key: 'zone-water', icon: Droplet, tone: 'warn', label: t('living.scene.dry_here'), at: sky.zone.water.quarter, onSelect: () => navigate(land ? `/app/lands/${land.id}/ndvi` : '/app/ndvi') });
+  // The block's colours from the newest clear satellite reading, and the plant drawn the way this crop is built.
+  const look = useMemo(() => fieldLook(sky), [sky]);
+  const plantForm = (resolveCrop(land?.current_crop, land?.current_crop_id)?.metadata as { plant_form?: string } | null | undefined)?.plant_form ?? null;
+
   const farmServicesOn = useFarmServicesFlag();
   const { features } = useFeatures();
   // Ask about this field: opens the chat on the chosen land. With `question`, that question is sent on arrival.
@@ -157,6 +166,10 @@ export default function FieldHome() {
           stageLabel={sky.cropActive && sky.stage.das != null ? t('living.scene.day', { day: sky.stage.das }) : null}
           waterLabel={irrigationNeeded == null ? null : t(irrigationNeeded ? 'living.scene.water_low' : 'living.scene.water_ok')}
           ariaLabel={t('living.scene.label', { land: landLabel })}
+          plantForm={sky.cropActive ? plantForm : null}
+          look={look}
+          onFieldSelect={land ? () => navigate(land ? `/app/lands/${land.id}/ndvi` : '/app/ndvi') : undefined}
+          fieldSelectLabel={t('living.scene.open_satellite')}
         />
       </div>
 

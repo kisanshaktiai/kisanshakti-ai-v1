@@ -60,6 +60,10 @@ export function insideRing(ring: Pt[], x: number, y: number): boolean {
 const f = (n: number) => n.toFixed(1);
 const poly = (pts: Pt[]) => pts.map((p) => `${f(p.x)},${f(p.y)}`).join(' ');
 
+/** The four quarters the satellite pipeline reports a field in (north-up, split at the field's centre). */
+export type FieldQuarter = 'NE' | 'NW' | 'SE' | 'SW';
+export const FIELD_QUARTERS: FieldQuarter[] = ['NW', 'NE', 'SW', 'SE'];
+
 export interface SlabSide { soil: string; water: string | null; waterLine: [Pt, Pt] | null; facingLeft: boolean }
 export interface Slab {
   /** left edge, right edge and lowest drawn point of the block, in scene units */
@@ -68,6 +72,10 @@ export interface Slab {
   sides: SlabSide[];
   rows: Array<[Pt, Pt]>;
   plants: Pt[];
+  /** the quarter each plant stands in, same order as `plants` */
+  plantQuarters: FieldQuarter[];
+  /** each quarter as a screen polygon (to be clipped to `top`) and a point inside the field in that quarter */
+  quarters: Record<FieldQuarter, { area: string; anchor: Pt }>;
   /** screen points on the field where pins stand, most central first */
   anchors: Pt[];
   /** screen point at the lowest corner of the block, for the moisture label */
@@ -91,19 +99,38 @@ export function buildSlab(ring: Pt[], waterFraction: number | null): Slab {
     };
   });
 
+  const cx = ring.reduce((s, p) => s + p.x, 0) / ring.length;
+  const cy = ring.reduce((s, p) => s + p.y, 0) / ring.length;
+  const quarterOf = (x: number, y: number): FieldQuarter => `${y < cy ? 'N' : 'S'}${x > cx ? 'E' : 'W'}` as FieldQuarter;
+
   const rows: Array<[Pt, Pt]> = [];
-  const plants: Pt[] = [];
+  const stood: Array<{ at: Pt; q: FieldQuarter }> = [];
+  const sums: Record<FieldQuarter, { x: number; y: number; n: number }> = { NE: { x: 0, y: 0, n: 0 }, NW: { x: 0, y: 0, n: 0 }, SE: { x: 0, y: 0, n: 0 }, SW: { x: 0, y: 0, n: 0 } };
   for (let y = 0.06; y < 1; y += 0.105) {
     rows.push([project({ x: -0.1, y }), project({ x: 1.1, y })]);
     for (let x = 0.04; x < 1; x += 0.066) {
       const py = y + 0.05;
-      if (insideRing(ring, x, py) && insideRing(ring, x + 0.02, py) && insideRing(ring, x - 0.02, py)) plants.push(project({ x, y: py }));
+      if (insideRing(ring, x, py) && insideRing(ring, x + 0.02, py) && insideRing(ring, x - 0.02, py)) {
+        const q = quarterOf(x, py);
+        stood.push({ at: project({ x, y: py }), q });
+        sums[q].x += x; sums[q].y += py; sums[q].n += 1;
+      }
     }
   }
-  plants.sort((p1, p2) => p1.y - p2.y);
+  stood.sort((p1, p2) => p1.at.y - p2.at.y);
+  const plants = stood.map((p) => p.at);
+  const plantQuarters = stood.map((p) => p.q);
 
-  const cx = ring.reduce((s, p) => s + p.x, 0) / ring.length;
-  const cy = ring.reduce((s, p) => s + p.y, 0) / ring.length;
+  // Each quarter: its side of the centre lines (wider than the field; the drawing clips it to the field's top)
+  // and the middle of the plants that stand in it, where a "look here" pin is placed.
+  const span = (q: FieldQuarter) => ({ x0: q[1] === 'W' ? -0.3 : cx, x1: q[1] === 'W' ? cx : 1.3, y0: q[0] === 'N' ? -0.3 : cy, y1: q[0] === 'N' ? cy : 1.3 });
+  const quarters = Object.fromEntries(FIELD_QUARTERS.map((q) => {
+    const b = span(q);
+    const area = poly([{ x: b.x0, y: b.y0 }, { x: b.x1, y: b.y0 }, { x: b.x1, y: b.y1 }, { x: b.x0, y: b.y1 }].map((c) => project(c)));
+    const anchor = sums[q].n ? project({ x: sums[q].x / sums[q].n, y: sums[q].y / sums[q].n }) : project({ x: cx, y: cy });
+    return [q, { area, anchor }];
+  })) as Slab['quarters'];
+
   const candidates: Pt[] = [
     { x: cx - 0.17, y: cy - 0.1 }, { x: cx + 0.2, y: cy + 0.14 }, { x: cx, y: cy },
   ].filter((p) => insideRing(ring, p.x, p.y));
@@ -112,7 +139,7 @@ export function buildSlab(ring: Pt[], waterFraction: number | null): Slab {
   const lowest = P.reduce((m, p) => (p.y > m.y ? p : m), P[0]);
   const pxs = P.map((p) => p.x);
   const bounds = { minX: Math.min(...pxs), maxX: Math.max(...pxs), bottom: lowest.y + SLAB_DEPTH };
-  return { top: poly(P), sides, rows, plants, anchors, lowest: { x: lowest.x, y: lowest.y + SLAB_DEPTH }, bounds };
+  return { top: poly(P), sides, rows, plants, plantQuarters, quarters, anchors, lowest: { x: lowest.x, y: lowest.y + SLAB_DEPTH }, bounds };
 }
 
 /** Where the sun is on its path: 0 at sunrise, 1 at sunset, null before sunrise, after sunset or when the times are unknown. */

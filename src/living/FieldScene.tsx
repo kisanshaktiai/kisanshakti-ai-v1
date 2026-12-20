@@ -1,10 +1,13 @@
 import { memo, useMemo } from 'react';
 import type { LucideIcon } from 'lucide-react';
-import { buildSlab, DEFAULT_RING, SCENE_H, SCENE_W, sunPoint, type Pt } from './fieldGeometry';
+import { buildSlab, DEFAULT_RING, FIELD_QUARTERS, SCENE_H, SCENE_W, sunPoint, type FieldQuarter, type Pt } from './fieldGeometry';
+import type { FieldLook } from './fieldLook';
 import { SunDisc } from './SunDisc';
 import { sunLook } from './sunLook';
 
-export interface FieldPin { key: string; icon: LucideIcon; tone: 'do' | 'warn' | 'stop'; label: string; onSelect: () => void }
+export interface FieldPin { key: string; icon: LucideIcon; tone: 'do' | 'warn' | 'stop'; label: string; onSelect: () => void;
+  /** stands in this quarter of the field (a place the satellite says to look at) instead of near the middle */
+  at?: FieldQuarter }
 
 interface FieldSceneProps {
   /** boundary in the unit square (normaliseRing), or null to draw a plain plot */
@@ -29,7 +32,49 @@ interface FieldSceneProps {
   stageLabel: string | null;
   waterLabel: string | null;
   ariaLabel: string;
+  /** how this kind of crop is built (crops.metadata.plant_form); unknown or missing draws the single upright plant */
+  plantForm?: string | null;
+  /** colours from the newest satellite reading (fieldLook); null keeps the plain crop green */
+  look?: FieldLook | null;
+  /** opens the satellite page when the field itself is tapped */
+  onFieldSelect?: () => void;
+  fieldSelectLabel?: string;
 }
+
+/**
+ * One plant of the row, drawn by how that kind of crop is built. Drawing instructions only: no crop is named
+ * here; the crops table says which form a crop has. `h` is the plant's drawn height for the stage reached.
+ */
+function plantGlyph(form: string | null | undefined, x: number, y: number, h: number): { d: string; dots: Array<[number, number, number]>; width: number } {
+  const n = (v: number) => v.toFixed(1);
+  switch (form) {
+    case 'clump_grass':
+      return { width: 1.8, dots: [], d: [[-5, 1], [0, 1.08], [5, 1], [-8, 0.62], [8, 0.62]].map(([dx, k]) => `M${n(x)} ${n(y)} q${n(dx * 0.15)} ${n(-h * k * 0.6)} ${n(dx)} ${n(-h * k)}`).join(' ') };
+    case 'tall_cane': {
+      const H = h * 1.4;
+      const cane = (cx: number, top: number) => `M${n(cx)} ${n(y)} V${n(y - top)} M${n(cx)} ${n(y - top)} q-6 -5 -9 2 M${n(cx)} ${n(y - top)} q6 -5 9 2 M${n(cx)} ${n(y - top)} q1 ${n(-H * 0.18)} 3 ${n(-H * 0.26)}`;
+      return { width: 2.2, dots: [], d: `${cane(x - 2.5, H * 0.74)} ${cane(x + 2.5, H * 0.62)}` };
+    }
+    case 'bushy_broadleaf': {
+      const r = Math.max(2, h * 0.2);
+      return { width: 2, d: `M${n(x)} ${n(y)} v${n(-h * 0.55)}`, dots: [[x - r * 1.5, y - h * 0.5, r], [x + r * 1.5, y - h * 0.55, r], [x, y - h * 0.82, r * 1.1]] };
+    }
+    case 'rosette':
+      return { width: 2.4, dots: [], d: [[-9, 0.3], [9, 0.3], [-4, 0.5], [4, 0.5]].map(([dx, k]) => `M${n(x)} ${n(y)} q${n(dx * 0.6)} ${n(-h * k * 0.3)} ${n(dx)} ${n(-h * k)}`).join(' ') };
+    case 'trailing_vine': {
+      const r = Math.max(1.8, h * 0.13);
+      return { width: 1.8, d: `M${n(x - 10)} ${n(y - 1)} q5 ${n(-h * 0.3)} 10 0 q5 ${n(h * 0.25)} 10 -1`, dots: [[x - 5, y - h * 0.22, r], [x + 6, y - 1, r]] };
+    }
+    case 'tree': {
+      const H = h * 1.25;
+      return { width: 3, d: `M${n(x)} ${n(y)} v${n(-H * 0.6)}`, dots: [[x, y - H * 0.95, H * 0.42]] };
+    }
+    default:
+      return { width: 2.4, dots: [], d: `M${n(x)} ${n(y)} v${n(-h)} M${n(x)} ${n(y - h * 0.55)} q-6 -3 -7 -9 M${n(x)} ${n(y - h * 0.7)} q6 -3 7 -9` };
+  }
+}
+/** Trees stand far apart: only every third place of the row holds one. */
+const PLACE_STEP: Record<string, number> = { tree: 3 };
 
 /** First scene row drawn when the sky is left out (the block's highest possible point is 139). */
 const LAND_ONLY_TOP = 118;
@@ -42,14 +87,27 @@ const TONE_PILL: Record<FieldPin['tone'], string> = {
 };
 
 /** The farmer's field as a tilted block: crop on top, soil and water on the edge, sky above. Static SVG, no animation. */
-export const FieldScene = memo(function FieldScene({ ring, stageProgress, irrigationNeeded, sun, night = false, cloudy, cloudCover = null, mirrorSky = false, showSunPath = true, raining, pins, stageLabel, waterLabel, ariaLabel }: FieldSceneProps) {
+export const FieldScene = memo(function FieldScene({ ring, stageProgress, irrigationNeeded, sun, night = false, cloudy, cloudCover = null, mirrorSky = false, showSunPath = true, raining, pins, stageLabel, waterLabel, ariaLabel, plantForm = null, look = null, onFieldSelect, fieldSelectLabel }: FieldSceneProps) {
   const slab = useMemo(
     () => buildSlab(ring ?? DEFAULT_RING, irrigationNeeded == null ? null : irrigationNeeded ? 0.22 : 0.7),
     [ring, irrigationNeeded],
   );
   const plantHeight = stageProgress == null ? 0 : 6 + Math.max(0, Math.min(1, stageProgress)) * 16;
   const sunAt = sun == null ? null : sunPoint(sun);
-  const shown = pins.slice(0, slab.anchors.length);
+  // A pin with a quarter stands in that quarter; the others take the middle places in order.
+  // The middle places furthest from a quarter pin are used first, so two pins do not stand on each other.
+  const taken = pins.filter((pin) => pin.at).map((pin) => slab.quarters[pin.at!].anchor);
+  const near = (a: Pt) => (taken.length ? Math.min(...taken.map((q) => Math.hypot(q.x - a.x, q.y - a.y))) : 0);
+  const free = taken.length ? [...slab.anchors].sort((a1, a2) => near(a2) - near(a1)) : slab.anchors;
+  let nextAnchor = 0;
+  const shown = pins.flatMap((pin, i) => {
+    if (pin.at) return [{ pin, a: slab.quarters[pin.at].anchor, stem: 22 }];
+    if (nextAnchor >= free.length) return [];
+    return [{ pin, a: free[nextAnchor++], stem: i === 0 ? 34 : 26 }];
+  });
+  const step = PLACE_STEP[plantForm ?? ''] ?? 1;
+  // On a satellite-coloured field the plants take a lighter shade of the ground they stand on.
+  const plantColour = (q: FieldQuarter) => (look ? `color-mix(in srgb, hsl(var(--card)) 46%, ${look.quarters?.[q] ?? look.whole})` : 'hsl(var(--accent))');
   // Without the day's sky the picture starts just above the block, so the field fills its frame.
   const y0 = showSunPath ? 0 : LAND_ONLY_TOP;
   const viewH = SCENE_H - y0;
@@ -92,19 +150,27 @@ export const FieldScene = memo(function FieldScene({ ring, stageProgress, irriga
             {s.waterLine && <path d={`M${s.waterLine[0].x.toFixed(1)} ${s.waterLine[0].y.toFixed(1)} L${s.waterLine[1].x.toFixed(1)} ${s.waterLine[1].y.toFixed(1)}`} stroke="hsl(var(--card) / 0.7)" strokeWidth="1.5" strokeDasharray="3 4" />}
           </g>
         ))}
-        <polygon points={slab.top} fill="hsl(var(--primary))" stroke="hsl(var(--primary-variant, var(--primary)))" strokeWidth="2" strokeLinejoin="round" />
+        <polygon points={slab.top} fill="hsl(var(--primary))" style={look ? { fill: look.whole } : undefined} stroke="hsl(var(--primary-variant, var(--primary)))" strokeWidth="2" strokeLinejoin="round" />
         <clipPath id="lf-field-top"><polygon points={slab.top} /></clipPath>
         <g clipPath="url(#lf-field-top)">
-          {slab.rows.map(([a, b], i) => <path key={i} d={`M${a.x.toFixed(1)} ${a.y.toFixed(1)} L${b.x.toFixed(1)} ${b.y.toFixed(1)}`} stroke="hsl(var(--primary-variant, var(--primary)) / 0.9)" strokeWidth="5" />)}
+          {/* each quarter in the colour of its own satellite reading */}
+          {look?.quarters && FIELD_QUARTERS.map((q) => <polygon key={q} points={slab.quarters[q].area} style={{ fill: look.quarters![q] }} />)}
+          {slab.rows.map(([a, b], i) => <path key={i} d={`M${a.x.toFixed(1)} ${a.y.toFixed(1)} L${b.x.toFixed(1)} ${b.y.toFixed(1)}`} stroke={look ? 'hsl(var(--foreground) / 0.16)' : 'hsl(var(--primary-variant, var(--primary)) / 0.9)'} strokeWidth="5" />)}
         </g>
-        {plantHeight > 0 && slab.plants.map((p, i) => (
-          <path key={i} fill="none" stroke="hsl(var(--accent))" strokeWidth="2.4" strokeLinecap="round"
-            d={`M${p.x.toFixed(1)} ${p.y.toFixed(1)} v${(-plantHeight).toFixed(1)} M${p.x.toFixed(1)} ${(p.y - plantHeight * 0.55).toFixed(1)} q-6 -3 -7 -9 M${p.x.toFixed(1)} ${(p.y - plantHeight * 0.7).toFixed(1)} q6 -3 7 -9`} />
-        ))}
+        {look && <polygon points={slab.top} fill="none" stroke="hsl(var(--foreground) / 0.3)" strokeWidth="2" strokeLinejoin="round" />}
+        {plantHeight > 0 && slab.plants.map((p, i) => {
+          if (i % step !== 0) return null;
+          const g = plantGlyph(plantForm, p.x, p.y, plantHeight);
+          const colour = plantColour(slab.plantQuarters[i]);
+          return (
+            <g key={i} style={{ stroke: colour, fill: colour }}>
+              <path fill="none" strokeWidth={g.width} strokeLinecap="round" d={g.d} />
+              {g.dots.map(([cx, cy, r], k) => <circle key={k} cx={cx.toFixed(1)} cy={cy.toFixed(1)} r={r.toFixed(1)} stroke="none" />)}
+            </g>
+          );
+        })}
 
-        {shown.map((pin, i) => {
-          const a = slab.anchors[i];
-          const stem = i === 0 ? 34 : 26;
+        {shown.map(({ pin, a, stem }) => {
           const Icon = pin.icon;
           return (
             <g key={pin.key}>
@@ -117,9 +183,11 @@ export const FieldScene = memo(function FieldScene({ ring, stageProgress, irriga
         })}
       </svg>
 
-      {shown.map((pin, i) => {
-        const a = slab.anchors[i];
-        const stem = i === 0 ? 34 : 26;
+      {onFieldSelect && (
+        <button type="button" onClick={onFieldSelect} aria-label={fieldSelectLabel} className="lf-at"
+          style={{ left: pct(slab.bounds.minX, SCENE_W), top: top(slab.bounds.bottom - 150), width: pct(slab.bounds.maxX - slab.bounds.minX, SCENE_W), height: pct(150, viewH), transform: 'none', background: 'transparent' }} />
+      )}
+      {shown.map(({ pin, a, stem }) => {
         return (
           <button key={pin.key} type="button" onClick={pin.onSelect} className="lf-at" style={{ left: pct(a.x, SCENE_W), top: top(a.y - stem - 30), minWidth: 'var(--lf-tap)', minHeight: 'var(--lf-tap)', display: 'grid', placeItems: 'start center' }}>
             <span className={`lf-pill lf-pill-sm ${TONE_PILL[pin.tone]}`} style={{ transform: 'translateY(-70%)', maxWidth: '40vw', overflow: 'hidden', textOverflow: 'ellipsis' }}>{pin.label}</span>
