@@ -32,6 +32,16 @@
  * crop. The class of the sowing date (generator/sowing-window.ts) is ranked exactly like the water
  * regime, one level below it: the row written for the crop's own sowing class, then a row that
  * names no class, then (reported) a row written for another class.
+ *
+ * 2026-12-20 — season and variety. Some crops have a dose per planting season (sugarcane in
+ * Maharashtra: adsali, pre-seasonal and suru) and a separate dose for one variety (25 per cent
+ * more for one sugarcane variety). Both use the same three levels as the water regime:
+ *  - season: a context that names a season of the DB season vocabulary (scope_vocabulary) —
+ *    ranked below the water regime and above the variety, so a dose of another season is never
+ *    preferred because it happens to be written for the land's variety;
+ *  - variety: fertilizer_recommendation_master.variety_id against the schedule's variety.
+ * A row of another season or another variety is used only when the crop has nothing else, and
+ * is then reported. Nothing here is crop-specific.
  */
 
 export interface FertilizerRow {
@@ -57,6 +67,12 @@ export interface FertilizerSelectionContext {
   waterRegime?: string | null;
   /** The class of the sowing date ("early" | "timely" | "late"), or null when it is not known. */
   sowingClass?: string | null;
+  /** The season of the crop's sowing window (a scope_vocabulary season code), or null when not known. */
+  season?: string | null;
+  /** Every season code of the DB season vocabulary (scope_vocabulary, domain season). */
+  seasonVocabulary?: string[];
+  /** The schedule's variety (master_products id), or null. */
+  varietyId?: string | null;
 }
 
 export type FertilizerBasis = "soil_test_class_matched" | "state_recommended_dose";
@@ -131,6 +147,22 @@ export function namedSowingClasses(row: FertilizerRow): string[] {
   return [...out];
 }
 
+/** Season codes of the DB vocabulary that the row's context text names (the wildcard is not a season). */
+export function namedSeasons(row: FertilizerRow, seasonVocabulary: string[] | undefined): string[] {
+  const context = words(row.cultivation_context);
+  if (!context) return [];
+  const codes = [...new Set((seasonVocabulary ?? []).map(norm).filter((c) => c && c !== "all"))]
+    // Longest first, so "late kharif" is not also read as "kharif".
+    .sort((a, b) => b.length - a.length);
+  const out: string[] = [];
+  let rest = ` ${context} `;
+  for (const code of codes) {
+    const phrase = ` ${words(code)} `;
+    if (rest.includes(phrase)) { out.push(code); rest = rest.split(phrase).join(" | "); }
+  }
+  return out;
+}
+
 export function contextVerdict(row: FertilizerRow, ctx: FertilizerSelectionContext): "conflict" | "match" | "neutral" {
   const context = words(row.cultivation_context);
   if (!context) return "neutral";
@@ -153,18 +185,23 @@ export function selectFertilizerRow<R extends FertilizerRow>(
   const landClass = normalizeFertilityClass(ctx.soilFertilityClass);
   const candidates = rows
     .filter((r) => !norm(r.region_code) || (!!region && norm(r.region_code) === region))
-    .map((r) => ({ row: r, verdict: contextVerdict(r, ctx), rowClass: normalizeFertilityClass(r.soil_fertility_class), regimes: namedWaterRegimes(r), sowingClasses: namedSowingClasses(r) }))
+    .map((r) => ({ row: r, verdict: contextVerdict(r, ctx), rowClass: normalizeFertilityClass(r.soil_fertility_class), regimes: namedWaterRegimes(r), sowingClasses: namedSowingClasses(r), seasons: namedSeasons(r, ctx.seasonVocabulary), variety: norm(r.variety_id) }))
     .filter((c) => c.verdict !== "conflict");
   if (!candidates.length) return null;
 
   const regime = normalizeWaterRegime(ctx.waterRegime);
   const sowingClass = norm(ctx.sowingClass);
+  const season = norm(ctx.season);
+  const variety = norm(ctx.varietyId);
   const rank = (c: typeof candidates[number]) =>
-    (landClass && c.rowClass === landClass ? 128 : 0) +
+    (landClass && c.rowClass === landClass ? 2048 : 0) +
     // A row written for the land's own water regime outranks a row that names none, which
     // outranks a row written for the other regime. With the regime unknown, the row that names
     // none is the general one.
-    (regime ? (c.regimes.includes(regime) ? 64 : c.regimes.length ? 0 : 32) : (c.regimes.length ? 0 : 64)) +
+    (regime ? (c.regimes.includes(regime) ? 1024 : c.regimes.length ? 0 : 512) : (c.regimes.length ? 0 : 1024)) +
+    // The same three levels for the season, then for the variety.
+    (season ? (c.seasons.includes(season) ? 256 : c.seasons.length ? 0 : 128) : (c.seasons.length ? 0 : 256)) +
+    (variety ? (c.variety === variety ? 64 : c.variety ? 0 : 32) : (c.variety ? 0 : 64)) +
     // The same three levels for the class of the sowing date, one level below the water regime.
     (sowingClass ? (c.sowingClasses.includes(sowingClass) ? 16 : c.sowingClasses.length ? 0 : 8) : (c.sowingClasses.length ? 0 : 16)) +
     (c.verdict === "match" ? 4 : 0) +
@@ -177,12 +214,18 @@ export function selectFertilizerRow<R extends FertilizerRow>(
   const tied = ordered.filter((c) => rank(c) === rank(best));
   // Regime unknown and the best rows are written for different regimes: the dose is not guessed.
   if (!regime && new Set(tied.map((c) => [...c.regimes].sort().join("+"))).size > 1) return null;
+  // The same for the season: not known, and the best rows are written for different seasons.
+  if (!season && new Set(tied.map((c) => [...c.seasons].sort().join("+"))).size > 1) return null;
 
   const gaps: string[] = [];
   if (regime && best.regimes.length && !best.regimes.includes(regime))
     gaps.push(`fertilizer_dose_written_for_other_water_regime:${best.regimes.join("+")}->${regime}`);
   if (sowingClass && best.sowingClasses.length && !best.sowingClasses.includes(sowingClass))
     gaps.push(`fertilizer_dose_written_for_other_sowing_class:${best.sowingClasses.join("+")}->${sowingClass}`);
+  if (season && best.seasons.length && !best.seasons.includes(season))
+    gaps.push(`fertilizer_dose_written_for_other_season:${best.seasons.join("+")}->${season}`);
+  if (best.variety && best.variety !== variety)
+    gaps.push(`fertilizer_dose_written_for_other_variety:${best.variety}`);
   const dose = (r: FertilizerRow) => [r.n_kg_ha, r.p2o5_kg_ha, r.k2o_kg_ha].map((v) => String(v ?? "")).join(":");
   if (new Set(tied.map((c) => dose(c.row))).size > 1) gaps.push(`fertilizer_rows_tied_selected_by_row_id:${tied.length}`);
   const classMatched = !!landClass && best.rowClass === landClass;

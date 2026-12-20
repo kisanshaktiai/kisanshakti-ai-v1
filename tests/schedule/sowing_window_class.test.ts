@@ -64,10 +64,24 @@ describe("sowing date outside every published window", () => {
     // A crop with one window only (no late class printed) is also "after the last window".
     expect(classifySowingWindow(millet, ctx("2026-11-09"))).toMatchObject({ effectiveClass: "late", beyondLastWindow: true, season: "rabi" });
   });
-  it("sown before a window opens: nothing is inferred", () => {
+  it("sown before a window opens: no class is inferred; the season is that of the nearer window", () => {
     const r = classifySowingWindow(cereal, ctx("2026-10-25"));
-    expect(r).toMatchObject({ status: "outside", windowClass: null, effectiveClass: null, beyondLastWindow: false, season: null });
+    expect(r).toMatchObject({ status: "outside", windowClass: null, effectiveClass: null, beyondLastWindow: false, season: "rabi" });
     expect(r.before).toEqual({ season: "rabi", windowClass: "timely", days: 7 });
+  });
+  it("a crop with several planting seasons: a date between two seasons belongs to the nearer one", () => {
+    // Planting seasons shaped like a long-duration cash crop: 15 Jul-15 Aug, 15 Oct-30 Nov, 15 Dec-15 Feb.
+    const cash = [
+      w({ id: "a", cultivation_method: "sett_planted", season: "adsali", window_event: "planting", start_month: 7, start_day: 15, end_month: 8, end_day: 15 }),
+      w({ id: "p", cultivation_method: "sett_planted", season: "pre_seasonal", window_event: "planting", start_month: 10, start_day: 15, end_month: 11, end_day: 30 }),
+      w({ id: "s", cultivation_method: "sett_planted", season: "suru", window_event: "planting", start_month: 12, start_day: 15, end_month: 2, end_day: 15 }),
+    ];
+    const c = (d: string) => classifySowingWindow(cash, ctx(d, { methodCodes: ["sett_planted"] }));
+    expect(c("2025-12-30")).toMatchObject({ status: "inside", season: "suru" });
+    expect(c("2026-02-10")).toMatchObject({ status: "inside", season: "suru" });
+    expect(c("2025-12-11")).toMatchObject({ status: "outside", season: "suru", effectiveClass: null, beyondLastWindow: false });
+    expect(c("2025-12-03")).toMatchObject({ status: "outside", season: "pre_seasonal", effectiveClass: "late", beyondLastWindow: true });
+    expect(c("2026-07-20")).toMatchObject({ status: "inside", season: "adsali" });
   });
   it("inside a window the managed class is the window's own class", () => {
     expect(classifySowingWindow(cereal, ctx("2026-11-20"))).toMatchObject({ windowClass: "late", effectiveClass: "late", beyondLastWindow: false });
