@@ -16,6 +16,7 @@ import { normaliseRing, ringFromBoundary, sunProgress } from '@/living/fieldGeom
 import { chooseBrief, topAlert, type BriefTone } from '@/living/fieldBrief';
 import { fieldLook } from '@/living/fieldLook';
 import { resolveCrop } from '@/lib/cropNames';
+import { useCropNames } from '@/hooks/useCropNames';
 import { useTodayTasks } from '@/living/useTodayTasks';
 import { LandBar } from '@/living/LandBar';
 import { useChosenLand } from '@/living/useChosenLand';
@@ -117,6 +118,8 @@ export default function FieldHome() {
   if (sky.cropActive && sky.zone.water.level !== 'none' && sky.zone.water.quarter && sky.zone.water.quarter !== sky.zone.quarter) pins.push({ key: 'zone-water', icon: Droplet, tone: 'warn', label: t('living.scene.dry_here'), at: sky.zone.water.quarter, onSelect: () => navigate(land ? `/app/lands/${land.id}/ndvi` : '/app/ndvi') });
   // The block's colours from the newest clear satellite reading, and the plant drawn the way this crop is built.
   const look = useMemo(() => fieldLook(sky), [sky]);
+  // Reads the crop table (once per session) and redraws this page when it arrives; without it `resolveCrop` has nothing to answer from.
+  useCropNames();
   const plantForm = (resolveCrop(land?.current_crop, land?.current_crop_id)?.metadata as { plant_form?: string } | null | undefined)?.plant_form ?? null;
 
   const farmServicesOn = useFarmServicesFlag();
