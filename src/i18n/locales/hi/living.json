@@ -37,7 +37,7 @@
       "ask": "{{land}} के बारे में पूछें…",
       "ask_short": "पूछें"
     },
-    "scene": { "approx": "अनुमानित", "too_small": "खेत बहुत छोटा है", "check_here": "यहाँ देखें", "dry_here": "यहाँ नमी कम", "open_satellite": "उपग्रह से यह खेत देखें",
+    "scene": { "less_green": "कम हरा हिस्सा", "approx": "अनुमानित", "too_small": "खेत बहुत छोटा है", "check_here": "यहाँ देखें", "dry_here": "यहाँ नमी कम", "open_satellite": "उपग्रह से यह खेत देखें",
       "label": "{{land}} का चित्र",
       "day": "दिन {{day}}",
       "water_low": "मिट्टी सूखी है",

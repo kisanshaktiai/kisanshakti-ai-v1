@@ -28,8 +28,8 @@ export function ringFromBoundary(boundary: unknown): Array<[number, number]> | n
   return pts.length >= 3 ? pts : null;
 }
 
-/** Ring in a 0..1 square, north up, true shape kept (longitude scaled by the latitude). */
-export function normaliseRing(ring: Array<[number, number]>): Pt[] {
+/** For a boundary ring: the function that places any [lng, lat] in the ring's 0..1 square (north up, true shape kept). */
+export function ringFrame(ring: Array<[number, number]>): (lng: number, lat: number) => Pt {
   const lat0 = ring.reduce((s, p) => s + p[1], 0) / ring.length;
   const kx = Math.cos((lat0 * Math.PI) / 180) || 1;
   const xs = ring.map((p) => p[0] * kx);
@@ -38,7 +38,23 @@ export function normaliseRing(ring: Array<[number, number]>): Pt[] {
   const span = Math.max(maxX - minX, maxY - minY) || 1;
   const offX = (1 - (maxX - minX) / span) / 2;
   const offY = (1 - (maxY - minY) / span) / 2;
-  return ring.map((p, i) => ({ x: offX + (xs[i] - minX) / span, y: offY + (maxY - ys[i]) / span }));
+  return (lng, lat) => ({ x: offX + (lng * kx - minX) / span, y: offY + (maxY - lat) / span });
+}
+
+/** Ring in a 0..1 square, north up, true shape kept (longitude scaled by the latitude). */
+export function normaliseRing(ring: Array<[number, number]>): Pt[] {
+  const at = ringFrame(ring);
+  return ring.map((p) => at(p[0], p[1]));
+}
+
+/**
+ * SVG transform that lays a north-up picture (stretched over `bounds`, as the satellite pipeline stores it) onto the
+ * tilted block of the field with boundary `ring`. The picture is drawn as a 1 x 1 image under this transform.
+ */
+export function pictureOnBlock(ring: Array<[number, number]>, bounds: { west: number; south: number; east: number; north: number }): string {
+  const at = ringFrame(ring);
+  const o = project(at(bounds.west, bounds.north)), e = project(at(bounds.east, bounds.north)), d = project(at(bounds.west, bounds.south));
+  return `matrix(${[e.x - o.x, e.y - o.y, d.x - o.x, d.y - o.y, o.x, o.y].map((v) => v.toFixed(3)).join(' ')})`;
 }
 
 /** A plain square plot, used when a land has no saved boundary. */

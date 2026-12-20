@@ -5,7 +5,7 @@ import type { FieldLook } from './fieldLook';
 import { SunDisc } from './SunDisc';
 import { sunLook } from './sunLook';
 
-export interface FieldPin { key: string; icon: LucideIcon; tone: 'do' | 'warn' | 'stop' | 'note'; label: string; onSelect: () => void;
+export interface FieldPin { key: string; icon: LucideIcon; tone: 'do' | 'warn' | 'stop' | 'note' | 'weak'; label: string; onSelect: () => void;
   /** stands in this quarter of the field (a place the satellite says to look at) instead of near the middle */
   at?: FieldQuarter }
 
@@ -37,6 +37,8 @@ interface FieldSceneProps {
   /** colours from the newest satellite reading (fieldLook); null keeps the plain crop green */
   look?: FieldLook | null;
   /** opens the satellite page when the field itself is tapped */
+  /** The pipeline's own picture of the field's areas (lower / like the rest / higher), laid on the block: only the lower areas are drawn. */
+  weakAreas?: { url: string; transform: string } | null;
   onFieldSelect?: () => void;
   fieldSelectLabel?: string;
 }
@@ -83,19 +85,22 @@ function plantGlyph(form: string | null | undefined, x: number, y: number, h: nu
 /** Trees stand far apart: only every third place of the row holds one. */
 const PLACE_STEP: Record<string, number> = { tree: 3 };
 
+/** Areas the satellite sees as less green than the rest of the same field: the warning yellow pulled toward the soil colour. */
+export const WEAK_AREA_COLOUR = 'color-mix(in srgb, hsl(var(--warning)) 62%, hsl(var(--tertiary, var(--secondary))))';
 /** First scene row drawn when the sky is left out (the block's highest possible point is 139). */
 const LAND_ONLY_TOP = 118;
 const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(1)}%`;
-const TONE_FILL: Record<FieldPin['tone'], string> = { do: 'hsl(var(--primary))', warn: 'hsl(var(--warning))', stop: 'hsl(var(--destructive))', note: 'hsl(var(--muted-foreground))' };
+const TONE_FILL: Record<FieldPin['tone'], string> = { do: 'hsl(var(--primary))', warn: 'hsl(var(--warning))', stop: 'hsl(var(--destructive))', note: 'hsl(var(--muted-foreground))', weak: WEAK_AREA_COLOUR };
 const TONE_PILL: Record<FieldPin['tone'], string> = {
   do: 'bg-primary text-primary-foreground',
   warn: 'bg-card text-warning border-[1.5px] border-warning',
   stop: 'bg-card text-destructive border-[1.5px] border-destructive',
   note: 'bg-card text-foreground border-[1.5px] border-border',
+  weak: 'bg-card text-foreground border-[1.5px] border-border',
 };
 
 /** The farmer's field as a tilted block: crop on top, soil and water on the edge, sky above. Static SVG, no animation. */
-export const FieldScene = memo(function FieldScene({ ring, stageProgress, irrigationNeeded, sun, night = false, cloudy, cloudCover = null, mirrorSky = false, showSunPath = true, raining, pins, stageLabel, waterLabel, ariaLabel, plantForm = null, look = null, onFieldSelect, fieldSelectLabel }: FieldSceneProps) {
+export const FieldScene = memo(function FieldScene({ ring, stageProgress, irrigationNeeded, sun, night = false, cloudy, cloudCover = null, mirrorSky = false, showSunPath = true, raining, pins, stageLabel, waterLabel, ariaLabel, plantForm = null, look = null, weakAreas = null, onFieldSelect, fieldSelectLabel }: FieldSceneProps) {
   const slab = useMemo(
     () => buildSlab(ring ?? DEFAULT_RING, irrigationNeeded == null ? null : irrigationNeeded ? 0.22 : 0.7),
     [ring, irrigationNeeded],
@@ -177,6 +182,19 @@ export const FieldScene = memo(function FieldScene({ ring, stageProgress, irriga
             </g>
           );
         })}
+
+        {weakAreas && (
+          <g>
+            {/* keeps only the picture's "lower" class (its red); the colour drawn is the theme's, not the picture's */}
+            <filter id="lf-weak-only" colorInterpolationFilters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  4 -4 0 0 -0.9" /></filter>
+            <mask id="lf-weak-mask" maskUnits="userSpaceOnUse" x="0" y="0" width={SCENE_W} height={SCENE_H}>
+              <image href={weakAreas.url} width="1" height="1" preserveAspectRatio="none" transform={weakAreas.transform} filter="url(#lf-weak-only)" style={{ imageRendering: 'pixelated' }} />
+            </mask>
+            <g clipPath="url(#lf-field-top)" mask="url(#lf-weak-mask)">
+              <rect x="0" y="0" width={SCENE_W} height={SCENE_H} style={{ fill: WEAK_AREA_COLOUR }} opacity="0.78" />
+            </g>
+          </g>
+        )}
 
         {shown.map(({ pin, a, stem }) => {
           const Icon = pin.icon;

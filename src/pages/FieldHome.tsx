@@ -12,7 +12,10 @@ import { useCropNames } from '@/hooks/useCropNames';
 import { useSpeech } from '@/hooks/useSpeech';
 import { useMinuteTick } from '@/hooks/useMinuteTick';
 import { FieldScene, type FieldPin } from '@/living/FieldScene';
-import { normaliseRing, ringFromBoundary, sunProgress } from '@/living/fieldGeometry';
+import { normaliseRing, pictureOnBlock, ringFromBoundary, sunProgress } from '@/living/fieldGeometry';
+import { useSignedSatelliteImage } from '@/hooks/useSignedSatelliteImage';
+import { useAuthStore } from '@/stores/authStore';
+import { useTenant } from '@/contexts/TenantContext';
 import { chooseBrief, topAlert, type BriefTone } from '@/living/fieldBrief';
 import { fieldLook } from '@/living/fieldLook';
 import { resolveCrop } from '@/lib/cropNames';
@@ -53,6 +56,8 @@ export default function FieldHome() {
   const lang = i18n.language || 'en';
   const navigate = useNavigate();
   const cropNameOf = useCropNames();
+  const { session } = useAuthStore();
+  const { tenant } = useTenant();
   const now = useMinuteTick();
 
   const { lands: rawLands, isLoading: landsLoading, isError: landsError } = useLands();
@@ -119,6 +124,16 @@ export default function FieldHome() {
   if (sky.cropActive && sky.state === 'stage_unverified' && sky.sky.evidence === 'insufficient') pins.push({ key: 'small', icon: Satellite, tone: 'note', label: t('living.scene.too_small'), onSelect: () => navigate(land ? `/app/lands/${land.id}/ndvi` : '/app/ndvi') });
   // The block's colours from the newest clear satellite reading, and the plant drawn the way this crop is built.
   const look = useMemo(() => fieldLook(sky), [sky]);
+  // Where inside the field: the pipeline's own area picture of the newest pass (ndvi_data.metadata.image.zones), on a
+  // reading it graded medium or high. Only its "less green than the rest of this field" areas are drawn on the block.
+  const areaFrame = look && (sky.sky.evidence === 'medium' || sky.sky.evidence === 'high') ? (sky.layerFrames.vigour[0] ?? null) : null;
+  const areaPicture = areaFrame && areaFrame.kind === 'zones' && areaFrame.bounds && String(areaFrame.date).slice(0, 10) === String(sky.stage.reading?.date ?? '').slice(0, 10) && (areaFrame.shares?.lower ?? 0) > 0 ? areaFrame : null;
+  const areaImage = useSignedSatelliteImage(areaPicture?.path ?? null, session?.farmerId, session?.tenantId ?? tenant?.id, land?.id);
+  const weakAreas = useMemo(() => {
+    const raw = ringFromBoundary(land?.boundary_polygon_old);
+    return raw && areaPicture?.bounds && areaImage.url ? { url: areaImage.url, transform: pictureOnBlock(raw, areaPicture.bounds) } : null;
+  }, [land?.boundary_polygon_old, areaPicture, areaImage.url]);
+  if (weakAreas) pins.push({ key: 'weak-areas', icon: ScanSearch, tone: 'weak', label: t('living.scene.less_green'), onSelect: () => navigate(land ? `/app/lands/${land.id}/ndvi` : '/app/ndvi') });
   // A weak reading (small field) still colours the whole block; this mark says the colour is approximate.
   if (look && sky.sky.evidence === 'low') pins.push({ key: 'approx', icon: Satellite, tone: 'note', label: t('living.scene.approx'), onSelect: () => navigate(land ? `/app/lands/${land.id}/ndvi` : '/app/ndvi') });
   const plantForm = (resolveCrop(land?.current_crop, land?.current_crop_id)?.metadata as { plant_form?: string } | null | undefined)?.plant_form ?? null;
@@ -172,6 +187,7 @@ export default function FieldHome() {
           ariaLabel={t('living.scene.label', { land: landLabel })}
           plantForm={sky.cropActive ? plantForm : null}
           look={look}
+          weakAreas={weakAreas}
           onFieldSelect={land ? () => navigate(land ? `/app/lands/${land.id}/ndvi` : '/app/ndvi') : undefined}
           fieldSelectLabel={t('living.scene.open_satellite')}
         />
