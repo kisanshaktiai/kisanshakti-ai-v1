@@ -12,7 +12,7 @@ import { useCropNames } from '@/hooks/useCropNames';
 import { useSpeech } from '@/hooks/useSpeech';
 import { useMinuteTick } from '@/hooks/useMinuteTick';
 import { FieldScene, type FieldPin } from '@/living/FieldScene';
-import { normaliseRing, pictureOnBlock, ringFromBoundary, sunProgress } from '@/living/fieldGeometry';
+import { BLOCK_MIN_DEPTH, normaliseRing, pictureOnBlock, ringFromBoundary, sunProgress } from '@/living/fieldGeometry';
 import { useSignedSatelliteImage } from '@/hooks/useSignedSatelliteImage';
 import { useAuthStore } from '@/stores/authStore';
 import { useTenant } from '@/contexts/TenantContext';
@@ -77,7 +77,7 @@ export default function FieldHome() {
 
   const ring = useMemo(() => {
     const raw = ringFromBoundary(land?.boundary_polygon_old);
-    return raw ? normaliseRing(raw) : null;
+    return raw ? normaliseRing(raw, BLOCK_MIN_DEPTH) : null;
   }, [land?.boundary_polygon_old]);
 
   const stageProgress = sky.cropActive && sky.stage.index != null && sky.stage.ladder.length > 1
@@ -131,7 +131,7 @@ export default function FieldHome() {
   const areaImage = useSignedSatelliteImage(areaPicture?.path ?? null, session?.farmerId, session?.tenantId ?? tenant?.id, land?.id);
   const weakAreas = useMemo(() => {
     const raw = ringFromBoundary(land?.boundary_polygon_old);
-    return raw && areaPicture?.bounds && areaImage.url ? { url: areaImage.url, transform: pictureOnBlock(raw, areaPicture.bounds) } : null;
+    return raw && areaPicture?.bounds && areaImage.url ? { url: areaImage.url, transform: pictureOnBlock(raw, areaPicture.bounds, BLOCK_MIN_DEPTH) } : null;
   }, [land?.boundary_polygon_old, areaPicture, areaImage.url]);
   if (weakAreas) pins.push({ key: 'weak-areas', icon: ScanSearch, tone: 'weak', label: t('living.scene.less_green'), onSelect: () => navigate(land ? `/app/lands/${land.id}/ndvi` : '/app/ndvi') });
   // A weak reading (small field) still colours the whole block; this mark says the colour is approximate.

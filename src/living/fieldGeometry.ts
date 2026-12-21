@@ -28,31 +28,45 @@ export function ringFromBoundary(boundary: unknown): Array<[number, number]> | n
   return pts.length >= 3 ? pts : null;
 }
 
-/** For a boundary ring: the function that places any [lng, lat] in the ring's 0..1 square (north up, true shape kept). */
-export function ringFrame(ring: Array<[number, number]>): (lng: number, lat: number) => Pt {
+/**
+ * How deep the home block is drawn at the least, as a share of its long side. A strip field drawn to true shape leaves
+ * a top face too thin to show plants, pins or the areas the satellite marks, so its short side is widened to this share.
+ * A drawing choice only: no area, distance or reading is taken from the widened shape.
+ */
+export const BLOCK_MIN_DEPTH = 0.7;
+
+/**
+ * For a boundary ring: the function that places any [lng, lat] in the ring's 0..1 square (north up).
+ * @param minShort least size of the short side as a share of the long side; 0 keeps the true shape
+ */
+export function ringFrame(ring: Array<[number, number]>, minShort = 0): (lng: number, lat: number) => Pt {
   const lat0 = ring.reduce((s, p) => s + p[1], 0) / ring.length;
   const kx = Math.cos((lat0 * Math.PI) / 180) || 1;
   const xs = ring.map((p) => p[0] * kx);
   const ys = ring.map((p) => p[1]);
   const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
-  const span = Math.max(maxX - minX, maxY - minY) || 1;
-  const offX = (1 - (maxX - minX) / span) / 2;
-  const offY = (1 - (maxY - minY) / span) / 2;
-  return (lng, lat) => ({ x: offX + (lng * kx - minX) / span, y: offY + (maxY - lat) / span });
+  const w = maxX - minX, h = maxY - minY;
+  const span = Math.max(w, h) || 1;
+  const sx = w > 0 && w < span * minShort ? (span * minShort) / w : 1;
+  const sy = h > 0 && h < span * minShort ? (span * minShort) / h : 1;
+  const offX = (1 - (w * sx) / span) / 2;
+  const offY = (1 - (h * sy) / span) / 2;
+  return (lng, lat) => ({ x: offX + ((lng * kx - minX) * sx) / span, y: offY + ((maxY - lat) * sy) / span });
 }
 
-/** Ring in a 0..1 square, north up, true shape kept (longitude scaled by the latitude). */
-export function normaliseRing(ring: Array<[number, number]>): Pt[] {
-  const at = ringFrame(ring);
+/** Ring in a 0..1 square, north up; true shape (longitude scaled by the latitude) unless `minShort` widens a strip. */
+export function normaliseRing(ring: Array<[number, number]>, minShort = 0): Pt[] {
+  const at = ringFrame(ring, minShort);
   return ring.map((p) => at(p[0], p[1]));
 }
 
 /**
  * SVG transform that lays a north-up picture (stretched over `bounds`, as the satellite pipeline stores it) onto the
  * tilted block of the field with boundary `ring`. The picture is drawn as a 1 x 1 image under this transform.
+ * `minShort` must be the one the block itself was drawn with.
  */
-export function pictureOnBlock(ring: Array<[number, number]>, bounds: { west: number; south: number; east: number; north: number }): string {
-  const at = ringFrame(ring);
+export function pictureOnBlock(ring: Array<[number, number]>, bounds: { west: number; south: number; east: number; north: number }, minShort = 0): string {
+  const at = ringFrame(ring, minShort);
   const o = project(at(bounds.west, bounds.north)), e = project(at(bounds.east, bounds.north)), d = project(at(bounds.west, bounds.south));
   return `matrix(${[e.x - o.x, e.y - o.y, d.x - o.x, d.y - o.y, o.x, o.y].map((v) => v.toFixed(3)).join(' ')})`;
 }

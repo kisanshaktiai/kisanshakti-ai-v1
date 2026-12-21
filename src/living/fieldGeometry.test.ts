@@ -29,6 +29,15 @@ describe('fieldGeometry', () => {
     for (let i = 0; i < nums.length; i += 2) { expect(nums[i]).toBeGreaterThanOrEqual(0); expect(nums[i]).toBeLessThanOrEqual(SCENE_W); expect(nums[i + 1]).toBeLessThanOrEqual(SCENE_H); }
   });
 
+  it('widens a strip field for the home block and leaves a compact field alone', () => {
+    const strip: Array<[number, number]> = [[74.1, 16.8], [74.11, 16.8], [74.11, 16.8005], [74.1, 16.8005]];
+    const depth = (r: Array<{ y: number }>) => Math.max(...r.map((p) => p.y)) - Math.min(...r.map((p) => p.y));
+    expect(depth(normaliseRing(strip))).toBeLessThan(0.1);
+    expect(depth(normaliseRing(strip, 0.5))).toBeCloseTo(0.5, 5);
+    const sq = ringFromBoundary(square)!;
+    expect(normaliseRing(sq, 0.5)).toEqual(normaliseRing(sq));
+  });
+
   it('draws no water band when the water state is unknown', () => {
     const slab = buildSlab(DEFAULT_RING, null);
     expect(slab.sides.every((s) => s.water === null && s.waterLine === null)).toBe(true);
