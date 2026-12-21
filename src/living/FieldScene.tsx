@@ -85,6 +85,11 @@ function plantGlyph(form: string | null | undefined, x: number, y: number, h: nu
 /** Trees stand far apart: only every third place of the row holds one. */
 const PLACE_STEP: Record<string, number> = { tree: 3 };
 
+/**
+ * Ground under the satellite picture: the parts of the block the picture does not cover (the pipeline leaves out the
+ * edge cells of larger fields) stay this neutral tone, so no colour is shown where nothing was read.
+ */
+const UNREAD_GROUND = 'color-mix(in srgb, hsl(var(--muted)) 78%, hsl(var(--tertiary, var(--secondary))))';
 /** First scene row drawn when the sky is left out (the block's highest possible point is 139). */
 const LAND_ONLY_TOP = 118;
 const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(1)}%`;
@@ -161,7 +166,7 @@ export const FieldScene = memo(function FieldScene({ ring, stageProgress, irriga
             {s.waterLine && <path d={`M${s.waterLine[0].x.toFixed(1)} ${s.waterLine[0].y.toFixed(1)} L${s.waterLine[1].x.toFixed(1)} ${s.waterLine[1].y.toFixed(1)}`} stroke="hsl(var(--card) / 0.7)" strokeWidth="1.5" strokeDasharray="3 4" />}
           </g>
         ))}
-        <polygon points={slab.top} fill="hsl(var(--primary))" style={look ? { fill: look.whole } : undefined} stroke="hsl(var(--primary-variant, var(--primary)))" strokeWidth="2" strokeLinejoin="round" />
+        <polygon points={slab.top} fill="hsl(var(--primary))" style={picture ? { fill: UNREAD_GROUND } : look ? { fill: look.whole } : undefined} stroke="hsl(var(--primary-variant, var(--primary)))" strokeWidth="2" strokeLinejoin="round" />
         <clipPath id="lf-field-top"><polygon points={slab.top} /></clipPath>
         <g clipPath="url(#lf-field-top)">
           {/* each quarter in the colour of its own satellite reading */}
@@ -179,7 +184,7 @@ export const FieldScene = memo(function FieldScene({ ring, stageProgress, irriga
           const g = plantGlyph(plantForm, p.x, p.y, plantHeight);
           const colour = plantColour(slab.plantQuarters[i]);
           return (
-            <g key={i} style={{ stroke: colour, fill: colour }} opacity={picture ? 0.5 : undefined}>
+            <g key={i} style={{ stroke: colour, fill: colour }} opacity={picture ? 0.42 : undefined}>
               <path fill="none" strokeWidth={g.width} strokeLinecap="round" d={g.d} />
               {g.dots.map(([cx, cy, r], k) => <circle key={k} cx={cx.toFixed(1)} cy={cy.toFixed(1)} r={r.toFixed(1)} stroke="none" />)}
             </g>
@@ -212,12 +217,12 @@ export const FieldScene = memo(function FieldScene({ ring, stageProgress, irriga
         );
       })}
       {stageLabel && (
-        <div className="lf-at" style={{ left: 0, top: top(labelY), transform: 'translateY(-50%)', maxWidth: '48%' }}>
+        <div className="lf-at" style={{ left: 0, top: `min(${top(labelY)}, calc(100% - 26px))`, transform: 'translateY(-50%)', maxWidth: '48%' }}>
           <span className="lf-pill lf-pill-sm bg-card text-primary border-[1.5px] border-primary" style={{ maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis' }}>{stageLabel}</span>
         </div>
       )}
       {waterLabel && (
-        <div className="lf-at" style={{ left: 'auto', insetInlineEnd: 0, top: top(labelY), transform: 'translateY(-50%)', maxWidth: '48%' }}>
+        <div className="lf-at" style={{ left: 'auto', insetInlineEnd: 0, top: `min(${top(labelY)}, calc(100% - 26px))`, transform: 'translateY(-50%)', maxWidth: '48%' }}>
           <span className="lf-pill lf-pill-sm bg-card text-info border-[1.5px] border-info" style={{ maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis' }}>{waterLabel}</span>
         </div>
       )}
