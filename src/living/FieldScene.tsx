@@ -5,7 +5,7 @@ import type { FieldLook } from './fieldLook';
 import { SunDisc } from './SunDisc';
 import { sunLook } from './sunLook';
 
-export interface FieldPin { key: string; icon: LucideIcon; tone: 'do' | 'warn' | 'stop' | 'note' | 'weak'; label: string; onSelect: () => void;
+export interface FieldPin { key: string; icon: LucideIcon; tone: 'do' | 'warn' | 'stop' | 'note'; label: string; /** a CSS background drawn as a small bar before the label (a colour scale) */ swatch?: string; onSelect: () => void;
   /** stands in this quarter of the field (a place the satellite says to look at) instead of near the middle */
   at?: FieldQuarter }
 
@@ -37,8 +37,8 @@ interface FieldSceneProps {
   /** colours from the newest satellite reading (fieldLook); null keeps the plain crop green */
   look?: FieldLook | null;
   /** opens the satellite page when the field itself is tapped */
-  /** The pipeline's own picture of the field's areas (lower / like the rest / higher), laid on the block: only the lower areas are drawn. */
-  weakAreas?: { url: string; transform: string } | null;
+  /** The satellite's NDVI picture of the newest pass, laid on the block's top in the pipeline's own NDVI colours. */
+  picture?: { url: string; transform: string } | null;
   onFieldSelect?: () => void;
   fieldSelectLabel?: string;
 }
@@ -85,22 +85,19 @@ function plantGlyph(form: string | null | undefined, x: number, y: number, h: nu
 /** Trees stand far apart: only every third place of the row holds one. */
 const PLACE_STEP: Record<string, number> = { tree: 3 };
 
-/** Areas the satellite sees as less green than the rest of the same field: the warning yellow pulled toward the soil colour. */
-export const WEAK_AREA_COLOUR = 'color-mix(in srgb, hsl(var(--warning)) 62%, hsl(var(--tertiary, var(--secondary))))';
 /** First scene row drawn when the sky is left out (the block's highest possible point is 139). */
 const LAND_ONLY_TOP = 118;
 const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(1)}%`;
-const TONE_FILL: Record<FieldPin['tone'], string> = { do: 'hsl(var(--primary))', warn: 'hsl(var(--warning))', stop: 'hsl(var(--destructive))', note: 'hsl(var(--muted-foreground))', weak: WEAK_AREA_COLOUR };
+const TONE_FILL: Record<FieldPin['tone'], string> = { do: 'hsl(var(--primary))', warn: 'hsl(var(--warning))', stop: 'hsl(var(--destructive))', note: 'hsl(var(--muted-foreground))' };
 const TONE_PILL: Record<FieldPin['tone'], string> = {
   do: 'bg-primary text-primary-foreground',
   warn: 'bg-card text-warning border-[1.5px] border-warning',
   stop: 'bg-card text-destructive border-[1.5px] border-destructive',
   note: 'bg-card text-foreground border-[1.5px] border-border',
-  weak: 'bg-card text-foreground border-[1.5px] border-border',
 };
 
 /** The farmer's field as a tilted block: crop on top, soil and water on the edge, sky above. Static SVG, no animation. */
-export const FieldScene = memo(function FieldScene({ ring, stageProgress, irrigationNeeded, sun, night = false, cloudy, cloudCover = null, mirrorSky = false, showSunPath = true, raining, pins, stageLabel, waterLabel, ariaLabel, plantForm = null, look = null, weakAreas = null, onFieldSelect, fieldSelectLabel }: FieldSceneProps) {
+export const FieldScene = memo(function FieldScene({ ring, stageProgress, irrigationNeeded, sun, night = false, cloudy, cloudCover = null, mirrorSky = false, showSunPath = true, raining, pins, stageLabel, waterLabel, ariaLabel, plantForm = null, look = null, picture = null, onFieldSelect, fieldSelectLabel }: FieldSceneProps) {
   const slab = useMemo(
     () => buildSlab(ring ?? DEFAULT_RING, irrigationNeeded == null ? null : irrigationNeeded ? 0.22 : 0.7),
     [ring, irrigationNeeded],
@@ -120,7 +117,8 @@ export const FieldScene = memo(function FieldScene({ ring, stageProgress, irriga
   });
   const step = PLACE_STEP[plantForm ?? ''] ?? 1;
   // On a satellite-coloured field the plants take a lighter shade of the ground they stand on.
-  const plantColour = (q: FieldQuarter) => (look ? `color-mix(in srgb, hsl(var(--card)) 46%, ${look.quarters?.[q] ?? look.whole})` : 'hsl(var(--accent))');
+  // over the satellite picture the plants are a pale, see-through mark so the picture's colours stay readable
+  const plantColour = (q: FieldQuarter) => (picture ? 'hsl(var(--card))' : look ? `color-mix(in srgb, hsl(var(--card)) 46%, ${look.quarters?.[q] ?? look.whole})` : 'hsl(var(--accent))');
   // Without the day's sky the picture starts just above the block, so the field fills its frame.
   const y0 = showSunPath ? 0 : LAND_ONLY_TOP;
   const viewH = SCENE_H - y0;
@@ -170,31 +168,24 @@ export const FieldScene = memo(function FieldScene({ ring, stageProgress, irriga
           {look?.quarters && FIELD_QUARTERS.map((q) => <polygon key={q} points={slab.quarters[q].area} style={{ fill: look.quarters![q] }} />)}
           {slab.rows.map(([a, b], i) => <path key={i} d={`M${a.x.toFixed(1)} ${a.y.toFixed(1)} L${b.x.toFixed(1)} ${b.y.toFixed(1)}`} stroke={look ? 'hsl(var(--foreground) / 0.16)' : 'hsl(var(--primary-variant, var(--primary)) / 0.9)'} strokeWidth="5" />)}
         </g>
+        {picture && (
+          <g clipPath="url(#lf-field-top)">
+            <image href={picture.url} width="1" height="1" preserveAspectRatio="none" transform={picture.transform} style={{ imageRendering: 'pixelated' }} />
+          </g>
+        )}
         {look && <polygon points={slab.top} fill="none" stroke="hsl(var(--foreground) / 0.3)" strokeWidth="2" strokeLinejoin="round" />}
         {plantHeight > 0 && slab.plants.map((p, i) => {
           if (i % step !== 0) return null;
           const g = plantGlyph(plantForm, p.x, p.y, plantHeight);
           const colour = plantColour(slab.plantQuarters[i]);
           return (
-            <g key={i} style={{ stroke: colour, fill: colour }}>
+            <g key={i} style={{ stroke: colour, fill: colour }} opacity={picture ? 0.5 : undefined}>
               <path fill="none" strokeWidth={g.width} strokeLinecap="round" d={g.d} />
               {g.dots.map(([cx, cy, r], k) => <circle key={k} cx={cx.toFixed(1)} cy={cy.toFixed(1)} r={r.toFixed(1)} stroke="none" />)}
             </g>
           );
         })}
 
-        {weakAreas && (
-          <g>
-            {/* keeps only the picture's "lower" class (its red); the colour drawn is the theme's, not the picture's */}
-            <filter id="lf-weak-only" colorInterpolationFilters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  4 -4 0 0 -0.9" /></filter>
-            <mask id="lf-weak-mask" maskUnits="userSpaceOnUse" x="0" y="0" width={SCENE_W} height={SCENE_H}>
-              <image href={weakAreas.url} width="1" height="1" preserveAspectRatio="none" transform={weakAreas.transform} filter="url(#lf-weak-only)" style={{ imageRendering: 'pixelated' }} />
-            </mask>
-            <g clipPath="url(#lf-field-top)" mask="url(#lf-weak-mask)">
-              <rect x="0" y="0" width={SCENE_W} height={SCENE_H} style={{ fill: WEAK_AREA_COLOUR }} opacity="0.78" />
-            </g>
-          </g>
-        )}
 
         {shown.map(({ pin, a, stem }) => {
           const Icon = pin.icon;
@@ -216,7 +207,7 @@ export const FieldScene = memo(function FieldScene({ ring, stageProgress, irriga
       {shown.map(({ pin, a, stem }) => {
         return (
           <button key={pin.key} type="button" onClick={pin.onSelect} className="lf-at" style={{ left: pct(a.x, SCENE_W), top: top(a.y - stem - 30), minWidth: 'var(--lf-tap)', minHeight: 'var(--lf-tap)', display: 'grid', placeItems: 'start center' }}>
-            <span className={`lf-pill lf-pill-sm ${TONE_PILL[pin.tone]}`} style={{ transform: 'translateY(-70%)', maxWidth: '40vw', overflow: 'hidden', textOverflow: 'ellipsis' }}>{pin.label}</span>
+            <span className={`lf-pill lf-pill-sm ${TONE_PILL[pin.tone]}`} style={{ transform: 'translateY(-70%)', maxWidth: pin.swatch ? '64vw' : '40vw', overflow: 'hidden', textOverflow: 'ellipsis' }}>{pin.swatch && <span aria-hidden style={{ display: 'inline-block', flex: 'none', minWidth: 44, width: 44, height: 10, borderRadius: 5, marginInlineEnd: 6, verticalAlign: 'middle', background: pin.swatch, border: '1px solid hsl(var(--border))' }} />}{pin.label}</span>
           </button>
         );
       })}

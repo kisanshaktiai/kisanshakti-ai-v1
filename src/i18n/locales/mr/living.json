@@ -37,7 +37,7 @@
       "ask": "{{land}} बद्दल विचारा…",
       "ask_short": "विचारा"
     },
-    "scene": { "less_green": "कमी हिरवा भाग", "approx": "अंदाजे", "too_small": "शेत खूप लहान आहे", "check_here": "इथे पहा", "dry_here": "इथे ओल कमी", "open_satellite": "उपग्रहातून हे शेत पहा",
+    "scene": { "ndvi_scale": "कमी → जास्त हिरवे", "approx": "अंदाजे", "too_small": "शेत खूप लहान आहे", "check_here": "इथे पहा", "dry_here": "इथे ओल कमी", "open_satellite": "उपग्रहातून हे शेत पहा",
       "label": "{{land}} चे चित्र",
       "day": "दिवस {{day}}",
       "water_low": "जमीन कोरडी आहे",

@@ -37,7 +37,7 @@
       "ask": "Ask about {{land}}…",
       "ask_short": "Ask"
     },
-    "scene": { "less_green": "Less green areas", "approx": "Approximate", "too_small": "Field too small", "check_here": "Look here", "dry_here": "Drier here", "open_satellite": "See this field from the satellite",
+    "scene": { "ndvi_scale": "Less → more green", "approx": "Approximate", "too_small": "Field too small", "check_here": "Look here", "dry_here": "Drier here", "open_satellite": "See this field from the satellite",
       "label": "Picture of {{land}}",
       "day": "Day {{day}}",
       "water_low": "Soil is dry",

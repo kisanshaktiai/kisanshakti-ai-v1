@@ -64,7 +64,9 @@ export interface StageStep { id: string; code: string; name: string | null; dasM
   dasReference: string | null }
 interface WaterRowLite { acquisition_date?: string; image_path?: string | null; image_metadata?: Record<string, unknown>; evidence_json?: Record<string, unknown> }
 
-export interface LayerFrame { date: string; path: string; bounds: { west: number; south: number; east: number; north: number } | null; kind: 'zones' | 'gradient'; shares: { lower: number; normal: number; higher: number } | null }
+export interface LayerFrame { date: string; path: string; bounds: { west: number; south: number; east: number; north: number } | null; kind: 'zones' | 'gradient'; shares: { lower: number; normal: number; higher: number } | null;
+  /** the pass's NDVI picture in the pipeline's own NDVI colours (ndvi_data.image_url), when it was stored */
+  ndviPicture?: { path: string; bounds: { west: number; south: number; east: number; north: number } | null } | null }
 export type Quarter = 'NE' | 'NW' | 'SE' | 'SW';
 const toBounds = (m: unknown): LayerFrame['bounds'] => {
   const b = (m as { bounds_wgs84?: Record<string, unknown> } | null)?.bounds_wgs84;
@@ -345,9 +347,10 @@ export function useFieldSky(landId: string | null, reloadKey = 0): FieldSky {
           const zones = (img?.zones ?? null) as Record<string, unknown> | null;
           if (zones?.storage_path) {
             const sh = (zones.shares ?? null) as Record<string, number> | null;
-            return [{ date: h.date, path: String(zones.storage_path), bounds: toBounds(zones), kind: 'zones' as const, shares: sh ? { lower: Number(sh.lower) || 0, normal: Number(sh.normal) || 0, higher: Number(sh.higher) || 0 } : null }];
+            return [{ date: h.date, path: String(zones.storage_path), bounds: toBounds(zones), kind: 'zones' as const, shares: sh ? { lower: Number(sh.lower) || 0, normal: Number(sh.normal) || 0, higher: Number(sh.higher) || 0 } : null,
+              ndviPicture: h.image_url && !/^https?:/i.test(String(h.image_url)) ? { path: String(h.image_url), bounds: toBounds(img) } : null }];
           }
-          if (h.image_url && !/^https?:/i.test(String(h.image_url))) return [{ date: h.date, path: String(h.image_url), bounds: toBounds(img), kind: 'gradient' as const, shares: null }];
+          if (h.image_url && !/^https?:/i.test(String(h.image_url))) return [{ date: h.date, path: String(h.image_url), bounds: toBounds(img), kind: 'gradient' as const, shares: null, ndviPicture: { path: String(h.image_url), bounds: toBounds(img) } }];
           return [];
         }),
         moisture: ((canopy.layers ?? []) as Array<{ acquisition_date?: string; image_path?: string | null; image_metadata?: unknown }>).filter((r) => r.image_path)
