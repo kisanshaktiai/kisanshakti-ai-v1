@@ -126,9 +126,9 @@ export default function FieldHome() {
   // The block's colours from the newest clear satellite reading, and the plant drawn the way this crop is built.
   const look = useMemo(() => fieldLook(sky), [sky]);
   // Where inside the field: the satellite's own NDVI picture of the newest pass (ndvi_data.image_url), in the pipeline's
-  // NDVI colours, laid on the block. Only on a reading the pipeline graded medium or high, and only for the pass the
+  // NDVI colours, laid on the block. Only on a fresh reading the pipeline graded (low, medium or high), and only for the pass the
   // verdict itself was read from. Without it the block keeps the single colour from `look`.
-  const passFrame = look && (sky.sky.evidence === 'medium' || sky.sky.evidence === 'high') ? (sky.layerFrames.vigour[0] ?? null) : null;
+  const passFrame = look ? (sky.layerFrames.vigour[0] ?? null) : null;
   const passPicture = passFrame?.ndviPicture?.bounds && String(passFrame.date).slice(0, 10) === String(sky.stage.reading?.date ?? '').slice(0, 10) ? passFrame.ndviPicture : null;
   const passImage = useSignedSatelliteImage(passPicture?.path ?? null, session?.farmerId, session?.tenantId ?? tenant?.id, land?.id);
   const picture = useMemo(() => {
