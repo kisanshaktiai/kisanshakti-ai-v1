@@ -2,6 +2,10 @@
  * ═══════════════════════════════════════════════════════════════════════════
  * CHANGE LOG (newest first)
  * ───────────────────────────────────────────────────────────────────────────
+ * 2026-12-22 UTC — Plant-part gate (decision/plant-part-gate.ts): when system_config.plant_part_gate.enabled
+ *   is true, a card whose observation_master.visible_plant_part does not exist on the crop at the current
+ *   stage (crop_stage_plant_part) is not offered, logged [OBS_PLANT_PART_DROPPED] site=graph. Switch off,
+ *   no part on the sign or an unclassified stage: unchanged.
  * 2026-12-20 UTC — The stage-scope test of a card is one exported function (observationStageScopeDrop) and
  *   readTunables is exported, so the observation-selector fallbacks apply the same test under the same
  *   system_config switch. No behaviour change here.
@@ -66,6 +70,7 @@ import { evaluateHypothesisGraph, checkApplicabilityConditions } from './hypothe
 import { resolveObservationSymbols } from './symbol-resolver.ts';
 import { normalizeStageForDB } from '../utils/stage-normalizer.ts';
 import { stagesEquivalent, isKnownStage } from '../runtime/stage-family-shim.ts';
+import { loadPlantPartGate, cardPassesPlantPartGate } from './plant-part-gate.ts';
 import { classifyEvidence } from '../runtime/evidence-classifier.ts';
 import type { SessionSSOT } from '../runtime/session-ssot.ts';
 import { evaluateHypothesisEnvironment, hasStructuredEnvironmentRows, landIdFromContext, loadLandEnvironment } from './land-environment.ts';
@@ -554,6 +559,7 @@ export async function buildHypothesisClarificationOptions(
     .slice(0, collectMax);
 
   const masterRows = await loadObservationMaster(input.supabase, rankedBuckets.map((b) => b.code));
+  const plantPartGate = await loadPlantPartGate(input.supabase, crop, cultivationMethod, trace);
   const labels = await loadTranslations(input.supabase, Array.from(masterRows.keys()), lang);
 
   // Patch B — round-robin diversification across candidate hypotheses.
@@ -628,6 +634,8 @@ export async function buildHypothesisClarificationOptions(
         return false;
       }
     }
+    // 2026-12-22 — PLANT-PART GATE (see decision/plant-part-gate.ts). Off or unknown keeps the card.
+    if (!cardPassesPlantPartGate(plantPartGate, master, stage, typeof das === 'number' ? das : null, 'graph', trace)) return false;
     // Farmer-visible label MUST come from a DB text source. Order:
     const tr = labels.get(master.observation_code.toLowerCase());
     const label = (tr?.text || master.description || '').trim();
@@ -771,13 +779,13 @@ async function loadConditions(supabase: any, hypIds: string[]): Promise<Conditio
 async function loadObservationMaster(
   supabase: any,
   codes: string[],
-): Promise<Map<string, { observation_code: string; description: string | null; applies_to_stages: string[] }>> {
-  const out = new Map<string, { observation_code: string; description: string | null; applies_to_stages: string[] }>();
+): Promise<Map<string, { observation_code: string; description: string | null; applies_to_stages: string[]; visible_plant_part: string | null }>> {
+  const out = new Map<string, { observation_code: string; description: string | null; applies_to_stages: string[]; visible_plant_part: string | null }>();
   const variants = Array.from(new Set(codes.flatMap((c) => [c, c.toLowerCase(), c.toUpperCase()]).filter(Boolean)));
   if (variants.length === 0) return out;
   const { data, error } = await supabase
     .from('observation_master')
-    .select('observation_code, description, is_active, is_farmer_observable, can_generate_question, applies_to_stages')
+    .select('observation_code, description, is_active, is_farmer_observable, can_generate_question, applies_to_stages, visible_plant_part')
     .in('observation_code', variants);
   if (error) {
     console.warn(`[HYP_CLARIFICATION] observation_master load failed: ${error.message}`);
@@ -791,6 +799,7 @@ async function loadObservationMaster(
       observation_code: row.observation_code,
       description: row.description ?? null,
       applies_to_stages: Array.isArray(row.applies_to_stages) ? row.applies_to_stages.map((x: unknown) => String(x ?? '')).filter(Boolean) : [],
+      visible_plant_part: row.visible_plant_part ?? null,
     });
   }
   return out;

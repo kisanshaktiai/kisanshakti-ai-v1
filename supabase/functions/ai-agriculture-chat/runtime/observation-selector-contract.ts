@@ -1,5 +1,9 @@
 /**
  * CHANGE LOG (audit trail — newest first, keep entries short)
+ * 2026-12-22 UTC — Fallback cards obey the plant-part gate (decision/plant-part-gate.ts), as the
+ *   hypothesis-graph cards do: with system_config.plant_part_gate.enabled true, the router fallback and the
+ *   intent-group fallback drop a card whose observation_master.visible_plant_part does not exist on the crop
+ *   at the current stage, logged [OBS_PLANT_PART_DROPPED]. Switch off or anything unknown: unchanged.
  * 2026-12-20 UTC — Fallback cards obey the card stage scope. When system_config.clarification_stage_scope is 1,
  *   the router fallback and the intent-group fallback drop a card whose observation_master.applies_to_stages
  *   names stages of this crop and not the current one — the builder's own test (observationStageScopeDrop),
@@ -43,6 +47,7 @@ import {
   observationStageScopeDrop,
   readTunables,
 } from '../decision/hypothesis-clarification-builder.ts';
+import { loadPlantPartGate, cardPassesPlantPartGate } from '../decision/plant-part-gate.ts';
 import { getSessionSSOT, type SessionSSOT } from './session-ssot.ts';
 import { canonicalObsCode } from '../utils/canonical-code.ts';
 
@@ -259,7 +264,7 @@ async function renderObservationCodeOptions(
     // Farmer-observable gate — never surface an internal-only code.
     const { data: masterRows, error: masterErr } = await ctx.supabase
       .from('observation_master')
-      .select('observation_code, can_generate_question, applies_to_stages')
+      .select('observation_code, can_generate_question, applies_to_stages, visible_plant_part')
       .in('observation_code', candidates)
       .eq('is_active', true)
       .eq('is_farmer_observable', true);
@@ -268,10 +273,12 @@ async function renderObservationCodeOptions(
       return [];
     }
     const stageScope = (await readTunables(ctx.supabase, 4)).stage_scope;
+    const plantPartGate = await loadPlantPartGate(ctx.supabase, ctx.cropCode, ctx.cultivation_method ?? null, ctx.traceId);
     const observable = new Set(
       (masterRows ?? [])
         .filter((r: any) => r?.can_generate_question !== false)
         .filter((r: any) => fallbackCardInStageScope(ctx, stageScope, r, 'router'))
+        .filter((r: any) => cardPassesPlantPartGate(plantPartGate, r, ctx.growthStage, ctx.daysSinceSowing ?? null, 'router', ctx.traceId))
         .map((r: any) => canonicalObsCode(String(r?.observation_code ?? '')))
         .filter(Boolean),
     );
@@ -396,7 +403,7 @@ async function loadIntentGroupOptions(
     }
     let masterQuery = ctx.supabase
       .from('observation_master')
-      .select('observation_code, canonical_group, can_generate_question, discriminator_score, clarity_score, applies_to_stages')
+      .select('observation_code, canonical_group, can_generate_question, discriminator_score, clarity_score, applies_to_stages, visible_plant_part')
       .eq('is_active', true)
       .eq('is_farmer_observable', true);
     if (cropSigns) masterQuery = masterQuery.in('observation_code', Array.from(cropSigns));
@@ -410,10 +417,12 @@ async function loadIntentGroupOptions(
 
     const wanted = new Set(groups);
     const stageScope = (await readTunables(ctx.supabase, 4)).stage_scope;
+    const plantPartGate = await loadPlantPartGate(ctx.supabase, ctx.cropCode, ctx.cultivation_method ?? null, ctx.traceId);
     const candidates = (masterRows ?? [])
       .filter((r: any) => r?.can_generate_question !== false)
       .filter((r: any) => wanted.has(groupSuffix(r?.canonical_group)))
       .filter((r: any) => fallbackCardInStageScope(ctx, stageScope, r, 'intent_group'))
+      .filter((r: any) => cardPassesPlantPartGate(plantPartGate, r, ctx.growthStage, ctx.daysSinceSowing ?? null, 'intent_group', ctx.traceId))
       .map((r: any) => canonicalObsCode(String(r?.observation_code ?? '')))
       .filter((c: string) => !!c && !confirmed.has(c))
       .slice(0, 12);
