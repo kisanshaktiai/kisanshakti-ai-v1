@@ -9333,6 +9333,145 @@ export type Database = {
           },
         ]
       }
+      crop_stage_regional_window: {
+        Row: {
+          created_at: string
+          crop_code: string
+          cultivation_method: string | null
+          das_max_override: number | null
+          das_min_override: number | null
+          das_reference: string | null
+          derivation: string
+          id: string
+          is_active: boolean
+          notes: string | null
+          printed_from_day: number | null
+          printed_to_day: number | null
+          region_code: string
+          review_status: string
+          season: string | null
+          season_domain: string
+          source_code: string
+          source_excerpt: string | null
+          source_locator: string
+          stage_present: boolean
+          stage_uuid: string
+          updated_at: string
+          water_regime: string
+          window_class: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          crop_code: string
+          cultivation_method?: string | null
+          das_max_override?: number | null
+          das_min_override?: number | null
+          das_reference?: string | null
+          derivation: string
+          id?: string
+          is_active?: boolean
+          notes?: string | null
+          printed_from_day?: number | null
+          printed_to_day?: number | null
+          region_code: string
+          review_status?: string
+          season?: string | null
+          season_domain?: string
+          source_code: string
+          source_excerpt?: string | null
+          source_locator: string
+          stage_present?: boolean
+          stage_uuid: string
+          updated_at?: string
+          water_regime?: string
+          window_class?: string | null
+        }
+        Update: {
+          created_at?: string
+          crop_code?: string
+          cultivation_method?: string | null
+          das_max_override?: number | null
+          das_min_override?: number | null
+          das_reference?: string | null
+          derivation?: string
+          id?: string
+          is_active?: boolean
+          notes?: string | null
+          printed_from_day?: number | null
+          printed_to_day?: number | null
+          region_code?: string
+          review_status?: string
+          season?: string | null
+          season_domain?: string
+          source_code?: string
+          source_excerpt?: string | null
+          source_locator?: string
+          stage_present?: boolean
+          stage_uuid?: string
+          updated_at?: string
+          water_regime?: string
+          window_class?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crop_stage_regional_window_crop_code_fkey"
+            columns: ["crop_code"]
+            isOneToOne: false
+            referencedRelation: "crop_code_registry"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "crop_stage_regional_window_crop_code_fkey"
+            columns: ["crop_code"]
+            isOneToOne: false
+            referencedRelation: "v_crop_codes"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "crop_stage_regional_window_cultivation_method_fkey"
+            columns: ["cultivation_method"]
+            isOneToOne: false
+            referencedRelation: "cultivation_method_master"
+            referencedColumns: ["method_code"]
+          },
+          {
+            foreignKeyName: "crop_stage_regional_window_season_fk"
+            columns: ["season_domain", "season"]
+            isOneToOne: false
+            referencedRelation: "scope_vocabulary"
+            referencedColumns: ["domain", "code"]
+          },
+          {
+            foreignKeyName: "crop_stage_regional_window_source_code_fkey"
+            columns: ["source_code"]
+            isOneToOne: false
+            referencedRelation: "knowledge_sources"
+            referencedColumns: ["source_code"]
+          },
+          {
+            foreignKeyName: "crop_stage_regional_window_source_code_fkey"
+            columns: ["source_code"]
+            isOneToOne: false
+            referencedRelation: "v_sources_currency_due"
+            referencedColumns: ["source_code"]
+          },
+          {
+            foreignKeyName: "crop_stage_regional_window_stage_uuid_fkey"
+            columns: ["stage_uuid"]
+            isOneToOne: false
+            referencedRelation: "crop_stage_master"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crop_stage_regional_window_stage_uuid_fkey"
+            columns: ["stage_uuid"]
+            isOneToOne: false
+            referencedRelation: "v_crop_stage_master_null_method"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       crop_stage_research: {
         Row: {
           agreement: string
@@ -16063,6 +16202,7 @@ export type Database = {
           soil_fertility_class: string
           source: string
           split_schedule: string | null
+          variety_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -16082,6 +16222,7 @@ export type Database = {
           soil_fertility_class?: string
           source: string
           split_schedule?: string | null
+          variety_id?: string | null
         }
         Update: {
           authority?: string | null
@@ -16100,6 +16241,7 @@ export type Database = {
           soil_fertility_class?: string
           source?: string
           split_schedule?: string | null
+          variety_id?: string | null
         }
         Relationships: [
           {
@@ -16115,6 +16257,27 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "v_crop_codes"
             referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "fertilizer_recommendation_master_variety_id_fkey"
+            columns: ["variety_id"]
+            isOneToOne: false
+            referencedRelation: "master_products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fertilizer_recommendation_master_variety_id_fkey"
+            columns: ["variety_id"]
+            isOneToOne: false
+            referencedRelation: "v_crop_varieties"
+            referencedColumns: ["variety_id"]
+          },
+          {
+            foreignKeyName: "fertilizer_recommendation_master_variety_id_fkey"
+            columns: ["variety_id"]
+            isOneToOne: false
+            referencedRelation: "v_variety_data_quality"
+            referencedColumns: ["variety_id"]
           },
         ]
       }
@@ -44545,6 +44708,55 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "cultivation_method_master"
             referencedColumns: ["method_code"]
+          },
+        ]
+      }
+      v_crop_schedule_readiness: {
+        Row: {
+          crop_code: string | null
+          disease_models_unread: number | null
+          disease_operations: number | null
+          fertilizer_doses: number | null
+          fertilizer_doses_pending: number | null
+          irrigation_rows: number | null
+          met: number | null
+          missing: string[] | null
+          of_total: number | null
+          pest_operations: number | null
+          pest_thresholds: number | null
+          regions_with_stage_calendar: number | null
+          risk_alert_rules_not_running: number | null
+          risk_alert_rules_running: number | null
+          rules_total: number | null
+          schedule_operations: number | null
+          schedule_operations_dated: number | null
+          seed_rates: number | null
+          sowing_windows: number | null
+          stages: number | null
+          stages_with_expected_ndvi: number | null
+          stages_with_heat_units: number | null
+          varieties: number | null
+          varieties_with_duration: number | null
+          varieties_with_resistance: number | null
+          varieties_with_stage_calendar: number | null
+          water_coefficients_approved: number | null
+          weed_operations: number | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "crop_stage_master_crop_code_registry_fk"
+            columns: ["crop_code"]
+            isOneToOne: false
+            referencedRelation: "crop_code_registry"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "crop_stage_master_crop_code_registry_fk"
+            columns: ["crop_code"]
+            isOneToOne: false
+            referencedRelation: "v_crop_codes"
+            referencedColumns: ["code"]
           },
         ]
       }
