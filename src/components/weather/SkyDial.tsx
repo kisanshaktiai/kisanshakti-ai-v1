@@ -22,7 +22,9 @@ const PART_ICON: Record<DayPart, React.ElementType> = { morning: Sunrise, aftern
 export function SkyDial({ hours, sunrise, sunset, nowText }: { hours: PartHour[]; sunrise?: number; sunset?: number; nowText?: string }) {
   const { t } = useTranslation();
   const [picked, setPicked] = React.useState<number | null>(null);
-  const day = hours.slice(0, 24);
+  // The forecast may come hour by hour or in longer steps (three hours from some providers): the dial holds the
+  // 24 hours from now, and each block is as wide as the time it stands for.
+  const day = hours.filter((h) => h.dt - hours[0].dt < 24 * 3600);
   const parts = dayParts(day);
   if (day.length < 2) return null;
   const temps = day.map((h) => h.temp);
@@ -34,6 +36,10 @@ export function SkyDial({ hours, sunrise, sunset, nowText }: { hours: PartHour[]
     const d = Math.round((dt - (sunrise + sunset) / 2) / 86400);
     return dt >= sunrise + d * 86400 && dt <= sunset + d * 86400;
   };
+  const span = day.map((h, i) => {
+    const step = i < day.length - 1 ? (day[i + 1].dt - h.dt) / 3600 : day.length > 1 ? (h.dt - day[i - 1].dt) / 3600 : 1;
+    return Math.max(0.5, Math.min(step, 24 - (h.dt - day[0].dt) / 3600)) * 15;   // degrees
+  });
   const heat = (v: number) => `color-mix(in srgb, hsl(var(--warning)) ${Math.round(((v - lo) / (hi - lo || 1)) * 100)}%, hsl(var(--info)))`;
   const sel = picked !== null ? parts[picked] : null;
   const lit = (i: number) => !sel || (i >= sel.from && i < sel.from + sel.len);
@@ -54,17 +60,17 @@ export function SkyDial({ hours, sunrise, sunset, nowText }: { hours: PartHour[]
             return (
               <g key={h.dt} opacity={on ? 1 : 0.22}>
                 {/* day or night */}
-                <path d={arcPath(100, 100, 93, a + 0.8, a + 14.2)} fill="none" strokeWidth="3" strokeLinecap="round" stroke={isDay(h.dt) ? 'hsl(var(--warning))' : 'hsl(var(--foreground))'} opacity={isDay(h.dt) ? 0.75 : 0.4} />
+                <path d={arcPath(100, 100, 93, a + 0.8, a + span[i] - 0.8)} fill="none" strokeWidth="3" strokeLinecap="round" stroke={isDay(h.dt) ? 'hsl(var(--warning))' : 'hsl(var(--foreground))'} opacity={isDay(h.dt) ? 0.75 : 0.4} />
                 {/* cool to hot */}
-                <path d={arcPath(100, 100, 76, a + 0.8, a + 14.2)} fill="none" strokeWidth="18" style={{ stroke: heat(h.temp) }} />
+                <path d={arcPath(100, 100, 76, a + 0.8, a + span[i] - 0.8)} fill="none" strokeWidth="18" style={{ stroke: heat(h.temp) }} />
                 {/* rain hangs inside the ring; more chance draws a thicker mark */}
-                {chance > 0 && <path d={arcPath(100, 100, 62, a + 1.5, a + 13.5)} fill="none" strokeLinecap="round" strokeWidth={2.5 + chance * 4} stroke="hsl(var(--info))" />}
+                {chance > 0 && <path d={arcPath(100, 100, 62, a + 1.5, a + span[i] - 1.5)} fill="none" strokeLinecap="round" strokeWidth={2.5 + chance * 4} stroke="hsl(var(--info))" />}
               </g>
             );
           })}
           {/* a tap on a part of the day */}
           {parts.map((p, k) => (
-            <path key={k} d={arcPath(100, 100, 72, angle(day[p.from].dt), angle(day[p.from].dt) + p.len * 15)} fill="none" stroke="transparent" strokeWidth="46" style={{ cursor: 'pointer' }} onClick={() => setPicked(picked === k ? null : k)} />
+            <path key={k} d={arcPath(100, 100, 72, angle(day[p.from].dt), angle(day[p.from].dt) + span.slice(p.from, p.from + p.len).reduce((x, y) => x + y, 0))} fill="none" stroke="transparent" strokeWidth="46" style={{ cursor: 'pointer' }} onClick={() => setPicked(picked === k ? null : k)} />
           ))}
           <circle cx={nowAt[0]} cy={nowAt[1]} r="12" fill="hsl(var(--card))" stroke="hsl(var(--foreground))" strokeWidth="2" />
         </svg>
