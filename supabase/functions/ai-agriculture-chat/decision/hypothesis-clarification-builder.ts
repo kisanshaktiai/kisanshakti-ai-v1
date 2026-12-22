@@ -2,6 +2,9 @@
  * ═══════════════════════════════════════════════════════════════════════════
  * CHANGE LOG (newest first)
  * ───────────────────────────────────────────────────────────────────────────
+ * 2026-12-20 UTC — The stage-scope test of a card is one exported function (observationStageScopeDrop) and
+ *   readTunables is exported, so the observation-selector fallbacks apply the same test under the same
+ *   system_config switch. No behaviour change here.
  * 2026-12-16 UTC — Land weather and soil (decision brain item 3): after the applicability gate, each cause's
  *   structured WEATHER / SOIL rows (decision/land-environment.ts) are checked against the land's own weather
  *   and soil. A rule_out row that fails with complete data drops the cause ([HYP_CLARIFICATION_ENV_RULED_OUT]);
@@ -145,7 +148,7 @@ interface ClarificationTunables {
   stage_scope: number;
 }
 
-async function readTunables(supabase: any, renderMaxFromCaller: number): Promise<ClarificationTunables> {
+export async function readTunables(supabase: any, renderMaxFromCaller: number): Promise<ClarificationTunables> {
   const defaults: ClarificationTunables = {
     discriminator_bonus: 0.25,
     required_bonus: 0.15,
@@ -615,17 +618,12 @@ export async function buildHypothesisClarificationOptions(
     // crop_stage_master). Applied only when system_config.clarification_stage_scope is 1
     // and the current stage and at least one scoped stage are stages of this crop;
     // missing data never removes a card.
-    if (tun.stage_scope === 1 && stage && crop && master.applies_to_stages.length > 0) {
-      const curStage = String(stage).trim().toLowerCase();
-      const scopeOfCrop = master.applies_to_stages.filter((s) => isKnownStage(s, crop, cultivationMethod) === true);
-      if (
-        isKnownStage(curStage, crop, cultivationMethod) === true &&
-        scopeOfCrop.length > 0 &&
-        !scopeOfCrop.some((s) => stagesEquivalent(s, curStage, crop, cultivationMethod))
-      ) {
+    if (tun.stage_scope === 1) {
+      const outOfScope = observationStageScopeDrop(master.applies_to_stages, stage, crop, cultivationMethod);
+      if (outOfScope) {
         console.log(
           `[OBS_STAGE_SCOPE_DROPPED] trace=${trace} code=${master.observation_code} crop=${crop} ` +
-          `stage=${curStage} applies_to=[${scopeOfCrop.join(',')}]`,
+          `stage=${String(stage).trim().toLowerCase()} applies_to=[${outOfScope.join(',')}]`,
         );
         return false;
       }
@@ -913,6 +911,30 @@ export function extractObservationCodes(condition: ConditionRow): string[] {
 function isObservationKey(key: string): boolean {
   const k = key.trim().toLowerCase();
   return ['code', 'codes', 'observation', 'observations', 'observation_code', 'observation_codes', 'reported_code', 'reported_codes', 'symptom', 'symptoms'].includes(k);
+}
+
+// 2026-12-20 — STAGE SCOPE test of one card (observation_master.applies_to_stages, stage names from
+// crop_stage_master). Returns the scoped stages of this crop when the card is out of scope at the current
+// stage, otherwise null. Unknown stage, unknown crop or a scope that names no stage of this crop gives null:
+// missing data never removes a card. Callers apply it only when system_config.clarification_stage_scope is 1.
+export function observationStageScopeDrop(
+  appliesToStages: ReadonlyArray<string> | null | undefined,
+  stage: string | null | undefined,
+  crop: string | null | undefined,
+  cultivationMethod?: string | null,
+): string[] | null {
+  const scope = Array.isArray(appliesToStages) ? appliesToStages.map((x) => String(x ?? '')).filter(Boolean) : [];
+  if (!stage || !crop || scope.length === 0) return null;
+  const curStage = String(stage).trim().toLowerCase();
+  const scopeOfCrop = scope.filter((s) => isKnownStage(s, crop, cultivationMethod) === true);
+  if (
+    isKnownStage(curStage, crop, cultivationMethod) === true &&
+    scopeOfCrop.length > 0 &&
+    !scopeOfCrop.some((s) => stagesEquivalent(s, curStage, crop, cultivationMethod))
+  ) {
+    return scopeOfCrop;
+  }
+  return null;
 }
 
 export function stageAllowedByGraphCondition(
