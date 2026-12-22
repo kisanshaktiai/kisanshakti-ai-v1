@@ -1,11 +1,12 @@
 import { memo, useMemo } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { buildSlab, DEFAULT_RING, FIELD_QUARTERS, SCENE_H, SCENE_W, sunPoint, type FieldQuarter, type Pt } from './fieldGeometry';
+import { placePins } from './pinPlacement';
 import type { FieldLook } from './fieldLook';
 import { SunDisc } from './SunDisc';
 import { sunLook } from './sunLook';
 
-export interface FieldPin { key: string; icon: LucideIcon; tone: 'do' | 'warn' | 'stop' | 'note'; label: string; /** a CSS background drawn as a small bar before the label (a colour scale) */ swatch?: string; onSelect: () => void;
+export interface FieldPin { key: string; icon: LucideIcon; tone: 'do' | 'warn' | 'stop' | 'note'; label: string; onSelect: () => void;
   /** stands in this quarter of the field (a place the satellite says to look at) instead of near the middle */
   at?: FieldQuarter }
 
@@ -39,6 +40,8 @@ interface FieldSceneProps {
   /** opens the satellite page when the field itself is tapped */
   /** The satellite's NDVI picture of the newest pass, laid on the block's top in the pipeline's own NDVI colours. */
   picture?: { url: string; transform: string } | null;
+  /** The scene has a key strip under it (FieldHome), so the bottom labels need not be held up. */
+  keyed?: boolean;
   onFieldSelect?: () => void;
   fieldSelectLabel?: string;
 }
@@ -85,11 +88,6 @@ function plantGlyph(form: string | null | undefined, x: number, y: number, h: nu
 /** Trees stand far apart: only every third place of the row holds one. */
 const PLACE_STEP: Record<string, number> = { tree: 3 };
 
-/**
- * Ground under the satellite picture: the parts of the block the picture does not cover (the pipeline leaves out the
- * edge cells of larger fields) stay this neutral tone, so no colour is shown where nothing was read.
- */
-const UNREAD_GROUND = 'color-mix(in srgb, hsl(var(--muted)) 78%, hsl(var(--tertiary, var(--secondary))))';
 /** First scene row drawn when the sky is left out (the block's highest possible point is 139). */
 const LAND_ONLY_TOP = 118;
 const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(1)}%`;
@@ -102,35 +100,28 @@ const TONE_PILL: Record<FieldPin['tone'], string> = {
 };
 
 /** The farmer's field as a tilted block: crop on top, soil and water on the edge, sky above. Static SVG, no animation. */
-export const FieldScene = memo(function FieldScene({ ring, stageProgress, irrigationNeeded, sun, night = false, cloudy, cloudCover = null, mirrorSky = false, showSunPath = true, raining, pins, stageLabel, waterLabel, ariaLabel, plantForm = null, look = null, picture = null, onFieldSelect, fieldSelectLabel }: FieldSceneProps) {
+export const FieldScene = memo(function FieldScene({ ring, stageProgress, irrigationNeeded, sun, night = false, cloudy, cloudCover = null, mirrorSky = false, showSunPath = true, raining, pins, stageLabel, waterLabel, ariaLabel, plantForm = null, look = null, picture = null, keyed = false, onFieldSelect, fieldSelectLabel }: FieldSceneProps) {
   const slab = useMemo(
     () => buildSlab(ring ?? DEFAULT_RING, irrigationNeeded == null ? null : irrigationNeeded ? 0.22 : 0.7),
     [ring, irrigationNeeded],
   );
   const plantHeight = stageProgress == null ? 0 : 6 + Math.max(0, Math.min(1, stageProgress)) * 16;
   const sunAt = sun == null ? null : sunPoint(sun);
-  // A pin with a quarter stands in that quarter; the others take the middle places in order.
-  // The middle places furthest from a quarter pin are used first, so two pins do not stand on each other.
-  const taken = pins.filter((pin) => pin.at).map((pin) => slab.quarters[pin.at!].anchor);
-  const near = (a: Pt) => (taken.length ? Math.min(...taken.map((q) => Math.hypot(q.x - a.x, q.y - a.y))) : 0);
-  const free = taken.length ? [...slab.anchors].sort((a1, a2) => near(a2) - near(a1)) : slab.anchors;
-  let nextAnchor = 0;
-  const shown = pins.flatMap((pin, i) => {
-    if (pin.at) return [{ pin, a: slab.quarters[pin.at].anchor, stem: 22 }];
-    if (nextAnchor >= free.length) return [];
-    return [{ pin, a: free[nextAnchor++], stem: i === 0 ? 34 : 26 }];
-  });
-  const step = PLACE_STEP[plantForm ?? ''] ?? 1;
-  // On a satellite-coloured field the plants take a lighter shade of the ground they stand on.
-  // over the satellite picture the plants are a pale, see-through mark so the picture's colours stay readable
-  const plantColour = (q: FieldQuarter) => (picture ? 'hsl(var(--card))' : look ? `color-mix(in srgb, hsl(var(--card)) 46%, ${look.quarters?.[q] ?? look.whole})` : 'hsl(var(--accent))');
   // Without the day's sky the picture starts just above the block, so the field fills its frame.
   const y0 = showSunPath ? 0 : LAND_ONLY_TOP;
   const viewH = SCENE_H - y0;
+  const shown = placePins(pins, slab, y0);
+  const step = PLACE_STEP[plantForm ?? ''] ?? 1;
+  // On a satellite-coloured field the plants take a lighter shade of the ground they stand on.
+  // over the satellite picture the plants are a faint dark mark, so the picture's own colours are not washed out
+  const plantColour = (q: FieldQuarter) => (picture ? 'hsl(var(--foreground))' : look ? `color-mix(in srgb, hsl(var(--card)) 46%, ${look.quarters?.[q] ?? look.whole})` : 'hsl(var(--accent))');
   const top = (y: number) => pct(y - y0, viewH);
   // Ground line just under the block; the two labels sit below it so they never cover the field.
   const groundY = Math.min(SCENE_H - 8, slab.bounds.bottom + 6);
   const labelY = Math.min(SCENE_H - 14, groundY + 24);
+  // With a key strip under the scene the labels may sit at their own place just under the block; without one they are
+  // held up so they never reach the card below the scene.
+  const labelTop = keyed ? top(labelY) : `min(${top(labelY)}, calc(100% - 26px))`;
   // The sun's weather drawings move to the other side when the reading is shown on the right.
   const flip = mirrorSky ? `translate(${SCENE_W} 0) scale(-1 1)` : undefined;
 
@@ -166,7 +157,7 @@ export const FieldScene = memo(function FieldScene({ ring, stageProgress, irriga
             {s.waterLine && <path d={`M${s.waterLine[0].x.toFixed(1)} ${s.waterLine[0].y.toFixed(1)} L${s.waterLine[1].x.toFixed(1)} ${s.waterLine[1].y.toFixed(1)}`} stroke="hsl(var(--card) / 0.7)" strokeWidth="1.5" strokeDasharray="3 4" />}
           </g>
         ))}
-        <polygon points={slab.top} fill="hsl(var(--primary))" style={picture ? { fill: UNREAD_GROUND } : look ? { fill: look.whole } : undefined} stroke="hsl(var(--primary-variant, var(--primary)))" strokeWidth="2" strokeLinejoin="round" />
+        <polygon points={slab.top} fill="hsl(var(--primary))" style={look ? { fill: look.whole } : undefined} stroke="hsl(var(--primary-variant, var(--primary)))" strokeWidth="2" strokeLinejoin="round" />
         <clipPath id="lf-field-top"><polygon points={slab.top} /></clipPath>
         <g clipPath="url(#lf-field-top)">
           {/* each quarter in the colour of its own satellite reading */}
@@ -184,7 +175,7 @@ export const FieldScene = memo(function FieldScene({ ring, stageProgress, irriga
           const g = plantGlyph(plantForm, p.x, p.y, plantHeight);
           const colour = plantColour(slab.plantQuarters[i]);
           return (
-            <g key={i} style={{ stroke: colour, fill: colour }} opacity={picture ? 0.42 : undefined}>
+            <g key={i} style={{ stroke: colour, fill: colour }} opacity={picture ? 0.22 : undefined}>
               <path fill="none" strokeWidth={g.width} strokeLinecap="round" d={g.d} />
               {g.dots.map(([cx, cy, r], k) => <circle key={k} cx={cx.toFixed(1)} cy={cy.toFixed(1)} r={r.toFixed(1)} stroke="none" />)}
             </g>
@@ -209,20 +200,20 @@ export const FieldScene = memo(function FieldScene({ ring, stageProgress, irriga
         <button type="button" onClick={onFieldSelect} aria-label={fieldSelectLabel} className="lf-at"
           style={{ left: pct(slab.bounds.minX, SCENE_W), top: top(slab.bounds.bottom - 150), width: pct(slab.bounds.maxX - slab.bounds.minX, SCENE_W), height: pct(150, viewH), transform: 'none', background: 'transparent' }} />
       )}
-      {shown.map(({ pin, a, stem }) => {
+      {shown.map(({ pin, a, stem, slide }) => {
         return (
           <button key={pin.key} type="button" onClick={pin.onSelect} className="lf-at" style={{ left: pct(a.x, SCENE_W), top: top(a.y - stem - 30), minWidth: 'var(--lf-tap)', minHeight: 'var(--lf-tap)', display: 'grid', placeItems: 'start center' }}>
-            <span className={`lf-pill lf-pill-sm ${TONE_PILL[pin.tone]}`} style={{ transform: 'translateY(-70%)', maxWidth: pin.swatch ? '64vw' : '40vw', overflow: 'hidden', textOverflow: 'ellipsis' }}>{pin.swatch && <span aria-hidden style={{ display: 'inline-block', flex: 'none', minWidth: 44, width: 44, height: 10, borderRadius: 5, marginInlineEnd: 6, verticalAlign: 'middle', background: pin.swatch, border: '1px solid hsl(var(--border))' }} />}{pin.label}</span>
+            <span className={`lf-pill lf-pill-sm ${TONE_PILL[pin.tone]}`} style={{ transform: `translate(${Math.round(slide * 100)}%, -70%)`, maxWidth: '40vw', overflow: 'hidden', textOverflow: 'ellipsis' }}>{pin.label}</span>
           </button>
         );
       })}
       {stageLabel && (
-        <div className="lf-at" style={{ left: 0, top: `min(${top(labelY)}, calc(100% - 26px))`, transform: 'translateY(-50%)', maxWidth: '48%' }}>
+        <div className="lf-at lf-lab-l" style={{ top: labelTop, transform: 'translateY(-50%)' }}>
           <span className="lf-pill lf-pill-sm bg-card text-primary border-[1.5px] border-primary" style={{ maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis' }}>{stageLabel}</span>
         </div>
       )}
       {waterLabel && (
-        <div className="lf-at" style={{ left: 'auto', insetInlineEnd: 0, top: `min(${top(labelY)}, calc(100% - 26px))`, transform: 'translateY(-50%)', maxWidth: '48%' }}>
+        <div className="lf-at lf-lab-r" style={{ top: labelTop, transform: 'translateY(-50%)' }}>
           <span className="lf-pill lf-pill-sm bg-card text-info border-[1.5px] border-info" style={{ maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis' }}>{waterLabel}</span>
         </div>
       )}

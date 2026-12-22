@@ -75,6 +75,16 @@
 .lf-head { font-size: var(--lf-fs-head); line-height: 1.4; font-weight: 700; }
 .lf-grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(8px, 2.6vw, 12px); }
 .lf-tile { width: clamp(44px, 12.5vw, 56px); aspect-ratio: 1; border-radius: 32%; display: grid; place-items: center; flex: none; }
+/* Home: the key to the field's colours, in its own strip at the bottom of the scene, so it never covers the field or a pin. */
+/* Home: when the screen is taller than the drawing needs, the field stands just above the card and the spare room is sky. */
+.lf-home > .lf-scene { place-items: end center; }
+.lf-scene-keyed { padding-bottom: 50px; }
+.lf-scene-key { position: absolute; inset-inline: var(--lf-gut); bottom: 4px; min-height: 36px; display: flex; align-items: center; justify-content: center; gap: 6px; background: transparent; }
+.lf-key-bar { flex: none; width: 40px; height: 10px; border-radius: 5px; border: 1px solid hsl(var(--border)); }
+/* The day and water labels under the block stand at the scene's own edges (the drawing can be narrower than the
+   screen on short phones), each with at most half the scene's width. The first value of each pair is the fallback. */
+.lf-lab-l { left: 0; left: calc((100% - 100cqw) / 2 + var(--lf-gut)); max-width: 48%; max-width: calc(50cqw - var(--lf-gut) - 4px); }
+.lf-lab-r { right: 0; right: calc((100% - 100cqw) / 2 + var(--lf-gut)); max-width: 48%; max-width: calc(50cqw - var(--lf-gut) - 4px); }
 .lf-scene-night { background: linear-gradient(to bottom, hsl(var(--foreground) / 0.16), hsl(var(--foreground) / 0) 70%); }
 .lf-scene-day { flex: none; height: clamp(180px, 30vh, 300px); height: clamp(180px, 30dvh, 300px); min-height: 0; background: none; }
 .lf-scene-day .lf-stage { aspect-ratio: 390 / 262; }
