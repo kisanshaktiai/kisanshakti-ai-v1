@@ -111,7 +111,8 @@
         "surplus": "Excess water",
         "balanced": "Balanced",
         "adequate": "Enough water",
-        "unknown": "--"
+        "unknown": "--",
+        "stress": "Water stress"
       }
     },
     "widget": {
@@ -238,6 +239,53 @@
       "source": "Source: India Meteorological Department (IMD) district warning",
       "see_weather": "See weather",
       "ok": "OK, understood"
+    },
+    "condition": {
+      "clear": "Clear sky",
+      "partly_cloudy": "Partly cloudy",
+      "cloudy": "Cloudy",
+      "rain": "Rain",
+      "drizzle": "Drizzle",
+      "thunderstorm": "Thunderstorm",
+      "snow": "Snow",
+      "mist": "Mist",
+      "fog": "Fog",
+      "haze": "Haze",
+      "smoke": "Smoke",
+      "dust": "Dust"
+    },
+    "readings": {
+      "title": "Weather now",
+      "wind_from": "from {{dir}}"
+    },
+    "dir": {
+      "n": "north",
+      "ne": "north-east",
+      "e": "east",
+      "se": "south-east",
+      "s": "south",
+      "sw": "south-west",
+      "w": "west",
+      "nw": "north-west"
+    },
+    "daypart": {
+      "dawn": "Dawn",
+      "morning": "Morning",
+      "afternoon": "Afternoon",
+      "evening": "Evening",
+      "night": "Night"
+    },
+    "dial": {
+      "title": "Your next 24 hours",
+      "hint": "Tap a part of the day",
+      "cool": "Cool",
+      "hot": "Hot"
+    },
+    "dir_short": {
+      "n": "N",
+      "e": "E",
+      "s": "S",
+      "w": "W"
     }
   }
 }

@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next';
 import { isToday, isTomorrow } from 'date-fns';
 import { Sun, Cloud, CloudRain, CloudSnow, CloudLightning, CloudDrizzle, Droplets, Wind, Calendar } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { conditionText } from './weatherDraw';
 
 interface ForecastDay {
   dt: number;
@@ -28,6 +29,7 @@ interface ForecastDay {
   rain?: number;
   humidity: number;
   wind_speed: number;
+  clouds?: number;
 }
 
 interface SevenDayForecastProps {
@@ -148,7 +150,7 @@ export const SevenDayForecast: React.FC<SevenDayForecastProps> = ({ forecast, ra
         {/* the tapped day, read out */}
         <p className="lf-cap mt-2 rounded-2xl bg-muted px-3 py-2 text-foreground" aria-live="polite">
           <b>{getDayLabel(sel.dt)}</b>, {new Intl.DateTimeFormat(numLocale, { day: 'numeric', month: 'short' }).format(selDate)}
-          {sel.weather[0]?.description ? <> · <span className="capitalize">{sel.weather[0].description}</span></> : null}
+          {sel.weather[0]?.main || sel.weather[0]?.description ? <> · <span>{conditionText(t, sel.weather[0]?.main, sel.clouds, sel.weather[0]?.description)}</span></> : null}
           <br />
           {t('weather.forecast.temp_max')} <b style={numFont}>{Math.round(sel.temp.max)}°</b> · {t('weather.forecast.temp_min')} <b style={numFont}>{Math.round(sel.temp.min)}°</b>
           {' · '}{t('weather.forecast.rain_chance')} <b style={numFont}>{Math.round((sel.pop || 0) * 100)}%</b>

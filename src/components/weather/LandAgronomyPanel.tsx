@@ -44,6 +44,11 @@ export const LandAgronomyPanel: React.FC<LandAgronomyPanelProps> = ({
    * farmer never sees an ALL_CAPS code. Unknown codes degrade to a readable
    * sentence-case form instead of leaking the raw token.
    */
+  // Soil type in the farmer's language, from the same names the add-land form uses; anything else as before.
+  const soilName = (v?: string | null) => {
+    const key = String(v ?? '').toLowerCase().trim();
+    return (key && t(`lands.wizard.soil_types.${key}`, { defaultValue: '' })) || level(v);
+  };
   const level = (v?: string | null) => {
     if (!v) return t('weather.field.level.unknown');
     const key = v.toLowerCase().replace(/[\s-]+/g, '_').replace(/^water_/, '');
@@ -122,7 +127,7 @@ export const LandAgronomyPanel: React.FC<LandAgronomyPanelProps> = ({
       key: 'stress',
       label: t('weather.field.crop_stress'),
       value: level(state.crop_stress_level),
-      sub: t('weather.field.soil', { value: level(state.soil_type_used) }),
+      sub: t('weather.field.soil', { value: soilName(state.soil_type_used) }),
       tone: riskTone(state.crop_stress_level),
     },
   ];

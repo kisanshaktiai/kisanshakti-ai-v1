@@ -19,6 +19,8 @@ import { WeatherSkeleton } from '@/components/skeletons';
 import { PullRefreshController } from '@/components/weather/PullRefreshController';
 import { SevenDayForecast } from '@/components/weather/SevenDayForecast';
 import { HourlyCurve, SunArc } from '@/components/weather/WeatherCharts';
+import { ArcGauge, SkyDial, WindCompass } from '@/components/weather/SkyDial';
+import { compassKey, conditionText } from '@/components/weather/weatherDraw';
 import { cloudCover } from '@/living/sunLook';
 import '@/living/living.css';
 import { BackButton } from '@/living/BackButton';
@@ -140,7 +142,6 @@ export default function Weather() {
 
   const week = forecast.slice(0, 7);
   const weekRain = week.reduce((sum, day) => sum + (day.rain || 0), 0);
-  const hours = (hourlyForecast || []).slice(0, 12);
 
   const uv = currentWeather.uv_index;
   const uvTone = uv !== undefined && uv > 7 ? 'text-destructive' : uv !== undefined && uv > 3 ? 'text-warning' : 'text-success';
@@ -149,11 +150,21 @@ export default function Weather() {
   const stats: Array<{ key: string; icon: LucideIcon; label: string; value: string; unit: string; tone: string }> = [
     { key: 'wind', icon: Wind, label: t('weather.stats.wind'), value: String(windKmh), unit: t('weather.units.kmh'), tone: getStatColor('wind', windKmh) },
     { key: 'humidity', icon: Droplets, label: t('weather.stats.humidity'), value: String(currentWeather.humidity), unit: t('weather.units.percent'), tone: getStatColor('humidity', currentWeather.humidity) },
-    { key: 'visibility', icon: Eye, label: t('weather.stats.visibility'), value: visibilityKm, unit: t('weather.units.km'), tone: getStatColor('visibility', Number(visibilityKm)) },
-    { key: 'pressure', icon: Gauge, label: t('weather.stats.pressure'), value: String(currentWeather.pressure), unit: t('weather.units.hpa'), tone: 'text-foreground' },
     { key: 'uv', icon: Sun, label: t('weather.stats.uv'), value: uv !== undefined ? uv.toFixed(1) : '--', unit: '', tone: uvTone },
     { key: 'dew', icon: Thermometer, label: t('weather.stats.dew_point'), value: currentWeather.dew_point !== undefined ? `${Math.round(currentWeather.dew_point)}°` : '--', unit: '', tone: 'text-success' },
+    { key: 'visibility', icon: Eye, label: t('weather.stats.visibility'), value: visibilityKm, unit: t('weather.units.km'), tone: getStatColor('visibility', Number(visibilityKm)) },
+    { key: 'pressure', icon: Gauge, label: t('weather.stats.pressure'), value: String(currentWeather.pressure), unit: t('weather.units.hpa'), tone: 'text-foreground' },
   ];
+
+  const hours = (hourlyForecast || []).slice(0, 12);
+  const next24 = (hourlyForecast || []).slice(0, 24);
+  // The readings as meters. A meter's full length is a drawing scale: humidity to 100%, the UV index to 11 (the top of
+  // its published scale) and visibility to 10 km (the most the providers report).
+  const top: Record<string, number> = { humidity: 100, uv: 11, visibility: 10 };
+  const wind = stats.find((x) => x.key === 'wind')!;
+  const windDeg = Number.isFinite(currentWeather.wind_deg) ? currentWeather.wind_deg : null;
+  const meters = stats.filter((x) => top[x.key] !== undefined && x.value !== '--');
+  const minor = stats.filter((x) => x.key !== 'wind' && top[x.key] === undefined);
 
   return (
     <PageShell variant="plain" padding="none" spacing="none">
@@ -186,7 +197,7 @@ export default function Weather() {
                   <span className="lf-stat" style={{ fontSize: 'clamp(64px, 21vw, 104px)' }}>{Math.round(currentWeather.temp)}</span>
                   <span className="lf-head mt-2 text-muted-foreground">{t('weather.units.celsius')}</span>
                 </div>
-                <p className="lf-head mt-1 capitalize" style={{ overflowWrap: 'anywhere' }}>{currentWeather.description}</p>
+                <p className="lf-head mt-1" style={{ overflowWrap: 'anywhere' }}>{conditionText(t, currentWeather.main, currentWeather.clouds, currentWeather.description)}</p>
                 <p className="lf-lab mt-0.5 flex items-center gap-1 font-normal text-muted-foreground"><Thermometer size={16} aria-hidden />{t('weather.hero.feels_like', { temp: Math.round(currentWeather.feels_like) })}</p>
               </div>
               <div className="flex shrink-0 flex-col items-center gap-2">
@@ -225,17 +236,32 @@ export default function Weather() {
             <LandAgronomyPanel state={landState} landName={selectedLand?.name} isToday={landStateIsToday} isLoading={landStateLoading} />
           )}
 
-          <section aria-label={t('weather.aria.stats_grid')} className="lf-grid3" style={gut}>
-            {stats.map((stat) => (
-              <div key={stat.key} className={`${card} flex min-w-0 flex-col items-center gap-0.5 text-center`} style={{ padding: 'clamp(8px, 2.6vw, 14px) 4px' }}>
-                <stat.icon size={22} className={stat.tone} aria-hidden />
-                <span className={`lf-head ${stat.tone}`} style={{ fontFamily: 'Inter, system-ui, sans-serif' }}>{stat.value}{stat.unit && <span className="lf-cap ms-0.5 text-muted-foreground">{stat.unit}</span>}</span>
-                <span className="lf-cap w-full truncate text-muted-foreground">{stat.label}</span>
+          {next24.length > 1 && (
+            <section data-guide="weather-day" style={gut}>
+              <div className={card} style={pad}>
+                <h2 className="lf-head">{t('weather.dial.title')}</h2>
+                <p className="lf-cap text-muted-foreground">{t('weather.dial.hint')}</p>
+                <SkyDial hours={next24} sunrise={currentWeather.sunrise} sunset={currentWeather.sunset} nowText={conditionText(t, currentWeather.main, currentWeather.clouds, currentWeather.description)} />
               </div>
-            ))}
-          </section>
+            </section>
+          )}
 
           <FarmingRecommendations currentWeather={currentWeather} forecast={forecast} landState={landStateIsToday ? landState : null} />
+
+          <section data-guide="weather-readings" aria-label={t('weather.aria.stats_grid')} style={gut}>
+            <div className={card} style={pad}>
+              <h2 className="lf-head mb-3">{t('weather.readings.title')}</h2>
+              <WindCompass deg={windDeg} value={wind.value} unit={wind.unit} label={wind.label} tone={wind.tone}
+                from={windDeg !== null ? t('weather.readings.wind_from', { dir: t(`weather.dir.${compassKey(windDeg)}`) }) : null}
+                short={[t('weather.dir_short.n'), t('weather.dir_short.e'), t('weather.dir_short.s'), t('weather.dir_short.w')]} />
+              <div className="mt-3 grid grid-cols-3 gap-2">
+                {meters.map((x) => <ArcGauge key={x.key} icon={x.icon} label={x.label} value={x.value} unit={x.unit} tone={x.tone} at={Number(x.value) / top[x.key]} />)}
+              </div>
+              <p className="lf-cap mt-3 flex flex-wrap gap-x-4 gap-y-1 border-t border-border pt-2 text-muted-foreground">
+                {minor.map((x) => <span key={x.key}>{x.label} <b className="text-foreground" style={{ fontFamily: 'Inter, system-ui, sans-serif' }}>{x.value}{x.unit ? ` ${x.unit}` : ''}</b></span>)}
+              </p>
+            </div>
+          </section>
 
           {hours.length > 0 && (
             <section data-guide="weather-hours" style={gut} aria-label={t('weather.aria.hourly_chart')}>
