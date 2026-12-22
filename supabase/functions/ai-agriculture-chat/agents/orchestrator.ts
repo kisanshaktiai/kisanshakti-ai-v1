@@ -1,4 +1,8 @@
 // CHANGE LOG (newest first)
+// 2026-12-21 — Emergence gate (decision/emergence-gate.ts): a plant-symptom question on a field sown fewer days ago
+//   than the crop's earliest published Indian emergence day (germination_gate_params.question_prompt_min_day), with
+//   emergence not recorded, gets the system_config emergence_pending_<lang> explanation instead of observation cards.
+//   Off unless system_config.emergence_gate.enabled is true. Live case: wheat sown 3 days earlier, trace_mxvwxapk_5hz3nt.
 // 2026-12-16 — Card-selection path passes only the land id to resolveHypothesesFromObservations, so the graph checks the
 //   land's own weather / soil for causes that have structured WEATHER / SOIL rows (decision brain item 3).
 // 2026-12-12 — Land context carries open_operations (public.resolve_open_operations_for_land) and binds them
@@ -4657,6 +4661,51 @@ export class AIAgentOrchestrator {
       const diagnosticIntentOwnsClarification =
         requiresAgronomicReasoningIntent(intentCode) ||
         symptomBasedIntents.includes(currentIntentForGate);
+
+      // 2026-12-21 — EMERGENCE GATE. A plant-symptom question on a field whose crop cannot have come up yet
+      // (days since sowing below the crop's earliest published Indian emergence day, emergence not recorded)
+      // gets a short explanation (system_config emergence_pending_<lang>) instead of leaf / plant cards.
+      // Everything is DB-driven (decision/emergence-gate.ts); anything missing → the turn runs as before.
+      try {
+        const { evaluateEmergenceGate, renderEmergenceMessage } = await import('../decision/emergence-gate.ts');
+        const __egLandId = options.landId ?? (landContext as any)?.id ?? (landContext as any)?.land_id ?? null;
+        const __eg = await evaluateEmergenceGate({
+          supabase: this.supabase,
+          landId: __egLandId,
+          intentCode,
+          clarificationMode: intentMetaFromDB?.clarification_mode ?? null,
+          traceId,
+        });
+        if (__eg.applies) {
+          const __lang = String(options.language || 'mr');
+          const __msg = renderEmergenceMessage(__eg, __lang);
+          if (__msg) {
+            const __text = __msg.text;
+            agentsUsed.push('EMERGENCE_GATE');
+            console.log(`[EMERGENCE_GATE] trace=${traceId} intent=${intentCode} crop=${__eg.crop_code} das=${__eg.das} min_day=${__eg.min_day} lang=${__msg.lang_used} → emergence explanation`);
+            return {
+              type: 'DECISION_PROVIDED',
+              session_id: sessionId,
+              communication: {
+                message_id: crypto.randomUUID(), decision_id: `emergence_gate_${Date.now()}`, session_id: sessionId, farmer_id: farmerId,
+                language: __lang, format: 'RICH_TEXT', tone: 'FRIENDLY', created_at: new Date().toISOString(),
+                main_message: { full_text: { [__lang]: __text, en: __text } },
+                quick_actions: [],
+                metadata: { word_count: __text.split(/\s+/).length, reading_time_seconds: 10, confidence_score: 0.9, source: 'EMERGENCE_GATE', response_type: 'INFORMATION' },
+              } as any,
+              decision_output: {
+                decision_id: `emergence_gate_${Date.now()}`, session_id: sessionId, status: 'INFORMATION_PROVIDED', decision_brain_source: true,
+                actions_returned: [],
+                metadata: { emergence_gate: { intent: intentCode, crop: __eg.crop_code, anchor_date: __eg.anchor_date, das: __eg.das, min_day: __eg.min_day, source: __eg.params_source, gate_state: __eg.gate_state, reason: __eg.reason } },
+              } as any,
+              metadata: { confidence: 0.9, safety_status: 'SAFE', rules_applied: 0, processing_time_ms: Date.now() - startTime, agents_used: agentsUsed, trace_id: traceId },
+            } as any;
+          }
+          console.warn(`[EMERGENCE_GATE] trace=${traceId} no emergence_pending text for lang=${__lang} or en → gate not applied`);
+        }
+      } catch (egErr) {
+        console.warn(`[EMERGENCE_GATE] non-fatal: ${(egErr as Error)?.message ?? egErr}`);
+      }
 
       // F3 — HARD PREEMPT: diagnostic intent + zero confirmed observations
       const __preemptConvState = (this as any).__conversationState;
