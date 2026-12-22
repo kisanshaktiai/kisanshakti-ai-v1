@@ -1,4 +1,6 @@
 // CHANGE LOG (newest first)
+// 2026-12-22 — The young-crop monitoring text is no longer used: the young-crop gate and its hardcoded day table
+//   are removed (decision/unified-decision-gate.ts). Non-treatment gate modes use the observation response.
 // 2026-12-22 — Safety-net audit insert writes crop_code and growth_stage from the turn's canonical context
 //   (42 of 71 audit rows in the last 30 days had no crop although ai_decision_log had it); no decision changes.
 // 2026-12-07 — Field water check: a water question (intent scoped to `irrigation`) now carries the land's
@@ -111,8 +113,7 @@ import {
   GateAction
 } from './decision/authority-types.ts';
 import {
-  generateObservationOnlyResponse,
-  generateYoungCropMonitoringResponse
+  generateObservationOnlyResponse
 } from './decision/prescription-gate-enforcer.ts';
 import {
   generateDiagnosticEscalationResponse,
@@ -2232,16 +2233,9 @@ serve(async (req) => {
               console.log('   ⏭️ Skipping DIAGNOSTIC_ESCALATION mark — observation-contract already promoted CLARIFICATION_QUESTION');
             }
 
-          } else if (unifiedGateResult.response_mode === ResponseMode.OBSERVATION) {
-            // Young crop - use monitoring response with authority-reconciled values
-            responseContent = generateYoungCropMonitoringResponse(
-              detectedLanguage,
-              finalCropName,
-              finalGrowthStage,
-              finalDaysSinceSowing
-            );
           } else {
-            // No confirmed diagnosis or authority block - use observation response
+            // 2026-12-22 — the young-crop monitoring text is gone with the young-crop gate (decision/unified-decision-gate.ts).
+            // Every remaining non-treatment mode uses the observation response.
             responseContent = generateObservationOnlyResponse(
               detectedLanguage,
               finalCropName,

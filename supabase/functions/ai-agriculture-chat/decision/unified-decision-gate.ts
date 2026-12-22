@@ -1,4 +1,12 @@
 // CHANGE LOG (newest first)
+// 2026-12-22 UTC — YOUNG CROP PROTECTION gate removed (was Gate 5). It held a table of day limits for 12 crops
+//   written in this file, with no source, and inside those days replaced every decision of the brain that did not
+//   fill target.pest_code / disease_code / nutrient_deficiency with a fixed monitoring text or a diagnostic
+//   escalation. A rule decision never fills those fields, so a cause the hypothesis graph had confirmed and a rule
+//   it had matched were discarded (live 2026-12-22 trace_mxz0ez87_keft0q: wheat day 22, WHEAT_NUTRITION_SULPHUR_001
+//   matched, farmer got "monitor the crop"). Stage and crop-age protection is data: every servable treatment rule
+//   carries decision_rules.stage_applicable (549 of 549 on 2026-12-22) and its crop_age_days window, which the
+//   rule evaluator enforces before a rule can be a decision. Nothing crop-specific is left in this file.
 // 2026-10-27 17:56 UTC — Preserve treatment-denial authority in emergency and suppression paths; detection remains audit-only.
 // UNIFIED DECISION GATE - Single Point of Treatment Validation
 
@@ -15,12 +23,7 @@ import {
   blocksCtopTreatments
 } from './authority-types.ts';
 
-import {
-  generateDiagnosticEscalationData,
-  type DiagnosticEscalationInput
-} from './diagnostic-escalation-generator.ts';
-
-export const UNIFIED_GATE_VERSION = '2.1.0'; // v2.1.0: DAS-first young crop logic + SSOT fixes
+export const UNIFIED_GATE_VERSION = '2.2.0'; // v2.2.0: young-crop table and gate removed (stage / age protection is rule data)
 
 // RECOMMENDATION SUPPRESSION GUARD
 
@@ -222,27 +225,6 @@ const OBSERVATION_ACTIONS = new Set([
   'DIAGNOSIS',
 ]);
 
-// YOUNG CROP DEFINITIONS — PR-2: DB-DRIVEN
-
-import { getStageRow as getStageRowFromCache } from '../utils/stage-knowledge-cache.ts';
-import { isVagueObservation } from '../utils/observation-classification-cache.ts';
-
-const YOUNG_CROP_MAX_DAYS: Record<string, number> = {
-  'SUGARCANE': 45,
-  'COTTON': 30,
-  'RICE': 30,
-  'WHEAT': 25,
-  'MAIZE': 25,
-  'SOYBEAN': 20,
-  'GROUNDNUT': 25,
-  'TUR': 30,
-  'GRAM': 25,
-  'ONION': 40,
-  'TOMATO': 25,
-  'CHILLI': 30,
-};
-
-
 // MAIN UNIFIED GATE FUNCTION
 
 // evaluateUnifiedGate
@@ -436,103 +418,10 @@ export function evaluateUnifiedGate(input: UnifiedGateInput): UnifiedGateResult 
     };
   }
   
-  // GATE 5: YOUNG CROP PROTECTION (Stage × Authority)
-  
-  const isYoungCrop = checkIfYoungCrop(
-    input.growth_stage,
-    input.days_since_sowing,
-    input.crop_name
-  );
-  const stageIsDefault = input.stage_source === 'DEFAULT';
+  // GATE 5 (young crop protection) was removed on 2026-12-22 — see CHANGE LOG. A rule's own stage_applicable and
+  // crop_age_days window (decision_rules) decide whether it may be a decision at this crop age.
   const hasConfirmedDiagnosis = hasConfirmedPestOrDisease(symbolic_decision);
-  
-  console.log(`   Is Young Crop: ${isYoungCrop}`);
-  console.log(`   Stage Source: ${input.stage_source}`);
-  console.log(`   Has Confirmed Diagnosis: ${hasConfirmedDiagnosis}`);
-  
-  // If young crop without confirmed diagnosis → check for DIAGNOSTIC_ESCALATION
-  if (isYoungCrop && !hasConfirmedDiagnosis && !input.has_emergency_indicators) {
-    // Check if we have symptoms that warrant diagnostic escalation (not just observation)
-    const hasSpecificSymptoms = input.symptom_keys && input.symptom_keys.length > 0 &&
-      !input.symptom_keys.every(s => isVagueObservation(s));
-    
-    if (hasSpecificSymptoms && input.crop_name && input.growth_stage) {
-      console.log(`   🔬 DIAGNOSTIC ESCALATION - Expert-level response with hypotheses`);
-      
-      // Generate diagnostic escalation data
-      const escalationData = generateDiagnosticEscalationData({
-        language: 'en', // Will be overridden at render time
-        crop_name: input.crop_name,
-        growth_stage: input.growth_stage,
-        days_since_sowing: input.days_since_sowing || undefined,
-        symptom_keys: input.symptom_keys || [],
-        matched_rules: [], // Will be populated by orchestrator
-        current_confidence: 0.4,
-        treatment_threshold: 0.7
-      });
-      
-      return {
-        gate_status: GateStatus.PARTIAL,
-        gate_action: GateAction.DIAGNOSTIC_ESCALATION,
-        treatments_allowed: false,
-        allowed_actions: [...OBSERVATION_ACTIONS, 'PROVIDE_INFO', 'REQUEST_PHOTO', 'DIAGNOSTIC_EXPLANATION'],
-        blocked_actions: [...TREATMENT_ACTIONS],
-        allowed_products: [],
-        allowed_dosages: [],
-        response_mode: ResponseMode.DIAGNOSTIC_ESCALATION,
-        authority_decision,
-        criteria_results: {
-          authority_resolved: { passed: authorityResolved, reason: authority_decision.reason },
-          crop_identified: { passed: true, reason: `Crop: ${input.crop_name}` },
-          stage_determined: { passed: true, reason: `Stage: ${input.growth_stage}` },
-          symptom_specific: { passed: true, reason: `Symptoms: ${input.symptom_keys?.join(', ')}` },
-          symbolic_decision_valid: { passed: false, reason: 'Confidence below treatment threshold' }
-        },
-        missing_criteria: ['PHOTO_CONFIRMATION', 'SEVERITY_ASSESSMENT'],
-        reason: `Diagnostic escalation: symptoms identified but confidence below treatment threshold. Photo recommended.`,
-        confidence_level: 'MEDIUM',
-        decision_confidence: 40,
-        has_symptoms: true,
-        has_visual_ambiguity: true,
-        clarification_options: [],
-        gate_version: UNIFIED_GATE_VERSION,
-        checked_at: checkedAt,
-        diagnostic_escalation: escalationData
-      };
-    }
-    
-    // Fallback to observation-only for vague symptoms
-    console.log(`   ⚠️ YOUNG CROP PROTECTION - Observation only`);
-    
-    return {
-      gate_status: GateStatus.PARTIAL,
-      gate_action: GateAction.PROVIDE_OBSERVATION_ONLY,
-      treatments_allowed: false,
-      allowed_actions: [...OBSERVATION_ACTIONS, 'PROVIDE_INFO'],
-      blocked_actions: [...TREATMENT_ACTIONS],
-      allowed_products: [],
-      allowed_dosages: [],
-      response_mode: ResponseMode.OBSERVATION,
-      authority_decision,
-      criteria_results: {
-        authority_resolved: { passed: authorityResolved, reason: authority_decision.reason },
-        crop_identified: { passed: !!input.crop_name, reason: input.crop_name ? `Crop: ${input.crop_name}` : 'Unknown' },
-        stage_determined: { passed: !!input.growth_stage, reason: `Stage: ${input.growth_stage || 'unknown'} (${stageIsDefault ? 'DEFAULT' : 'CONFIRMED'})` },
-        symptom_specific: { passed: false, reason: 'Young crop - diagnosis not confirmed' },
-        symbolic_decision_valid: { passed: false, reason: 'Young crop protection active' }
-      },
-      missing_criteria: ['CONFIRMED_DIAGNOSIS'],
-      reason: `Young crop (${input.growth_stage || 'early'} stage, ${input.days_since_sowing || 0} days) without confirmed diagnosis - monitoring only`,
-      confidence_level: 'MEDIUM',
-      decision_confidence: 50,
-      has_symptoms: false,
-      has_visual_ambiguity: false,
-      clarification_options: [],
-      gate_version: UNIFIED_GATE_VERSION,
-      checked_at: checkedAt
-    };
-  }
-  
+
   // GATE 6: PRODUCT/DOSAGE VALIDATION
   
   if (hasTreatmentActions && products.length === 0 && dosages.length === 0) {
@@ -638,46 +527,6 @@ export function evaluateUnifiedGate(input: UnifiedGateInput): UnifiedGateResult 
 }
 
 // HELPER FUNCTIONS
-
-function checkIfYoungCrop(
-  cropStage?: string | null,
-  daysSinceSowing?: number | null,
-  cropName?: string | null
-): boolean {
-  // FIX: PRIORITIZE days_since_sowing OVER stage label
-  
-  // PRIORITY 1: If we have reliable days_since_sowing, use it as primary indicator
-  if (daysSinceSowing !== undefined && daysSinceSowing !== null) {
-    const maxYoungDays = cropName 
-      ? (YOUNG_CROP_MAX_DAYS[cropName.toUpperCase()] || 30)
-      : 30;
-    
-    // If DAS exceeds the young crop threshold, crop is NOT young regardless of stage label
-    if (daysSinceSowing > maxYoungDays) {
-      console.log(`   📊 [YoungCrop] DAS=${daysSinceSowing} > max=${maxYoungDays} for ${cropName || 'unknown'} → NOT young (DAS overrides stage)`);
-      return false;
-    }
-    
-    // If DAS is within young crop range, it IS young
-    console.log(`   📊 [YoungCrop] DAS=${daysSinceSowing} <= max=${maxYoungDays} → IS young crop`);
-    return true;
-  }
-  
-  // PRIORITY 2: DB-driven stage-based fallback when DAS is unknown.
-  if (cropStage && cropName) {
-    const row = getStageRowFromCache(cropName, cropStage);
-    const threshold = YOUNG_CROP_MAX_DAYS[cropName.toUpperCase()] ?? 30;
-    if (row && typeof row.das_max === 'number' && row.das_max <= threshold) {
-      console.log(`   📊 [YoungCrop] DB stage=${cropStage} das_max=${row.das_max} <= ${threshold} → IS young`);
-      return true;
-    }
-    if (!row) {
-      console.log(`   📊 [YoungCrop] DB miss for ${cropName}/${cropStage} — not classifiable as young`);
-    }
-  }
-  
-  return false;
-}
 
 function checkHasTreatmentActions(decision: UnifiedGateInput['symbolic_decision']): boolean {
   if (!decision) return false;

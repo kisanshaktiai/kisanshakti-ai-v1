@@ -1,6 +1,12 @@
 // PRESCRIPTION GATE ENFORCER - Symbolic-Only Output Control
+//
+// CHANGE LOG (newest first)
+// 2026-12-22 UTC — Young-crop gate removed (was Gate 4), with its stage-name list, its table of day limits for
+//   12 crops and generateYoungCropMonitoringResponse. Same reason as decision/unified-decision-gate.ts: the values
+//   had no source and the gate discarded decisions the brain had reached. Stage and crop-age protection is each
+//   rule's own decision_rules.stage_applicable and crop_age_days window.
 
-export const PRESCRIPTION_GATE_VERSION = '1.2.0';
+export const PRESCRIPTION_GATE_VERSION = '1.3.0';
 
 // P1-1 FIX: Import canonical types from authority-types.ts
 
@@ -94,32 +100,6 @@ export interface PrescriptionGateResult {
   gate_version: string;
   checked_at: string;
 }
-
-// CROP STAGE SAFETY DEFINITIONS
-
-const YOUNG_CROP_STAGES = new Set([
-  'GERMINATION',
-  'SEEDLING', 
-  'EMERGENCE',
-  'VEGETATIVE_EARLY',
-  'VEGETATIVE',
-  'TILLERING'
-]);
-
-const YOUNG_CROP_MAX_DAYS: Record<string, number> = {
-  'SUGARCANE': 45,
-  'COTTON': 30,
-  'RICE': 30,
-  'WHEAT': 25,
-  'MAIZE': 25,
-  'SOYBEAN': 20,
-  'GROUNDNUT': 25,
-  'TUR': 30,
-  'GRAM': 25,
-  'ONION': 40,
-  'TOMATO': 25,
-  'CHILLI': 30
-};
 
 // ACTION TYPE CLASSIFICATION
 
@@ -257,28 +237,9 @@ export function enforcePrescriptionGate(input: PrescriptionGateInput): Prescript
   
   const authorityConfirmation = determineAuthorityConfirmation(symbolic_decision);
   
-  // GATE 4: Stage × Authority Hard Gate (Young Crop Protection)
-  
-  const isYoungCrop = checkIfYoungCrop(crop_stage, days_since_sowing, crop_name);
+  // GATE 4 (young crop protection) was removed on 2026-12-22 — see CHANGE LOG.
   const hasTreatmentActions = checkHasTreatmentActions(symbolic_decision);
-  
-  // If crop is young AND no confirmed diagnosis → Block treatments
-  if (isYoungCrop && authorityConfirmation === AuthorityConfirmation.UNCONFIRMED) {
-    return {
-      allowed: false,
-      response_mode: ResponseMode.OBSERVATION,
-      authority_confirmation: authorityConfirmation,
-      allowed_actions: [...OBSERVATION_ACTIONS, 'PROVIDE_INFO'],
-      blocked_actions: [...TREATMENT_ACTIONS],
-      allowed_products: [],
-      allowed_dosages: [],
-      reason: `Young crop (${crop_stage || 'early'} stage, ${days_since_sowing || 0} days) without confirmed diagnosis - monitoring only`,
-      stage_gate_triggered: true,
-      gate_version: PRESCRIPTION_GATE_VERSION,
-      checked_at: checkedAt
-    };
-  }
-  
+
   // GATE 5: Extract Allowed Products & Dosages (Strict from Symbolic Output)
   
   const { allowedProducts, allowedDosages, allowedActions } = extractAllowedFromSymbolic(symbolic_decision);
@@ -347,35 +308,6 @@ function determineAuthorityConfirmation(decision: SymbolicDecision): AuthorityCo
   }
   
   return AuthorityConfirmation.UNCONFIRMED;
-}
-
-function checkIfYoungCrop(
-  cropStage?: string, 
-  daysSinceSowing?: number, 
-  cropName?: string
-): boolean {
-  // Check by stage name
-  if (cropStage) {
-    const normalizedStage = cropStage.toUpperCase().replace(/[_\s-]+/g, '_');
-    if (YOUNG_CROP_STAGES.has(normalizedStage)) {
-      return true;
-    }
-  }
-  
-  // Check by days since sowing
-  if (daysSinceSowing !== undefined && cropName) {
-    const maxYoungDays = YOUNG_CROP_MAX_DAYS[cropName.toUpperCase()] || 30;
-    if (daysSinceSowing <= maxYoungDays) {
-      return true;
-    }
-  }
-  
-  // Default: if days < 30, consider young
-  if (daysSinceSowing !== undefined && daysSinceSowing <= 30) {
-    return true;
-  }
-  
-  return false;
 }
 
 function checkHasTreatmentActions(decision: SymbolicDecision): boolean {
@@ -514,24 +446,12 @@ export function generateObservationOnlyResponse(
   return `🌾 Hello!\n\nUnderstood about your ${cropName || 'crop'}.\n\n📋 **What to do now:**\n• Carefully observe the crop\n• Take photos of affected areas\n• Watch if symptoms are spreading\n\n🔍 We'll suggest proper treatment once we have more information.\n\n👉 Please send a photo if possible.`;
 }
 
-// Generate monitoring-only response for young crops
-export function generateYoungCropMonitoringResponse(
-  language: string,
-  cropName?: string,
-  cropStage?: string,
-  daysSinceSowing?: number
-): string {
-  // English-only — LLM narration layer translates at runtime via forceTranslateResponse
-  return `🌱 Hello!\n\nYour ${cropName || 'crop'} is currently in ${cropStage || 'early'} stage (${daysSinceSowing || '?'} days).\n\n📋 **What to do at this stage:**\n• Regularly monitor the crop\n• Maintain proper water management\n• Inform us if symptoms increase\n\n⚠️ Young crops require careful treatment approach.\n\n👉 Tell us what you see or send a photo.`;
-}
-
 // EXPORTS
 
 export default {
   enforcePrescriptionGate,
   buildPrescriptionGateAudit,
   generateObservationOnlyResponse,
-  generateYoungCropMonitoringResponse,
   PRESCRIPTION_GATE_VERSION,
   AuthorityConfirmation,
   toAuthorityStatus,

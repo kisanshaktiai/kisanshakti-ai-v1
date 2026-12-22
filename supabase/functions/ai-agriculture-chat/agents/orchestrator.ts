@@ -1,4 +1,10 @@
 // CHANGE LOG (newest first)
+// 2026-12-22 — Card-selection path, confirmed cause: (1) the winning cause's rules whose hypothesis_rule_mapping row is
+//   marked link_role = 'treatment' go to the rule evaluator (winning_hypothesis_treatment_rule_ids); such a rule is not
+//   re-checked against its own observation list. (2) When the cause is confirmed and no rule applies, the farmer gets
+//   the system_config confirmed_cause_no_advice_<lang> sentence naming the cause (decision/confirmed-cause-reply.ts)
+//   instead of being asked again what he sees. No sentence in the database → previous behaviour.
+//   Live 2026-12-22 trace_mxz0geof_u3aj7q (wheat, nitrogen deficiency confirmed, 0 of 6 linked rules matched).
 // 2026-12-21 — Emergence gate (decision/emergence-gate.ts): a plant-symptom question on a field sown fewer days ago
 //   than the crop's earliest published Indian emergence day (germination_gate_params.question_prompt_min_day), with
 //   emergence not recorded, gets the system_config emergence_pending_<lang> explanation instead of observation cards.
@@ -3132,6 +3138,11 @@ export class AIAgentOrchestrator {
             // candidate and none of its required signs is missing; only then are its mapped rules
             // evaluated without re-checking their own observation list.
             winning_hypothesis_confirmed: _winningHypothesisConfirmed,
+            // 2026-12-22 — the winner's rules whose hypothesis_rule_mapping row is marked link_role = 'treatment'
+            // (empty when none is marked or the column is absent); read by layered-rule-evaluator.
+            winning_hypothesis_treatment_rule_ids: _winningHypothesisConfirmed &&
+              Array.isArray((optionGraphResolution.hypotheses[0] as any)?.candidate_treatment_rule_ids)
+              ? [...(optionGraphResolution.hypotheses[0] as any).candidate_treatment_rule_ids] : [],
             // the stage came from the land / locked context, not from the 'VEGETATIVE' default above
             stage_is_authoritative: hasAuthorativeStage,
           };
@@ -3650,6 +3661,66 @@ export class AIAgentOrchestrator {
           try {
             ((this as any).__graphRuntimeState as GraphRuntimeState | undefined)?.setLastRealObservations(optionConfirmed);
           } catch {}
+
+          // 2026-12-22 — CONFIRMED CAUSE, NO ADVICE. The farmer's signs confirmed one cause and no rule linked to it
+          // applies at this stage: name the cause and say that no verified advice is held (text and names from the
+          // database, see decision/confirmed-cause-reply.ts). Never ask again what he sees.
+          if (_winningHypothesisConfirmed && _winHyp?.hypothesis_id) {
+            try {
+              const { buildConfirmedCauseNoAdviceReply } = await import('../decision/confirmed-cause-reply.ts');
+              const __ccLang = String(options.language || 'mr');
+              const __cc = await buildConfirmedCauseNoAdviceReply({
+                supabase: this.supabase,
+                hypothesisId: _winHyp.hypothesis_id,
+                cropCode: cropCodeForRules,
+                language: __ccLang,
+                daysSinceSowing: landContextForOptionSelection?.days_since_sowing ?? null,
+                traceId,
+              });
+              if (__cc) {
+                agentsUsed.push('CONFIRMED_CAUSE_NO_ADVICE');
+                console.log(
+                  `[CONFIRMED_CAUSE_NO_ADVICE] trace=${traceId} hypothesis=${__cc.hypothesis_id} crop=${cropCodeForRules} ` +
+                  `stage=${growthStage} linked_rules=${optionGraphRuleIds.length} matched=0 lang=${__cc.lang_used}`,
+                );
+                return {
+                  type: 'DECISION_PROVIDED',
+                  session_id: sessionId,
+                  session_state_update: sessionStateUpdateNoRules as any,
+                  communication: {
+                    message_id: crypto.randomUUID(), decision_id: `confirmed_cause_${Date.now()}`, session_id: sessionId, farmer_id: farmerId,
+                    language: __ccLang, format: 'RICH_TEXT', tone: 'FRIENDLY', created_at: new Date().toISOString(),
+                    main_message: { full_text: { [__ccLang]: __cc.text, en: __cc.text } },
+                    quick_actions: [],
+                    metadata: { word_count: __cc.text.split(/\s+/).length, reading_time_seconds: 10, confidence_score: _answerConfidence ?? 0, source: 'CONFIRMED_CAUSE_NO_ADVICE', response_type: 'INFORMATION' },
+                  } as any,
+                  decision_output: {
+                    decision_id: `confirmed_cause_${Date.now()}`, session_id: sessionId, status: 'INFORMATION_PROVIDED', decision_brain_source: true,
+                    actions_returned: [],
+                    graph_gap: 'CONFIRMED_CAUSE_NO_APPLICABLE_RULE',
+                    confirmed_observations: optionConfirmed,
+                    metadata: { confirmed_cause: { hypothesis_id: __cc.hypothesis_id, cause_name: __cc.cause_name, linked_rules: optionGraphRuleIds, stage: growthStage } },
+                  } as any,
+                  dataAudit: dataAuditNoRules,
+                  metadata: {
+                    confidence: _answerConfidence ?? 0,
+                    real_observations: optionConfirmed,
+                    safety_status: 'SAFE',
+                    rules_applied: 0,
+                    processing_time_ms: Date.now() - startTime,
+                    agents_used: [...agentsUsed, 'OPTION_SELECTION_HANDLER'],
+                    trace_id: traceId,
+                    pendingClarificationOptions: undefined,
+                    pendingClarificationScope: undefined,
+                    lockedCropContext: finalLockedCropContextNoRules,
+                    session_state_update: sessionStateUpdateNoRules,
+                  },
+                } as any;
+              }
+            } catch (ccErr) {
+              console.warn(`[CONFIRMED_CAUSE_NO_ADVICE] non-fatal: ${(ccErr as Error)?.message ?? ccErr}`);
+            }
+          }
 
           agentsUsed.push('GRAPH_NEEDS_MORE_EVIDENCE');
           return {

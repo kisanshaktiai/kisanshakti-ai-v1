@@ -7,6 +7,9 @@
  *   (default 0.05) per row, capped at hypothesis_environment_rank_cap (default 0.15) — graph math, not agronomy. Rows in
  *   any other form are ignored as before; missing data is skipped. The land id is part of the memo key. Each candidate
  *   carries `environment` (checks, no_data fields) for the answer's missing-data note.
+ * 2026-12-22 UTC — each candidate carries candidate_treatment_rule_ids: the rules its hypothesis_rule_mapping rows
+ *   mark link_role = 'treatment' (the rule is the corrective action for this cause). Read by the rule evaluator
+ *   for a farmer-confirmed cause. A missing column or no marked row gives an empty list (previous behaviour).
  * 2026-12-12 07:30 UTC — each candidate carries candidate_rule_link_priority (rule_id → hypothesis_rule_mapping.priority) when system_config.hypothesis_rule_link_order is 1; with no row it stays empty (previous behaviour). Live trace 2026-12-12 01:53 UTC (brinjal weed).
  * 2026-12-11 09:30 UTC — The required-evidence share of a hypothesis that has NO required sign is read from system_config.hypothesis_no_required_sign_share (0..1); with no row it stays 1, the value this file used before. Graph math, not agronomy.
  * 2026-10-05 10:30 UTC — LATENCY: condition codes for ALL anchor hypotheses resolved in ONE buildCanonicalCodeMap call before the loop (was one DB round-trip per hypothesis).
@@ -296,6 +299,8 @@ export interface GraphHypothesisCandidate {
   candidate_rule_ids: string[];  // ONLY from hypothesis_rule_mapping
   /** rule_id → hypothesis_rule_mapping.priority (lower number = first choice); empty unless system_config.hypothesis_rule_link_order = 1 */
   candidate_rule_link_priority?: Record<string, number>;
+  /** rule ids whose hypothesis_rule_mapping.link_role is 'treatment' for this hypothesis; empty when none is marked */
+  candidate_treatment_rule_ids?: string[];
   selected_rule_id: null;        // populated later by rule evaluator
   eliminated: boolean;
   eliminated_reason?: HypothesisEliminationReason | string;
@@ -767,6 +772,7 @@ async function evaluateHypothesisGraphUncached(
 
       candidate_rule_ids: rules,
       candidate_rule_link_priority: ruleLinkOrder === 1 ? (ruleEdges.priority.get(hid) ?? {}) : {},
+      candidate_treatment_rule_ids: ruleEdges.treatment.get(hid) ?? [],
       selected_rule_id: null,
       eliminated: false,
       environment: envResult,
@@ -1141,17 +1147,30 @@ async function queryRuleStageScope(
 async function queryRuleMapping(
   supabase: any,
   hypIds: string[],
-): Promise<{ ids: Map<string, string[]>; priority: Map<string, Record<string, number>> }> {
+): Promise<{ ids: Map<string, string[]>; priority: Map<string, Record<string, number>>; treatment: Map<string, string[]> }> {
   const ids = new Map<string, string[]>();
   const priority = new Map<string, Record<string, number>>();
-  const out = { ids, priority };
+  // 2026-12-22 — hypothesis_id → rule ids whose link is marked link_role = 'treatment'.
+  const treatment = new Map<string, string[]>();
+  const out = { ids, priority, treatment };
   if (hypIds.length === 0) return out;
   try {
-    const { data, error } = await supabase
+    let { data, error } = await supabase
       .from('hypothesis_rule_mapping')
-      .select('hypothesis_id, rule_id, priority')
+      .select('hypothesis_id, rule_id, priority, link_role')
       .in('hypothesis_id', hypIds)
       .order('priority', { ascending: false });
+    if (error) {
+      // The link_role column may not exist yet on this database: read the links without it.
+      console.warn(`[HYP_GRAPH_MAP_ROLE_UNAVAILABLE] ${error.message} → links read without link_role`);
+      const retry = await supabase
+        .from('hypothesis_rule_mapping')
+        .select('hypothesis_id, rule_id, priority')
+        .in('hypothesis_id', hypIds)
+        .order('priority', { ascending: false });
+      data = retry.data;
+      error = retry.error;
+    }
     if (error) {
       console.warn(`[HYP_GRAPH_MAP_ERR] ${error.message}`);
       return out;
@@ -1166,6 +1185,9 @@ async function queryRuleMapping(
         const m = priority.get(hid) ?? {};
         m[String(r.rule_id)] = pri;
         priority.set(hid, m);
+      }
+      if (r.rule_id && String(r.link_role ?? '').trim().toLowerCase() === 'treatment') {
+        treatment.set(hid, [...(treatment.get(hid) ?? []), String(r.rule_id)]);
       }
     }
   } catch (e) {

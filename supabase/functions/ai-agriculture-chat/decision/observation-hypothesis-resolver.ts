@@ -11,6 +11,7 @@
  *   field"). Only the farmer's signs and their aliases (Tier 1, same sign) reach the graph now.
  * 2026-12-13 UTC — predicted_stage_confidence is passed to the graph evaluator (it defaulted to 1.0, so an
  *   estimated stage was treated as certain and the stage gate was hard). Audit 12 Dec, cause 9.
+ * 2026-12-22 UTC — toResolution carries candidate_treatment_rule_ids (links marked link_role = 'treatment').
  * 2026-12-12 07:30 UTC — toResolution carries candidate_rule_link_priority (rule_id →
  *   hypothesis_rule_mapping.priority) from the graph evaluator to the orchestrator.
  * ───────────────────────────────────────────────────────────────────────────
@@ -69,6 +70,7 @@ export interface ObservationHypothesisResolution {
   confidence_score: number;
   candidate_rule_ids: string[];
   candidate_rule_link_priority?: Record<string, number>;
+  candidate_treatment_rule_ids?: string[];
   eliminated_reason?: string | null;
 }
 
@@ -113,6 +115,7 @@ const toResolution = (c: any): ObservationHypothesisResolution => ({
   confidence_score: Number(c.confidence ?? 0),
   candidate_rule_ids: c.candidate_rule_ids ?? [],
   candidate_rule_link_priority: c.candidate_rule_link_priority ?? {},
+  candidate_treatment_rule_ids: Array.isArray(c.candidate_treatment_rule_ids) ? c.candidate_treatment_rule_ids : [],
   eliminated_reason: c.eliminated_reason ?? null,
 });
 

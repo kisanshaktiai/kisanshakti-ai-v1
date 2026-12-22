@@ -6,6 +6,15 @@
  * STATUS:    ACTIVE
  *
  * CHANGE LOG (newest first):
+ *   2026-12-22 — evaluateConditionsJson: (1) TREATMENT LINK. A rule whose hypothesis_rule_mapping row for the
+ *       farmer-confirmed winning cause is marked link_role = 'treatment' (input.cause_treatment_link, set by
+ *       convertBundledToRule) passes its own observation list: the cause, confirmed by the farmer's signs, is the
+ *       evidence. Every other condition of the rule is still evaluated. Unmarked links are unchanged (the
+ *       2026-12-15 rule holds for them). Live 2026-12-22 trace_mxz0geof_u3aj7q: nitrogen deficiency confirmed,
+ *       6 linked rules, 0 matched, because the top-dress rule's own list holds a planning token no farmer confirms.
+ *       (2) STAGE KEY. A stage written in conditions_json also matches the field's stage when crop_stage_master /
+ *       crop_stage_graph say the two names are the same stage of this crop (alias or concurrent), the same test
+ *       the evaluator's stage gate uses; before, only the literal spelling matched.
  *   2026-12-15 — evaluateConditionsJson: ONE sign-matching rule. A farmer's sign matches a rule's sign only when
  *       the two codes are the same (case, space and dash folded) or are joined by an observation_aliases row.
  *       Removed: substring matching and the "shared word longer than 3 letters" match. Every crop-prefixed code
@@ -35,6 +44,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.57.2';
 import { type BundledRule, type BundleMetadata, BUNDLE_METADATA } from './all-rules.ts';
 import { getCropCodeVariants } from '../utils/crop-code-normalizer.ts';
+import { stagesEquivalent } from '../runtime/stage-family-shim.ts';
 import {
   getAllRules,
   normalizeActionType,
@@ -79,6 +89,8 @@ export interface DecisionInput {
   farming_mode?: string;
   /** 2026-12-11 — this rule sits on the farmer-confirmed winning hypothesis's hypothesis_rule_mapping edge. */
   hypothesis_confirmed?: boolean;
+  /** 2026-12-22 — this rule's link to the farmer-confirmed winning cause is marked link_role = 'treatment'. */
+  cause_treatment_link?: boolean;
   /** 2026-12-11 — the current stage is authoritative and exists in crop_stage_master for this crop. */
   stage_known?: boolean;
   [key: string]: unknown;
@@ -677,7 +689,9 @@ export function evaluateConditionsJson(
         const isDefault = !inputStage || (DEFAULT_STAGES.has(inputStage) && (input as any).stage_known !== true);
         const stageMatch = stages.some((s: any) => {
           const upper = String(s).toUpperCase();
-          return upper === inputStage || upper === '*' || upper === 'ALL' || upper === 'ANY' || inputStage.includes(upper);
+          return upper === inputStage || upper === '*' || upper === 'ALL' || upper === 'ANY' || inputStage.includes(upper) ||
+            // 2026-12-22 — same stage of this crop under another name (crop_stage_master alias / crop_stage_graph)
+            (!!inputStage && !!input.crop_code && stagesEquivalent(upper, inputStage, input.crop_code));
         });
         ledger.push({
           key, status: stageMatch || isDefault ? ConditionStatus.PASSED : ConditionStatus.FAILED,
@@ -695,6 +709,12 @@ export function evaluateConditionsJson(
       const obsList = Array.isArray(condValue) ? condValue : [condValue];
       // 2026-12-15 — no bypass for a rule mapped to the farmer-confirmed hypothesis: it must share
       // one of the farmer's signs like every other rule (see CHANGE LOG).
+      // 2026-12-22 — except a rule whose link to that cause is marked link_role = 'treatment': the confirmed
+      // cause is its evidence, so its own observation list is not re-checked.
+      if (obsList.length > 0 && (input as any).cause_treatment_link === true) {
+        ledger.push({ key, status: ConditionStatus.PASSED, required: isRequiredSymptoms ? false : true, inputValue: ['cause_treatment_link'], ruleValue: obsList });
+        continue;
+      }
       if (obsList.length > 0) {
         // PHASE 7: Validate observation codes against observation_master cache
         if (cachedObservationCodes && ruleId) {

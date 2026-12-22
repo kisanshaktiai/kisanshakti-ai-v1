@@ -1,5 +1,9 @@
 /**
  * CHANGE LOG (audit trail — newest first, keep entries short)
+ * 2026-12-22 — TREATMENT LINK: a rule on the farmer-confirmed winning hypothesis's edge whose link is marked
+ *   hypothesis_rule_mapping.link_role = 'treatment' (state.winning_hypothesis_treatment_rule_ids) is handed to the
+ *   loader as input.cause_treatment_link, so its own observation list is not re-checked. Stage, region,
+ *   cultivation, crop, crop-age window and every other condition of the rule still apply. Unmarked links: unchanged.
  * 2026-12-15 — Fallback evidence scoring compares a rule's sign with the farmer's signs by equal code only (no
  *   substring), the same rule as bundled-rules/loader.ts. The 2026-12-11 "not re-checked" note below no longer
  *   holds: the loader now checks a confirmed hypothesis's rules against the farmer's signs too.
@@ -1766,6 +1770,15 @@ function convertBundledToRule(bundled: BundledRuleExtended): Rule {
           const _thisRuleKey = String(bundled.rule_id ?? '').trim().toUpperCase();
           const hypothesisConfirmed = !!_thisRuleKey &&
             _confirmedHypRuleIds.some((x: unknown) => String(x ?? '').trim().toUpperCase() === _thisRuleKey);
+          // 2026-12-22 — TREATMENT LINK: this rule's hypothesis_rule_mapping row for the confirmed cause is marked
+          // link_role = 'treatment' (ids passed by the orchestrator from the graph evaluator).
+          const _treatmentRuleIds: unknown[] = Array.isArray((state as any).winning_hypothesis_treatment_rule_ids)
+            ? (state as any).winning_hypothesis_treatment_rule_ids : [];
+          const causeTreatmentLink = hypothesisConfirmed &&
+            _treatmentRuleIds.some((x: unknown) => String(x ?? '').trim().toUpperCase() === _thisRuleKey);
+          if (causeTreatmentLink) {
+            console.log(`[CAUSE_TREATMENT_LINK] rule=${bundled.rule_id} hypothesis=${String((state as any).winning_hypothesis_id ?? 'n/a')} observation list not re-checked`);
+          }
           if (hypothesisConfirmed) {
             const _das = ruleAgeDays(state);
             const _ageMin = bundled.crop_age_days_min;
@@ -1821,6 +1834,7 @@ function convertBundledToRule(bundled: BundledRuleExtended): Rule {
             crop_cycle: (state as any).crop_cycle,
             farming_mode: (state as any).farming_mode,
             hypothesis_confirmed: hypothesisConfirmed,
+            cause_treatment_link: causeTreatmentLink,
             stage_known: _stageKnownAuthoritative,
           };
           return bundled.conditions(input);
