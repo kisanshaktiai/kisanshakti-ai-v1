@@ -1,4 +1,6 @@
 // CHANGE LOG (newest first)
+// 2026-12-22 — Safety-net audit insert writes crop_code and growth_stage from the turn's canonical context
+//   (42 of 71 audit rows in the last 30 days had no crop although ai_decision_log had it); no decision changes.
 // 2026-12-07 — Field water check: a water question (intent scoped to `irrigation`) now carries the land's
 //   own water records (decision/field-water-check.ts: rain, the live irrigation alert's verdict and
 //   satellite check, the last recorded watering) after the field facts or after the reply / advisor card.
@@ -386,8 +388,10 @@ async function persistRuntimeTraceSafetyNet(params: {
         processing_time_ms: Date.now() - params.startTime,
         agents_used: params.agentsUsed ?? [],
         land_id: params.landId ?? null,
-        crop_code: params.cropCode ?? null,
-        growth_stage: params.growthStage ?? null,
+        // 2026-12-22: crop and stage come from the turn's frozen canonical context first (the same values
+        // persistDecisionLog writes to ai_decision_log.input_data); the caller's land label is the fallback.
+        crop_code: (String(_rtc.context?.canonical?.crop_code ?? _rtc.context?.crop ?? '').trim().toLowerCase() || null) ?? params.cropCode ?? null,
+        growth_stage: (String(_rtc.context?.canonical?.growth_stage ?? _rtc.context?.stage ?? '').trim().toLowerCase() || null) ?? params.growthStage ?? null,
         // Only response_source is a physical audit column today; the richer
         // Knowledge Plane fields live in ai_chat_messages.metadata until a
         // schema migration is explicitly approved.
