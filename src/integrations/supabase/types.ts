@@ -7528,6 +7528,88 @@ export type Database = {
           },
         ]
       }
+      crop_kc_curve: {
+        Row: {
+          applicability: string | null
+          authority: string
+          confidence: number | null
+          created_at: string
+          crop_code: string
+          crop_cycle: string | null
+          curve_code: string
+          equation_as_printed: string | null
+          id: string
+          is_active: boolean
+          kc: number
+          period_end: number
+          period_start: number
+          period_unit: string
+          recommendation_year: string | null
+          region_code: string
+          review_status: string
+          season: string | null
+          source: string
+        }
+        ComputedFields: never
+        Insert: {
+          applicability?: string | null
+          authority: string
+          confidence?: number | null
+          created_at?: string
+          crop_code: string
+          crop_cycle?: string | null
+          curve_code: string
+          equation_as_printed?: string | null
+          id?: string
+          is_active?: boolean
+          kc: number
+          period_end: number
+          period_start: number
+          period_unit: string
+          recommendation_year?: string | null
+          region_code: string
+          review_status?: string
+          season?: string | null
+          source: string
+        }
+        Update: {
+          applicability?: string | null
+          authority?: string
+          confidence?: number | null
+          created_at?: string
+          crop_code?: string
+          crop_cycle?: string | null
+          curve_code?: string
+          equation_as_printed?: string | null
+          id?: string
+          is_active?: boolean
+          kc?: number
+          period_end?: number
+          period_start?: number
+          period_unit?: string
+          recommendation_year?: string | null
+          region_code?: string
+          review_status?: string
+          season?: string | null
+          source?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crop_kc_curve_crop_code_fkey"
+            columns: ["crop_code"]
+            isOneToOne: false
+            referencedRelation: "crop_code_registry"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "crop_kc_curve_crop_code_fkey"
+            columns: ["crop_code"]
+            isOneToOne: false
+            referencedRelation: "v_crop_codes"
+            referencedColumns: ["code"]
+          },
+        ]
+      }
       crop_lifecycle_events: {
         Row: {
           actor: string | null
@@ -9329,6 +9411,66 @@ export type Database = {
             columns: ["yield_sensitivity_source_id"]
             isOneToOne: false
             referencedRelation: "knowledge_sources"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      crop_stage_plant_part: {
+        Row: {
+          created_at: string
+          id: string
+          notes: string | null
+          plant_part: string
+          source_code: string
+          source_locator: string | null
+          stage_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          notes?: string | null
+          plant_part: string
+          source_code: string
+          source_locator?: string | null
+          stage_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          notes?: string | null
+          plant_part?: string
+          source_code?: string
+          source_locator?: string | null
+          stage_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crop_stage_plant_part_source_code_fkey"
+            columns: ["source_code"]
+            isOneToOne: false
+            referencedRelation: "knowledge_sources"
+            referencedColumns: ["source_code"]
+          },
+          {
+            foreignKeyName: "crop_stage_plant_part_source_code_fkey"
+            columns: ["source_code"]
+            isOneToOne: false
+            referencedRelation: "v_sources_currency_due"
+            referencedColumns: ["source_code"]
+          },
+          {
+            foreignKeyName: "crop_stage_plant_part_stage_id_fkey"
+            columns: ["stage_id"]
+            isOneToOne: false
+            referencedRelation: "crop_stage_master"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crop_stage_plant_part_stage_id_fkey"
+            columns: ["stage_id"]
+            isOneToOne: false
+            referencedRelation: "v_crop_stage_master_null_method"
             referencedColumns: ["id"]
           },
         ]
@@ -17550,6 +17692,7 @@ export type Database = {
           context_notes: string | null
           created_at: string
           hypothesis_id: string
+          link_role: string | null
           priority: number | null
           rule_id: string
           updated_at: string
@@ -17559,6 +17702,7 @@ export type Database = {
           context_notes?: string | null
           created_at?: string
           hypothesis_id: string
+          link_role?: string | null
           priority?: number | null
           rule_id: string
           updated_at?: string
@@ -17567,6 +17711,7 @@ export type Database = {
           context_notes?: string | null
           created_at?: string
           hypothesis_id?: string
+          link_role?: string | null
           priority?: number | null
           rule_id?: string
           updated_at?: string
@@ -18717,6 +18862,112 @@ export type Database = {
           },
         ]
       }
+      irrigation_method_recommendation: {
+        Row: {
+          authority: string
+          confidence: number | null
+          created_at: string
+          crop_code: string
+          crop_cycle: string | null
+          das_from: number | null
+          das_to: number | null
+          etc_fraction: number | null
+          id: string
+          interval_as_printed: string | null
+          interval_days: number | null
+          irrigation_method: string | null
+          is_active: boolean
+          method_detail: string | null
+          practice_as_printed: string | null
+          rec_code: string
+          recommendation_text: string
+          recommendation_year: string | null
+          region_code: string
+          review_status: string
+          season: string | null
+          soil_as_printed: string | null
+          source: string
+          stage_as_printed: string | null
+          variety_as_printed: string | null
+          water_deficit_pct: number | null
+          zone_as_printed: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          authority: string
+          confidence?: number | null
+          created_at?: string
+          crop_code: string
+          crop_cycle?: string | null
+          das_from?: number | null
+          das_to?: number | null
+          etc_fraction?: number | null
+          id?: string
+          interval_as_printed?: string | null
+          interval_days?: number | null
+          irrigation_method?: string | null
+          is_active?: boolean
+          method_detail?: string | null
+          practice_as_printed?: string | null
+          rec_code: string
+          recommendation_text: string
+          recommendation_year?: string | null
+          region_code: string
+          review_status?: string
+          season?: string | null
+          soil_as_printed?: string | null
+          source: string
+          stage_as_printed?: string | null
+          variety_as_printed?: string | null
+          water_deficit_pct?: number | null
+          zone_as_printed?: string | null
+        }
+        Update: {
+          authority?: string
+          confidence?: number | null
+          created_at?: string
+          crop_code?: string
+          crop_cycle?: string | null
+          das_from?: number | null
+          das_to?: number | null
+          etc_fraction?: number | null
+          id?: string
+          interval_as_printed?: string | null
+          interval_days?: number | null
+          irrigation_method?: string | null
+          is_active?: boolean
+          method_detail?: string | null
+          practice_as_printed?: string | null
+          rec_code?: string
+          recommendation_text?: string
+          recommendation_year?: string | null
+          region_code?: string
+          review_status?: string
+          season?: string | null
+          soil_as_printed?: string | null
+          source?: string
+          stage_as_printed?: string | null
+          variety_as_printed?: string | null
+          water_deficit_pct?: number | null
+          zone_as_printed?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "irrigation_method_recommendation_crop_code_fkey"
+            columns: ["crop_code"]
+            isOneToOne: false
+            referencedRelation: "crop_code_registry"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "irrigation_method_recommendation_crop_code_fkey"
+            columns: ["crop_code"]
+            isOneToOne: false
+            referencedRelation: "v_crop_codes"
+            referencedColumns: ["code"]
+          },
+        ]
+      }
       irrigation_types: {
         Row: {
           created_at: string | null
@@ -19795,6 +20046,152 @@ export type Database = {
           upper_cap_c?: number
         }
         Relationships: []
+      }
+      land_irrigation_setup: {
+        Row: {
+          created_at: string
+          delivery_pipe_diameter_mm: number | null
+          delivery_pipe_length_m: number | null
+          emitter_count: number | null
+          emitter_discharge_lph: number | null
+          emitter_spacing_m: number | null
+          farmer_id: string
+          id: string
+          irrigation_method: string | null
+          land_id: string
+          lateral_spacing_m: number | null
+          lateral_total_length_m: number | null
+          measured_discharge_lph: number | null
+          measured_fill_seconds: number | null
+          measured_fill_volume_l: number | null
+          pipe_discharge_lph_per_m: number | null
+          power_hours_per_day: number | null
+          pump_power_hp: number | null
+          pump_rated_discharge_lps: number | null
+          pump_rated_head_m: number | null
+          section_count: number | null
+          tenant_id: string
+          updated_at: string
+          water_depth_m: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          delivery_pipe_diameter_mm?: number | null
+          delivery_pipe_length_m?: number | null
+          emitter_count?: number | null
+          emitter_discharge_lph?: number | null
+          emitter_spacing_m?: number | null
+          farmer_id: string
+          id?: string
+          irrigation_method?: string | null
+          land_id: string
+          lateral_spacing_m?: number | null
+          lateral_total_length_m?: number | null
+          measured_discharge_lph?: number | null
+          measured_fill_seconds?: number | null
+          measured_fill_volume_l?: number | null
+          pipe_discharge_lph_per_m?: number | null
+          power_hours_per_day?: number | null
+          pump_power_hp?: number | null
+          pump_rated_discharge_lps?: number | null
+          pump_rated_head_m?: number | null
+          section_count?: number | null
+          tenant_id: string
+          updated_at?: string
+          water_depth_m?: number | null
+        }
+        Update: {
+          created_at?: string
+          delivery_pipe_diameter_mm?: number | null
+          delivery_pipe_length_m?: number | null
+          emitter_count?: number | null
+          emitter_discharge_lph?: number | null
+          emitter_spacing_m?: number | null
+          farmer_id?: string
+          id?: string
+          irrigation_method?: string | null
+          land_id?: string
+          lateral_spacing_m?: number | null
+          lateral_total_length_m?: number | null
+          measured_discharge_lph?: number | null
+          measured_fill_seconds?: number | null
+          measured_fill_volume_l?: number | null
+          pipe_discharge_lph_per_m?: number | null
+          power_hours_per_day?: number | null
+          pump_power_hp?: number | null
+          pump_rated_discharge_lps?: number | null
+          pump_rated_head_m?: number | null
+          section_count?: number | null
+          tenant_id?: string
+          updated_at?: string
+          water_depth_m?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "land_irrigation_setup_land_id_fkey"
+            columns: ["land_id"]
+            isOneToOne: true
+            referencedRelation: "land_agent_context"
+            referencedColumns: ["land_id"]
+          },
+          {
+            foreignKeyName: "land_irrigation_setup_land_id_fkey"
+            columns: ["land_id"]
+            isOneToOne: true
+            referencedRelation: "land_boundary_overlaps"
+            referencedColumns: ["land_a_id"]
+          },
+          {
+            foreignKeyName: "land_irrigation_setup_land_id_fkey"
+            columns: ["land_id"]
+            isOneToOne: true
+            referencedRelation: "land_boundary_overlaps"
+            referencedColumns: ["land_b_id"]
+          },
+          {
+            foreignKeyName: "land_irrigation_setup_land_id_fkey"
+            columns: ["land_id"]
+            isOneToOne: true
+            referencedRelation: "land_tile_coverage"
+            referencedColumns: ["land_id"]
+          },
+          {
+            foreignKeyName: "land_irrigation_setup_land_id_fkey"
+            columns: ["land_id"]
+            isOneToOne: true
+            referencedRelation: "lands"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "land_irrigation_setup_land_id_fkey"
+            columns: ["land_id"]
+            isOneToOne: true
+            referencedRelation: "v_gdd_pipeline_health"
+            referencedColumns: ["land_id"]
+          },
+          {
+            foreignKeyName: "land_irrigation_setup_land_id_fkey"
+            columns: ["land_id"]
+            isOneToOne: true
+            referencedRelation: "v_land_economics"
+            referencedColumns: ["land_id"]
+          },
+          {
+            foreignKeyName: "land_irrigation_setup_land_id_fkey"
+            columns: ["land_id"]
+            isOneToOne: true
+            referencedRelation: "v_land_region"
+            referencedColumns: ["land_id"]
+          },
+          {
+            foreignKeyName: "land_irrigation_setup_land_id_fkey"
+            columns: ["land_id"]
+            isOneToOne: true
+            referencedRelation: "vw_soil_summary"
+            referencedColumns: ["land_id"]
+          },
+        ]
       }
       land_observation: {
         Row: {
@@ -24991,6 +25388,7 @@ export type Database = {
           symptom_type: string | null
           updated_at: string | null
           version_hash: string | null
+          visible_plant_part: string | null
         }
         ComputedFields: never
         Insert: {
@@ -25019,6 +25417,7 @@ export type Database = {
           symptom_type?: string | null
           updated_at?: string | null
           version_hash?: string | null
+          visible_plant_part?: string | null
         }
         Update: {
           affected_plant_part?: string | null
@@ -25046,6 +25445,7 @@ export type Database = {
           symptom_type?: string | null
           updated_at?: string | null
           version_hash?: string | null
+          visible_plant_part?: string | null
         }
         Relationships: [
           {
