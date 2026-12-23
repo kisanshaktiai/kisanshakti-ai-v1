@@ -4,6 +4,25 @@
  * ═══════════════════════════════════════════════════════════════════════════
  *
  * CHANGE LOG (newest first)
+ * 2026-12-23 — Crop water is calculated for a crop season, from published Kc data:
+ *   (1) NO SEASON, NO CROP WATER. The crop of a land is the crop of its open land_crop_season row (built from the
+ *       crop schedule). lands.current_crop, a name typed when the land was added or left by a cancelled schedule,
+ *       is no longer read. A land with no open season keeps its weather, ET0, soil and risk values; Kc, ETc and the
+ *       irrigation decision are null (NO_ACTIVE_CROP_SEASON) and its stored depletion is not advanced.
+ *   (2) Kc OF THE DAY comes from the first published source that fits the crop, state, crop cycle, season and
+ *       cultivation method, in the order of the registry row KC_REFERENCE_POLICY: an institute Kc equation, an
+ *       institute weekly / 10-day table, lysimeter stage averages, then the FAO-56 stage curve. The day is counted
+ *       from transplanting when the season has a transplant date, else from sowing. The season name comes from the
+ *       crop's published sowing windows (the same classifySowingWindow the schedule uses). Past the last day a
+ *       source was published for, its last value is held (KC_HELD_PAST_REFERENCE_PERIOD). When no source fits, the
+ *       three-step KC_FAO56_TABLE12 value is used exactly as before.
+ *   (3) ROOT DEPTH AND DEPLETION FRACTION come from crop_root_zone_parameter (FAO-56 Table 22) when the crop has a
+ *       row; the in-file depth table and p_default remain the fallback. p is adjusted for the day's ETc
+ *       (FAO-56 Ch. 8: p + 0.04 (5 - ETc), held to 0.1-0.8).
+ *   (4) WATER STRESS. Past the readily available water the crop takes up less than ETc (FAO-56 Eq. 84, Ks). The
+ *       bucket is charged Ks x ETc. etc_mm still stores the unstressed ETc, so its meaning is unchanged.
+ *   The satellite Kc adjustment (KC_NDVI_ADJUST) is unchanged; with a published source its limits are that
+ *   source's lowest and highest Kc. No land_weather_state column is added, removed or given a new meaning.
  * 2026-12-19 — IMD's 7-day forecast now enters env_observations (source IMD_API) for accuracy comparison only.
  *   The state confidence reads weather_cell_bias for the cell; IMD's rows there are left out, so IMD's score can
  *   never change a farm's confidence. No other change.
@@ -92,6 +111,17 @@ import {
   type MethodsMap,
 } from "./agricultural-calculations.ts";
 import { resolveNdviQuality, type NdviCandidateRow } from "./ndvi-resolver.ts";
+import { methodParam, methodParams } from "./sci-methods.ts";
+import { depletionFractionForDay, waterStressKs } from "./water-demand.ts";
+import {
+  kcForSeasonDay,
+  kcReferencesForSeason,
+  rootZoneForCrop,
+  type KcPolicyTier,
+  type KcReference,
+  type RootZone,
+} from "./water-reference.ts";
+import { classifySowingWindow, type SowingWindowRow } from "../ai-smart-schedule/generator/sowing-window.ts";
 import { resolveCropCanonical } from "../_shared/crop-resolver.ts";
 import {
   computeRunoffMm,
@@ -412,6 +442,75 @@ async function stageChainFraction(
 }
 
 // ---------------------------------------------------------------------------
+// CROP SEASON + PUBLISHED WATER REFERENCE
+// ---------------------------------------------------------------------------
+
+/** The open crop season of a land (land_crop_season, built from the crop schedule). */
+interface OpenSeason {
+  id: string;
+  crop_id: string | null;
+  crop_name: string | null;
+  crop_cycle: string | null;
+  cultivation_method: string | null;
+  sowing_date: string | null;
+  transplant_date: string | null;
+  reference_schedule_id: string | null;
+}
+
+interface CropWaterRows {
+  equations: Record<string, unknown>[];
+  curves: Record<string, unknown>[];
+  stageMeasured: Record<string, unknown>[];
+  fao: Record<string, unknown>[];
+  rootZone: Record<string, unknown>[];
+  sowingWindows: SowingWindowRow[];
+}
+
+/** Published water rows per crop code, read once per run. */
+const cropWaterRows = new Map<string, CropWaterRows>();
+
+async function loadCropWaterRows(supabase: Sb, cropCode: string): Promise<CropWaterRows> {
+  const cached = cropWaterRows.get(cropCode);
+  if (cached) return cached;
+  const [eq, cv, sm, fao, rz, sw] = await Promise.all([
+    supabase.from("crop_kc_equation").select("*").eq("crop_code", cropCode).eq("is_active", true),
+    supabase.from("crop_kc_curve").select("*").eq("crop_code", cropCode).eq("is_active", true),
+    supabase.from("crop_kc_stage_measured").select("*").eq("crop_code", cropCode).eq("is_active", true),
+    supabase.from("crop_water_requirement").select("*").eq("crop_code", cropCode),
+    supabase.from("crop_root_zone_parameter").select("*").eq("crop_code", cropCode).eq("is_active", true),
+    supabase.from("crop_sowing_window")
+      .select("id, cultivation_method, region_code, season, window_class, water_regime, window_event, start_month, start_day, end_month, end_day")
+      .ilike("crop_code", cropCode).eq("review_status", "approved").eq("is_active", true),
+  ]);
+  const rows: CropWaterRows = {
+    equations: (eq?.data ?? []) as Record<string, unknown>[],
+    curves: (cv?.data ?? []) as Record<string, unknown>[],
+    stageMeasured: (sm?.data ?? []) as Record<string, unknown>[],
+    fao: (fao?.data ?? []) as Record<string, unknown>[],
+    rootZone: (rz?.data ?? []) as Record<string, unknown>[],
+    sowingWindows: (sw?.data ?? []) as SowingWindowRow[],
+  };
+  cropWaterRows.set(cropCode, rows);
+  return rows;
+}
+
+/** Whole days from one ISO date (YYYY-MM-DD) to another. */
+export function daysBetweenIso(fromIso: string, toIso: string): number | null {
+  const a = /^(\d{4})-(\d{2})-(\d{2})/.exec(fromIso), b = /^(\d{4})-(\d{2})-(\d{2})/.exec(toIso);
+  if (!a || !b) return null;
+  const ms = Date.UTC(+b[1], +b[2] - 1, +b[3]) - Date.UTC(+a[1], +a[2] - 1, +a[3]);
+  return Math.round(ms / 86400000);
+}
+
+/** KC_NDVI_ADJUST@1.0 applied to a published Kc: same equation, limits are the source's own lowest and highest Kc. */
+export function ndviAdjustedKc(kcStatic: number, ndviRel: number, lo: number, hi: number, methods?: MethodsMap): number {
+  const a = methodParam(methods, "KC_NDVI_ADJUST", "a", 0.3);
+  const b = methodParam(methods, "KC_NDVI_ADJUST", "b", 1.2);
+  const rel = Math.min(1, Math.max(0, ndviRel));
+  return Math.min(hi, Math.max(lo, kcStatic * (a + b * rel)));
+}
+
+// ---------------------------------------------------------------------------
 // PER-LAND INPUT BUNDLE
 // ---------------------------------------------------------------------------
 
@@ -465,10 +564,29 @@ export async function deriveLandDaily(
   // fallback for Kc/ETc. `cropKey` below only feeds the pre-existing
   // non-authoritative lookups (root depth, heat threshold, N demand) whose
   // behaviour is unchanged.
-  const rawCropLabel = String(land.current_crop ?? "").trim();
-  const cropMatch = rawCropLabel ? await resolveCropCanonical(supabase, rawCropLabel) : null;
-  const crop = cropMatch?.code ?? null;
-  if (!crop) out.reasons.push(cropUnresolvedReason(rawCropLabel));
+  // 2026-12-23: the crop is the crop of the land's open season. No open season
+  // -> no crop: Kc, ETc and the irrigation decision stay null for this land.
+  const seasonRes = await supabase.from("land_crop_season")
+    .select("id, crop_id, crop_name, crop_cycle, cultivation_method, sowing_date, transplant_date, reference_schedule_id")
+    .eq("land_id", land.id).eq("status", "open").is("merged_into_season_id", null)
+    .order("sowing_date", { ascending: false }).limit(1).maybeSingle();
+  if (seasonRes?.error) log(runId, "warn", "crop_season_read_failed", { land_id: land.id, error: seasonRes.error.message });
+  const season = (seasonRes?.data ?? null) as OpenSeason | null;
+  let crop: string | null = null;
+  if (season === null) {
+    out.reasons.push(seasonRes?.error ? "CROP_SEASON_READ_FAILED" : "NO_ACTIVE_CROP_SEASON");
+  } else {
+    if (season.crop_id) {
+      const { data: cropRow } = await supabase.from("crops").select("value").eq("id", season.crop_id).maybeSingle();
+      crop = cropRow?.value ? String(cropRow.value) : null;
+    }
+    if (!crop) {
+      const rawCropLabel = String(season.crop_name ?? "").trim();
+      const cropMatch = rawCropLabel ? await resolveCropCanonical(supabase, rawCropLabel) : null;
+      crop = cropMatch?.code ?? null;
+      if (!crop) out.reasons.push(cropUnresolvedReason(rawCropLabel));
+    }
+  }
   const cropKey = crop ?? "generic";
 
   // ---- 1. FUSED DAILY INPUTS ----------------------------------------------
@@ -657,7 +775,50 @@ export async function deriveLandDaily(
   // P0-2A/2C: resolveKc has NO maize/generic fallback. Unresolvable canonical
   // crop, or a crop with no approved Kc registry row, yields null — ETc is
   // then null and the root-water state is NOT advanced on a fabricated ETc.
-  const kc = crop !== null ? resolveKc(crop, stageBucket, ndviRel, methods) : null;
+  // 2026-12-23: published Kc of the day for the season, when a source fits it.
+  let rootZone: RootZone | null = null;
+  let kcReference: KcReference | null = null;
+  let kc: { kcStatic: number; kcAdjusted: number } | null = null;
+  if (crop !== null && season !== null) {
+    const waterRows = await loadCropWaterRows(supabase, crop);
+    const policy = methodParams(methods, "KC_REFERENCE_POLICY");
+    const { data: region } = await supabase.from("v_land_region").select("region_code").eq("land_id", land.id).maybeSingle();
+    const regionCode = region?.region_code ? String(region.region_code) : null;
+    const { data: sched } = season.reference_schedule_id
+      ? await supabase.from("crop_schedules").select("total_duration_days").eq("id", season.reference_schedule_id).maybeSingle()
+      : { data: null };
+    const window = classifySowingWindow(waterRows.sowingWindows, {
+      regionCode, waterRegime: null, sowingDate: season.sowing_date, transplantDate: season.transplant_date,
+      methodCodes: season.cultivation_method ? [season.cultivation_method] : [],
+    });
+    if (!window.season) out.reasons.push("CROP_SEASON_NAME_UNDECIDED");
+    rootZone = rootZoneForCrop(crop, regionCode, waterRows.rootZone, (policy.root_zone_statuses ?? []) as string[]);
+    const references = kcReferencesForSeason(
+      {
+        cropCode: crop, regionCode, cropCycle: season.crop_cycle, season: window.season,
+        cultivationMethod: season.cultivation_method, totalDays: num(sched?.total_duration_days),
+      },
+      { equations: waterRows.equations, curves: waterRows.curves, stageMeasured: waterRows.stageMeasured, fao: waterRows.fao },
+      { tiers: (policy.tiers ?? []) as KcPolicyTier[], singleCycleValues: (policy.single_cycle_values ?? []) as string[] },
+    );
+    const plantedOn = season.transplant_date ?? season.sowing_date;
+    const dayAfterPlanting = plantedOn ? daysBetweenIso(plantedOn, day) : null;
+    const kcDay = dayAfterPlanting !== null ? kcForSeasonDay(references, dayAfterPlanting) : null;
+    if (kcDay) {
+      kcReference = kcDay.reference;
+      const kcStatic = Math.round(kcDay.kc * 1000) / 1000;
+      const kcAdjusted = ndviRel !== null && Number.isFinite(ndviRel)
+        ? Math.round(ndviAdjustedKc(kcStatic, ndviRel, kcReference.kcMin, kcReference.kcMax, methods) * 1000) / 1000
+        : kcStatic;
+      kc = { kcStatic, kcAdjusted };
+      out.reasons.push(`KC_SOURCE:${kcReference.code}`);
+      if (kcDay.heldPastPeriod) out.reasons.push("KC_HELD_PAST_REFERENCE_PERIOD");
+    } else {
+      // No published source fits this season: the three-step registry value, as before.
+      kc = resolveKc(crop, stageBucket, ndviRel, methods);
+      if (kc !== null) out.reasons.push("KC_SOURCE:KC_FAO56_TABLE12");
+    }
+  }
   if (crop !== null && kc === null) out.reasons.push(kcUnresolvedReason(crop));
   const kcUsed = kc === null ? null : (ndviRel === null ? kc.kcStatic : kc.kcAdjusted);
   const etc = et0 !== null && kcUsed !== null ? kcUsed * et0 : null;
@@ -677,9 +838,19 @@ export async function deriveLandDaily(
       out.reasons.push("NO_SOIL_TEXTURE");
     }
   }
-  const rootDepth = ROOT_DEPTH_M[cropKey] ?? ROOT_DEPTH_DEFAULT_M;
-  const tawRaw = sandFrac !== null && clayFrac !== null
+  const rootDepth = rootZone?.rootDepthM ?? ROOT_DEPTH_M[cropKey] ?? ROOT_DEPTH_DEFAULT_M;
+  const tawBase = sandFrac !== null && clayFrac !== null
     ? computeTawRaw({ sandFrac, clayFrac, omPct }, rootDepth, methods)
+    : null;
+  // 2026-12-23: the crop's own depletion fraction (FAO-56 Table 22), adjusted for the day's ETc.
+  // Without a root-zone row the registry p_default inside computeTawRaw stands, as before.
+  const depletionFraction = tawBase && tawBase.taw_mm > 0
+    ? (rootZone
+      ? (etc !== null ? depletionFractionForDay(rootZone.depletionFractionP, etc) : rootZone.depletionFractionP)
+      : tawBase.raw_mm / tawBase.taw_mm)
+    : null;
+  const tawRaw = tawBase
+    ? (rootZone && depletionFraction !== null ? { ...tawBase, raw_mm: depletionFraction * tawBase.taw_mm } : tawBase)
     : null;
   // u_std(TAW) by symmetric perturbation through the pedotransfer, using the
   // SoilGrids per-land spread columns when measured fractions are present
@@ -719,8 +890,10 @@ export async function deriveLandDaily(
     } else {
       const prevDepletion = num(prev?.root_depletion_mm) ?? 0.5 * tawRaw.raw_mm;
       // P0-1B/1D: real irrigation depth + modelled runoff (no more zeros).
+      // 2026-12-23: past the readily available water the crop takes up Ks x ETc (FAO-56 Eq. 84).
+      const ks = depletionFraction !== null ? waterStressKs(prevDepletion, tawRaw.taw_mm, depletionFraction) : 1;
       const bucket = updateSoilWaterBucket(prevDepletion, {
-        etcMm: etc ?? 0, rainMm: rainMeasured, irrigationMm, runoffMm: runoff.runoffMm,
+        etcMm: (etc ?? 0) * ks, rainMm: rainMeasured, irrigationMm, runoffMm: runoff.runoffMm,
       }, methods);
       depletion = clamp(bucket.depletionMm, 0, tawRaw.taw_mm);
     }
@@ -935,8 +1108,9 @@ export async function deriveLandDaily(
     irrigation_mm_applied: r2(irrigationMm),
     // P0-3B: the ONLY irrigation authority — root-zone depletion vs RAW.
     // NULL (never false) when the computation is unavailable.
-    irrigation_needed: rootZoneIrrigationDecision(depletion, tawRaw ? tawRaw.raw_mm : null),
-    irrigation_urgency: irrigationUrgencyFromDepletion(depletion, tawRaw ? tawRaw.taw_mm : null, methods),
+    // 2026-12-23: no open crop season -> no irrigation decision.
+    irrigation_needed: season === null ? null : rootZoneIrrigationDecision(depletion, tawRaw ? tawRaw.raw_mm : null),
+    irrigation_urgency: season === null ? null : irrigationUrgencyFromDepletion(depletion, tawRaw ? tawRaw.taw_mm : null, methods),
     // Re-derived rows are fresh measurements again — clears the P0-6
     // 'pre_ratchet_fix' backfill mark on rows touched after the fix.
     source: "observed",
@@ -1299,6 +1473,8 @@ export async function runDailyDerive(
   landIdFilter?: string,
   rainTruth?: RainTruthResolver,
 ) {
+  // 2026-12-23: published water rows are read fresh on every run (a warm instance must not keep old rows).
+  cropWaterRows.clear();
   // One measured-rain lookup per weather cell per run, shared by its lands.
   const rainByCell = new Map<string, Promise<RainTruth | null>>();
   const cellRain: RainTruthResolver | undefined = rainTruth

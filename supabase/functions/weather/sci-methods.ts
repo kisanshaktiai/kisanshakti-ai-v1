@@ -73,6 +73,21 @@ export const REGISTRY_FALLBACK: MethodsMap = {
   },
   SAXTON_RAWLS_PTF: { method_id: "SAXTON_RAWLS_PTF", version: "1.0", params: {} },
   KC_NDVI_ADJUST: { method_id: "KC_NDVI_ADJUST", version: "1.0", params: { a: 0.3, b: 1.2 } },
+  // 2026-12-23: order of the published Kc sources for a crop season and the review statuses that make a row usable.
+  KC_REFERENCE_POLICY: {
+    method_id: "KC_REFERENCE_POLICY", version: "1.0",
+    params: {
+      tiers: [
+        { source: "equation", statuses: ["approved"] },
+        { source: "curve", statuses: ["approved"] },
+        { source: "stage_measured", statuses: ["approved", "approved_kc_stage_length_conflict"] },
+        { source: "equation", statuses: ["approved_secondary_source"] },
+        { source: "fao_stage", statuses: ["approved", "approved_range_midpoint", "approved_analog_row"] },
+      ],
+      single_cycle_values: ["universal"],
+      root_zone_statuses: ["approved"],
+    },
+  },
   KC_FAO56_TABLE12: {
     method_id: "KC_FAO56_TABLE12", version: "1.0",
     params: {
