@@ -121,7 +121,7 @@ import {
   type KcReference,
   type RootZone,
 } from "./water-reference.ts";
-import { classifySowingWindow, type SowingWindowRow } from "../ai-smart-schedule/generator/sowing-window.ts";
+import { classifySowingWindow, type SowingWindowRow } from "./sowing-window.ts";
 import { resolveCropCanonical } from "../_shared/crop-resolver.ts";
 import {
   computeRunoffMm,
