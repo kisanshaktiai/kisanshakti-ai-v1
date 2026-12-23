@@ -71,6 +71,14 @@ export function useChatWorkingSteps() {
   const listeningRef = useRef(false);
   const idRef = useRef<string>('');
   if (!idRef.current) idRef.current = crypto.randomUUID();
+  // The brain reads the field, crop, soil, satellite and weather again for every question, and reports
+  // them again. The farmer has already seen those ticks in this chat, so on a follow-up (for example
+  // after picking an observation) they are not shown a second time while he waits. They stay in the
+  // list kept with the answer, because that answer really was based on them.
+  const scopeRef = useRef<string>('');
+  const shownBeforeRef = useRef<Set<string>>(new Set());
+  const readNowRef = useRef<Set<string>>(new Set());
+  const visible = (list: WorkingStep[]) => list.filter((st) => !shownBeforeRef.current.has(st.key));
 
   // One channel for the whole visit to the chat screen, opened when the screen opens. Joining can take
   // a few seconds (in the Lovable preview the session is read through the editor first), and the
@@ -83,8 +91,15 @@ export function useChatWorkingSteps() {
         .channel(`chat-steps:${idRef.current}`)
         .on('broadcast', { event: 'step' }, ({ payload }) => {
           if (!listeningRef.current) return;
-          stepsRef.current = mergeWorkingStep(stepsRef.current, payload);
-          setSteps(stepsRef.current);
+          const before = stepsRef.current;
+          stepsRef.current = mergeWorkingStep(before, payload);
+          // A step the server itself reports as finished is something the brain read. (A phase such as
+          // "understanding" is only ever reported as started, so it is shown on every question.)
+          const p = payload as { key?: unknown; state?: unknown } | null;
+          if (stepsRef.current !== before && p && p.state === 'done' && typeof p.key === 'string') {
+            readNowRef.current.add(p.key);
+          }
+          setSteps(visible(stepsRef.current));
         })
         .subscribe();
     } catch (err) {
@@ -96,8 +111,16 @@ export function useChatWorkingSteps() {
     };
   }, []);
 
-  /** Starts a new question and returns the channel id to send with it. */
-  const begin = useCallback((): string => {
+  /**
+   * Starts a new question and returns the channel id to send with it.
+   * `scope` names what the question is about (the land tab); a new scope shows every step afresh.
+   */
+  const begin = useCallback((scope = ''): string => {
+    if (scope !== scopeRef.current) {
+      scopeRef.current = scope;
+      shownBeforeRef.current = new Set();
+    }
+    readNowRef.current = new Set();
     stepsRef.current = [];
     setSteps([]);
     listeningRef.current = true;
@@ -108,6 +131,8 @@ export function useChatWorkingSteps() {
   const end = useCallback((): WorkingStep[] => {
     listeningRef.current = false;
     const seen = stepsRef.current.map((s) => ({ ...s, state: 'done' as const }));
+    readNowRef.current.forEach((key) => shownBeforeRef.current.add(key));
+    readNowRef.current = new Set();
     stepsRef.current = [];
     setSteps([]);
     return seen;

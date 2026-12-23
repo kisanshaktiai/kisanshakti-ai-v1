@@ -1372,7 +1372,7 @@ export function EnhancedAIChatInterface() {
     // The thinking line shows its own translated words (chat.thinking) when this is empty.
     setLoadingMessage('');
     // Opened now so the channel is listening by the time the question reaches the server.
-    const stepsChannelId = workingSteps.begin();
+    const stepsChannelId = workingSteps.begin(activeTab);
     
     try {
       const sessionId = await getCurrentSessionId();
