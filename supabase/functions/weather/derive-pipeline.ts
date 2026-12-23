@@ -4,6 +4,19 @@
  * ═══════════════════════════════════════════════════════════════════════════
  *
  * CHANGE LOG (newest first)
+ * 2026-12-24 — The water balance no longer waits for the farmer to report an irrigation:
+ *   A land with an open crop season and an irrigated water source (water_sources.is_irrigated) is taken to be
+ *   irrigated the way FAO-56 schedules it (Ch. 8): on the day the root-zone depletion reaches the readily
+ *   available water, with a net depth that refills the root zone. The day's row is unchanged (it shows the
+ *   depletion and irrigation_needed = true, the day the watering is due); the assumed watering is written as a
+ *   crop_lifecycle_events row of type IRRIGATION_ASSUMED and enters the next day's bucket. An irrigation the
+ *   farmer records (IRRIGATION_APPLIED) is used as before, and on a day with a recorded irrigation none is
+ *   assumed. Rainfed lands and lands whose water source is not known get no assumed irrigation.
+ *   irrigation_events_used / irrigation_mm_applied still count recorded irrigations only.
+ *   Root depth of a young crop grows from Zr min at planting to the Table 22 depth at the start of the
+ *   mid-season (FAO-56 Annex 8, Eq. 8-3; registry ROOT_DEPTH_DEVELOPMENT_FAO56), so the first waterings of a
+ *   crop come when a shallow root zone needs them. The water stress of a day is that of the soil after the
+ *   day's irrigation (Annex 8, note 11).
  * 2026-12-23 — Crop water is calculated for a crop season, from published Kc data:
  *   (1) NO SEASON, NO CROP WATER. The crop of a land is the crop of its open land_crop_season row (built from the
  *       crop schedule). lands.current_crop, a name typed when the land was added or left by a cancelled schedule,
@@ -112,8 +125,10 @@ import {
 } from "./agricultural-calculations.ts";
 import { resolveNdviQuality, type NdviCandidateRow } from "./ndvi-resolver.ts";
 import { methodParam, methodParams } from "./sci-methods.ts";
-import { depletionFractionForDay, waterStressKs } from "./water-demand.ts";
+import { depletionFractionForDay, rootDepthForDay, waterStressKs } from "./water-demand.ts";
+import { assumedIrrigationForDay, EVENT_IRRIGATION_APPLIED, EVENT_IRRIGATION_ASSUMED } from "./assumed-irrigation.ts";
 import {
+  dayOfMaxRootDepth,
   kcForSeasonDay,
   kcReferencesForSeason,
   rootZoneForCrop,
@@ -522,6 +537,9 @@ interface LandRow {
   current_gdd: number | string | null; elevation_meters: number | string | null;
   current_crop_variety_id: string | null;
   area_acres: number | string | null;
+  /** 2026-12-24: owner and water source, for the assumed-irrigation event. */
+  farmer_id?: string | null;
+  water_source?: string | null;
 }
 
 interface DeriveOutcome {
@@ -613,8 +631,8 @@ export async function deriveLandDaily(
       : Promise.resolve({ data: null }),
     // P0-1A/1E: irrigation events — today's for the water bucket, the whole
     // previous-21-day window for the unverified-ceiling guard.
-    supabase.from("crop_lifecycle_events").select("id, payload, created_at")
-      .eq("land_id", land.id).eq("event_type", "IRRIGATION_APPLIED")
+    supabase.from("crop_lifecycle_events").select("id, event_type, payload, created_at")
+      .eq("land_id", land.id).in("event_type", [EVENT_IRRIGATION_APPLIED, EVENT_IRRIGATION_ASSUMED])
       .gte("created_at", new Date(anchor.getTime() - UNVERIFIED_LOOKBACK_DAYS * 86400000).toISOString())
       .lte("created_at", nowIso),
   ]);
@@ -633,7 +651,18 @@ export async function deriveLandDaily(
   // SKIPPED with an explicit reason — never estimated.
   // 2026-10-04: the window starts where the previous derive stopped (its
   // computed_at), so an event logged after that run is counted exactly once.
-  const irrEvents = (irrigRes?.data ?? []) as Array<{ id: string; payload: unknown; created_at: string }>;
+  const allIrrEvents = (irrigRes?.data ?? []) as Array<{ id: string; event_type?: string; payload: unknown; created_at: string }>;
+  // Recorded irrigations only: the farmer's own reports (and a tap on an irrigation alert).
+  const irrEvents = allIrrEvents.filter((e) => (e.event_type ?? EVENT_IRRIGATION_APPLIED) === EVENT_IRRIGATION_APPLIED);
+  // 2026-12-24: assumed irrigations are matched by the day they were booked for, never by clock time.
+  const assumedEvents = allIrrEvents
+    .filter((e) => e.event_type === EVENT_IRRIGATION_ASSUMED)
+    .map((e) => (e.payload ?? {}) as Record<string, unknown>);
+  const assumedForPrevDay = prev?.metric_date
+    ? assumedEvents.filter((p) => String(p.metric_date ?? "") === String(prev.metric_date).slice(0, 10))
+    : [];
+  const assumedCarryMm = assumedForPrevDay.reduce((m, p) => Math.max(m, num(p.applied_depth_mm) ?? 0), 0);
+  const assumedBookedToday = assumedEvents.some((p) => String(p.metric_date ?? "") === day);
   const prevComputedMs = prev?.computed_at ? new Date(String(prev.computed_at)).getTime() : NaN;
   const irrigSinceMs = Number.isFinite(prevComputedMs) ? prevComputedMs : anchor.getTime();
   const todayIrrigPayloads = irrEvents
@@ -643,7 +672,9 @@ export async function deriveLandDaily(
   const areaAcres = num(land.area_acres);
   const irrig = summarizeIrrigationEvents(todayIrrigPayloads, areaAcres);
   out.reasons.push(...irrig.reasons);
-  const irrigationMm = irrig.irrigationMm;
+  // The bucket takes the recorded depth plus the watering assumed at the end of the previous day.
+  const irrigationMm = irrig.irrigationMm + assumedCarryMm;
+  if (assumedCarryMm > 0) out.reasons.push("IRRIGATION_ASSUMED_APPLIED");
 
   // Newest issue per forecast slot (weather_forecasts is append-only).
   const bySlot = new Map<string, Record<string, unknown>>();
@@ -777,6 +808,7 @@ export async function deriveLandDaily(
   // then null and the root-water state is NOT advanced on a fabricated ETc.
   // 2026-12-23: published Kc of the day for the season, when a source fits it.
   let rootZone: RootZone | null = null;
+  let rootDepthDeveloping: number | null = null;
   let kcReference: KcReference | null = null;
   let kc: { kcStatic: number; kcAdjusted: number } | null = null;
   if (crop !== null && season !== null) {
@@ -787,22 +819,38 @@ export async function deriveLandDaily(
     const { data: sched } = season.reference_schedule_id
       ? await supabase.from("crop_schedules").select("total_duration_days").eq("id", season.reference_schedule_id).maybeSingle()
       : { data: null };
+    const kcPolicy = { tiers: (policy.tiers ?? []) as KcPolicyTier[], singleCycleValues: (policy.single_cycle_values ?? []) as string[] };
     const window = classifySowingWindow(waterRows.sowingWindows, {
       regionCode, waterRegime: null, sowingDate: season.sowing_date, transplantDate: season.transplant_date,
       methodCodes: season.cultivation_method ? [season.cultivation_method] : [],
     });
     if (!window.season) out.reasons.push("CROP_SEASON_NAME_UNDECIDED");
     rootZone = rootZoneForCrop(crop, regionCode, waterRows.rootZone, (policy.root_zone_statuses ?? []) as string[]);
+    const seasonCtx = {
+      cropCode: crop, regionCode, cropCycle: season.crop_cycle, season: window.season,
+      cultivationMethod: season.cultivation_method, totalDays: num(sched?.total_duration_days),
+    };
     const references = kcReferencesForSeason(
-      {
-        cropCode: crop, regionCode, cropCycle: season.crop_cycle, season: window.season,
-        cultivationMethod: season.cultivation_method, totalDays: num(sched?.total_duration_days),
-      },
+      seasonCtx,
       { equations: waterRows.equations, curves: waterRows.curves, stageMeasured: waterRows.stageMeasured, fao: waterRows.fao },
-      { tiers: (policy.tiers ?? []) as KcPolicyTier[], singleCycleValues: (policy.single_cycle_values ?? []) as string[] },
+      kcPolicy,
     );
     const plantedOn = season.transplant_date ?? season.sowing_date;
     const dayAfterPlanting = plantedOn ? daysBetweenIso(plantedOn, day) : null;
+    // 2026-12-24: a young crop draws from a shallow root zone (FAO-56 Annex 8, Eq. 8-3). A crop that
+    // regrows on established roots has its full depth from the first day.
+    if (rootZone && dayAfterPlanting !== null && dayAfterPlanting >= 0) {
+      const rootDev = methodParams(methods, "ROOT_DEPTH_DEVELOPMENT_FAO56");
+      const established = ((rootDev.established_root_cycles ?? []) as string[])
+        .map((c) => String(c).toLowerCase()).includes(String(season.crop_cycle ?? "").toLowerCase());
+      const zrMin = num(rootDev.zr_min_m);
+      const maxDay = dayOfMaxRootDepth(seasonCtx, waterRows.fao, references, kcPolicy);
+      if (!established && zrMin !== null && maxDay !== null) {
+        rootDepthDeveloping = rootDepthForDay(zrMin, rootZone.rootDepthM, dayAfterPlanting, maxDay);
+      } else if (!established) {
+        out.reasons.push("ROOT_DEPTH_DEVELOPMENT_UNKNOWN_USING_MAX");
+      }
+    }
     const kcDay = dayAfterPlanting !== null ? kcForSeasonDay(references, dayAfterPlanting) : null;
     if (kcDay) {
       kcReference = kcDay.reference;
@@ -838,7 +886,7 @@ export async function deriveLandDaily(
       out.reasons.push("NO_SOIL_TEXTURE");
     }
   }
-  const rootDepth = rootZone?.rootDepthM ?? ROOT_DEPTH_M[cropKey] ?? ROOT_DEPTH_DEFAULT_M;
+  const rootDepth = rootDepthDeveloping ?? rootZone?.rootDepthM ?? ROOT_DEPTH_M[cropKey] ?? ROOT_DEPTH_DEFAULT_M;
   const tawBase = sandFrac !== null && clayFrac !== null
     ? computeTawRaw({ sandFrac, clayFrac, omPct }, rootDepth, methods)
     : null;
@@ -891,7 +939,9 @@ export async function deriveLandDaily(
       const prevDepletion = num(prev?.root_depletion_mm) ?? 0.5 * tawRaw.raw_mm;
       // P0-1B/1D: real irrigation depth + modelled runoff (no more zeros).
       // 2026-12-23: past the readily available water the crop takes up Ks x ETc (FAO-56 Eq. 84).
-      const ks = depletionFraction !== null ? waterStressKs(prevDepletion, tawRaw.taw_mm, depletionFraction) : 1;
+      // 2026-12-24: the stress is that of the soil after the day's irrigation, so a field watered today is not charged as dry.
+      const ks = depletionFraction !== null
+        ? waterStressKs(Math.max(0, prevDepletion - irrigationMm), tawRaw.taw_mm, depletionFraction) : 1;
       const bucket = updateSoilWaterBucket(prevDepletion, {
         etcMm: (etc ?? 0) * ks, rainMm: rainMeasured, irrigationMm, runoffMm: runoff.runoffMm,
       }, methods);
@@ -1125,6 +1175,36 @@ export async function deriveLandDaily(
     out.reasons.push(`STATE_WRITE_FAILED:${upErr.message}`);
     log(runId, "warn", "derive_state_write_failed", { land_id: land.id, error: upErr.message });
     return out;
+  }
+
+  // ---- 2026-12-24: ASSUMED IRRIGATION (FAO-56 Ch. 8 scheduling) -------------
+  // An irrigated field with a crop is watered when depletion reaches RAW, with the net depth that
+  // refills the root zone. Booked once per day, for tomorrow's bucket; never on a day the farmer
+  // recorded an irrigation, never for a rainfed land or one whose water source is not known.
+  if (season !== null && kc !== null && tawRaw && depletion !== null && land.farmer_id) {
+    const { data: sources } = await supabase.from("water_sources").select("value, is_irrigated");
+    const landSource = String(land.water_source ?? "").trim().toLowerCase();
+    const source = ((sources ?? []) as Array<Record<string, unknown>>)
+      .find((r) => String(r.value ?? "").trim().toLowerCase() === landSource);
+    const irrigated = landSource && source && typeof source.is_irrigated === "boolean" ? source.is_irrigated : null;
+    if (irrigated === null) out.reasons.push("WATER_REGIME_UNKNOWN_NO_ASSUMED_IRRIGATION");
+    const assumed = assumedIrrigationForDay({
+      irrigated: irrigated === true, depletionMm: depletion, rawMm: tawRaw.raw_mm, tawMm: tawRaw.taw_mm,
+      recordedEventsToday: irrig.eventsUsed, alreadyBookedToday: assumedBookedToday,
+    });
+    if (assumed) {
+      const { error: evErr } = await supabase.from("crop_lifecycle_events").insert({
+        tenant_id: land.tenant_id, farmer_id: land.farmer_id, land_id: land.id,
+        schedule_id: season.reference_schedule_id, event_type: EVENT_IRRIGATION_ASSUMED,
+        payload: {
+          metric_date: day, applied_depth_mm: r2(assumed.netDepthMm), basis: assumed.basis,
+          root_depletion_mm: r2(depletion), raw_mm: r2(tawRaw.raw_mm), taw_mm: r2(tawRaw.taw_mm),
+          water_source: landSource, method: "SOIL_WATER_BALANCE_FAO56@1.0", season_id: season.id,
+        },
+      });
+      if (evErr) log(runId, "warn", "assumed_irrigation_write_failed", { land_id: land.id, error: evErr.message });
+      else out.reasons.push(`IRRIGATION_ASSUMED_BOOKED:${assumed.basis}`);
+    }
   }
 
   // ---- DUAL-WRITE TO THE OBSERVATION SPINE --------------------------------
@@ -1488,7 +1568,7 @@ export async function runDailyDerive(
     }
     : undefined;
   let q = supabase.from("lands")
-    .select("id, tenant_id, cell_key, center_lat, center_lon, current_crop, soil_type, stage_uuid, crop_stage, current_gdd, elevation_meters, current_crop_variety_id, area_acres")
+    .select("id, tenant_id, cell_key, center_lat, center_lon, current_crop, soil_type, stage_uuid, crop_stage, current_gdd, elevation_meters, current_crop_variety_id, area_acres, farmer_id, water_source")
     .eq("is_active", true).not("cell_key", "is", null);
   if (landIdFilter) q = q.eq("id", landIdFilter);
   const { data: lands, error } = await q;

@@ -37,6 +37,7 @@ const land = {
   current_crop: "Sugarcane", // a typed name that must NOT be read
   soil_type: "loamy", stage_uuid: null, crop_stage: null, current_gdd: null, elevation_meters: 560,
   current_crop_variety_id: null, area_acres: 1,
+  farmer_id: "22222222-2222-2222-2222-222222222222", water_source: "river",
 };
 // A complete measured day: 24 hours, no rain.
 const truth: RainTruth = {
@@ -51,6 +52,7 @@ const base: Rows = {
   crop_water_requirement: [{ crop_code: "wheat", crop_cycle: "plant", kc_ini: 0.3, kc_mid: 1.15, kc_end: 0.33, l_ini_days: 15, l_dev_days: 25, l_mid_days: 50, l_late_days: 30, review_status: "approved_range_midpoint" }],
   crop_root_zone_parameter: [{ crop_code: "wheat", region_code: null, max_root_depth_min_m: 1.0, max_root_depth_max_m: 1.5, depletion_fraction_p: 0.55, review_status: "approved", is_active: true }],
   crop_sowing_window: [{ crop_code: "wheat", cultivation_method: "direct_seeded", region_code: "IN-MH", season: "rabi", window_class: "timely", water_regime: "any", window_event: "sowing", start_month: 1, start_day: 1, end_month: 12, end_day: 31, review_status: "approved", is_active: true }],
+  water_sources: [{ value: "river", is_irrigated: true }, { value: "rainfed", is_irrigated: false }],
   land_weather_state: [{ land_id: LAND, metric_date: daysAgo(1), root_depletion_mm: 100, taw_mm: 130, raw_mm: 65, computed_at: new Date(Date.now() - 86400000).toISOString() }],
 };
 const log = () => {};
@@ -96,4 +98,77 @@ Deno.test("open season of a crop with no published source and no registry Kc: Kc
   assert(p, `no state row written: ${out.reasons.join(",")}`);
   assert(out.reasons.includes("KC_UNRESOLVED:okra"), out.reasons.join(","));
   assertEquals([p.kc_static, p.etc_mm], [null, null]);
+});
+
+// ---- 2026-12-24: assumed irrigation --------------------------------------------------------
+const wheat = { id: "s1", land_id: LAND, status: "open", merged_into_season_id: null, crop_id: "c-wheat", crop_name: "Wheat", crop_cycle: "universal", cultivation_method: "direct_seeded", sowing_date: daysAgo(23), transplant_date: null, reference_schedule_id: null };
+// Day 23 wheat roots reach about 0.64 m (FAO-56 Annex 8), so TAW is about 83 mm: 60 mm is past RAW but short of empty.
+const stateAt = (mm: number) => [{ land_id: LAND, metric_date: daysAgo(1), root_depletion_mm: mm, taw_mm: 83, raw_mm: 55, computed_at: new Date(Date.now() - 86400000).toISOString() }];
+const assumedWrites = (writes: { table: string; op: string; payload: unknown }[]) =>
+  writes.filter((w) => w.table === "crop_lifecycle_events" && w.op === "insert").map((w) => w.payload as Record<string, unknown>);
+
+Deno.test("irrigated land past RAW, nothing recorded: the watering is due today and an assumed refill is booked for tomorrow", async () => {
+  const { db, writes } = fakeDb({ ...base, land_weather_state: stateAt(60), land_crop_season: [wheat] });
+  const out = await deriveLandDaily(db, "run", land, REGISTRY_FALLBACK, log, rainTruth);
+  const p = statePayload(writes)!;
+  assertEquals(p.irrigation_needed, true);
+  assert((p.root_depletion_mm as number) > (p.raw_mm as number));
+  assertEquals([p.irrigation_events_used, p.irrigation_mm_applied], [0, 0]); // recorded irrigations only
+  const booked = assumedWrites(writes);
+  assertEquals(booked.length, 1);
+  assertEquals(booked[0].event_type, "IRRIGATION_ASSUMED");
+  const payload = booked[0].payload as Record<string, unknown>;
+  assertEquals([payload.metric_date, payload.basis], [day, "fao56_refill_at_raw"]);
+  assertEquals(payload.applied_depth_mm, p.root_depletion_mm);
+  assert(out.reasons.includes("IRRIGATION_ASSUMED_BOOKED:fao56_refill_at_raw"), out.reasons.join(","));
+});
+
+Deno.test("the day after: yesterday's assumed refill enters the bucket once and no new one is booked", async () => {
+  const events = [{ id: "e1", land_id: LAND, event_type: "IRRIGATION_ASSUMED", payload: { metric_date: daysAgo(1), applied_depth_mm: 100 }, created_at: new Date(Date.now() - 3600000).toISOString() }];
+  const { db, writes } = fakeDb({ ...base, land_crop_season: [wheat], crop_lifecycle_events: events });
+  const out = await deriveLandDaily(db, "run", land, REGISTRY_FALLBACK, log, rainTruth);
+  const p = statePayload(writes)!;
+  // 100 mm depletion - 100 mm refill + today's crop use
+  assert(Math.abs((p.root_depletion_mm as number) - (p.etc_mm as number)) < 0.05, `depletion ${p.root_depletion_mm} etc ${p.etc_mm}`);
+  assertEquals(p.irrigation_needed, false);
+  assertEquals(assumedWrites(writes).length, 0);
+  assert(out.reasons.includes("IRRIGATION_ASSUMED_APPLIED"));
+});
+
+Deno.test("a second run on the same day books nothing more and does not apply today's own booking", async () => {
+  const events = [{ id: "e2", land_id: LAND, event_type: "IRRIGATION_ASSUMED", payload: { metric_date: day, applied_depth_mm: 101 }, created_at: new Date().toISOString() }];
+  const { db, writes } = fakeDb({ ...base, land_weather_state: stateAt(60), land_crop_season: [wheat], crop_lifecycle_events: events });
+  await deriveLandDaily(db, "run", land, REGISTRY_FALLBACK, log, rainTruth);
+  const p = statePayload(writes)!;
+  assert((p.root_depletion_mm as number) > 60); // still the due day
+  assertEquals(assumedWrites(writes).length, 0);
+});
+
+Deno.test("rainfed land, land with no known water source, and land with no season: no irrigation is assumed", async () => {
+  for (const water_source of ["rainfed", null, "something else"]) {
+    const { db, writes } = fakeDb({ ...base, land_crop_season: [wheat] });
+    const out = await deriveLandDaily(db, "run", { ...land, water_source }, REGISTRY_FALLBACK, log, rainTruth);
+    assertEquals(assumedWrites(writes).length, 0, String(water_source));
+    if (water_source !== "rainfed") assert(out.reasons.includes("WATER_REGIME_UNKNOWN_NO_ASSUMED_IRRIGATION"), out.reasons.join(","));
+  }
+  const { db, writes } = fakeDb({ ...base, land_crop_season: [] });
+  await deriveLandDaily(db, "run", land, REGISTRY_FALLBACK, log, rainTruth);
+  assertEquals(assumedWrites(writes).length, 0);
+});
+
+Deno.test("an irrigation the farmer recorded today is used, and none is assumed on top of it", async () => {
+  const events = [{ id: "e3", land_id: LAND, event_type: "IRRIGATION_APPLIED", payload: { applied_depth_mm: 20 }, created_at: new Date().toISOString() }];
+  const { db, writes } = fakeDb({ ...base, land_crop_season: [wheat], crop_lifecycle_events: events });
+  await deriveLandDaily(db, "run", land, REGISTRY_FALLBACK, log, rainTruth);
+  const p = statePayload(writes)!;
+  assertEquals([p.irrigation_events_used, p.irrigation_mm_applied], [1, 20]);
+  assertEquals(assumedWrites(writes).length, 0);
+});
+
+Deno.test("a field whose stored depletion is at the wilting point with no record is reset, and the event says so", async () => {
+  const { db, writes } = fakeDb({ ...base, land_crop_season: [wheat] }); // stored depletion 100 mm > TAW of a 23-day crop
+  await deriveLandDaily(db, "run", land, REGISTRY_FALLBACK, log, rainTruth);
+  const p = statePayload(writes)!;
+  assertEquals(p.root_depletion_mm, p.taw_mm);
+  assertEquals((assumedWrites(writes)[0].payload as Record<string, unknown>).basis, "state_reset_no_irrigation_record");
 });

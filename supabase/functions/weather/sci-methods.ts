@@ -73,6 +73,11 @@ export const REGISTRY_FALLBACK: MethodsMap = {
   },
   SAXTON_RAWLS_PTF: { method_id: "SAXTON_RAWLS_PTF", version: "1.0", params: {} },
   KC_NDVI_ADJUST: { method_id: "KC_NDVI_ADJUST", version: "1.0", params: { a: 0.3, b: 1.2 } },
+  // 2026-12-24: root depth of a young crop (FAO-56 Annex 8: Zr min 0.15 to 0.20 m for many annual crops; lower bound used).
+  ROOT_DEPTH_DEVELOPMENT_FAO56: {
+    method_id: "ROOT_DEPTH_DEVELOPMENT_FAO56", version: "1.0",
+    params: { zr_min_m: 0.15, established_root_cycles: ["ratoon"] },
+  },
   // 2026-12-23: order of the published Kc sources for a crop season and the review statuses that make a row usable.
   KC_REFERENCE_POLICY: {
     method_id: "KC_REFERENCE_POLICY", version: "1.0",
