@@ -1,6 +1,5 @@
 // CHANGE LOG (newest first)
-// 2026-10-27 17:56 UTC — Clarification-round exhaustion without predicates produces insufficient evidence, never PROCEED.
-// DECISION GRAPH NAVIGATOR — v3 SOLE reasoning owner
+// 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/runtime__decision-graph-navigator.md; no code changed.
 
 export interface GraphNode {
   readonly id: string;                       // hypothesis / rule id

@@ -1,0 +1,18 @@
+# Change log before 2026-12-01 — `supabase/functions/ai-agriculture-chat/runtime/runtime-trace-collector.ts`
+
+Moved out of the source file on 2026-12-23 08:15, word for word, so the deployed function stays under the size limit. Newer entries stay at the top of the source file.
+
+```
+//   2026-08-29 — FIX 6: explicit RULE_ACTION_DECISION_TYPE map so rule action
+//     types resolve to real ai_decision_log decision_type values instead of
+//     falling through to 'unknown'/blanket 'prescription'.
+//   2026-08-29 — FIX 3: input_data.observations falls back to the collector's
+//     observation snapshot when the caller supplies none.
+//   2026-08-07 17:50 UTC — GAP D: ai_decision_log rows now carry a real
+//     decision_type (turn terminal outcome) and input_data.crop /
+//     growth_stage / days_since_sowing from the frozen canonical context.
+//   2026-08-08 00:00 UTC — FIX 7: runtime_trace late serialization. buildRuntimeTrace
+//     now flushes still-open spans, sorts stages, warns [RUNTIME_TRACE_EMPTY], and
+//     new recordStage()/ingestLayerTimings() fold orchestrator layer timings in.
+// PHASE Y — RuntimeTraceCollector
+```

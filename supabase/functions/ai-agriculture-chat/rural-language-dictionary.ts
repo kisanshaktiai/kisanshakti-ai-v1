@@ -1,7 +1,6 @@
 // RURAL LANGUAGE DICTIONARY v3.0 — LANGUAGE-NEUTRAL
 // CHANGE LOG (newest first)
-// 2026-10-06 10:05 UTC — Persona removed: voice now comes from utils/narration-voice.ts (no self-introduction,
-//   no heavy dialect, single script).
+// 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/rural-language-dictionary.md; no code changed.
 
 import { NARRATION_VOICE_RULES } from './utils/narration-voice.ts';
 

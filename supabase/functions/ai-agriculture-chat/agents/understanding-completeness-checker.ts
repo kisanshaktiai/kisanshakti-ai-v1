@@ -1,7 +1,5 @@
 // CHANGE LOG (newest first)
-//   2026-09-26 21:05 UTC — Converted ObservationExtractionLegacy from `interface ... extends` to an intersection type (ObservationExtraction & {...}) so conflicting optional field types (e.g. color_mentioned/severity_level) widen instead of erroring; resolves TS2430/TS2345 at call sites passing ObservationExtraction where the legacy type was expected.
-//   2026-09-26 18:10 UTC — Added local ObservationExtractionLegacy interface (optional legacy/canonical fields) to fix type errors without changing runtime behavior
-// STAGE 4: UNDERSTANDING COMPLETENESS CHECKER (SYMBOLIC - NO LLM)
+// 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/agents__understanding-completeness-checker.md; no code changed.
 
 import type { ObservationExtraction } from './observation-extractor.ts';
 

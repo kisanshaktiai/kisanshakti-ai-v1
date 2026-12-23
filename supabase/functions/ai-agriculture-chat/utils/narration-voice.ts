@@ -1,9 +1,7 @@
 // NARRATION VOICE — single, language-agnostic tone contract for every farmer-facing LLM call.
 //
 // CHANGE LOG (newest first)
-// 2026-10-06 10:05 UTC — created. Replaces the "village agriculture officer" persona, which made models
-//   introduce themselves ("मी आपला कृषी अधिकारी बोलतोय"), use heavy dialect and mix scripts. Adds a
-//   script-purity check so a garbled rewrite (Latin/foreign letters inside native words) is rejected.
+// 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/utils__narration-voice.md; no code changed.
 
 export const NARRATION_VOICE_RULES = `
 VOICE (applies to every language):

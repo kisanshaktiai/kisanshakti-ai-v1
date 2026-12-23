@@ -1,6 +1,5 @@
 // CHANGE LOG
-// 2026-07-09 19:36 UTC — Type contract widened for crop template registry.
-// PHASE-8: CLARIFICATION RENDERER (LLM = TRANSLATOR ONLY)
+// 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/agents__clarification-renderer.md; no code changed.
 
 import { ObservationKey } from '../decision/observation-ontology.ts';
 import { type CropContextAuthority, formatCropContextFrame } from '../decision/context-authority.ts';

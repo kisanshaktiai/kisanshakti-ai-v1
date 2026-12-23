@@ -1,20 +1,6 @@
 /**
  * CHANGE LOG
- * 2026-07-29 10:55 UTC — FIX C1-b: stagesEquivalent checks resolve within the request-scoped cultivation lane bound by the orchestrator.
- * ═══════════════════════════════════════════════════════════════════════════
- * CONTRADICTION ENGINE — v3 pre-navigation guard
- * ═══════════════════════════════════════════════════════════════════════════
- *
- * Detects contradictions between the farmer's current utterance and the
- * frozen canonical context BEFORE any hypothesis activation or clarification
- * generation. Halts the brain with a deterministic reconciliation prompt
- * (rendered by orchestrator) instead of synthesizing symptoms.
- *
- * Reads `intent_assertion_pattern.stage_compatibility` if present;
- * otherwise applies built-in stage-family logic mirroring
- * `clarification-contract.STAGE_SYNONYMS`.
- *
- * NO DB writes. ONE indexed `.in()` read.
+ * 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/runtime__contradiction-engine.md; no code changed.
  * ═══════════════════════════════════════════════════════════════════════════
  */
 

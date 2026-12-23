@@ -1,0 +1,19 @@
+# Change log before 2026-12-01 — `supabase/functions/ai-agriculture-chat/decision/canonical-context-contract.ts`
+
+Moved out of the source file on 2026-12-23 08:15, word for word, so the deployed function stays under the size limit. Newer entries stay at the top of the source file.
+
+```
+ * 2026-07-12 — v2.2.0 biological_profile authority. cultivation_method is now
+ *   sourced from the biological_state produced by resolve_crop_phenology_for_land
+ *   (which composes resolve_biological_profile → pure resolve_crop_phenology).
+ *   Falls back through crop_schedules → landContext.cultivation_method for
+ *   pre-v7 call paths. Contract shape unchanged (still optional/nullable).
+ * 2026-07-11 — v2.1.0 context-preservation extension. Added additive optional
+ *   field-twin fields (crop lifecycle dates from crop_schedules, biological_state
+ *   ref, soil extras, water/irrigation, weather forecast + rainfall_after_sowing,
+ *   ndvi reliability, geo, area_acres) plus a `sources` provenance sub-tree.
+ *   Strict authority: crop identity / variety / lifecycle dates MUST originate
+ *   from `crop_schedules`; stage from `biological_state`. Soil / NDVI / weather
+ *   may legitimately fall back to `lands_cache` — logged, not errored. Existing
+ *   lock invariants untouched; all additions are optional/nullable.
+```

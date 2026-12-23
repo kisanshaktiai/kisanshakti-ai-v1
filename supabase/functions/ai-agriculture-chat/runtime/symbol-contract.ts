@@ -4,24 +4,7 @@
  * ═══════════════════════════════════════════════════════════════════════════
  *
  * CHANGE LOG (newest first):
- *   2026-07-09 04:14 UTC — Pointer to SYMBOL_IDENTITY_CONTRACT (P5). DB-backed
- *     existence checks for observation / hypothesis / rule symbols live in
- *     `runtime/graph-contracts.ts` (assertObservationsExist,
- *     assertHypothesesExist, assertRulesExist). This module remains the
- *     agriculture-free normalization / equality layer.
- *
- * Owns ONE responsibility: "Are these two symbolic graph nodes identical?"
- *
- * MUST NOT contain agriculture meaning:
- *   - No crop / pest / disease / intent / stage logic
- *   - No observation allowlists
- *   - No prefix assumptions (obs_*, sc_*, etc.)
- *
- * All agricultural authority lives in the database:
- *   - public.observation_master
- *   - public.intent_observation_mapping
- *   - public.hypothesis_conditions / hypothesis_master
- *   - public.decision_rules / hypothesis_rule_mapping
+ * 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/runtime__symbol-contract.md; no code changed.
  * ═══════════════════════════════════════════════════════════════════════════
  */
 

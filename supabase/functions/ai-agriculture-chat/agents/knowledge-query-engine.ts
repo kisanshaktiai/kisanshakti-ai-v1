@@ -2,21 +2,7 @@
  * KNOWLEDGE QUERY ENGINE
  *
  * CHANGE LOG (newest first)
- *   2026-10-09 12:30 UTC — TDZ fix: `started` was declared below the try block in
- *   pestProvider but read inside it — ReferenceError on the named-pest path.
- *   Hoisted the declaration above the try.
- *
- * Deterministic, DB-backed Knowledge Plane for the land-specific brain.
- *
- * Contract:
- *   - This module never calls an LLM.
- *   - It never executes the observation → hypothesis → rule decision graph.
- *   - It only serves facts from explicitly approved / agronomist-reviewed SSOT rows.
- *   - Unsupported facts fail closed with an evidence-gap response.
- *
- * The orchestrator decides WHEN this plane is eligible (NLU execution_mode=KNOWLEDGE
- * with zero real symptom evidence). This module owns only deterministic fact
- * resolution and provenance.
+ * 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/agents__knowledge-query-engine.md; no code changed.
  */
 
 import { normalizeCropCode, getFullCropName } from '../utils/crop-code-normalizer.ts';

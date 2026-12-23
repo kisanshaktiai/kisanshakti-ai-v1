@@ -1,6 +1,6 @@
 // CONFLICT RESOLVER - Priority-Based Decision Resolution
 // CHANGE LOG (newest first)
-//   2026-09-26 15:35 UTC — Narrow type casts for rule metadata fields (pest_code/disease_code/action_text/reason_text/knowledge_text) missing on RuleResult/RecommendationDetails types; cast actionType to ActionType.
+// 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/agents__conflict-resolver.md; no code changed.
 
 import type {
   DecisionsByPriority,

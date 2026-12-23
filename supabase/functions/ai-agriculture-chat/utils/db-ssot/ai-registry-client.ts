@@ -3,15 +3,7 @@
  * AI REGISTRY CLIENT — DB-SSOT for AI model choice
  * ───────────────────────────────────────────────────────────────────────────
  * CHANGE LOG (newest first)
- *   2026-09-27 — Initial. One service-role client for agents that call
- *     callAITask() (_shared/aiConfig.ts) but receive no Supabase client from
- *     their caller (nlu-agent, intent-classifier, llm-response-generator).
- *     The registry tables (ai_model_catalog / ai_task_route / ai_task_route_step)
- *     and the usage ledger (ai_model_metrics) are readable/writable by the
- *     service role only (RLS), so a user-scoped client cannot be used here.
- *     Same env-based creation as intent-classifier's registry loaders.
- *     Returns null when the credentials are missing; callers keep their
- *     existing no-LLM fallback in that case.
+ * 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/utils__db-ssot__ai-registry-client.md; no code changed.
  * ═══════════════════════════════════════════════════════════════════════════
  */
 
