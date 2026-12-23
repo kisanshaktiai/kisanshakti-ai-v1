@@ -7536,6 +7536,7 @@ export type Database = {
           created_at: string
           crop_code: string
           crop_cycle: string | null
+          cultivation_method: string | null
           curve_code: string
           equation_as_printed: string | null
           id: string
@@ -7558,6 +7559,7 @@ export type Database = {
           created_at?: string
           crop_code: string
           crop_cycle?: string | null
+          cultivation_method?: string | null
           curve_code: string
           equation_as_printed?: string | null
           id?: string
@@ -7579,6 +7581,7 @@ export type Database = {
           created_at?: string
           crop_code?: string
           crop_cycle?: string | null
+          cultivation_method?: string | null
           curve_code?: string
           equation_as_printed?: string | null
           id?: string
@@ -7603,6 +7606,182 @@ export type Database = {
           },
           {
             foreignKeyName: "crop_kc_curve_crop_code_fkey"
+            columns: ["crop_code"]
+            isOneToOne: false
+            referencedRelation: "v_crop_codes"
+            referencedColumns: ["code"]
+          },
+        ]
+      }
+      crop_kc_equation: {
+        Row: {
+          applicability: string | null
+          authority: string
+          coefficients: number[]
+          confidence: number | null
+          created_at: string
+          crop_code: string
+          crop_cycle: string | null
+          cultivation_method: string | null
+          equation_as_printed: string
+          equation_code: string
+          id: string
+          is_active: boolean
+          recommendation_year: string | null
+          region_code: string
+          review_status: string
+          season: string | null
+          source: string
+          total_days_as_printed: number | null
+          valid_from_day: number | null
+          verification: string
+        }
+        ComputedFields: never
+        Insert: {
+          applicability?: string | null
+          authority: string
+          coefficients: number[]
+          confidence?: number | null
+          created_at?: string
+          crop_code: string
+          crop_cycle?: string | null
+          cultivation_method?: string | null
+          equation_as_printed: string
+          equation_code: string
+          id?: string
+          is_active?: boolean
+          recommendation_year?: string | null
+          region_code: string
+          review_status?: string
+          season?: string | null
+          source: string
+          total_days_as_printed?: number | null
+          valid_from_day?: number | null
+          verification: string
+        }
+        Update: {
+          applicability?: string | null
+          authority?: string
+          coefficients?: number[]
+          confidence?: number | null
+          created_at?: string
+          crop_code?: string
+          crop_cycle?: string | null
+          cultivation_method?: string | null
+          equation_as_printed?: string
+          equation_code?: string
+          id?: string
+          is_active?: boolean
+          recommendation_year?: string | null
+          region_code?: string
+          review_status?: string
+          season?: string | null
+          source?: string
+          total_days_as_printed?: number | null
+          valid_from_day?: number | null
+          verification?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crop_kc_equation_crop_code_fkey"
+            columns: ["crop_code"]
+            isOneToOne: false
+            referencedRelation: "crop_code_registry"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "crop_kc_equation_crop_code_fkey"
+            columns: ["crop_code"]
+            isOneToOne: false
+            referencedRelation: "v_crop_codes"
+            referencedColumns: ["code"]
+          },
+        ]
+      }
+      crop_kc_stage_measured: {
+        Row: {
+          authority: string
+          confidence: number | null
+          created_at: string
+          crop_code: string
+          cultivation_method: string | null
+          duration_days: number
+          duration_days_other_table_as_printed: number | null
+          id: string
+          is_active: boolean
+          kc_fao_adjusted_local: number | null
+          kc_lysimeter: number
+          location: string
+          measurement_code: string
+          note: string | null
+          region_code: string
+          review_status: string
+          season: string | null
+          source: string
+          stage: string
+          stage_order: number
+          variety_as_printed: string | null
+          years_as_printed: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          authority: string
+          confidence?: number | null
+          created_at?: string
+          crop_code: string
+          cultivation_method?: string | null
+          duration_days: number
+          duration_days_other_table_as_printed?: number | null
+          id?: string
+          is_active?: boolean
+          kc_fao_adjusted_local?: number | null
+          kc_lysimeter: number
+          location: string
+          measurement_code: string
+          note?: string | null
+          region_code: string
+          review_status?: string
+          season?: string | null
+          source: string
+          stage: string
+          stage_order: number
+          variety_as_printed?: string | null
+          years_as_printed?: string | null
+        }
+        Update: {
+          authority?: string
+          confidence?: number | null
+          created_at?: string
+          crop_code?: string
+          cultivation_method?: string | null
+          duration_days?: number
+          duration_days_other_table_as_printed?: number | null
+          id?: string
+          is_active?: boolean
+          kc_fao_adjusted_local?: number | null
+          kc_lysimeter?: number
+          location?: string
+          measurement_code?: string
+          note?: string | null
+          region_code?: string
+          review_status?: string
+          season?: string | null
+          source?: string
+          stage?: string
+          stage_order?: number
+          variety_as_printed?: string | null
+          years_as_printed?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crop_kc_stage_measured_crop_code_fkey"
+            columns: ["crop_code"]
+            isOneToOne: false
+            referencedRelation: "crop_code_registry"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "crop_kc_stage_measured_crop_code_fkey"
             columns: ["crop_code"]
             isOneToOne: false
             referencedRelation: "v_crop_codes"
@@ -8126,6 +8305,70 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "schedule_tasks"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      crop_root_zone_parameter: {
+        Row: {
+          authority: string
+          confidence: number | null
+          created_at: string
+          crop_code: string
+          depletion_fraction_p: number
+          id: string
+          is_active: boolean
+          max_root_depth_max_m: number
+          max_root_depth_min_m: number
+          region_code: string | null
+          review_status: string
+          source: string
+          source_row_as_printed: string
+        }
+        ComputedFields: never
+        Insert: {
+          authority: string
+          confidence?: number | null
+          created_at?: string
+          crop_code: string
+          depletion_fraction_p: number
+          id?: string
+          is_active?: boolean
+          max_root_depth_max_m: number
+          max_root_depth_min_m: number
+          region_code?: string | null
+          review_status?: string
+          source: string
+          source_row_as_printed: string
+        }
+        Update: {
+          authority?: string
+          confidence?: number | null
+          created_at?: string
+          crop_code?: string
+          depletion_fraction_p?: number
+          id?: string
+          is_active?: boolean
+          max_root_depth_max_m?: number
+          max_root_depth_min_m?: number
+          region_code?: string | null
+          review_status?: string
+          source?: string
+          source_row_as_printed?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crop_root_zone_parameter_crop_code_fkey"
+            columns: ["crop_code"]
+            isOneToOne: false
+            referencedRelation: "crop_code_registry"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "crop_root_zone_parameter_crop_code_fkey"
+            columns: ["crop_code"]
+            isOneToOne: false
+            referencedRelation: "v_crop_codes"
+            referencedColumns: ["code"]
           },
         ]
       }
@@ -8947,6 +9190,97 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "v_sources_currency_due"
             referencedColumns: ["source_code"]
+          },
+        ]
+      }
+      crop_spectral_relation: {
+        Row: {
+          applicability: string | null
+          authority: string
+          caution: string | null
+          coefficients: number[]
+          confidence: number | null
+          correlation_r: number | null
+          created_at: string
+          crop_code: string
+          equation_as_printed: string
+          id: string
+          is_active: boolean
+          ndvi_instrument: string
+          phase: string | null
+          region_code: string
+          relation_code: string
+          relation_kind: string
+          review_status: string
+          sample_n: number | null
+          source: string
+          usable_with_satellite_ndvi: boolean
+          valid_from_day: number | null
+          valid_to_day: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          applicability?: string | null
+          authority: string
+          caution?: string | null
+          coefficients: number[]
+          confidence?: number | null
+          correlation_r?: number | null
+          created_at?: string
+          crop_code: string
+          equation_as_printed: string
+          id?: string
+          is_active?: boolean
+          ndvi_instrument: string
+          phase?: string | null
+          region_code: string
+          relation_code: string
+          relation_kind: string
+          review_status?: string
+          sample_n?: number | null
+          source: string
+          usable_with_satellite_ndvi?: boolean
+          valid_from_day?: number | null
+          valid_to_day?: number | null
+        }
+        Update: {
+          applicability?: string | null
+          authority?: string
+          caution?: string | null
+          coefficients?: number[]
+          confidence?: number | null
+          correlation_r?: number | null
+          created_at?: string
+          crop_code?: string
+          equation_as_printed?: string
+          id?: string
+          is_active?: boolean
+          ndvi_instrument?: string
+          phase?: string | null
+          region_code?: string
+          relation_code?: string
+          relation_kind?: string
+          review_status?: string
+          sample_n?: number | null
+          source?: string
+          usable_with_satellite_ndvi?: boolean
+          valid_from_day?: number | null
+          valid_to_day?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crop_spectral_relation_crop_code_fkey"
+            columns: ["crop_code"]
+            isOneToOne: false
+            referencedRelation: "crop_code_registry"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "crop_spectral_relation_crop_code_fkey"
+            columns: ["crop_code"]
+            isOneToOne: false
+            referencedRelation: "v_crop_codes"
+            referencedColumns: ["code"]
           },
         ]
       }
@@ -19355,6 +19689,244 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "tenants"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      land_crop_season: {
+        Row: {
+          actual_total_cost: number | null
+          area_acres: number | null
+          created_at: string
+          crop_cycle: string | null
+          crop_id: string | null
+          crop_key: string
+          crop_name: string
+          crop_variety: string | null
+          cultivation_method: string | null
+          end_type: string | null
+          ended_on: string | null
+          estimated_harvest_date: string | null
+          farmer_id: string
+          farming_type: string | null
+          harvest_confirmed: boolean
+          harvest_confirmed_at: string | null
+          harvest_confirmed_by: string | null
+          harvest_date: string | null
+          harvest_response: Json | null
+          id: string
+          irrigation_type_recorded: string | null
+          irrigation_type_recorded_on: string | null
+          land_id: string
+          merged_into_season_id: string | null
+          reference_schedule_id: string | null
+          sowing_date: string
+          start_evidence: string
+          status: string
+          tenant_id: string
+          training_grade: string
+          transplant_date: string | null
+          updated_at: string
+          variety_id: string | null
+          yield_quintals: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          actual_total_cost?: number | null
+          area_acres?: number | null
+          created_at?: string
+          crop_cycle?: string | null
+          crop_id?: string | null
+          crop_key: string
+          crop_name: string
+          crop_variety?: string | null
+          cultivation_method?: string | null
+          end_type?: string | null
+          ended_on?: string | null
+          estimated_harvest_date?: string | null
+          farmer_id: string
+          farming_type?: string | null
+          harvest_confirmed?: boolean
+          harvest_confirmed_at?: string | null
+          harvest_confirmed_by?: string | null
+          harvest_date?: string | null
+          harvest_response?: Json | null
+          id?: string
+          irrigation_type_recorded?: string | null
+          irrigation_type_recorded_on?: string | null
+          land_id: string
+          merged_into_season_id?: string | null
+          reference_schedule_id?: string | null
+          sowing_date: string
+          start_evidence: string
+          status: string
+          tenant_id: string
+          training_grade: string
+          transplant_date?: string | null
+          updated_at?: string
+          variety_id?: string | null
+          yield_quintals?: number | null
+        }
+        Update: {
+          actual_total_cost?: number | null
+          area_acres?: number | null
+          created_at?: string
+          crop_cycle?: string | null
+          crop_id?: string | null
+          crop_key?: string
+          crop_name?: string
+          crop_variety?: string | null
+          cultivation_method?: string | null
+          end_type?: string | null
+          ended_on?: string | null
+          estimated_harvest_date?: string | null
+          farmer_id?: string
+          farming_type?: string | null
+          harvest_confirmed?: boolean
+          harvest_confirmed_at?: string | null
+          harvest_confirmed_by?: string | null
+          harvest_date?: string | null
+          harvest_response?: Json | null
+          id?: string
+          irrigation_type_recorded?: string | null
+          irrigation_type_recorded_on?: string | null
+          land_id?: string
+          merged_into_season_id?: string | null
+          reference_schedule_id?: string | null
+          sowing_date?: string
+          start_evidence?: string
+          status?: string
+          tenant_id?: string
+          training_grade?: string
+          transplant_date?: string | null
+          updated_at?: string
+          variety_id?: string | null
+          yield_quintals?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "land_crop_season_land_id_fkey"
+            columns: ["land_id"]
+            isOneToOne: false
+            referencedRelation: "land_agent_context"
+            referencedColumns: ["land_id"]
+          },
+          {
+            foreignKeyName: "land_crop_season_land_id_fkey"
+            columns: ["land_id"]
+            isOneToOne: false
+            referencedRelation: "land_boundary_overlaps"
+            referencedColumns: ["land_a_id"]
+          },
+          {
+            foreignKeyName: "land_crop_season_land_id_fkey"
+            columns: ["land_id"]
+            isOneToOne: false
+            referencedRelation: "land_boundary_overlaps"
+            referencedColumns: ["land_b_id"]
+          },
+          {
+            foreignKeyName: "land_crop_season_land_id_fkey"
+            columns: ["land_id"]
+            isOneToOne: false
+            referencedRelation: "land_tile_coverage"
+            referencedColumns: ["land_id"]
+          },
+          {
+            foreignKeyName: "land_crop_season_land_id_fkey"
+            columns: ["land_id"]
+            isOneToOne: false
+            referencedRelation: "lands"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "land_crop_season_land_id_fkey"
+            columns: ["land_id"]
+            isOneToOne: false
+            referencedRelation: "v_gdd_pipeline_health"
+            referencedColumns: ["land_id"]
+          },
+          {
+            foreignKeyName: "land_crop_season_land_id_fkey"
+            columns: ["land_id"]
+            isOneToOne: false
+            referencedRelation: "v_land_economics"
+            referencedColumns: ["land_id"]
+          },
+          {
+            foreignKeyName: "land_crop_season_land_id_fkey"
+            columns: ["land_id"]
+            isOneToOne: false
+            referencedRelation: "v_land_region"
+            referencedColumns: ["land_id"]
+          },
+          {
+            foreignKeyName: "land_crop_season_land_id_fkey"
+            columns: ["land_id"]
+            isOneToOne: false
+            referencedRelation: "vw_soil_summary"
+            referencedColumns: ["land_id"]
+          },
+          {
+            foreignKeyName: "land_crop_season_merged_into_season_id_fkey"
+            columns: ["merged_into_season_id"]
+            isOneToOne: false
+            referencedRelation: "land_crop_season"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "land_crop_season_merged_into_season_id_fkey"
+            columns: ["merged_into_season_id"]
+            isOneToOne: false
+            referencedRelation: "v_land_crop_season_training"
+            referencedColumns: ["season_id"]
+          },
+          {
+            foreignKeyName: "land_crop_season_reference_schedule_id_fkey"
+            columns: ["reference_schedule_id"]
+            isOneToOne: false
+            referencedRelation: "crop_schedules"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      land_crop_season_schedule: {
+        Row: {
+          created_at: string
+          schedule_id: string
+          season_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          schedule_id: string
+          season_id: string
+        }
+        Update: {
+          created_at?: string
+          schedule_id?: string
+          season_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "land_crop_season_schedule_schedule_id_fkey"
+            columns: ["schedule_id"]
+            isOneToOne: true
+            referencedRelation: "crop_schedules"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "land_crop_season_schedule_season_id_fkey"
+            columns: ["season_id"]
+            isOneToOne: false
+            referencedRelation: "land_crop_season"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "land_crop_season_schedule_season_id_fkey"
+            columns: ["season_id"]
+            isOneToOne: false
+            referencedRelation: "v_land_crop_season_training"
+            referencedColumns: ["season_id"]
           },
         ]
       }
@@ -45923,6 +46495,169 @@ export type Database = {
           },
         ]
       }
+      v_land_crop_season_training: {
+        Row: {
+          alerts: number | null
+          crop_cycle: string | null
+          crop_name: string | null
+          decisions: number | null
+          end_type: string | null
+          ended_on: string | null
+          farmer_id: string | null
+          has_yield: boolean | null
+          heat_unit_days: number | null
+          irrigations_recorded: number | null
+          land_id: string | null
+          merged_into_season_id: string | null
+          overlaps_other_crop: boolean | null
+          photos: number | null
+          satellite_observations: number | null
+          schedules: number | null
+          season_id: string | null
+          sowing_date: string | null
+          start_evidence: string | null
+          status: string | null
+          tasks_completed: number | null
+          tasks_planned: number | null
+          tenant_id: string | null
+          training_grade: string | null
+          water_balance_days: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          alerts?: never
+          crop_cycle?: string | null
+          crop_name?: string | null
+          decisions?: never
+          end_type?: string | null
+          ended_on?: string | null
+          farmer_id?: string | null
+          has_yield?: never
+          heat_unit_days?: never
+          irrigations_recorded?: never
+          land_id?: string | null
+          merged_into_season_id?: string | null
+          overlaps_other_crop?: never
+          photos?: never
+          satellite_observations?: never
+          schedules?: never
+          season_id?: string | null
+          sowing_date?: string | null
+          start_evidence?: string | null
+          status?: string | null
+          tasks_completed?: never
+          tasks_planned?: never
+          tenant_id?: string | null
+          training_grade?: string | null
+          water_balance_days?: never
+        }
+        Update: {
+          alerts?: never
+          crop_cycle?: string | null
+          crop_name?: string | null
+          decisions?: never
+          end_type?: string | null
+          ended_on?: string | null
+          farmer_id?: string | null
+          has_yield?: never
+          heat_unit_days?: never
+          irrigations_recorded?: never
+          land_id?: string | null
+          merged_into_season_id?: string | null
+          overlaps_other_crop?: never
+          photos?: never
+          satellite_observations?: never
+          schedules?: never
+          season_id?: string | null
+          sowing_date?: string | null
+          start_evidence?: string | null
+          status?: string | null
+          tasks_completed?: never
+          tasks_planned?: never
+          tenant_id?: string | null
+          training_grade?: string | null
+          water_balance_days?: never
+        }
+        Relationships: [
+          {
+            foreignKeyName: "land_crop_season_land_id_fkey"
+            columns: ["land_id"]
+            isOneToOne: false
+            referencedRelation: "land_agent_context"
+            referencedColumns: ["land_id"]
+          },
+          {
+            foreignKeyName: "land_crop_season_land_id_fkey"
+            columns: ["land_id"]
+            isOneToOne: false
+            referencedRelation: "land_boundary_overlaps"
+            referencedColumns: ["land_a_id"]
+          },
+          {
+            foreignKeyName: "land_crop_season_land_id_fkey"
+            columns: ["land_id"]
+            isOneToOne: false
+            referencedRelation: "land_boundary_overlaps"
+            referencedColumns: ["land_b_id"]
+          },
+          {
+            foreignKeyName: "land_crop_season_land_id_fkey"
+            columns: ["land_id"]
+            isOneToOne: false
+            referencedRelation: "land_tile_coverage"
+            referencedColumns: ["land_id"]
+          },
+          {
+            foreignKeyName: "land_crop_season_land_id_fkey"
+            columns: ["land_id"]
+            isOneToOne: false
+            referencedRelation: "lands"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "land_crop_season_land_id_fkey"
+            columns: ["land_id"]
+            isOneToOne: false
+            referencedRelation: "v_gdd_pipeline_health"
+            referencedColumns: ["land_id"]
+          },
+          {
+            foreignKeyName: "land_crop_season_land_id_fkey"
+            columns: ["land_id"]
+            isOneToOne: false
+            referencedRelation: "v_land_economics"
+            referencedColumns: ["land_id"]
+          },
+          {
+            foreignKeyName: "land_crop_season_land_id_fkey"
+            columns: ["land_id"]
+            isOneToOne: false
+            referencedRelation: "v_land_region"
+            referencedColumns: ["land_id"]
+          },
+          {
+            foreignKeyName: "land_crop_season_land_id_fkey"
+            columns: ["land_id"]
+            isOneToOne: false
+            referencedRelation: "vw_soil_summary"
+            referencedColumns: ["land_id"]
+          },
+          {
+            foreignKeyName: "land_crop_season_merged_into_season_id_fkey"
+            columns: ["merged_into_season_id"]
+            isOneToOne: false
+            referencedRelation: "land_crop_season"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "land_crop_season_merged_into_season_id_fkey"
+            columns: ["merged_into_season_id"]
+            isOneToOne: false
+            referencedRelation: "v_land_crop_season_training"
+            referencedColumns: ["season_id"]
+          },
+        ]
+      }
       v_land_economics: {
         Row: {
           active_schedule_id: string | null
@@ -50028,6 +50763,10 @@ export type Database = {
         Args: { p_lead_id: string; p_new_admin_id: string; p_reason?: string }
         Returns: boolean
       }
+      rebuild_land_crop_season: {
+        Args: { p_season_id: string }
+        Returns: undefined
+      }
       recompute_land_gdd_daily: {
         Args: { p_from?: string; p_land_id: string }
         Returns: number
@@ -50096,6 +50835,10 @@ export type Database = {
       }
       refresh_my_farm_decisions: { Args: { p_land_id: string }; Returns: Json }
       refresh_my_yield_estimate: { Args: { p_land_id: string }; Returns: Json }
+      refresh_open_land_crop_seasons: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       refresh_organization_analytics: {
         Args: { p_tenant_id: string }
         Returns: undefined
@@ -50990,6 +51733,10 @@ export type Database = {
       suspend_tenant: {
         Args: { p_reason?: string; p_tenant_id: string }
         Returns: Json
+      }
+      sync_land_crop_season: {
+        Args: { p_schedule_id: string }
+        Returns: string
       }
       system_health_snapshot: {
         Args: Record<PropertyKey, never>
