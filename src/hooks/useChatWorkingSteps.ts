@@ -2,8 +2,8 @@
  * Working steps of one chat question.
  *
  * While the decision brain works on a question it can tell the app which step it is on
- * ("reading the field", "checking the weather" …). The app opens one live channel per
- * question, named after an id the app makes itself, and sends that id with the question.
+ * ("reading the field", "checking the weather" …). The app opens one live channel when the chat
+ * screen opens, named after an id the app makes itself, and sends that id with every question.
  * The server broadcasts `step` events on that channel:
  *
  *   { key: 'weather', state: 'start' }
@@ -13,7 +13,7 @@
  * a key the app has no words for is not shown. `detail` is short text already in the farmer's language.
  * When the server sends nothing, the list stays empty and the chat shows its one thinking line as before.
  */
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -64,44 +64,51 @@ export function mergeWorkingStep(list: WorkingStep[], raw: unknown): WorkingStep
 export function useChatWorkingSteps() {
   const [steps, setSteps] = useState<WorkingStep[]>([]);
   const stepsRef = useRef<WorkingStep[]>([]);
-  const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
+  // True only between sending a question and getting its answer; a late message is not shown.
+  const listeningRef = useRef(false);
+  const idRef = useRef<string>('');
+  if (!idRef.current) idRef.current = crypto.randomUUID();
 
-  const close = useCallback(() => {
-    if (channelRef.current) {
-      supabase.removeChannel(channelRef.current);
-      channelRef.current = null;
-    }
-  }, []);
-
-  /** Opens the channel for a new question and returns the id to send with it. */
-  const begin = useCallback((): string => {
-    close();
-    stepsRef.current = [];
-    setSteps([]);
-    const id = crypto.randomUUID();
+  // One channel for the whole visit to the chat screen, opened when the screen opens. Joining can take
+  // a few seconds (in the Lovable preview the session is read through the editor first), and the
+  // server's first steps arrive within about three seconds of a question, so a channel opened only at
+  // send time can miss them.
+  useEffect(() => {
+    let channel: ReturnType<typeof supabase.channel> | null = null;
     try {
-      channelRef.current = supabase
-        .channel(`chat-steps:${id}`)
+      channel = supabase
+        .channel(`chat-steps:${idRef.current}`)
         .on('broadcast', { event: 'step' }, ({ payload }) => {
+          if (!listeningRef.current) return;
           stepsRef.current = mergeWorkingStep(stepsRef.current, payload);
           setSteps(stepsRef.current);
         })
         .subscribe();
     } catch (err) {
-      // The steps are an extra; the question must go out even when the live channel cannot open.
+      // The steps are an extra; the chat must work even when the live channel cannot open.
       console.warn('[chat-steps] live channel not opened', err);
     }
-    return id;
-  }, [close]);
+    return () => {
+      if (channel) supabase.removeChannel(channel);
+    };
+  }, []);
 
-  /** Closes the channel and returns the steps seen, all marked done. */
+  /** Starts a new question and returns the channel id to send with it. */
+  const begin = useCallback((): string => {
+    stepsRef.current = [];
+    setSteps([]);
+    listeningRef.current = true;
+    return idRef.current;
+  }, []);
+
+  /** Ends the question and returns the steps seen, all marked done. */
   const end = useCallback((): WorkingStep[] => {
-    close();
+    listeningRef.current = false;
     const seen = stepsRef.current.map((s) => ({ ...s, state: 'done' as const }));
     stepsRef.current = [];
     setSteps([]);
     return seen;
-  }, [close]);
+  }, []);
 
   return { steps, begin, end };
 }
