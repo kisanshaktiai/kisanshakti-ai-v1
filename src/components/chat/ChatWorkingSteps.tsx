@@ -1,5 +1,9 @@
+import { useEffect, useState } from 'react';
 import { Check } from 'lucide-react';
 import { useShownWorkingSteps, type WorkingStep } from '@/hooks/useChatWorkingSteps';
+
+/** Time each finished step stays as the line in hand before it becomes a tick. */
+const REVEAL_MS = 700;
 
 function DoneRow({ label, detail }: { label: string; detail?: string }) {
   return (
@@ -21,8 +25,18 @@ function DoneRow({ label, detail }: { label: string; detail?: string }) {
  */
 export function ChatWorkingCard({ steps, fallback }: { steps: WorkingStep[]; fallback: string }) {
   const { t, shown } = useShownWorkingSteps(steps);
-  const done = shown.filter((s) => s.state === 'done');
+  const allDone = shown.filter((s) => s.state === 'done');
   const current = shown.find((s) => s.state === 'start');
+  // The first steps reach the app in one burst. They are shown one after another so the farmer
+  // can read each line; nothing is shown that the server did not report.
+  const [revealed, setRevealed] = useState(0);
+  useEffect(() => {
+    if (revealed >= allDone.length) return;
+    const timer = setTimeout(() => setRevealed((n) => n + 1), revealed === 0 ? 0 : REVEAL_MS);
+    return () => clearTimeout(timer);
+  }, [revealed, allDone.length]);
+  const done = allDone.slice(0, revealed);
+  const catchingUp = revealed < allDone.length;
   return (
     <div className="rounded-2xl border border-border bg-background px-4 py-3" role="status" aria-live="polite">
       {done.length > 0 && (
@@ -35,7 +49,9 @@ export function ChatWorkingCard({ steps, fallback }: { steps: WorkingStep[]; fal
       <div className="flex items-center gap-3">
         <span className="lf-think" aria-hidden><span className="lf-spark" /></span>
         <p className="lf-lab min-w-0 flex-1 font-medium text-foreground">
-          {current ? t(`chat.working.doing.${current.key}`) : fallback}
+          {catchingUp
+            ? t(`chat.working.doing.${allDone[revealed].key}`)
+            : current ? t(`chat.working.doing.${current.key}`) : fallback}
         </p>
       </div>
     </div>

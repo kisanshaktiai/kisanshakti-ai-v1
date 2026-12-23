@@ -576,3 +576,4 @@ Two links corrected (2026-11-30):
 - `chat.json` (en, hi, mr): `chat.working.{title,show,doing.*,done.*}`.
 - Server side is NOT built: see `docs/living-farm/CHAT_WORKING_STEPS_CONTRACT.md`. Until it is, nothing changes on screen.
 - (2026-12-23) Server side for the land chat: `supabase/functions/ai-agriculture-chat/utils/working-steps.ts` (new) broadcasts the steps; `agents/orchestrator.ts` calls it where the land context is read and where layers 2, 3 and 4 begin; `index.ts` passes `progressChannel`. Not yet done: `ai-general-chat`, and `metadata.working_steps` in the stored answer.
+- (2026-12-23) Working steps: a finished step that arrives late no longer closes the step in hand (`mergeWorkingStep`); `ChatWorkingCard` turns a burst of finished steps into ticks one by one (700 ms each), then stays on the running step.

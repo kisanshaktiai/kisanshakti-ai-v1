@@ -57,7 +57,10 @@ export function mergeWorkingStep(list: WorkingStep[], raw: unknown): WorkingStep
     return next;
   }
   if (list.length >= MAX_STEPS) return list;
-  // A new step means every earlier one has finished.
+  // The server sends several messages at almost the same moment and they can arrive in any order.
+  // Only a newly started step closes the one that was running; a finished step that arrives late
+  // (for example the weather) must not close the step in hand.
+  if (step.state === 'done') return [...list, step];
   return [...list.map((s) => (s.state === 'start' ? { ...s, state: 'done' as const } : s)), step];
 }
 

@@ -9,6 +9,15 @@ describe('chat working steps', () => {
     expect(list).toEqual([{ key: 'understand', state: 'done' }, { key: 'weather', state: 'start' }]);
   });
 
+  it('keeps the step in hand when a finished step arrives late', () => {
+    let list: WorkingStep[] = [];
+    list = mergeWorkingStep(list, { key: 'land', state: 'done' });
+    list = mergeWorkingStep(list, { key: 'understand', state: 'start' });
+    list = mergeWorkingStep(list, { key: 'weather', state: 'done' });
+    expect(list.find((s) => s.key === 'understand')?.state).toBe('start');
+    expect(list.filter((s) => s.state === 'done').map((s) => s.key)).toEqual(['land', 'weather']);
+  });
+
   it('updates a step with the same key and keeps its place', () => {
     let list: WorkingStep[] = [{ key: 'land', state: 'start' }, { key: 'weather', state: 'start' }];
     list = mergeWorkingStep(list, { key: 'land', state: 'done', detail: ' 1.02 acre ' });
