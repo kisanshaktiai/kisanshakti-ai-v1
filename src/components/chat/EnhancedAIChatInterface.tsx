@@ -395,6 +395,8 @@ export function EnhancedAIChatInterface() {
   // them. Following the newest message applies only once there are messages
   // and the land context is closed.
   const holdAtTopRef = useRef(false);
+  // True once the farmer has scrolled well above the newest message: shows the jump-to-latest button.
+  const [showJumpToLatest, setShowJumpToLatest] = useState(false);
   holdAtTopRef.current = (messages[activeTab] || []).length === 0 || showLandContext;
   const messageCount = (messages[activeTab] || []).length;
   useEffect(() => {
@@ -425,6 +427,15 @@ export function EnhancedAIChatInterface() {
         }
       });
     });
+  }, []);
+
+  /** Jump-to-latest button: go to the newest message and follow new ones again. */
+  const jumpToLatest = useCallback(() => {
+    const container = scrollAreaRef.current;
+    if (!container) return;
+    isUserScrollingRef.current = false;
+    setShowJumpToLatest(false);
+    container.scrollTo({ top: container.scrollHeight, behavior: 'smooth' });
   }, []);
 
   const handleRefresh = useCallback(async () => {
@@ -493,6 +504,8 @@ export function EnhancedAIChatInterface() {
       const clientHeight = scrollContainer.clientHeight;
       
       const isAtBottom = scrollHeight - currentScrollTop - clientHeight < 50;
+      // About one message away from the end: closer than that, the button would only be in the way.
+      setShowJumpToLatest(scrollHeight - currentScrollTop - clientHeight > 240);
       
       if (currentScrollTop < lastScrollTop.current && !isAtBottom) {
         isUserScrollingRef.current = true;
@@ -2306,6 +2319,16 @@ export function EnhancedAIChatInterface() {
           ═══════════════════════════════════════════════════════════════════════════ */}
       <footer className="fixed bottom-0 left-0 right-0 z-50">
         <div className="relative border-t border-border bg-background px-[var(--lf-gut)] pb-safe pt-2">
+          {showJumpToLatest && (
+            <button
+              type="button"
+              onClick={jumpToLatest}
+              aria-label={t('chat.scrollToLatest')}
+              className="absolute -top-14 left-1/2 grid h-11 w-11 -translate-x-1/2 place-items-center rounded-full border border-border bg-background text-foreground shadow-md active:bg-muted"
+            >
+              <ChevronDown className="h-5 w-5" aria-hidden />
+            </button>
+          )}
           {/* Attached Files Preview */}
           <AnimatePresence>
             {attachedFiles.length > 0 && (
