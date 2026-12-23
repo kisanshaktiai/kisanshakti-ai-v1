@@ -1216,6 +1216,8 @@ serve(async (req) => {
         language: detectedLanguage,
         landId: landId,
         traceId: traceId,
+        // 2026-12-23 — id of the app's live channel for working steps (utils/working-steps.ts)
+        progressChannel: (requestBody as any)?.progressChannel,
         // CRITICAL FIX: Pass conversation history for context continuity
         conversationHistory: conversationHistory,
         // Pass session state for follow-up awareness

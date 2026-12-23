@@ -33,6 +33,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { getLanguageName } from '../utils/language-utils.ts';
+import { createWorkingStepSender } from '../utils/working-steps.ts';
 import { buildSecondaryDecisions } from './deterministic-response-builder.ts';
 
 // Phase H — Canonical Conversation State (single runtime authority)
@@ -1621,6 +1622,10 @@ export class AIAgentOrchestrator {
       ? this.fetchComprehensiveLandContext(options.landId, farmerId)
       : Promise.resolve(null);
     const weatherPromise = this.fetchWeatherData(sessionId, options.landId);
+    // 2026-12-23 — working steps shown in the app while the farmer waits (utils/working-steps.ts).
+    // A no-op when the app sent no progressChannel; nothing here is awaited.
+    const _step = createWorkingStepSender(options.progressChannel);
+    if (options.landId) _step('land', 'start');
     const universalVocabPromise = getCropVocabulary('ALL', this.supabase);
 
 
@@ -1794,6 +1799,12 @@ export class AIAgentOrchestrator {
       if (options.landId) {
         landContext = await landContextPromise;
         console.log('📍 [Orchestrator] Pre-fetched land context:', landContext ? 'SUCCESS' : 'EMPTY');
+        if (landContext) { // 2026-12-23 — only what was really read for this land
+          _step('land', 'done', landContext.land_name || undefined);
+          if (landContext.current_crop) _step('crop', 'done');
+          if (landContext.soil_health) _step('soil', 'done');
+          if (landContext.ndvi) _step('satellite', 'done');
+        }
         if (landContext) {
           console.log(`   📊 crop_schedules data: crop=${landContext.current_crop}, sowing=${landContext.sowing_date}, stage=${landContext.growth_stage}`);
           
@@ -1838,6 +1849,7 @@ export class AIAgentOrchestrator {
           const _wxForContext: any = await weatherPromise;
           if (_wxForContext && !_wxForContext.is_default) {
             (landContext as any).weather = _wxForContext;
+            _step('weather', 'done');
           }
         } catch (_wxErr) {
           console.warn('[CONTEXT_WEATHER_UNAVAILABLE]', (_wxErr as any)?.message ?? _wxErr);
@@ -3823,6 +3835,7 @@ export class AIAgentOrchestrator {
       const layer2Start = Date.now();
       (this as any).__layer2Start = layer2Start; // 2026-09-03 — closed at the exit fold on early returns
       console.log('\n🧠 [LAYER 2] LLM Understanding Pipeline...');
+      _step('understand', 'start');
       
       // STAGE 1: LANGUAGE NORMALIZATION (LLM, FLEXIBLE)
       console.log('   📝 Stage 1: Language Normalization...');
@@ -10527,6 +10540,7 @@ export class AIAgentOrchestrator {
       // persisted runtime_trace showed layers 2/4/5 at 0 ms (live rows 2026-08-29).
       layerTimings.layer2_understanding = layer3Start - layer2Start;
       (this as any).__layer3Start = layer3Start;
+      _step('rules', 'start');
       console.log(`   ✅ Layer 2 complete (${layerTimings.layer2_understanding}ms)`);
       console.log('\n⚙️ [LAYER 3] Rule Evaluation...');
       console.log(`   [${traceId}] PHASE 4: Executing Rule Engine with Decision Graph Bridge...`);
@@ -11354,6 +11368,7 @@ export class AIAgentOrchestrator {
       const layer4Start = Date.now();
       (this as any).__layer4Start = layer4Start;
       console.log('\n🎨 [LAYER 4] LLM Response Formatting...');
+      _step('write', 'start');
       console.log('\n📋 PHASE 6A: Classifying Question Type...');
       
       // Classify the question to determine which sections to show
