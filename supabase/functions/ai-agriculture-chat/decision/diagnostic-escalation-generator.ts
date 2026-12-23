@@ -1,6 +1,5 @@
 // CHANGE LOG (newest first)
-//   2026-09-26 18:15 UTC — Typed language-keyed template indexing with keyof typeof casts (type-only, no runtime change)
-// DIAGNOSTIC ESCALATION RESPONSE GENERATOR
+// 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/decision__diagnostic-escalation-generator.md; no code changed.
 
 import type {
   DiagnosticEscalationData,

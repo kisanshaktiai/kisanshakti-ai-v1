@@ -3,12 +3,7 @@
  * Farming-mode store — land-scoped SSOT
  * ───────────────────────────────────────────────────────────────────────────
  * CHANGE LOG (newest first)
- *   2026-08-17 18:40 UTC — Initial. The land's ACTIVE crop_schedules row is the
- *     single source of truth for farming_type. land_crops stays a mirror so the
- *     rest of the app keeps working. Resolution chain:
- *       crop_schedules(active) → land_crops → (caller falls back to
- *       farmers.farming_preference)
- *     Every read/write is scoped by land_id + tenant_id. No agronomy here.
+ * 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/runtime__farming-mode-store.md; no code changed.
  * ═══════════════════════════════════════════════════════════════════════════
  */
 

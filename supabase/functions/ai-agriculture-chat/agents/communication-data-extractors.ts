@@ -1,6 +1,5 @@
 // CHANGE LOG (newest first)
-// 2026-09-26 15:45 UTC — Type-only fix: coerce active_ingredient null to undefined.
-// COMMUNICATION DATA EXTRACTORS v1.0
+// 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/agents__communication-data-extractors.md; no code changed.
 
 import type { 
   DecisionOutput, 

@@ -1,4 +1,5 @@
 // CHANGE LOG (newest first)
+// 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/decision__unified-decision-gate.md; no code changed.
 // 2026-12-22 UTC — YOUNG CROP PROTECTION gate removed (was Gate 5). It held a table of day limits for 12 crops
 //   written in this file, with no source, and inside those days replaced every decision of the brain that did not
 //   fill target.pest_code / disease_code / nutrient_deficiency with a fixed monitoring text or a diagnostic
@@ -7,8 +8,6 @@
 //   matched, farmer got "monitor the crop"). Stage and crop-age protection is data: every servable treatment rule
 //   carries decision_rules.stage_applicable (549 of 549 on 2026-12-22) and its crop_age_days window, which the
 //   rule evaluator enforces before a rule can be a decision. Nothing crop-specific is left in this file.
-// 2026-10-27 17:56 UTC — Preserve treatment-denial authority in emergency and suppression paths; detection remains audit-only.
-// UNIFIED DECISION GATE - Single Point of Treatment Validation
 
 import {
   DecisionAuthority,

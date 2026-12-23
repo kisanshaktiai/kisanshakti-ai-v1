@@ -1,6 +1,5 @@
 // CHANGE LOG (newest first)
-// 2026-10-27 17:50 UTC — Add read-only positive direct-intent category authorization from the existing DB scope table.
-// DIRECT INTENT SCOPE: action eligibility only; not diagnostic graph or safety authority.
+// 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/decision__direct-intent-rule-scope.md; no code changed.
 
 import { canonicalIntentCode } from '../utils/canonical-code.ts';
 

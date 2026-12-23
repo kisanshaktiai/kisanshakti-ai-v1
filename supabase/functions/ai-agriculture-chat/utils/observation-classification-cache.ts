@@ -1,10 +1,7 @@
 // OBSERVATION CLASSIFICATION CACHE — DB-backed SSOT
 //
 // CHANGE LOG (newest first)
-//   2026-08-02 (P0-A.1) — observation_master / observation_aliases are read
-//     from the shared `db-ssot/observation-source.ts` loader (one read per
-//     isolate). Projections are unchanged: is_active===true is applied in
-//     memory; aliases are already active-only at the source.
+// 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/utils__observation-classification-cache.md; no code changed.
 
 import {
   loadObservationSource,

@@ -1,19 +1,8 @@
 // CHANGE LOG (newest first)
+// 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/runtime__runtime-trace-collector.md; no code changed.
 //   2026-12-04 14:10 UTC — Request-scoped collector: held in the request's async context
 //     (AsyncLocalStorage) instead of one module variable, so concurrent requests in one
 //     worker cannot read each other's trace. No change to what is collected or persisted.
-//   2026-08-29 — FIX 6: explicit RULE_ACTION_DECISION_TYPE map so rule action
-//     types resolve to real ai_decision_log decision_type values instead of
-//     falling through to 'unknown'/blanket 'prescription'.
-//   2026-08-29 — FIX 3: input_data.observations falls back to the collector's
-//     observation snapshot when the caller supplies none.
-//   2026-08-07 17:50 UTC — GAP D: ai_decision_log rows now carry a real
-//     decision_type (turn terminal outcome) and input_data.crop /
-//     growth_stage / days_since_sowing from the frozen canonical context.
-//   2026-08-08 00:00 UTC — FIX 7: runtime_trace late serialization. buildRuntimeTrace
-//     now flushes still-open spans, sorts stages, warns [RUNTIME_TRACE_EMPTY], and
-//     new recordStage()/ingestLayerTimings() fold orchestrator layer timings in.
-// PHASE Y — RuntimeTraceCollector
 
 import { AsyncLocalStorage } from 'node:async_hooks';
 

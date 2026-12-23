@@ -1,7 +1,7 @@
 // CAUSAL HYPOTHESIS ARBITRATION ENGINE v1.0.0
 
 // CHANGE LOG (newest first)
-// 2026-09-26 00:00 UTC — Type fix: widened decision_path/clarification_reason unions to include ORPHAN_HYPOTHESIS_FALLBACK and dynamic reason strings (no runtime change)
+// 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/decision__causal-hypothesis-engine.md; no code changed.
 
 import { SymbolContract } from '../runtime/symbol-contract.ts';
 import { stageCompatibility } from './stage-symbol-resolver.ts';

@@ -1,6 +1,6 @@
 // PHASE-8: CLARIFICATION SCOPE RESOLVER (COMPLETE REWRITE)
 // CHANGE LOG (newest first)
-//   2026-09-26 15:35 UTC — Cast undefined ObservationKey members to any to fix TS2339 (preserves existing runtime value)
+// 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/agents__clarification-scope-resolver.md; no code changed.
 
 
 import {

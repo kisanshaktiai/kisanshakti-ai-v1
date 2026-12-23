@@ -1,10 +1,7 @@
 // EXPLANATION CHAIN BUILDER - RULE TRACEABILITY
 
 // CHANGE LOG (newest first)
-//   2026-09-26 21:00 UTC — Type-only fix: removed stray reference to
-//     undefined identifier 'dataLabel' (TS2304). This line never compiled
-//     and could never have executed at runtime, so removing it does not
-//     change any previously-working behavior.
+// 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/decision__explanation-chain-builder.md; no code changed.
 
 import type { AuthoritativeLandState } from './authoritative-state-loader.ts';
 

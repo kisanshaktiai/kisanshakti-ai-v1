@@ -1,23 +1,6 @@
 /**
  * CHANGE LOG (newest first)
- *   2026-09-03 — SERVABILITY GATE: snapshot + version fingerprint now read only
- *     rows that are farmer-servable OR block rows (SERVABILITY_OR). Previously
- *     every is_active row (357 non-servable in live DB) entered the snapshot.
- *   2026-08-19 09:10 UTC — FIX 4: snapshot TTL 5min → 30min so warm invocations
- *     skip the ~15s decision_rules load.
- * ═══════════════════════════════════════════════════════════════════════════
- * FILE:      supabase/functions/ai-agriculture-chat/data/rule-repository.ts
- * ROLE:      Single in-memory snapshot of public.decision_rules (PERF ONLY).
- * AUTHORITY: Data access only. NO agronomic logic lives here.
- * STATUS:    ACTIVE
- *
- * CHANGE LOG (newest first):
- *   2026-08-02 16:30 UTC — Created. Collapses 4 duplicate decision_rules
- *       reads per turn into ONE snapshot with an in-flight concurrency lock
- *       (pattern copied from utils/crop-vocabulary-cache.ts), pre-bucketed
- *       crop / canonical_group maps, version_hash invalidation + TTL backstop.
- *       Raw rows are served verbatim so no consumer loses a column and no
- *       consumer receives different normalization than before.
+ * 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/data__rule-repository.md; no code changed.
  * ═══════════════════════════════════════════════════════════════════════════
  */
 

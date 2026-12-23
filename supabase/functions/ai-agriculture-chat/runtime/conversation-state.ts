@@ -1,13 +1,7 @@
 // Phase H — CANONICAL CONVERSATION STATE (Single Runtime Authority)
 //
 // CHANGE LOG (newest first)
-//   2026-08-08 00:00 UTC — FIX 3: presentation-string leak into evidence.
-//     Clarification selections were arriving as rendered farmer-facing labels
-//     (Devanagari sentences, emoji-prefixed option text, "Yellow leaves" etc.)
-//     and were being counted as confirmed symbolic observations, inflating
-//     informative_count and coverage with strings no rule could ever match.
-//     Only canonical symbolic codes (ASCII snake/UPPER_SNAKE) are admitted;
-//     everything else is dropped and logged as [EVIDENCE_PRESENTATION_LEAK].
+// 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/runtime__conversation-state.md; no code changed.
 
 import { computeCoverage, INFORMATIVE_PLACEHOLDERS } from './evidence-coverage.ts';
 

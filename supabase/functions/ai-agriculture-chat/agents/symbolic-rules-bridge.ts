@@ -1,8 +1,5 @@
 // CHANGE LOG (newest first)
-//   2026-09-26 21:20 UTC — No code change; relies on scientific_basis now being declared optional on RuleResult (rule-engine-types.ts) so the convertToRuleResult return literal type-checks.
-//   2026-09-26 16:15 UTC — No code change; relies on scientific_source now being declared optional on RuleResult (rule-engine-types.ts) so convertToRuleResult's existing scientific_source assignment type-checks.
-//   2026-09-26 15:35 UTC — Narrow casts on normalizePriority()/action_type to satisfy RuleResult's RulePriority/action union without altering runtime values
-// SYMBOLIC RULES BRIDGE - Lightweight Stub (v1.0.0-stub)
+// 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/agents__symbolic-rules-bridge.md; no code changed.
 
 import type { RuleResult, RuleExecutionInput } from './rule-engine-types.ts';
 import type { RulePriority } from './rule-module-types.ts';

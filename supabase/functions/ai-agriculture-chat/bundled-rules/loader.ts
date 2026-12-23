@@ -6,6 +6,7 @@
  * STATUS:    ACTIVE
  *
  * CHANGE LOG (newest first):
+ * 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/bundled-rules__loader.md; no code changed.
  *   2026-12-22 — evaluateConditionsJson: (1) TREATMENT LINK. A rule whose hypothesis_rule_mapping row for the
  *       farmer-confirmed winning cause is marked link_role = 'treatment' (input.cause_treatment_link, set by
  *       convertBundledToRule) passes its own observation list: the cause, confirmed by the farmer's signs, is the
@@ -26,17 +27,6 @@
  *   2026-12-11 09:30 UTC — evaluateConditionsJson: a rule mapped to the farmer-confirmed hypothesis no longer
  *       re-checks its own `observations` list (input.hypothesis_confirmed, set by convertBundledToRule); a stage
  *       spelled like the legacy default is gated when the caller marks it authoritative (input.stage_known).
- *   2026-09-26 21:00 UTC — Type-only fixes: annotated map callback return as BundledRule, cast normalizeActionType() result to BundledRule['action_type'], removed duplicate ExecutableRule re-export (already exported via its own `export interface`).
- *   2026-08-02 18:02 UTC — decision-rule loading remains delegated exclusively
- *       to rule-repository; the client import is retained for alias loading.
- *   2026-07-17 08:55 UTC — filterRulesByIntent: forensic fix. `rule_intent`
- *       (action type: recommendation/command/block/education/warning) was
- *       being compared to farmer diagnostic intent codes, guaranteeing
- *       kept=0 and collapsing the rule graph. Gate now applies
- *       INTENT_INCOMPATIBLE against `category`, preserves _genericPenalty
- *       for rule_intent=null, and no longer drops rules on intent mismatch.
- *       LEAKAGE_GUARD block removed (premise no longer represented).
- *   2026-07-06 — PR-6 header stamping.
  * ═══════════════════════════════════════════════════════════════════════════
  */
 

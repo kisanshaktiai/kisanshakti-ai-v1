@@ -1,0 +1,34 @@
+# Change log before 2026-12-01 — `supabase/functions/ai-agriculture-chat/runtime/graph-runtime-state.ts`
+
+Moved out of the source file on 2026-12-23 08:15, word for word, so the deployed function stays under the size limit. Newer entries stay at the top of the source file.
+
+```
+ *   2026-07-29 — EVIDENCE IDENTITY REPAIR. ObservationLedger now folds every
+ *     append/confirm/reject code through the canonical-code SSOT
+ *     (`canonicalObsCode`) and is idempotent per canonical identity, so
+ *     casing/separator variants can no longer create duplicate evidence
+ *     nodes. Emits `[EVIDENCE_DEDUP]` when a duplicate is collapsed.
+ * ═══════════════════════════════════════════════════════════════════════════
+ * GRAPH RUNTIME STATE — Phase I (Graph SSOT)
+ * ═══════════════════════════════════════════════════════════════════════════
+ * ONE immutable per-request runtime graph shared by every module.
+
+ * ONE immutable per-request runtime graph shared by every module.
+ *
+ * Replaces the previous pattern where each module (extractor → mapper →
+ * validator → authority → clarification → rule-eval → builder) maintained
+ * its own private copy of crop / stage / observations / candidates.
+ *
+ * Design principles:
+ *   1. The shell is frozen — slots cannot be re-assigned once set.
+ *   2. ObservationLedger is APPEND-ONLY. No rename, no replace, no drop.
+ *      Transformations append a new node referencing the parent.
+ *   3. RuleCandidate scores accumulate in-place. Validators never rebuild
+ *      candidate lists.
+ *   4. assertNoGraphDrift() throws fail-fast on any divergence.
+ *   5. SYMBOLIC_ID_LEAK throws if a label-shaped value sneaks into a
+ *      slot that expects a canonical code.
+ *
+ * NOTE: This module is the BLACKBOARD. It is plain data + invariants.
+ *       No new agents, no new DB tables, no LLM calls.
+```

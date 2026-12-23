@@ -1,10 +1,5 @@
 // CHANGE LOG
-// 2026-09-26 20:00 UTC — Fixed undefined-name call: getDefaultClarificationOptions -> getDefaultClarificationOptionsFallback (matching sibling call sites' sync string[] fallback used elsewhere in this function family).
-// 2026-08-15 08:15 UTC — MultiMatch differential options now render the rule's
-// condition_code observation label from observation_translations in the farmer's
-// language (English `cause` only as last resort); obsKeys carries condition_code.
-// 2026-07-09 21:15 UTC — getDefaultClarificationOptionsFallback() now
-// GENERIC MULTI-MATCH DETECTOR - World-Class Clarification System
+// 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/agents__generic-multi-match-detector.md; no code changed.
 
 import { createClient } from 'npm:@supabase/supabase-js@2.57.2';
 import { getUiString } from '../i18n/ui-strings.ts';

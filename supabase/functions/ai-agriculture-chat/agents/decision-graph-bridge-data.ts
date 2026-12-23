@@ -1,7 +1,7 @@
 // IPM RECOMMENDATIONS — FALLBACK DATA
 
 // CHANGE LOG (newest first)
-//   2026-09-26 15:50 UTC — Added missing import of CropStageCode and SeverityLevel from rule-module-types.ts (used by IPMRecommendation but never imported).
+// 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/agents__decision-graph-bridge-data.md; no code changed.
 
 import type { CropStageCode, SeverityLevel } from './rule-module-types.ts';
 

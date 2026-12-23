@@ -1,6 +1,5 @@
 // CHANGE LOG (newest first)
-// 2026-09-26 15:47 UTC — Type-only fix: cast Partial<ContextManagerInput> to ContextManagerInput at call sites where current_input is guaranteed set by runtime logic.
-// AGENT 2A: CONTEXT-AWARE CONVERSATION MANAGER - PRODUCTION v1.0
+// 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/agents__context-manager.md; no code changed.
 
 import {
   SessionState,

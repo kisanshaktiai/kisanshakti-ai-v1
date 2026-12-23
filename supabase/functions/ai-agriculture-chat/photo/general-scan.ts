@@ -6,42 +6,7 @@
  * PATH: supabase/functions/ai-agriculture-chat/photo/general-scan.ts
  *
  * CHANGE LOG (newest first, keep entries short)
- * 2026-11-23d — v1.3.0 (prompt @5), safety and category audit. (1) Banned-list
- *   matching no longer depends on spelling: ph/f variants are folded on both
- *   sides (chlorpyriphos = chlorpyrifos, sulphate = sulfate). (2) Every chemical
- *   carries its product class (type) and how it is applied (application), so
- *   all classes used in farming are covered: insecticide, fungicide, herbicide,
- *   bactericide, acaricide, nematicide, rodenticide, molluscicide, biopesticide,
- *   growth regulator, fertilizer, micronutrient, biostimulant, adjuvant; seed
- *   treatment / soil / bait as application. Spray roles: nutrient split into
- *   fertilizer + micronutrient; biopesticide and biostimulant added;
- *   rodenticides, molluscicides and baits can never enter a tank. (3) A live
- *   biopesticide is dropped from a tank that holds a fungicide or bactericide.
- *   (4) Prompt: product class must match the cause; rodents, snails and slugs
- *   are animal damage; only streptomycin / tetracycline antibiotics are barred
- *   (registered ones such as kasugamycin stay possible).
- * 2026-11-23c — v1.2.1 (prompt @4), from the first live scan audit: (1) dose
- *   and spray water must come from the same label line and the same end of a
- *   range (the live run paired the highest dose with the lowest water = double
- *   strength); (2) a crop's local_name is its everyday name in the farmer's
- *   language (the live run left the crop name in English); (3) mode-of-action
- *   groups as system + full code (the live run mixed "FRAC M" and "M5").
- *   Inline image download moved to perception-engine imageDataUrl() (shared).
- * 2026-11-23b — v1.2 (prompt @3, audited for tokens and agronomy). Static
- *   system prompt (cache-friendly) — the farmer's language line moved to the
- *   user message; NARRATION_VOICE_RULES dropped (chat tone with language
- *   examples). STEP 0 agri gate: non-farm photos return category
- *   not_agricultural with every other field empty (status completed, no
- *   products, no rewrite). Root cause (primary agent, contributing factors,
- *   life cycle) replaces life_cycle/spread in the card. Spray plan: up to 3
- *   products + 1 adjuvant with formulation, label dose copied in the label's own
- *   unit (per acre / per ha / per litre — the model does no arithmetic), water
- *   volume, waiting days (PHI), MoA group, clash note. Server gates on the
- *   plan: only when completed; doses only when the host crop is named;
- *   banned / restricted removed; duplicate MoA removed; herbicide alone;
- *   non-sprayable formulations dropped. The app computes pumps and the stock
- *   solution (src/lib/sprayPlan.ts) from config spray defaults returned here.
- * Change-log entries before 2026-12-01 for this file are kept in docs/changelog/ai-agriculture-chat/photo__general-scan.md (moved 2026-12-12 to keep the function under the deploy size limit; no code changed).
+ * 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/photo__general-scan.md; no code changed.
  */
 import { callAITask, resolveAITaskChain } from '../../_shared/aiConfig.ts';
 import { RETAKE_REASONS, type CapturePurpose, type DiagnosisStatus, type RetakeReason, type ShotRole } from './diagnosis-contract.ts';
