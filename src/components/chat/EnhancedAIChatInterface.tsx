@@ -55,6 +55,8 @@ import { readChosenLand, rememberChosenLand } from '@/living/useChosenLand';
 import { useCropNames } from '@/hooks/useCropNames';
 import { formatResolvedStage } from '@/lib/cropStage';
 import type { Message } from './types';
+import { useChatWorkingSteps, cleanWorkingSteps } from '@/hooks/useChatWorkingSteps';
+import { ChatWorkingCard } from './ChatWorkingSteps';
 import { normalizeConfidencePct } from './types';
 
 // Message status type for optimistic updates
@@ -108,6 +110,8 @@ export function EnhancedAIChatInterface() {
   const { aiChat: aiChatEntitlement, bumpUsage, refresh: refreshEntitlements } = useEntitlements();
   const [isLoading, setIsLoading] = useState(false);
   const [loadingMessage, setLoadingMessage] = useState('');
+  // What the brain is doing right now, when the server reports it (see useChatWorkingSteps).
+  const workingSteps = useChatWorkingSteps();
   const [sessionIds, setSessionIds] = useState<Record<string, string>>({});
   // CRITICAL FIX: loadedSessionIds should reset when user changes
   const [loadedSessionIds, setLoadedSessionIds] = useState<Set<string>>(new Set());
@@ -576,6 +580,7 @@ export function EnhancedAIChatInterface() {
           : null,
         // P0 FIX: Reconstruct clarification options from persisted metadata
         advisorCard: metadata?.advisor_card ?? undefined,   // 2026-09-09 farmer advisor card
+        workingSteps: (() => { const w = cleanWorkingSteps(metadata?.working_steps); return w.length ? w : undefined; })(),
         clarificationOptions: metadata?.clarification_options ? {
           question: metadata.clarification_options.question,
           options: metadata.clarification_options.options?.map((o: any) => ({
@@ -1366,6 +1371,8 @@ export function EnhancedAIChatInterface() {
     
     // The thinking line shows its own translated words (chat.thinking) when this is empty.
     setLoadingMessage('');
+    // Opened now so the channel is listening by the time the question reaches the server.
+    const stepsChannelId = workingSteps.begin();
     
     try {
       const sessionId = await getCurrentSessionId();
@@ -1502,6 +1509,7 @@ export function EnhancedAIChatInterface() {
           proactiveAlert: proactiveAlertPayload || undefined,
         };
       }
+      invokeBody.progressChannel = stepsChannelId;
       const { data, error } = await supabase.functions.invoke(fnName, {
         body: invokeBody,
         headers: {
@@ -1577,11 +1585,17 @@ export function EnhancedAIChatInterface() {
         selectionType: 'SINGLE_CHOICE' as const
       } : undefined);
 
+      // The list the server stored with the answer wins; else the steps seen live for this question.
+      const seenSteps = workingSteps.end();
+      const storedSteps = cleanWorkingSteps(data?.metadata?.working_steps);
+      const answerSteps = storedSteps.length ? storedSteps : seenSteps;
+
       const aiMessage: Message = {
         id: aiMessageId,
         role: 'assistant',
         content: responseText,
         advisorCard: (data?.metadata?.advisor_card ?? undefined) as any, // 2026-09-11 live path (Lovable issue 1)
+        workingSteps: answerSteps.length ? answerSteps : undefined,
         timestamp: new Date(),
         messageType: isGeneralResponse ? 'text' : 'orchestrator',
         orchestratorType: isGeneralResponse
@@ -1648,7 +1662,8 @@ export function EnhancedAIChatInterface() {
             clarification_options: clarificationOptions,
             // 2026-09-17 — localDB keeps only metadata (not the top-level advisorCard); the cache-first reload
             // rebuilds the card from metadata.advisor_card, same as the server row
-            advisor_card: data?.metadata?.advisor_card ?? null
+            advisor_card: data?.metadata?.advisor_card ?? null,
+            working_steps: answerSteps.length ? answerSteps : null
           }
         }
       ]);
@@ -1688,6 +1703,7 @@ export function EnhancedAIChatInterface() {
         sessionId: sessionIds[activeTab] || ''
       });
     } finally {
+      workingSteps.end();
       setIsLoading(false);
       setLoadingMessage('');
       // Optimistically bump local quota counter; server-side commit is authoritative.
@@ -2262,14 +2278,12 @@ export function EnhancedAIChatInterface() {
 
           {/* Thinking: a ring turns round the companion mark, and the line names the land being thought about */}
           {isLoading && (
-            <div className="flex items-center gap-3 rounded-2xl border border-border bg-background px-4 py-3" role="status" aria-live="polite">
-              <span className="lf-think" aria-hidden><span className="lf-spark" /></span>
-              <p className="lf-lab min-w-0 flex-1 font-medium text-foreground">
-                {loadingMessage || (currentLand
-                  ? t('living.ask.thinkingAbout', { land: currentLand.name || t('home.unnamed_land') })
-                  : t('chat.thinking', 'Analyzing your query...'))}
-              </p>
-            </div>
+            <ChatWorkingCard
+              steps={workingSteps.steps}
+              fallback={loadingMessage || (currentLand
+                ? t('living.ask.thinkingAbout', { land: currentLand.name || t('home.unnamed_land') })
+                : t('chat.thinking', 'Analyzing your query...'))}
+            />
           )}
 
           {/* Photo being read */}

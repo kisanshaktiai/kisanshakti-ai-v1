@@ -41,6 +41,8 @@ export interface Message {
   analysisResult?: VisionAnalysisResult | any;
   /** Farmer advisor card rebuilt from persisted metadata.advisor_card */
   advisorCard?: import('./AdvisorCard').AdvisorCardData;
+  /** Steps the brain went through for this answer (rebuilt from persisted metadata.working_steps) */
+  workingSteps?: import('@/hooks/useChatWorkingSteps').WorkingStep[];
   awaitingSuggestionSelection?: boolean;
   suggestionType?: SuggestionType | 'organic' | 'fertilizer' | 'pesticide' | 'hybrid';
   structured?: {

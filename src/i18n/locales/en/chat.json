@@ -174,6 +174,40 @@
     "openingGeneralChat": "Opening general chat instead.",
     "searchMessages": "Search...",
     "thinking": "Analyzing your query...",
+    "working": {
+      "title": "What this answer is based on",
+      "show": "What this answer is based on",
+      "doing": {
+        "understand": "Understanding your question…",
+        "land": "Reading your field details…",
+        "crop": "Looking at the crop and variety…",
+        "weather": "Checking the weather…",
+        "satellite": "Looking at the crop from the satellite…",
+        "soil": "Reading the soil details…",
+        "schedule": "Looking at the crop schedule…",
+        "rules": "Checking the farming guidance…",
+        "knowledge": "Reading the reference material…",
+        "market": "Getting market prices…",
+        "products": "Finding suitable products…",
+        "photo": "Looking at your photo…",
+        "write": "Writing your answer…"
+      },
+      "done": {
+        "understand": "Understood your question",
+        "land": "Read your field details",
+        "crop": "Looked at the crop and variety",
+        "weather": "Checked the weather",
+        "satellite": "Looked at the crop from the satellite",
+        "soil": "Read the soil details",
+        "schedule": "Looked at the crop schedule",
+        "rules": "Checked the farming guidance",
+        "knowledge": "Read the reference material",
+        "market": "Got market prices",
+        "products": "Found suitable products",
+        "photo": "Looked at your photo",
+        "write": "Wrote your answer"
+      }
+    },
     "quota": {
       "exceeded_title": "Today's chats are over",
       "exceeded_body_short": "New chats unlock automatically at midnight.",

@@ -566,3 +566,12 @@ Two links corrected (2026-11-30):
 - `components/weather/SevenDayForecast.tsx`: the picked day's condition through `conditionText`. `components/weather/LandAgronomyPanel.tsx`: the soil type through the add-land form's names (`lands.wizard.soil_types.*`).
 - `i18n/locales/{en,hi,mr}/weather.json`: `condition`, `daypart`, `dial`, `dir`, `dir_short`, `readings.{title,wind_from}`, `field.level.stress`.
 - (same day) `SkyDial`: the dial now holds the 24 hours from now whatever the forecast's step is (the live provider sends three-hourly slots); each block is as wide as the time it stands for. Before, blocks were always one hour wide, so a three-hourly forecast drew eight small blocks with gaps.
+
+## 2026-12-23 — AI chat: working steps while waiting, and "what this answer is based on"
+
+- `src/hooks/useChatWorkingSteps.ts` (new): one live channel per question (`chat-steps:<id>`), the id goes out as `progressChannel` in the request body; merges `step` events; helpers to clean a stored list.
+- `src/components/chat/ChatWorkingSteps.tsx` (new): `ChatWorkingCard` (ticks for finished steps, the step in hand on the existing thinking ring) and `ChatWorkingList` (opened under an answer).
+- `EnhancedAIChatInterface.tsx`: the thinking line is now `ChatWorkingCard`; with no steps it shows the same one line as before. The answer keeps its steps in `workingSteps` / `metadata.working_steps`.
+- `ModernChatUI.tsx`: a sixth button in the answer's button row, only when the answer has steps; it opens the list in place. The row may wrap on a 320 px screen.
+- `chat.json` (en, hi, mr): `chat.working.{title,show,doing.*,done.*}`.
+- Server side is NOT built: see `docs/living-farm/CHAT_WORKING_STEPS_CONTRACT.md`. Until it is, nothing changes on screen.

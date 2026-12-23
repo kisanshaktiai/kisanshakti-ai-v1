@@ -1,9 +1,9 @@
 // EnhancedAIChatInterface = container (state/history/send).
 // ModernChatUI = per-message renderer.
 // All message-bubble/card changes go in ModernChatUI or the card components it imports.
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Bot, User, Copy, ThumbsUp, ThumbsDown, Share2, Check, Zap, CheckCircle, Play } from 'lucide-react';
+import { Bot, User, Copy, ThumbsUp, ThumbsDown, Share2, Check, Zap, CheckCircle, Play, ListChecks } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -24,6 +24,8 @@ import { DiagnosticEscalationUI } from './DiagnosticEscalationUI';
 import { CanonicalAdvisoryCard } from './CanonicalAdvisoryCard';
 import { CitationReferences } from './CitationReferences';
 import type { Message } from './types';
+import { ChatWorkingList } from './ChatWorkingSteps';
+import { useShownWorkingSteps } from '@/hooks/useChatWorkingSteps';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // DIAGNOSTIC ESCALATION TYPES
@@ -163,6 +165,9 @@ const cleanUserMessageContent = (content: string): string => {
 export function ModernChatUI({ message, onCopy, onLike, onShare, onPlay, onSuggestionSelect, onClarificationSelect, onTakePhoto, isLoadingSuggestion }: ModernChatUIProps) {
   const { t, i18n } = useTranslation();
   const isUser = message.role === 'user';
+  // What the answer was based on: closed until the farmer asks for it.
+  const [showWorkingSteps, setShowWorkingSteps] = useState(false);
+  const hasWorkingSteps = useShownWorkingSteps(message.workingSteps).shown.length > 0;
   const navigate = useNavigate();
   const currentLanguage = i18n.language || 'hi';
   
@@ -850,7 +855,7 @@ export function ModernChatUI({ message, onCopy, onLike, onShare, onPlay, onSugge
             initial={{ opacity: 0, y: -5 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.2 }}
-            className="flex items-center gap-1 mt-2 px-1"
+            className="flex flex-wrap items-center gap-1 mt-2 px-1"
           >
             <Button
               variant="ghost"
@@ -914,8 +919,23 @@ export function ModernChatUI({ message, onCopy, onLike, onShare, onPlay, onSugge
                 message.feedback === 'dislike' && "fill-current"
               )} />
             </Button>
+
+            {hasWorkingSteps && (
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setShowWorkingSteps((v) => !v)}
+                aria-label={t('chat.working.show')}
+                aria-expanded={showWorkingSteps}
+                className={cn("h-11 w-11 rounded-full hover:bg-muted/50", showWorkingSteps && "bg-primary/10 text-primary")}
+              >
+                <ListChecks className="h-5 w-5" />
+              </Button>
+            )}
           </motion.div>
         )}
+
+        {!isUser && hasWorkingSteps && showWorkingSteps && <ChatWorkingList steps={message.workingSteps!} />}
       </div>
 
     </motion.div>
