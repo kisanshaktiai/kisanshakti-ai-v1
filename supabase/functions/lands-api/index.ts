@@ -1,10 +1,13 @@
 // CHANGE LOG
+// 2026-12-23 — action=irrigation-setup: read and save the farmer's own irrigation equipment for a land
+//   (land_irrigation_setup) and return the litres an hour that equipment delivers.
 // 2026-12-12 — Single-land GET also returns `phenology`: the land's stage row from the stage authority
 //   (resolve_crop_phenology_for_land), read here because the database does not let the farmer app call it.
 // 2026-11-11 12:50 UTC — Retry transient owned-land reads once with a fresh query; retain all identity filters.
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { handleSoil } from './soil.ts';
 import { handleAnalytics } from './analytics.ts';
+import { handleIrrigationSetup } from './irrigationSetup.ts';
 import { corsHeaders } from '../_shared/cors.ts';
 import { guardTenantAccess } from '../_shared/tenantAccessGuard.ts';
 import { retryDatabaseRead } from '../_shared/readResilience.ts';
@@ -32,6 +35,7 @@ serve(async (req) => {
 
     if (new URL(req.url).searchParams.get('action') === 'analytics') return await handleAnalytics(req, guard);
     if (new URL(req.url).searchParams.get('action') === 'soil') return await handleSoil(req, guard);
+    if (new URL(req.url).searchParams.get('action') === 'irrigation-setup') return await handleIrrigationSetup(req, guard);
 
     // Postgres statement/lock timeouts (57014 / 55P03) must NOT surface as a
     // generic 400 — the client treats that as a hard failure and blanks the

@@ -619,7 +619,60 @@
       "tank": "Tank",
       "pond": "Pond"
     },
-    "page_title": "My lands"
+    "page_title": "My lands",
+    "irrigation_system": {
+      "title": "Irrigation system",
+      "intro": "Tell us what you irrigate this land with. The app will then tell you how long to run it. Until then it shows litres only.",
+      "add": "Add details",
+      "edit": "Edit",
+      "save": "Save",
+      "saving": "Saving…",
+      "cancel": "Cancel",
+      "retry": "Try again",
+      "saved": "Irrigation system saved",
+      "save_failed": "Could not save. Please try again.",
+      "load_failed": "Could not load the irrigation system.",
+      "output_label": "Your system gives",
+      "output_value": "{{litres}} litres an hour",
+      "output_emitters": "{{count}} drippers or nozzles in this land",
+      "output_sections": "{{count}} sections, run one after another",
+      "basis": {
+        "emitter_rated": "Worked out from your drippers or nozzles",
+        "rain_pipe_rated": "Worked out from your rain pipe",
+        "pump_measured": "Measured at your pump",
+        "pump_nameplate": "From the pump plate. This is approximate."
+      },
+      "reasons": {
+        "PUMP_SUPPLY_BELOW_SYSTEM_DEMAND": "Your pump gives less water than this system needs at one time. Run it in more sections.",
+        "EMITTER_COUNT_UNKNOWN": "Enter how many drippers or nozzles there are, or the two gaps, so they can be counted.",
+        "PUMP_ESTIMATE_FROM_POWER_NOT_AVAILABLE": "Pump HP alone does not tell how much water it gives. Add the drum test or the figure on the pump plate."
+      },
+      "mode_question": "How does water reach the crop?",
+      "modes": {
+        "emitters": "Drippers, sprinklers or foggers",
+        "rain_pipe": "Rain pipe",
+        "open": "Open channel or flooding"
+      },
+      "fields": {
+        "emitterLph": "Water from one dripper or nozzle (litres an hour)",
+        "emitterCount": "Number of drippers or nozzles in this land",
+        "emitterGapCm": "Gap between two drippers (cm)",
+        "lateralGapFt": "Gap between two lateral pipes (feet)",
+        "sections": "Sections run one after another",
+        "pipeLengthM": "Total rain pipe length (metres)",
+        "pipeLphPerM": "Water from one metre of pipe (litres an hour)",
+        "drumLitres": "Drum or tank size (litres)",
+        "drumSeconds": "Seconds to fill it",
+        "plateLps": "Discharge on the pump plate (litres a second)",
+        "pumpHp": "Pump power (HP)",
+        "powerHours": "Electricity hours in a day"
+      },
+      "count_hint": "Enter the number of drippers, or the two gaps. One of them is enough.",
+      "pump_title": "Pump",
+      "pump_hint": "Fill a drum or tank of known size from the delivery pipe and count the seconds. This gives the most accurate figure.",
+      "optional_note": "Every box is optional. Fill what you know.",
+      "error_number": "Enter a number above zero"
+    }
   },
   "__qa": {
     "voice_examples_en": [

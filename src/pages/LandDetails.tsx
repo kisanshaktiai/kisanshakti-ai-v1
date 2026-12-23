@@ -16,6 +16,7 @@ import { isolatedSupabase } from '@/services/dataIsolationService';
 import { supabase } from '@/integrations/supabase/client';
 import { LandDetailsSkeleton } from '@/components/skeletons';
 import { FarmIntelligenceCard } from '@/components/farm-intelligence/FarmIntelligenceCard';
+import { IrrigationSystemCard } from '@/components/land/IrrigationSystemCard';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -485,6 +486,9 @@ export default function LandDetails() {
               ))}
             </dl>
           </section>
+
+          {/* The farmer's own irrigation system: turns litres needed into run time */}
+          {id && <IrrigationSystemCard landId={id} />}
 
           <section className={card} style={pad}>
             <div className="flex items-center justify-between gap-2">

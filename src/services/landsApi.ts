@@ -178,6 +178,23 @@ class LandsApiService {
     return body;
   }
 
+  /**
+   * The farmer's own irrigation equipment for a land and the litres an hour it
+   * delivers. With a patch the fields in it are saved first. Never auto-retried.
+   */
+  async irrigationSetup(
+    landId: string,
+    patch?: import('@/lib/irrigationSetupForm').IrrigationSetupPatch,
+  ): Promise<import('@/lib/irrigationSetupForm').IrrigationSetupState> {
+    const headers = await this.getHeaders();
+    const response = await fetch(`${LANDS_API_URL}?action=irrigation-setup&land_id=${encodeURIComponent(landId)}`, {
+      method: patch ? 'PUT' : 'GET', headers, body: patch ? JSON.stringify(patch) : undefined, signal: AbortSignal.timeout(30000),
+    });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(body.code || 'IRRIGATION_SETUP_FAILED');
+    return body;
+  }
+
   /** Satellite rows for one owned land, read server-side (browser row rules refuse them). */
   async fetchSatellite(landId: string): Promise<any> {
     const headers = await this.getHeaders();
