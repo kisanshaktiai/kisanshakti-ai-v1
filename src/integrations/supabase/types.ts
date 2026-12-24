@@ -1473,6 +1473,54 @@ export type Database = {
         }
         Relationships: []
       }
+      agri_university: {
+        Row: {
+          created_at: string
+          headquarters: string
+          is_active: boolean
+          jurisdiction_source: string
+          name: string
+          review_status: string
+          state_id: string
+          university_code: string
+          updated_at: string
+          website: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          headquarters: string
+          is_active?: boolean
+          jurisdiction_source: string
+          name: string
+          review_status?: string
+          state_id: string
+          university_code: string
+          updated_at?: string
+          website?: string | null
+        }
+        Update: {
+          created_at?: string
+          headquarters?: string
+          is_active?: boolean
+          jurisdiction_source?: string
+          name?: string
+          review_status?: string
+          state_id?: string
+          university_code?: string
+          updated_at?: string
+          website?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agri_university_state_id_fkey"
+            columns: ["state_id"]
+            isOneToOne: false
+            referencedRelation: "states"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       agricultural_decisions: {
         Row: {
           action_type: string | null
@@ -12900,6 +12948,55 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "v_crop_codes"
             referencedColumns: ["code"]
+          },
+        ]
+      }
+      district_agri_university: {
+        Row: {
+          created_at: string
+          district_id: string
+          is_active: boolean
+          name_as_printed: string
+          review_status: string
+          source: string
+          university_code: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          district_id: string
+          is_active?: boolean
+          name_as_printed: string
+          review_status?: string
+          source: string
+          university_code: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          district_id?: string
+          is_active?: boolean
+          name_as_printed?: string
+          review_status?: string
+          source?: string
+          university_code?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "district_agri_university_district_id_fkey"
+            columns: ["district_id"]
+            isOneToOne: true
+            referencedRelation: "districts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "district_agri_university_university_code_fkey"
+            columns: ["university_code"]
+            isOneToOne: false
+            referencedRelation: "agri_university"
+            referencedColumns: ["university_code"]
           },
         ]
       }
@@ -46736,9 +46833,17 @@ export type Database = {
           state_code: string | null
           state_name: string | null
           tenant_id: string | null
+          university_code: string | null
         }
         ComputedFields: never
         Relationships: [
+          {
+            foreignKeyName: "district_agri_university_university_code_fkey"
+            columns: ["university_code"]
+            isOneToOne: false
+            referencedRelation: "agri_university"
+            referencedColumns: ["university_code"]
+          },
           {
             foreignKeyName: "lands_farmer_id_fkey"
             columns: ["farmer_id"]
