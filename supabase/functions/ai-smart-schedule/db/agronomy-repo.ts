@@ -45,6 +45,7 @@
 // 2026-08-18 — Phase 2: created DB-only agronomy repository.
 
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.57.2";
+import { selectSeedRateStandard } from "./seed-rate-standard.ts";
 import { getRuleUniversityCodes, preferOwnUniversity, universityTier, withRuleUniversity, type UniversityScoped } from "./university-scope.ts";
 
 export interface Provenance { table: string; row_id?: string | null; source?: string | null; authority?: string | null; confidence?: number | null; }
@@ -190,6 +191,7 @@ async function getCropStandardSeedRate(
   cropCode: string | null,
   method: string | null,
   family: "hybrid" | "non_hybrid",
+  scope: SeedRateScope = {},
 ): Promise<Record<string, unknown> | null> {
   if (!cropCode || !method) return null;
   // crop_seed_rate_standard is the authored crop × method × variety-family standard (e.g. MPKV / ICAR
@@ -197,18 +199,20 @@ async function getCropStandardSeedRate(
   // no row simply means no standard for this crop/method yet — the caller then has no rung 2.
   const { data, error } = await supabase
     .from("crop_seed_rate_standard")
-    .select("id, seed_rate_kg_per_acre_min, seed_rate_kg_per_acre_max, seed_rate_rationale, source, evidence_tier, seed_rate_basis_code, seed_rate_broadcast_kg_per_acre_min, seed_rate_broadcast_kg_per_acre_max, seed_rate_variety_type")
+    .select("*")
     .eq("crop_code", cropCode)
     .eq("cultivation_method", method)
     .eq("is_active", true)
     .eq("review_status", "approved");
   if (error) return null;
   const rows = (data || []) as Array<Record<string, unknown>>;
-  // Prefer the row for this family; a row with no family stated is a catch-all standard.
-  return rows.find((r) => seedRateFamily(r.seed_rate_variety_type) === family)
-    ?? rows.find((r) => r.seed_rate_variety_type == null)
-    ?? null;
+  // 2026-12-24: the standard written for this land — its state, its sowing class and water regime,
+  // its own university first — and never the rate of another state or of another sowing class.
+  return selectSeedRateStandard(rows, { family, familyOf: (v) => seedRateFamily(v as string | null), ...scope });
 }
+
+/** What the land's seed-rate standard must fit (all optional; see db/seed-rate-standard.ts). */
+export interface SeedRateScope { regionCode?: string | null; universityCode?: string | null; sowingClass?: string | null; waterRegime?: string | null }
 
 const seedBand = (r: Record<string, unknown> | null): { min: number | null; max: number | null } => ({
   min: r?.seed_rate_kg_per_acre_min != null ? Number(r.seed_rate_kg_per_acre_min) : null,
@@ -225,6 +229,7 @@ export async function getSeedRate(
   cultivationMethod: string | null,
   stageClockMethod: string | null = null,
   cropCode: string | null = null,
+  scope: SeedRateScope = {},
 ): Promise<SeedRateResult | null> {
   if (!varietyId || !cultivationMethod) return null;
   const candidateMethods = [...new Set([cultivationMethod, stageClockMethod].filter(Boolean))] as string[];
@@ -253,7 +258,7 @@ export async function getSeedRate(
   // — nothing is invented. The chosen rate is then cross-checked against the crop-standard band.
   const family = seedRateFamily((vca?.seed_rate_variety_type) ?? null);
   const method = vcaMethod ?? cultivationMethod;
-  const cropStd = await getCropStandardSeedRate(supabase, cropCode, method, family);
+  const cropStd = await getCropStandardSeedRate(supabase, cropCode, method, family, scope);
   const stdBand = seedBand(cropStd);
   const withinStd = (kg: number): boolean => {
     if (stdBand.min == null && stdBand.max == null) return true; // no band to check against

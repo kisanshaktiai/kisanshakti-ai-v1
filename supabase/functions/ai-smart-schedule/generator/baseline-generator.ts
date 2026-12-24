@@ -455,7 +455,7 @@ export async function generateBaseline(
   // The day-0 anchor operation is always emitted when a phenology spine exists.
   // A missing seed rate degrades the quantity to null (with a named gap) — it never
   // removes the operation itself.
-  const seed = await getSeedRate(supabase, inputs.varietyId, inputs.cultivationMethod, inputs.stageClockMethod, inputs.cropCode);
+  const seed = await getSeedRate(supabase, inputs.varietyId, inputs.cultivationMethod, inputs.stageClockMethod, inputs.cropCode, { regionCode: inputs.regionCode, universityCode: inputs.universityCode ?? null, sowingClass: inputs.sowingClass ?? null, waterRegime: inputs.waterRegime ?? null });
   coverage.seed = !!seed;
   // 2026-11-14 — a seed rate is never left blank. getSeedRate falls back from a verified variety rate
   // to the authored crop standard to an unverified variety estimate; the basis is carried so the card
