@@ -1,4 +1,15 @@
 // CHANGE LOG
+// 2026-12-24 — TWO BASELINE GATES NOW ALSO HOLD FOR RULE CANDIDATES (replay: wheat schedule 139b5ceb).
+//   (1) ONE DOSE AUTHORITY. The baseline does not turn a nutrition rule into a card when an approved
+//       fertilizer programme is on the calendar, but the same rule came back here as a candidate and
+//       was planned as a second card: the programme's nitrogen top-dress on day 21 and the rule
+//       "second urea dose" on day 18 were the same application shown twice. A rule that states the
+//       crop's standard N-P-K soil dose (decision_rules.is_programme_dose) is no longer a candidate
+//       when the baseline carries the programme. Rules that are not such a dose (manure, seed
+//       inoculation, foliar feeding) are unaffected.
+//   (2) RULE TIMING. A dated rule (trigger_class CONTEXT_SCHEDULE) is placed by resolveRuleTiming,
+//       the same function the baseline uses, instead of always on the first day of its stage: a rule
+//       worded "55 days after sowing" was dated on day 45 of a 45-59 day stage.
 // 2026-09-08 — AGRONOMIC PLACEMENT: HARVEST / POST_HARVEST rules anchor to the LAST stage they name,
 //   not the first (a harvest-readiness rule was dated at grain-filling start, 35 days early).
 // 2026-09-08 — CALENDAR LEGIBILITY (rural farmer): a CONDITIONAL rule ("only if you see pest X")
@@ -30,6 +41,7 @@ import type { ResolvedInputs } from "../db/resolve-inputs.ts";
 import { toDas, computeTransplantOffset, type BaselineTask } from "../generator/baseline-generator.ts";
 import { getDiagnosticCodes, type StageRow, type Provenance } from "../db/agronomy-repo.ts";
 import { isConditionalNutrientRule, isTransplantClockWording, stagesUseTransplantClock } from "../generator/agronomy-scientific-contract.ts";
+import { resolveRuleTiming } from "../generator/rule-timing.ts";
 
 export type CandidateDomain =
   | "LAND_PREPARATION" | "SEED_TREATMENT" | "PLANTING" | "NUTRIENT" | "MICRONUTRIENT"
@@ -124,18 +136,41 @@ function stageMatches(stage: StageRow, token: string): boolean {
   return code === t || growth === t || (!!code && code.endsWith(`_${t}`));
 }
 
-function firstStageMatch(stages: StageRow[], tokens: unknown, transplantOffset: number | null, pick: "first" | "last" = "first"): { stage: StageRow; das: number } | null {
+/** Every stage a rule names, on the schedule clock, earliest first. */
+export function stageMatchesFor(stages: StageRow[], tokens: unknown, transplantOffset: number | null): Array<{ stage: StageRow; das: number }> {
   const list = Array.isArray(tokens) ? tokens.map(String) : tokens ? [String(tokens)] : [];
-  const matched = stages
+  return stages
     .filter((s) => list.some((token) => stageMatches(s, token)))
     .map((stage) => ({ stage, das: toDas(stage, stage.das_min, transplantOffset) }))
     .filter((x): x is { stage: StageRow; das: number } => x.das != null)
     .sort((a, b) => a.das - b.das || String(a.stage.stage_code ?? "").localeCompare(String(b.stage.stage_code ?? "")));
-  // A rule that names several stages is placed at the FIRST one, except end-of-crop domains
-  // (harvest readiness, post-harvest, irrigation withdrawal) which belong at the LAST one —
-  // a "harvest when 80% panicles are straw-coloured" rule listed for grain_filling|maturity
-  // was appearing as a harvest card 35 days before the variety matures.
-  return (pick === "last" ? matched[matched.length - 1] : matched[0]) ?? null;
+}
+
+/** The stage and day of a rule candidate. A dated rule (CONTEXT_SCHEDULE) is placed exactly as the
+ *  baseline places it (resolveRuleTiming: typed crop age, else one unambiguous relative day in the
+ *  verified text, else the stage start); every other rule keeps the stage start. End-of-crop domains
+ *  (harvest readiness, post-harvest) belong at the LAST named stage — a "harvest when 80% panicles
+ *  are straw-coloured" rule listed for grain_filling|maturity was appearing 35 days before maturity. */
+export function placeRuleCandidate(
+  rule: Record<string, unknown>, stages: StageRow[], transplantOffset: number | null, pick: "first" | "last",
+): { stage: StageRow; das: number; gap: string | null } | null {
+  const all = stageMatchesFor(stages, rule.stage_applicable, transplantOffset);
+  if (!all.length) return null;
+  if (pick === "last") return { ...all[all.length - 1], gap: null };
+  if (String(rule.trigger_class ?? "") !== "CONTEXT_SCHEDULE") return { ...all[0], gap: null };
+  const timing = resolveRuleTiming({
+    ruleId: String(rule.rule_id), ageMin: rule.crop_age_days_min as number | null | undefined, ageMax: rule.crop_age_days_max as number | null | undefined,
+    actionText: rule.action_text as string | null | undefined, transplantOffset,
+    stages: all.map((m) => ({ dasMin: m.das, dasMax: toDas(m.stage, m.stage.das_max, transplantOffset) })),
+  });
+  const hit = all[timing.stageIndex] ?? all[0];
+  return { stage: hit.stage, das: timing.das ?? hit.das, gap: timing.gap };
+}
+
+/** True when the baseline already carries the approved fertilizer programme (its split cards are
+ *  the only ones that record a dose basis). */
+export function baselineCarriesFertilizerProgramme(existingTasks: BaselineTask[]): boolean {
+  return existingTasks.some((t) => t.task_type === "nutrition" && (t.resources as Record<string, unknown> | undefined)?.dose_basis != null);
 }
 
 function varietyApplies(value: unknown, varietyName: string | null): boolean {
@@ -273,9 +308,10 @@ export async function buildAgronomicEvidencePack(supabase: SupabaseClient, input
   // OBSERVATION rule_ids as threshold text; that must not hide the treatment those rules carry.
   const existingRuleIds = new Set(existingTasks.filter((t) => t.task_type !== "monitoring").flatMap((t) => t.rule_ids));
   const transplantOffset = computeTransplantOffset(stages, inputs.sowingDate, inputs.transplantDate);
+  const programmePresent = baselineCarriesFertilizerProgramme(existingTasks);
 
   const ruleQuery = await supabase.from("decision_rules")
-    .select("rule_id,category,action_type,treatment_type,trigger_class,stage_applicable,condition_code,etl_threshold,etl_value_min,etl_value_max,etl_unit_type,active_ingredient,chemical_class,dosage_per_acre,application_method,phi_days,action_text,scientific_source,icar_package,university_source,confidence_score,priority,expert_approved,data_authority_rank,regulatory_status,verification_status,variety_applicable,cultivation_method_applicable,region_code,soil_type_applicable,climate_zone_applicable,weather_dependency,total_cost_estimated,organic_alternative,sequence_after,prerequisite_rule_ids,enables_rule_ids,blocks_rule_ids,mutually_exclusive_with,requires_field_action,canonical_status,is_safety_block,is_farmer_servable,schedule_role")
+    .select("rule_id,category,action_type,treatment_type,trigger_class,stage_applicable,condition_code,etl_threshold,etl_value_min,etl_value_max,etl_unit_type,active_ingredient,chemical_class,dosage_per_acre,application_method,phi_days,action_text,scientific_source,icar_package,university_source,confidence_score,priority,expert_approved,data_authority_rank,regulatory_status,verification_status,variety_applicable,cultivation_method_applicable,region_code,soil_type_applicable,climate_zone_applicable,weather_dependency,total_cost_estimated,organic_alternative,sequence_after,prerequisite_rule_ids,enables_rule_ids,blocks_rule_ids,mutually_exclusive_with,requires_field_action,canonical_status,is_safety_block,is_farmer_servable,schedule_role,is_programme_dose,crop_age_days_min,crop_age_days_max")
     .eq("is_active", true)
     .in("trigger_class", ["CONTEXT_SCHEDULE", "OBSERVATION"])
     .in("category", ["nutrition", "organic", "weed", "pest", "disease", "irrigation", "management", "physiology", "proactive_pest", "proactive_irrigation", "proactive_monitoring"])
@@ -301,6 +337,9 @@ export async function buildAgronomicEvidencePack(supabase: SupabaseClient, input
       return ["recommend", "apply_treatment", "release_biocontrol", "monitor", "urgent_action", "immediate_action"].includes(type);
     })
     .filter((r) => !existingRuleIds.has(String(r.rule_id)))
+    // 2026-12-24: one dose authority — with the fertilizer programme on the calendar, a rule that
+    // states the same standard N-P-K soil dose is not a second card (the baseline records the gap).
+    .filter((r) => !(programmePresent && r.is_programme_dose === true))
     // 2026-11-13: a rule worded on the transplanting clock is not dated in a method without one.
     .filter((r) => {
       if (transplantClock || !isTransplantClockWording(r.action_text)) return true;
@@ -317,8 +356,9 @@ export async function buildAgronomicEvidencePack(supabase: SupabaseClient, input
     if (!domain) continue;
     const count = byDomain.get(domain) ?? 0;
     if (count >= MAX_RULES_PER_DOMAIN) { capped = true; continue; }
-    const matched = firstStageMatch(stages, rule.stage_applicable, transplantOffset, domain === "HARVEST" || domain === "POST_HARVEST" ? "last" : "first");
+    const matched = placeRuleCandidate(rule, stages, transplantOffset, domain === "HARVEST" || domain === "POST_HARVEST" ? "last" : "first");
     if (!matched) continue;
+    if (matched.gap) gaps.push(matched.gap);
     const conditionalNutrient = isConditionalNutrientRule(rule, isDiagnosticCode);
     if (conditionalNutrient) gaps.push(`conditional_nutrient_requires_observation:${String(rule.rule_id)}`);
     const status = conditionalNutrient ? "CONDITIONAL" : statusForRule(rule.trigger_class, rule.action_type);

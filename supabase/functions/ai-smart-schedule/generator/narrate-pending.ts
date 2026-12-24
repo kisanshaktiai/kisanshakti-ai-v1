@@ -1,4 +1,7 @@
 // CHANGE LOG
+// 2026-12-24 — each pending task is narrated with its own product names (resources.product_equivalents)
+//   as fact_terms, so a fertilizer card that is mostly a product label can pass the language gate
+//   (generator/narrate.ts, same date).
 // 2026-09-27 — AI model SSOT: narrateTasks now receives { db, farmerId } so the model chain comes from the
 //   AI model registry (task schedule.compose) and every call is recorded in ai_model_metrics. farmer_id
 //   is read from the schedule row (both callers select it).
@@ -45,6 +48,12 @@ interface TaskRow {
   instructions: string[] | null;
   resources: Record<string, unknown> | null;
   language: string | null;
+}
+
+/** Product names the generator stored on the task (fertilizer equivalents): printed as on the bag. */
+export function productNamesOf(resources: Record<string, unknown> | null): string[] {
+  const list = Array.isArray(resources?.product_equivalents) ? resources!.product_equivalents as Array<Record<string, unknown>> : [];
+  return [...new Set(list.map((e) => String(e?.product_name ?? "").trim()).filter(Boolean))];
 }
 
 /** Pending = exactly what the pipeline said: language NULL + needs_translation. */
@@ -95,7 +104,7 @@ export async function narrateScheduleTasks(
     if (budget < MIN_BATCH_BUDGET_MS) { result.stopped = "time_budget"; result.reason = "narration_time_budget"; break; }
     const batch = pending.slice(i, i + BATCH);
     const narration = await narrateTasks(
-      batch.map((t) => ({ task_name: t.task_name, task_description: t.task_description ?? "", instructions: t.instructions ?? [] })),
+      batch.map((t) => ({ task_name: t.task_name, task_description: t.task_description ?? "", instructions: t.instructions ?? [], fact_terms: productNamesOf(t.resources) })),
       language,
       budget,
       { db: supabase, farmerId: sched.farmer_id ?? null },
