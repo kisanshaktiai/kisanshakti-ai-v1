@@ -3,7 +3,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sh
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Droplets, Calendar, MapPin, Shield, Sprout, Award, TrendingUp, BookOpen, Check, Info, Store } from 'lucide-react';
+import { MapPin, Shield, Sparkles, BookOpen, Check, Info, Store } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import { useThreatNames } from '@/lib/threatLocalName';
@@ -14,6 +14,7 @@ import {
   type CropVariety,
   type VarietyOffering,
 } from '@/hooks/useCropVarieties';
+import { daysLow, daysHigh, standing, resistanceGrade, type CropRange, type ResistanceGrade } from '@/components/crops/varietyCompare';
 
 interface VarietyDetailSheetProps {
   variety: CropVariety | null;
@@ -21,17 +22,18 @@ interface VarietyDetailSheetProps {
   onOpenChange: (open: boolean) => void;
   selected?: boolean;
   onSelect?: (v: CropVariety) => void;
+  /** Shortest–longest duration and lowest–highest yield of this crop's varieties, for "where it stands". */
+  range?: CropRange;
+  /** State of the farmer's land, to mark it in the list of suitable states. */
+  regionState?: string | null;
 }
 
-const levelStyle = (level: string) => {
-  const l = (level || '').toUpperCase();
-  if (l === 'R' || l === 'HR' || l === 'RESISTANT' || l === 'HIGHLY_RESISTANT')
-    return 'bg-success/10 text-success border-success/30';
-  if (l === 'MR' || l === 'MODERATELY_RESISTANT')
-    return 'bg-warning/10 text-warning border-warning/30';
-  if (l === 'S' || l === 'MS' || l === 'SUSCEPTIBLE')
-    return 'bg-destructive/10 text-destructive border-destructive/30';
-  return 'bg-muted text-muted-foreground border-border';
+const GRADE_STYLE: Record<ResistanceGrade, string> = {
+  HR: 'bg-success/10 text-success',
+  R: 'bg-success/10 text-success',
+  MR: 'bg-warning/10 text-warning',
+  MS: 'bg-destructive/10 text-destructive',
+  S: 'bg-destructive/10 text-destructive',
 };
 
 const KNOWN_AVAILABILITY_STATUSES = ['available', 'limited', 'out_of_stock', 'seasonal', 'discontinued'];
@@ -59,23 +61,14 @@ const formatPrice = (o: VarietyOffering) => {
   return `${currency}${o.price}${pack}`;
 };
 
-/** Renders nothing when the value is missing — never shows an em-dash placeholder. */
-const Metric: React.FC<{
-  icon: React.ElementType;
-  label: string;
-  value: React.ReactNode;
-}> = ({ icon: Icon, label, value }) => {
-  if (value == null || value === '') return null;
-  return (
-    <div className="rounded-[var(--lf-r)] border border-border bg-card p-3">
-      <div className="flex items-center gap-1.5 lf-cap text-muted-foreground">
-        <Icon className="h-4 w-4 text-primary" />
-        {label}
-      </div>
-      <div className="lf-lab mt-1 text-foreground">{value}</div>
-    </div>
-  );
-};
+/** One of the two large figures at the top; `note` says where the variety stands among this crop's varieties. */
+const Figure: React.FC<{ label: string; value: string; unit: string; note?: string | null }> = ({ label, value, unit, note }) => (
+  <div className="rounded-[var(--lf-r)] bg-background px-3 py-2.5 text-center">
+    <p className="lf-cap text-muted-foreground">{label}</p>
+    <p className="text-2xl font-bold leading-tight tabular-nums text-foreground">{value}</p>
+    <p className="lf-cap text-muted-foreground">{[unit, note].filter(Boolean).join(' · ')}</p>
+  </div>
+);
 
 export const VarietyDetailSheet: React.FC<VarietyDetailSheetProps> = ({
   variety,
@@ -83,6 +76,8 @@ export const VarietyDetailSheet: React.FC<VarietyDetailSheetProps> = ({
   onOpenChange,
   selected,
   onSelect,
+  range,
+  regionState,
 }) => {
   const { t, i18n } = useTranslation();
   const lang = (i18n.language || 'en').split('-')[0];
@@ -103,20 +98,21 @@ export const VarietyDetailSheet: React.FC<VarietyDetailSheetProps> = ({
     || variety.description?.trim()
     || null;
 
-  const irrigation: string | null =
-    variety.agro_ecological_suitability?.irrigation_regime
-    || variety.agro_ecological_suitability?.water_requirement
-    || null;
-
   const states = Array.isArray(variety.state_suitability) ? variety.state_suitability : [];
   const synonyms = Array.isArray(translation?.local_synonyms) ? translation!.local_synonyms! : [];
 
-  const maturityText =
-    variety.maturity_days_min && variety.maturity_days_max
-      ? `${variety.maturity_days_min}–${variety.maturity_days_max} ${t('schedule.variety.days', 'days')}`
-      : variety.maturity_days_max
-        ? `~${variety.maturity_days_max} ${t('schedule.variety.days', 'days')}`
-        : null;
+  const dLo = daysLow(variety), dHi = daysHigh(variety);
+  const daysValue = dLo == null ? null : dHi != null && dHi !== dLo ? `${dLo}–${dHi}` : String(dLo);
+  const daysStanding = standing(dLo == null ? null : (dLo + (dHi ?? dLo)) / 2, range?.days ?? null);
+  const yieldValue = variety.yield_potential_qtl_per_acre;
+  const yieldStanding = standing(yieldValue, range?.yield ?? null);
+  const ownState = String(regionState || '').trim().toLocaleLowerCase();
+  const isOwnState = (s: string) => !!ownState && String(s).trim().toLocaleLowerCase() === ownState;
+  const suitsOwnState = states.some(isOwnState);
+  // Only rows with a real grade are shown; "unknown" says nothing a farmer can use.
+  const graded = resistance
+    .map((r) => ({ row: r, grade: resistanceGrade(r.level) }))
+    .filter((x): x is { row: typeof resistance[number]; grade: ResistanceGrade } => x.grade != null);
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -144,16 +140,11 @@ export const VarietyDetailSheet: React.FC<VarietyDetailSheetProps> = ({
                   {variety.variety_code}
                 </Badge>
               )}
-              {variety.variety_completeness_score != null && (
-                <Badge variant="secondary" className="h-6 lf-cap flex items-center gap-0.5">
-                  <Award className="h-3.5 w-3.5" />
-                  {Math.round(Number(variety.variety_completeness_score))}%
-                </Badge>
-              )}
-              {variety.season && (
-                <Badge variant="outline" className="h-6 lf-cap px-1.5 capitalize">
-                  {variety.season}
-                </Badge>
+              {variety.is_featured && (
+                <span className="lf-cap inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 font-semibold text-primary">
+                  <Sparkles className="h-3.5 w-3.5" aria-hidden />
+                  {t('schedule.variety.featured', 'Recommended')}
+                </span>
               )}
             </div>
             {(variety.brand || variety.released_by) && (
@@ -170,25 +161,80 @@ export const VarietyDetailSheet: React.FC<VarietyDetailSheetProps> = ({
 
         <ScrollArea className="flex-1 px-4 pb-28">
           <div className="space-y-4">
-            {/* Key metrics */}
-            <div className="grid grid-cols-2 gap-2">
-              <Metric icon={Calendar} label={t('schedule.variety.maturity', 'Maturity')} value={maturityText} />
-              <Metric
-                icon={TrendingUp}
-                label={t('schedule.variety.yield', 'Yield')}
-                value={variety.yield_potential_qtl_per_acre != null ? t('schedule.variety.yield_value', { value: Math.round(variety.yield_potential_qtl_per_acre) }) : null}
-              />
-              <Metric
-                icon={Droplets}
-                label={t('schedule.variety.irrigation', 'Water')}
-                value={irrigation ? <span className="capitalize">{String(irrigation).replace(/_/g, ' ')}</span> : null}
-              />
-              <Metric
-                icon={Sprout}
-                label={t('schedule.variety.seed_rate', 'Seed rate')}
-                value={variety.seed_rate_kg_per_acre != null ? `${variety.seed_rate_kg_per_acre} kg/ac` : null}
-              />
+            {/* The two figures a farmer compares first. Shown only when the catalogue has them. */}
+            <div className="rounded-[var(--lf-r)] bg-primary/10 p-2.5">
+              {daysValue || yieldValue != null ? (
+                <div className={cn('grid gap-2', daysValue && yieldValue != null ? 'grid-cols-2' : 'grid-cols-1')}>
+                  {daysValue && (
+                    <Figure
+                      label={t('schedule.variety.duration_label')}
+                      value={daysValue}
+                      unit={t('schedule.variety.days', 'days')}
+                      note={daysStanding ? t(`schedule.variety.stands_days_${daysStanding}`) : null}
+                    />
+                  )}
+                  {yieldValue != null && (
+                    <Figure
+                      label={t('schedule.variety.yield', 'Yield potential')}
+                      value={String(Math.round(yieldValue))}
+                      unit={t('schedule.variety.yield_unit')}
+                      note={yieldStanding ? t(`schedule.variety.stands_yield_${yieldStanding}`) : null}
+                    />
+                  )}
+                </div>
+              ) : (
+                <p className="lf-cap rounded-[var(--lf-r)] bg-background px-3 py-2.5 text-foreground">
+                  {t('schedule.variety.numbers_not_available')}
+                </p>
+              )}
             </div>
+
+            {(variety.variety_class || variety.season || suitsOwnState) && (
+              <div className="flex flex-wrap gap-1.5">
+                {variety.variety_class && (
+                  <span className="lf-cap rounded-full bg-muted px-2.5 py-0.5 font-semibold text-foreground">
+                    {t(`schedule.variety.class_${variety.variety_class}`, { defaultValue: variety.variety_class })}
+                  </span>
+                )}
+                {variety.season && (
+                  <span className="lf-cap rounded-full bg-muted px-2.5 py-0.5 font-semibold text-foreground">
+                    {t(`schedule.variety.season_${variety.season}`, { defaultValue: variety.season })}
+                  </span>
+                )}
+                {suitsOwnState && (
+                  <span className="lf-cap inline-flex items-center gap-1 rounded-full bg-success/10 px-2.5 py-0.5 font-semibold text-success">
+                    <MapPin className="h-3.5 w-3.5" aria-hidden />{t('schedule.variety.suits_my_area')}
+                  </span>
+                )}
+              </div>
+            )}
+
+            {/* Resistance — one line per threat, with its grade in words */}
+            {(resLoading || graded.length > 0) && (
+              <section className="rounded-[var(--lf-r)] bg-card border border-border p-3.5 space-y-2">
+                <div className="flex items-center gap-1.5 lf-lab text-foreground">
+                  <Shield className="h-4 w-4 text-primary" />
+                  {t('schedule.variety.resistance', 'Pest & disease resistance')}
+                </div>
+                {resLoading ? (
+                  <p className="lf-cap text-muted-foreground">{t('schedule.variety.loading_resistance', 'Loading…')}</p>
+                ) : (
+                  <ul className="space-y-1.5">
+                    {graded.map(({ row, grade }, i) => {
+                      const nm = resolveThreat(row.pathogen.replace(/_/g, ' '));
+                      return (
+                        <li key={`${row.pathogen}-${i}`} className="flex items-center justify-between gap-2">
+                          <span className={cn('lf-cap min-w-0 break-words text-foreground', nm.localized ? '' : 'capitalize')}>{nm.label}</span>
+                          <span className={cn('lf-cap shrink-0 rounded-full px-2.5 py-0.5 font-semibold', GRADE_STYLE[grade])}>
+                            {t(`schedule.variety.grade_${grade}`)}
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </section>
+            )}
 
             {/* About / detailed description */}
             <section className="rounded-[var(--lf-r)] bg-card border border-border p-3.5 space-y-1.5">
@@ -252,52 +298,14 @@ export const VarietyDetailSheet: React.FC<VarietyDetailSheetProps> = ({
                   {t('schedule.variety.suitable_states', 'Suitable for')}
                 </div>
                 <div className="flex flex-wrap gap-1">
-                  {states.map((s) => (
-                    <Badge key={s} variant="outline" className="h-6 lf-cap px-1.5">
-                      {s}
+                  {[...states].sort((a, b) => Number(isOwnState(b)) - Number(isOwnState(a))).map((s) => (
+                    <Badge key={s} variant="outline" className={cn('h-6 lf-cap px-2', isOwnState(s) && 'border-success/40 bg-success/10 text-success')}>
+                      {s}{isOwnState(s) ? ` ✓ ${t('schedule.variety.your_area')}` : ''}
                     </Badge>
                   ))}
                 </div>
               </section>
             )}
-
-            {/* Resistance */}
-            <section className="rounded-[var(--lf-r)] bg-card border border-border p-3.5 space-y-1.5">
-              <div className="flex items-center gap-1.5 lf-lab text-foreground">
-                <Shield className="h-4 w-4 text-primary" />
-                {t('schedule.variety.resistance', 'Pest & disease resistance')}
-              </div>
-              {resLoading ? (
-                <p className="lf-cap text-muted-foreground">
-                  {t('schedule.variety.loading_resistance', 'Loading…')}
-                </p>
-              ) : resistance.length === 0 ? (
-                <p className="lf-cap text-muted-foreground">
-                  {t('schedule.variety.no_resistance', 'No catalogued resistance data.')}
-                </p>
-              ) : (
-                <div className="flex flex-wrap gap-1">
-                  {resistance.map((r, i) => {
-                    const nm = resolveThreat(r.pathogen.replace(/_/g, ' '));
-                    return (
-                      <Badge
-                        key={`${r.pathogen}-${i}`}
-                        variant="outline"
-                        className={cn(
-                          'h-6 lf-cap px-2 gap-1',
-                          nm.localized ? '' : 'capitalize',
-                          levelStyle(r.level)
-                        )}
-                        title={[nm.scientific, r.notes].filter(Boolean).join(' — ') || undefined}
-                      >
-                        <span className="font-medium">{nm.label}</span>
-                        <span className="opacity-80">· {r.level.toUpperCase()}</span>
-                      </Badge>
-                    );
-                  })}
-                </div>
-              )}
-            </section>
 
             {/* Available from (sellers) — hidden entirely when no offerings */}
             {(offLoading || offerings.length > 0) && (

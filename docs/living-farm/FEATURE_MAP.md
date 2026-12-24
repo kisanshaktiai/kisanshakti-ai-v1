@@ -579,3 +579,19 @@ Two links corrected (2026-11-30):
 - (2026-12-23) Working steps: a finished step that arrives late no longer closes the step in hand (`mergeWorkingStep`); `ChatWorkingCard` turns a burst of finished steps into ticks one by one (700 ms each), then stays on the running step.
 - (2026-12-23) Working steps: on a follow-up question for the same land (for example after picking an observation), reads already shown in this chat visit (field, crop, soil, satellite, weather) are not shown again while waiting; they stay in the list kept with the answer. A different land tab shows them afresh.
 - (2026-12-24) AI chat: jump-to-latest button. When the farmer has scrolled more than about one message above the newest one, a round down-arrow button shows above the composer; a tap scrolls to the newest message and resumes following new ones. `EnhancedAIChatInterface.tsx`, `chat.scrollToLatest` in en, hi and mr.
+
+## 2026-12-24 — Forensic UI audit, batch 1: missing texts and photo tips
+
+- `src/i18n/config.ts`: the loader now also takes the `reels` section of `video.json` (it was in the file but dropped on load), so the videos page, its comment and report sheets and the home video card show en, hi and mr text.
+- Added texts that no language file had: `chat.tts.{installVoice,speakingIn,voiceUnavailable,preview,stopPreview}`, `common.{read_more,read_less}`, `schedule.main.agronomy_input_required`, `ndvi.refresh.button` (en, hi, mr).
+- `CropPhotoGuidelines.tsx`: its own en/hi/mr text table moved, same wording, to `cropGrowth.photoTips.*`.
+- `src/i18n/__tests__/liveKeys.test.ts` (new): checks these texts through the real loader in en, hi and mr.
+- Still to do (hardcoded text inside parts): schedule product card, voice hints and quick actions, six chat cards, schedule weather alerts, mic button, community trending topics.
+
+## 2026-12-24 — Crop variety step: comparison list and detail view
+
+- `src/components/crops/varietyCompare.ts` (new): arithmetic on the catalogue values of the crop on screen — the crop's own duration and yield range, bar positions, lower/middle/upper third, shortest and highest-yield pick, numbers-first grouping, resistance grade. No agronomic value is added.
+- `VarietySelector.tsx`: two quick picks (shortest duration, highest yield); each card shows duration and yield as bars against the same crop's other varieties; tags for "suits my area", resistance and season; the round mark on the card selects, the card body opens details; in the suggested order, varieties without a duration or yield follow under their own heading.
+- `VarietyDetailSheet.tsx`: two large figures with where the variety stands in this crop; type, season and area tags in the farmer's language; resistance as one line per threat with its grade in words ("unknown" rows hidden, section hidden when empty); the farmer's own state marked and listed first. Removed: the data-completeness percentage, and the seed rate and water tiles (5% and 17% of varieties have them; they showed a fixed "kg/ac" and a raw English value).
+- `schedule.json` (en, hi, mr): `schedule.variety.{pick_shortest,pick_highest,without_numbers,duration_label,yield_label,yield_unit,stands_days_*,stands_yield_*,numbers_not_available,grade_*,your_area}`.
+- Not changed: search, "my area / all varieties", the filter sheet, the add-my-variety dialog, the data.

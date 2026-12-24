@@ -232,7 +232,8 @@
       "land_not_available_title": "या शेतात पीक सक्रिय आहे",
       "land_not_available_description": "नवीन पीक वेळापत्रक सुरू करण्यापूर्वी मागील कापणीची पुष्टी करा.",
       "refreshing": "रीफ्रेश होत आहे",
-      "syncing_latest": "नवीनतम डेटा सिंक होत आहे..."
+      "syncing_latest": "नवीनतम डेटा सिंक होत आहे...",
+      "agronomy_input_required": "पिकाची माहिती एकदा तपासा"
     },
     "task_statistics": {
       "title": "काम आकडेवारी",
@@ -628,7 +629,26 @@
       "only_recommended": "फक्त शिफारस केलेले",
       "show_results": "{{count}} वाण दाखवा",
       "reset_filters": "सर्व काढा",
-      "no_filter_match": "या फिल्टरशी जुळणारे वाण नाही."
+      "no_filter_match": "या फिल्टरशी जुळणारे वाण नाही.",
+      "pick_shortest": "सर्वात कमी दिवस",
+      "pick_highest": "सर्वात जास्त उत्पादन",
+      "without_numbers": "आकडे अजून उपलब्ध नसलेले वाण",
+      "duration_label": "कालावधी",
+      "yield_label": "उत्पादन",
+      "yield_unit": "क्विं./एकर",
+      "stands_days_low": "या पिकात कमी कालावधी",
+      "stands_days_mid": "या पिकात मध्यम",
+      "stands_days_high": "या पिकात जास्त कालावधी",
+      "stands_yield_low": "या पिकात कमी",
+      "stands_yield_mid": "या पिकात मध्यम",
+      "stands_yield_high": "या पिकात जास्त",
+      "numbers_not_available": "या वाणाचे कालावधी व उत्पादनाचे आकडे अजून उपलब्ध नाहीत.",
+      "grade_HR": "अति प्रतिकारक",
+      "grade_R": "प्रतिकारक",
+      "grade_MR": "मध्यम प्रतिकारक",
+      "grade_MS": "थोडा बळी पडतो",
+      "grade_S": "बळी पडतो",
+      "your_area": "तुमचा भाग"
     },
     "priority": {
       "critical": "अत्यावश्यक",

@@ -6,6 +6,7 @@ import { useCropVarieties, useVarietyResistanceSummary, type CropVariety } from 
 import VarietyDetailSheet from '@/components/crops/VarietyDetailSheet';
 import VarietySubmitDialog from '@/components/crops/VarietySubmitDialog';
 import { useTranslation } from 'react-i18next';
+import { cropRange, daysBar, yieldBar, quickPicks, numbersFirst } from '@/components/crops/varietyCompare';
 
 export type VarietyOption = CropVariety;
 
@@ -140,6 +141,13 @@ export function VarietySelector({
     return (b.yield_potential_qtl_per_acre ?? -1) - (a.yield_potential_qtl_per_acre ?? -1);
   });
 
+  // Bars compare a variety with the others of this same crop; the range comes from the crop's whole list,
+  // so a bar does not change when the farmer searches or filters.
+  const range = cropRange(varieties);
+  const picks = quickPicks(baseVarieties);
+  // In the suggested order, varieties that have a duration or a yield come first; the rest follow under their own heading.
+  const groups = sortBy === 'suggested' ? numbersFirst(sorted) : { withNumbers: sorted, without: [] as CropVariety[] };
+
   const pill = (active: boolean) => cn(
     'lf-pill shrink-0 border',
     active ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-foreground'
@@ -217,78 +225,128 @@ export function VarietySelector({
         </p>
       ) : (
         <div className="space-y-2">
-          {sorted.map((v) => {
+          {/* Two shortcuts drawn from the list itself; each opens that variety's details. */}
+          {!search.trim() && (picks.shortest || picks.highest) && (
+            <div className="grid grid-cols-2 gap-2">
+              {picks.shortest && (
+                <button type="button" onClick={() => setPreviewId(picks.shortest!.id)}
+                  className="rounded-[var(--lf-r)] border border-border bg-card px-3 py-2.5 text-left active:bg-muted">
+                  <span className="lf-cap flex items-center gap-1 text-muted-foreground"><Clock className="h-4 w-4" aria-hidden />{t('schedule.variety.pick_shortest')}</span>
+                  <span className="lf-lab block break-words text-foreground">{chipName(picks.shortest)}</span>
+                  <span className="lf-cap block font-semibold text-primary">{durationText(picks.shortest)}</span>
+                </button>
+              )}
+              {picks.highest && (
+                <button type="button" onClick={() => setPreviewId(picks.highest!.id)}
+                  className="rounded-[var(--lf-r)] border border-border bg-card px-3 py-2.5 text-left active:bg-muted">
+                  <span className="lf-cap flex items-center gap-1 text-muted-foreground"><TrendingUp className="h-4 w-4" aria-hidden />{t('schedule.variety.pick_highest')}</span>
+                  <span className="lf-lab block break-words text-foreground">{chipName(picks.highest)}</span>
+                  <span className="lf-cap block font-semibold text-primary">{t('schedule.variety.yield_value', { value: Math.round(picks.highest.yield_potential_qtl_per_acre!) })}</span>
+                </button>
+              )}
+            </div>
+          )}
+          {[...groups.withNumbers, ...groups.without].map((v, index) => {
             const isSelected = v.id === value;
             const localName = chipName(v);
             const english = shortEnglish(v);
             const duration = durationText(v);
+            const dBar = daysBar(v, range);
+            const yBar = yieldBar(v, range);
+            const resists = ((resistance.get(v.id)?.disease ?? 0) + (resistance.get(v.id)?.pest ?? 0)) > 0;
+            const classText = v.variety_class ? t(`schedule.variety.class_short_${v.variety_class}`, { defaultValue: v.variety_class }) : null;
+            const firstWithout = groups.without.length > 0 && groups.withNumbers.length > 0 && index === groups.withNumbers.length;
             return (
-              <button
-                key={v.id}
-                type="button"
-                aria-pressed={isSelected}
-                aria-label={`${localName} — ${t('schedule.variety.view_details')}`}
-                onClick={() => setPreviewId(v.id)}
-                className={cn(
-                  'flex w-full items-center gap-2 rounded-[var(--lf-r)] border px-3.5 py-3 text-left transition-transform duration-150 active:scale-[0.99] motion-reduce:transition-none motion-reduce:active:scale-100',
-                  isSelected ? 'border-primary bg-primary/10' : 'border-border bg-card'
+              <div key={v.id} className="space-y-2">
+                {firstWithout && (
+                  <p className="lf-cap border-t border-dashed border-border pt-2 font-semibold text-muted-foreground">
+                    {t('schedule.variety.without_numbers')}
+                  </p>
                 )}
-              >
-                <span className="min-w-0 flex-1">
-                  <span className="flex items-center gap-2">
-                    <span className="lf-lab min-w-0 break-words text-foreground">{localName}</span>
-                    {v.is_featured && (
-                      <span className="lf-cap inline-flex shrink-0 items-center gap-1 rounded-full bg-primary/10 px-2 font-semibold text-primary">
-                        <Sparkles className="h-3.5 w-3.5" aria-hidden />
-                        {t('schedule.variety.featured', 'Recommended')}
+                <div className={cn('flex items-start gap-1 rounded-[var(--lf-r)] border', isSelected ? 'border-primary bg-primary/10' : 'border-border bg-card')}>
+                  {/* The card body opens the details; the round mark on the right selects. */}
+                  <button
+                    type="button"
+                    aria-label={`${localName} — ${t('schedule.variety.view_details')}`}
+                    onClick={() => setPreviewId(v.id)}
+                    className="min-w-0 flex-1 space-y-2 px-3.5 py-3 text-left"
+                  >
+                    <span className="block">
+                      <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <span className="lf-lab min-w-0 break-words text-foreground">{localName}</span>
+                        {v.is_featured && (
+                          <span className="lf-cap inline-flex shrink-0 items-center gap-1 rounded-full bg-primary/10 px-2 font-semibold text-primary">
+                            <Sparkles className="h-3.5 w-3.5" aria-hidden />
+                            {t('schedule.variety.featured', 'Recommended')}
+                          </span>
+                        )}
+                      </span>
+                      {(localName !== english || v.released_by || classText) && (
+                        <span className="lf-cap block break-words text-muted-foreground">
+                          {[localName !== english ? english : null, v.released_by, classText].filter(Boolean).join(' · ')}
+                        </span>
+                      )}
+                    </span>
+                    {(duration || v.yield_potential_qtl_per_acre != null) && (
+                      <span className="block space-y-1.5">
+                        {duration && (
+                          <span className="grid grid-cols-[minmax(0,4rem)_minmax(2.5rem,1fr)_auto] items-center gap-2">
+                            <span className="lf-cap text-muted-foreground">{t('schedule.variety.duration_label')}</span>
+                            <span className="relative h-2 overflow-hidden rounded-full bg-muted" aria-hidden>
+                              {dBar && <span className="absolute inset-y-0 rounded-full bg-muted-foreground" style={{ left: `${dBar.left}%`, width: `${dBar.width}%` }} />}
+                            </span>
+                            <span className="lf-cap font-semibold tabular-nums text-foreground">{duration}</span>
+                          </span>
+                        )}
+                        {v.yield_potential_qtl_per_acre != null && (
+                          <span className="grid grid-cols-[minmax(0,4rem)_minmax(2.5rem,1fr)_auto] items-center gap-2">
+                            <span className="lf-cap text-muted-foreground">{t('schedule.variety.yield_label')}</span>
+                            <span className="relative h-2 overflow-hidden rounded-full bg-muted" aria-hidden>
+                              {yBar != null && <span className="absolute inset-y-0 left-0 rounded-full bg-primary" style={{ width: `${yBar}%` }} />}
+                            </span>
+                            <span className="lf-cap font-semibold tabular-nums text-foreground">{t('schedule.variety.yield_value', { value: Math.round(v.yield_potential_qtl_per_acre) })}</span>
+                          </span>
+                        )}
                       </span>
                     )}
-                  </span>
-                  {(localName !== english || v.released_by) && (
-                    <span className="lf-cap block break-words text-muted-foreground">
-                      {[localName !== english ? english : null, v.released_by].filter(Boolean).join(' · ')}
+                    {(suitsRegion(v) || resists || v.season) && (
+                      <span className="flex flex-wrap gap-1.5">
+                        {suitsRegion(v) && (
+                          <span className="lf-cap inline-flex items-center gap-1 rounded-full bg-success/10 px-2.5 font-semibold text-success">
+                            <MapPin className="h-3.5 w-3.5" aria-hidden />{t('schedule.variety.suits_my_area')}
+                          </span>
+                        )}
+                        {resists && (
+                          <span className="lf-cap inline-flex items-center gap-1 rounded-full bg-muted px-2.5 font-semibold text-foreground">
+                            <ShieldCheck className="h-3.5 w-3.5" aria-hidden />
+                            {t((resistance.get(v.id)?.disease ?? 0) > 0 ? 'schedule.variety.resists_disease' : 'schedule.variety.resists_pest')}
+                          </span>
+                        )}
+                        {v.season && (
+                          <span className="lf-cap inline-flex items-center rounded-full bg-muted px-2.5 font-semibold text-foreground">
+                            {t(`schedule.variety.season_${v.season}`, { defaultValue: v.season })}
+                          </span>
+                        )}
+                      </span>
+                    )}
+                    <span className="lf-cap flex items-center gap-0.5 font-semibold text-primary">
+                      {t('schedule.variety.view_details')}<ChevronRight className="h-4 w-4" aria-hidden />
                     </span>
-                  )}
-                  {(duration || v.yield_potential_qtl_per_acre != null || suitsRegion(v) || v.variety_class || resistance.has(v.id)) && (
-                    <span className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1">
-                      {duration && (
-                        <span className="lf-cap inline-flex items-center gap-1 font-semibold text-foreground">
-                          <Clock className="h-4 w-4 text-muted-foreground" aria-hidden />{duration}
-                        </span>
-                      )}
-                      {v.yield_potential_qtl_per_acre != null && (
-                        <span className="lf-cap inline-flex items-center gap-1 font-semibold text-foreground">
-                          <TrendingUp className="h-4 w-4 text-muted-foreground" aria-hidden />
-                          {t('schedule.variety.yield_value', { value: Math.round(v.yield_potential_qtl_per_acre) })}
-                        </span>
-                      )}
-                      {v.variety_class && (
-                        <span className="lf-cap inline-flex items-center font-semibold text-foreground">
-                          {t(`schedule.variety.class_short_${v.variety_class}`, { defaultValue: v.variety_class })}
-                        </span>
-                      )}
-                      {((resistance.get(v.id)?.disease ?? 0) + (resistance.get(v.id)?.pest ?? 0)) > 0 && (
-                        <span className="lf-cap inline-flex items-center gap-1 font-semibold text-foreground">
-                          <ShieldCheck className="h-4 w-4 text-muted-foreground" aria-hidden />
-                          {t((resistance.get(v.id)?.disease ?? 0) > 0 ? 'schedule.variety.resists_disease' : 'schedule.variety.resists_pest')}
-                        </span>
-                      )}
-                      {suitsRegion(v) && (
-                        <span className="lf-cap inline-flex items-center gap-1 font-semibold text-success">
-                          <MapPin className="h-4 w-4" aria-hidden />{t('schedule.variety.suits_my_area')}
-                        </span>
-                      )}
+                  </button>
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={isSelected}
+                    aria-label={`${localName} — ${t(isSelected ? 'schedule.variety.selected' : 'schedule.variety.use_this')}`}
+                    onClick={() => onChange(isSelected ? null : v)}
+                    className="grid h-14 w-12 shrink-0 place-items-center"
+                  >
+                    <span className={cn('grid h-7 w-7 place-items-center rounded-full border-2', isSelected ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-background')}>
+                      {isSelected && <Check className="h-4 w-4" aria-hidden />}
                     </span>
-                  )}
-                </span>
-                {isSelected ? (
-                  <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">
-                    <Check className="h-4 w-4" aria-hidden />
-                  </span>
-                ) : (
-                  <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
-                )}
-              </button>
+                  </button>
+                </div>
+              </div>
             );
           })}
         </div>
@@ -394,6 +452,8 @@ export function VarietySelector({
         onOpenChange={(o) => !o && setPreviewId(null)}
         selected={!!previewVariety && previewVariety.id === value}
         onSelect={(v) => onChange(v)}
+        range={range}
+        regionState={regionState}
       />
 
       <VarietySubmitDialog

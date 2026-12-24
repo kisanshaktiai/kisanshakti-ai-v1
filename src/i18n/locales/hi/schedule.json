@@ -232,7 +232,8 @@
       "land_not_available_title": "इस खेत में फसल सक्रिय है",
       "land_not_available_description": "नई फसल अनुसूची शुरू करने से पहले पिछली कटाई की पुष्टि करें।",
       "refreshing": "रीफ्रेश हो रहा है",
-      "syncing_latest": "नवीनतम डेटा सिंक हो रहा है..."
+      "syncing_latest": "नवीनतम डेटा सिंक हो रहा है...",
+      "agronomy_input_required": "फसल की जानकारी एक बार जाँच लें"
     },
     "task_statistics": {
       "title": "कार्य आंकड़े",
@@ -628,7 +629,26 @@
       "only_recommended": "केवल अनुशंसित",
       "show_results": "{{count}} किस्में दिखाएँ",
       "reset_filters": "सब हटाएँ",
-      "no_filter_match": "इन फ़िल्टर से कोई किस्म मेल नहीं खाती।"
+      "no_filter_match": "इन फ़िल्टर से कोई किस्म मेल नहीं खाती।",
+      "pick_shortest": "सबसे कम दिन",
+      "pick_highest": "सबसे ज़्यादा उपज",
+      "without_numbers": "जिन किस्मों के आँकड़े अभी नहीं हैं",
+      "duration_label": "अवधि",
+      "yield_label": "उपज",
+      "yield_unit": "क्विं./एकड़",
+      "stands_days_low": "इस फसल में कम अवधि",
+      "stands_days_mid": "इस फसल में मध्यम",
+      "stands_days_high": "इस फसल में लंबी अवधि",
+      "stands_yield_low": "इस फसल में कम",
+      "stands_yield_mid": "इस फसल में मध्यम",
+      "stands_yield_high": "इस फसल में ज़्यादा",
+      "numbers_not_available": "इस किस्म की अवधि और उपज के आँकड़े अभी उपलब्ध नहीं हैं।",
+      "grade_HR": "अति प्रतिरोधी",
+      "grade_R": "प्रतिरोधी",
+      "grade_MR": "मध्यम प्रतिरोधी",
+      "grade_MS": "कुछ हद तक संवेदनशील",
+      "grade_S": "संवेदनशील",
+      "your_area": "आपका क्षेत्र"
     },
     "priority": {
       "critical": "अति आवश्यक",

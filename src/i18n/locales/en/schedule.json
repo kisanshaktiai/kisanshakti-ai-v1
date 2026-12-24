@@ -340,7 +340,8 @@
       "land_not_available_title": "Active crop on this land",
       "land_not_available_description": "Confirm the previous harvest before starting a new crop schedule.",
       "refreshing": "Refreshing",
-      "syncing_latest": "Syncing latest data..."
+      "syncing_latest": "Syncing latest data...",
+      "agronomy_input_required": "Crop details need review"
     },
     "task_statistics": {
       "title": "Task Statistics",
@@ -628,7 +629,26 @@
       "only_recommended": "Recommended only",
       "show_results": "Show {{count}} varieties",
       "reset_filters": "Clear all",
-      "no_filter_match": "No variety matches these filters."
+      "no_filter_match": "No variety matches these filters.",
+      "pick_shortest": "Shortest duration",
+      "pick_highest": "Highest yield",
+      "without_numbers": "Varieties without figures yet",
+      "duration_label": "Duration",
+      "yield_label": "Yield",
+      "yield_unit": "q/acre",
+      "stands_days_low": "short for this crop",
+      "stands_days_mid": "medium for this crop",
+      "stands_days_high": "long for this crop",
+      "stands_yield_low": "low for this crop",
+      "stands_yield_mid": "medium for this crop",
+      "stands_yield_high": "high for this crop",
+      "numbers_not_available": "Duration and yield figures for this variety are not available yet.",
+      "grade_HR": "Highly resistant",
+      "grade_R": "Resistant",
+      "grade_MR": "Moderately resistant",
+      "grade_MS": "Moderately susceptible",
+      "grade_S": "Susceptible",
+      "your_area": "your area"
     },
     "priority": {
       "critical": "Critical",
