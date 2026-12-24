@@ -71,7 +71,7 @@ import {
 } from "./db/resolve-inputs.ts";
 import { generateBaseline, GENERATOR_VERSION, toDas, computeTransplantOffset } from "./generator/baseline-generator.ts";
 import { composeFarmerText, COMPOSER_VERSION, type TaskFacts } from "./generator/compose-farmer-text.ts";
-import { expectedHarvestDay } from "./generator/field-dose.ts";
+import { expectedHarvestDay, sanitizeIntercrops } from "./generator/field-dose.ts";
 import { loadVarietyProfile, composerVarietyView } from "./db/variety-profile.ts";
 import { consolidateByStage } from "./generator/stage-work-plan.ts";
 import { applyRuleStageOffsets, biologicalStageOrder, sequenceTasks } from "./generator/stage-sequence.ts";
@@ -187,7 +187,10 @@ serve(async (req) => {
     if (ownedLand.farmer_id !== farmerId || ownedLand.tenant_id !== tenantId) return json({ error: "Land does not belong to this farmer" }, 403);
     if (ownedLand.lifecycle_status === "CROP_ACTIVE") return json({ success: false, error: "This land already has an active crop. Confirm the previous harvest before starting a new crop schedule.", code: "LAND_NOT_AVAILABLE", landId, currentCrop: ownedLand.current_crop ?? null, activeScheduleId: ownedLand.active_schedule_id ?? null }, 200);
 
-    const inputs = await resolveInputs(supabase, { landId, cropName, cropVariety, cultivationMethod, isReadyMadePlant, cropCycle, sowingDate, transplantDate, language, farmingType });
+    // 2026-12-24: the form's intercrops (crop + share of the land) reach the generator; the main
+    // crop's quantities are worked out on its own part of the land.
+    const intercrops = sanitizeIntercrops((body as Record<string, unknown>)?.intercrops);
+    const inputs = await resolveInputs(supabase, { landId, cropName, cropVariety, cultivationMethod, isReadyMadePlant, cropCycle, sowingDate, transplantDate, language, farmingType, intercrops });
     inputs.language = language;
     // A requested variety is a contractual farmer selection: do not silently
     // degrade a variety-specific schedule to generic crop guidance.
@@ -824,7 +827,7 @@ serve(async (req) => {
       fertilizer_n_kg: baseline.totals.n_kg, fertilizer_p_kg: baseline.totals.p_kg, fertilizer_k_kg: baseline.totals.k_kg, total_estimated_cost: baseline.totals.estimated_cost,
       state_region: inputs.state, district_name: inputs.district, farming_type: farmingType, tasks_total_count: baseline.tasks.length, tasks_completed_count: 0,
       backdated_consent: !!backdatedConsent, backdated_consent_at: backdatedConsent ? new Date().toISOString() : null,
-      generation_params: { variety_method_consent: varietyMethodConsentRecord, generator_version: GENERATOR_VERSION, scientific_release: release, selected_cultivation_method: inputs.cultivationMethod, stage_clock_method: inputs.stageClockMethod, baseline_immutable: true, resolved_inputs: inputs, variety_profile: varietyProfile, stage_work_plan: stageWorkTrace, quality_gates: qualityGateTrace, release_readiness: (qualityGateTrace as { readiness?: unknown } | null)?.readiness ?? null, harness: harnessTrace, enrichment: enrichmentTrace, current_field_plan: currentPlanSummary, plan_summary: planSummary, narration: { mode: "single_pass_composition", composer: COMPOSER_VERSION, status: narrationComplete ? "COMPLETE" : "PENDING", requested_language: language, persisted_language: language, applied: narrationComplete, narrated_count: narration.narratedCount, total_count: narration.totalCount, pending_count: language === "en" ? 0 : narration.totalCount - narration.narratedCount, reason: narration.reason ?? null, attempts: 1, last_attempt_at: new Date().toISOString() }, farming_policy: farmingType, land_context_gaps: landContext.gaps, ndvi_context: landContext.ndvi, time_plan: { ...timePlan, elapsed_before_persist_ms: Date.now() - startTime } },
+      generation_params: { area_basis: { land_total_area_acres: inputs.landTotalAreaAcres ?? null, main_crop_area_acres: inputs.landAreaAcres, intercrop_percent: inputs.intercropPercent ?? 0, intercrops: inputs.intercrops ?? [] }, variety_method_consent: varietyMethodConsentRecord, generator_version: GENERATOR_VERSION, scientific_release: release, selected_cultivation_method: inputs.cultivationMethod, stage_clock_method: inputs.stageClockMethod, baseline_immutable: true, resolved_inputs: inputs, variety_profile: varietyProfile, stage_work_plan: stageWorkTrace, quality_gates: qualityGateTrace, release_readiness: (qualityGateTrace as { readiness?: unknown } | null)?.readiness ?? null, harness: harnessTrace, enrichment: enrichmentTrace, current_field_plan: currentPlanSummary, plan_summary: planSummary, narration: { mode: "single_pass_composition", composer: COMPOSER_VERSION, status: narrationComplete ? "COMPLETE" : "PENDING", requested_language: language, persisted_language: language, applied: narrationComplete, narrated_count: narration.narratedCount, total_count: narration.totalCount, pending_count: language === "en" ? 0 : narration.totalCount - narration.narratedCount, reason: narration.reason ?? null, attempts: 1, last_attempt_at: new Date().toISOString() }, farming_policy: farmingType, land_context_gaps: landContext.gaps, ndvi_context: landContext.ndvi, time_plan: { ...timePlan, elapsed_before_persist_ms: Date.now() - startTime } },
       metadata: { variety_method_consent: varietyMethodConsentRecord, coverage: baseline.coverage, missing_sections: Object.entries(baseline.coverage).filter(([, ok]) => ok === false).map(([k]) => k), gaps: baseline.gaps, provenance: baseline.provenance, rag_evidence: ragEvidence },
     };
     const landPayload = { current_crop: inputs.cropLabel || cropName, current_crop_variety_id: inputs.varietyId, planting_date: inputs.sowingDate, transplant_date: inputs.transplantDate, gdd_anchor_type: inputs.transplantDate ? "transplant" : "planting", gdd_anchor_date: inputs.transplantDate ?? inputs.sowingDate, current_gdd: null, gdd_last_computed_at: null, expected_harvest_date: harvestDateStr, crop_cycle: inputs.cropCycle };
@@ -833,6 +836,16 @@ serve(async (req) => {
     if (persistError || !savedResult?.schedule_id) throw new Error(`Failed to persist schedule atomically: ${persistError?.message ?? "missing schedule result"}`);
     if (Number(savedResult.task_count) !== tasksToPersist.length) throw new Error(`Atomic persistence task count mismatch: expected ${tasksToPersist.length}, got ${savedResult.task_count}`);
     const savedSchedule = { id: savedResult.schedule_id };
+    // The intercrop columns of crop_schedules are not written by the atomic save; they are set
+    // here on the row just saved (the calculation basis is already inside generation_params).
+    if ((inputs.intercrops ?? []).length) {
+      const ic = inputs.intercrops ?? [];
+      const col = (i: number, suffix: string) => (i === 0 ? `intercrop_${suffix}` : `intercrop_${i + 1}_${suffix}`);
+      const patch: Record<string, unknown> = {};
+      ic.slice(0, 3).forEach((x, i) => { patch[col(i, "name")] = x.cropName; patch[col(i, "variety")] = x.cropVariety || null; patch[col(i, "area_percent")] = x.areaPercent; });
+      const { error: intercropError } = await supabase.from("crop_schedules").update(patch).eq("id", savedSchedule.id);
+      if (intercropError) console.error("[ai-smart-schedule] intercrop columns not saved (calculation basis is in generation_params):", intercropError.message);
+    }
     { const { error: draftCleanupError } = await supabase.from("crop_schedule_review_drafts").delete().eq("tenant_id", tenantId!).eq("farmer_id", farmerId!).eq("land_id", landId!); if (draftCleanupError) console.warn("[ai-smart-schedule] review draft cleanup failed:", draftCleanupError.code); }
     if (enrichmentProposals.length) { try { const { recordProposals } = await import("./harness/llm-candidates.ts"); await recordProposals(supabase, enrichmentProposals, { tenantId, farmerId, landId, scheduleId: savedSchedule.id, inputs, model: String(enrichmentTrace?.model ?? null) }); } catch (pErr) { console.warn("[ai-smart-schedule] proposal ledger write failed:", pErr); } }
 

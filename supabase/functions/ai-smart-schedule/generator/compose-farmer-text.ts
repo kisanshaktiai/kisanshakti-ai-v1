@@ -202,7 +202,7 @@ function prompt(chunk: TaskFacts[], language: string, cropContext: CropContext =
       "When the reference material uses a technical or scientific term the farmer may not know, express the meaning in plain words of his language rather than reproducing the term.",
       "Copy every number, unit, product name and fertilizer grade EXACTLY as supplied. Do not convert, round, add or drop a single number.",
       "Never introduce a number, dose, product, date or threshold that is not in the supplied facts.",
-      "Product names and fertilizer grades stay in the script the farmer reads on the bag; the sentence around them is written in his language.",
+      "For every product, chemical, fertilizer and biological-input name: first write the name as farmers and shops say it in the farmer's language, in that language's own script and with no numerals in it, then directly after it put the name exactly as supplied inside round brackets. The supplied name, with its grade or concentration, appears once, inside the brackets, unchanged. A name that is only a grade of numbers is written once, as supplied.",
       "Translate every ordinary English word, including day, days, week and DAS (days after sowing). Keep only numerals, the unit of a supplied quantity, product names and fertilizer grades exactly as given.",
       "When a condition is supplied, begin the steps with that condition so the farmer knows this is done only if he sees it.",
       "Do not add advice, cautions or agronomy of your own — only what the supplied facts and reference material already say.",

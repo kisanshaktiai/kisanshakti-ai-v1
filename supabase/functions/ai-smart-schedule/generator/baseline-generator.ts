@@ -94,7 +94,7 @@
 //   valid DAS range, max 200 events per guideline row) — a 0-interval DB row looped forever
 //   and exhausted the edge worker memory.
 
-import { fieldDose } from "./field-dose.ts";
+import { fieldDose, seedTreatmentDose } from "./field-dose.ts";
 import { establishmentDescription } from "./establishment-text.ts";
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.57.2";
 import type { ResolvedInputs } from "../db/resolve-inputs.ts";
@@ -131,12 +131,15 @@ const CANONICAL_TASK_TYPES = new Set([
 ]);
 
 /** Loads public.task_type_map once per generation. DB is the only taxonomy author. */
-/** The stage that holds day 0; of several, the one that starts latest (first listed on a tie). */
+/** The stage that holds day 0; of several, the one that starts latest, then the one that ends first. */
 export function stageHoldingDayZero<T>(rows: Array<{ stage: T; from: number | null; to: number | null }>): T | null {
-  let best: { stage: T; from: number } | null = null;
+  let best: { stage: T; from: number; to: number } | null = null;
   for (const r of rows) {
     if (r.from == null || r.from > 0 || (r.to != null && r.to < 0)) continue;
-    if (!best || r.from > best.from) best = { stage: r.stage, from: r.from };
+    // Of two stages that start on the same day, the one that ends first is the earlier stage
+    // (sowing 0-7 before germination 0-9); a stage with no end is never preferred on a tie.
+    const to = r.to ?? Number.POSITIVE_INFINITY;
+    if (!best || r.from > best.from || (r.from === best.from && to < best.to)) best = { stage: r.stage, from: r.from, to };
   }
   return best?.stage ?? null;
 }
@@ -504,6 +507,11 @@ export async function generateBaseline(
     if (seedBasis === "crop_standard") sowInstructions.push(`This is the standard seed rate for ${cropWord} (${inputs.cultivationMethod ?? "this method"}); it is a general recommendation, not yet tuned to the ${varietyWord} variety.`);
     else if (seedBasis === "variety_unverified") sowInstructions.push(`This seed rate for ${varietyWord} is a working estimate and is still being verified.`);
     if (seedBasisLine) sowInstructions.push(seedBasisLine);
+    // 2026-12-24: with intercrops on the land, say which part these quantities are for.
+    if ((inputs.intercropPercent ?? 0) > 0 && areaAcres != null && inputs.landTotalAreaAcres != null) {
+      const others = (inputs.intercrops ?? []).map((x) => `${x.localizedCropName || x.cropName} ${x.areaPercent}%`).join(", ");
+      sowInstructions.push(`All quantities in this schedule are for the ${Number(areaAcres.toFixed(2))} acres under ${cropWord}, out of the ${Number(Number(inputs.landTotalAreaAcres).toFixed(2))} acres of this land. The rest of the land is under: ${others}.`);
+    }
     if (broadcastLine) sowInstructions.push(broadcastLine);
     if (!sowDescription) {
       if (sowStage?.growth_stage) sowInstructions.push(`Stage: ${sowStage.growth_stage}`);
@@ -964,7 +972,10 @@ export async function generateBaseline(
       // substitution, where the chemical dose is not the applied dose).
       if (!policyActionText) {
         const forField = fieldDose(rule.dosage_per_acre, rule.water_volume_per_acre, areaAcres);
+        // A seed-treatment dose is written per kg of seed: it is worked out for this field's seed.
+        const forSeed = forField.line ? null : seedTreatmentDose(rule.dosage_per_acre, seedKg);
         if (forField.line) ruleInstructions.push(forField.line);
+        else if (forSeed) ruleInstructions.push(forSeed);
         else if (forField.gap && !gaps.includes(forField.gap)) gaps.push(forField.gap);
       }
       const rulePrecautions: string[] = Array.isArray(rule.contraindications)

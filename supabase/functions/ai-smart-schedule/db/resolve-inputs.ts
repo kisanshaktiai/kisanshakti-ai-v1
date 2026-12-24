@@ -52,6 +52,7 @@
 //   and the schedule resolver use ONE lookup algorithm (crops SSOT + crop_synonyms).
 import { classifySowingWindow, type SowingWindowResult, type SowingWindowRow } from "../generator/sowing-window.ts";
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.57.2";
+import { mainCropArea, type IntercropShare } from "../generator/field-dose.ts";
 import { resolveCropCanonical } from "../../_shared/crop-resolver.ts";
 
 export interface ResolvedInputs {
@@ -73,6 +74,12 @@ export interface ResolvedInputs {
   landAreaHa: number | null;
   state: string | null;
   district: string | null;
+  /** The whole land's area; landAreaAcres is the part under the main crop. */
+  landTotalAreaAcres?: number | null;
+  /** Intercrops on the same land with their share (the form's list); empty when none. */
+  intercrops?: IntercropShare[];
+  /** Share of the land under intercrops that was taken off the main crop's area. */
+  intercropPercent?: number;
   regionCode: string | null;
   /** The agricultural university responsible for the land's district (v_land_region.university_code); null when not known. */
   universityCode?: string | null;
@@ -303,6 +310,8 @@ export async function resolveInputs(
     transplantDate?: string | null;
     language: string;
     farmingType?: string | null;
+    /** Intercrops from the schedule form (already cleaned): crop and share of the land. */
+    intercrops?: IntercropShare[];
   },
 ): Promise<ResolvedInputs> {
   const gaps: string[] = [];
@@ -321,6 +330,14 @@ export async function resolveInputs(
   if (land?.area_acres && Number(land.area_acres) > 0) landAreaAcres = Number(land.area_acres);
   else if (land?.area_guntas && Number(land.area_guntas) > 0) landAreaAcres = Number(land.area_guntas) / 40;
   if (landAreaAcres == null) gaps.push("land_area_missing");
+  // 2026-12-24: every quantity of this schedule is for the land the main crop occupies, so the
+  // intercrops' shares come off the land's area here, once, before anything is calculated.
+  const landTotalAreaAcres = landAreaAcres;
+  const intercrops = params.intercrops ?? [];
+  const mainArea = mainCropArea(landAreaAcres, intercrops);
+  landAreaAcres = mainArea.areaAcres;
+  if (mainArea.gap) gaps.push(mainArea.gap);
+  if (mainArea.intercropPercent > 0) provenance.main_crop_area = { table: "request.intercrops", source: `land_${landTotalAreaAcres ?? "unknown"}_acres_less_${mainArea.intercropPercent}_percent` };
 
   const cropMatch = await resolveCrop(supabase, params.cropName);
   if (!cropMatch) gaps.push("crop_unresolved");
@@ -508,6 +525,9 @@ export async function resolveInputs(
     stageClockMethod,
     cropCycle,
     landAreaAcres,
+    landTotalAreaAcres,
+    intercrops: mainArea.intercropPercent > 0 ? intercrops : [],
+    intercropPercent: mainArea.intercropPercent,
     landAreaHa: landAreaAcres != null ? landAreaAcres * 0.404686 : null,
     state: (land?.state as string) || null,
     district: (land?.district as string) || null,

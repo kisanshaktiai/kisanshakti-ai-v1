@@ -55,3 +55,46 @@ Deno.test("expected harvest day: verified variety duration, else the schedule's 
   assertEquals(expectedHarvestDay(0, tasks), 102);
   assertEquals(expectedHarvestDay(null, [{ task_type: "sowing", days_from_sowing: 0 }]), null);
 });
+
+import { mainCropArea, sanitizeIntercrops, seedTreatmentDose } from "./field-dose.ts";
+import { stageHoldingDayZero } from "./baseline-generator.ts";
+
+Deno.test("intercrop: the main crop's area is the land less the intercrops' shares", () => {
+  const one = sanitizeIntercrops([{ cropName: "Chickpea", areaPercent: 25 }]);
+  assertEquals(mainCropArea(0.21, one), { areaAcres: 0.1575, intercropPercent: 25, gap: "main_crop_area_less_intercrop:25_percent" });
+  const two = sanitizeIntercrops([{ cropName: "A", areaPercent: 20 }, { cropName: "B", areaPercent: "10" }]);
+  assertEquals(mainCropArea(2, two).areaAcres, 1.4);
+  assertEquals(mainCropArea(2, []), { areaAcres: 2, intercropPercent: 0, gap: null });
+  assertEquals(mainCropArea(null, one), { areaAcres: null, intercropPercent: 25, gap: null });
+});
+
+Deno.test("intercrop: shares that leave the main crop no land are not applied, and the reason is recorded", () => {
+  const all = sanitizeIntercrops([{ cropName: "A", areaPercent: 60 }, { cropName: "B", areaPercent: 40 }]);
+  assertEquals(mainCropArea(2, all), { areaAcres: 2, intercropPercent: 0, gap: "intercrop_shares_leave_no_land_for_main_crop:100_percent_ignored" });
+});
+
+Deno.test("intercrop: unusable entries are dropped (no name, zero, negative, over 100, not a list, more than three)", () => {
+  assertEquals(sanitizeIntercrops([{ cropName: "", areaPercent: 10 }, { cropName: "A", areaPercent: 0 }, { cropName: "B", areaPercent: -5 }, { cropName: "C", areaPercent: 101 }, null, "x"]), []);
+  assertEquals(sanitizeIntercrops("chickpea"), []);
+  assertEquals(sanitizeIntercrops([1, 2, 3, 4].map((n) => ({ cropName: `C${n}`, areaPercent: 5 }))).length, 3);
+});
+
+Deno.test("seed treatment: a dose per kg of seed is worked out for this field's seed; nothing else is", () => {
+  assertEquals(seedTreatmentDose("3.0 g/kg seed (Carboxin 37.5% + Thiram 37.5% WS), with 10 ml water/kg seed", 7.97), "For the 7.97 kg of seed this field needs: 23.91 g of the product in total.");
+  assertEquals(seedTreatmentDose("2 ml per kg of seed", 10), "For the 10 kg of seed this field needs: 20 ml of the product in total.");
+  assertEquals(seedTreatmentDose("3.0 g/kg seed", null), null);
+  assertEquals(seedTreatmentDose("200 ml/acre", 10), null);
+  assertEquals(seedTreatmentDose("Seed: 10 ml/kg seed", 10), null);
+});
+
+Deno.test("sowing card stage: of two stages that start on day 0, the one that ends first", () => {
+  const rows = [
+    { stage: "pre_sowing", from: -30, to: 0 },
+    { stage: "germination", from: 0, to: 9 },
+    { stage: "sowing", from: 0, to: 7 },
+    { stage: "seedling", from: 10, to: 17 },
+  ];
+  assertEquals(stageHoldingDayZero(rows), "sowing");
+  assertEquals(stageHoldingDayZero([...rows].reverse()), "sowing");
+  assertEquals(stageHoldingDayZero([{ stage: "land", from: -180, to: -15 }, { stage: "open", from: 0, to: null }, { stage: "sow", from: 0, to: 5 }]), "sow");
+});

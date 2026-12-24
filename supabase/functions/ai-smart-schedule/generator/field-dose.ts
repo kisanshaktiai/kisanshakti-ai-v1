@@ -83,3 +83,66 @@ export function expectedHarvestDay(durationDays: number | null | undefined, task
   const days = tasks.filter((t) => t.task_type === "harvest").map((t) => Number(t.days_from_sowing)).filter((d) => Number.isFinite(d) && d > 0);
   return days.length ? Math.min(...days) : null;
 }
+
+// ── Intercrop: the main crop's own area ─────────────────────────────────────────────────────────
+// 2026-12-24 — The schedule form lets the farmer name up to three intercrops with the share of the
+// land each occupies, but the generator worked out seed, fertilizer and every dose on the whole
+// land. The main crop's quantities belong to the part of the land it actually occupies.
+
+export interface IntercropShare { cropName: string; areaPercent: number; cropVariety?: string; localizedCropName?: string }
+
+/** The form's intercrop list, cleaned: named crops with a share above 0 and up to 100; at most three. */
+export function sanitizeIntercrops(value: unknown): IntercropShare[] {
+  if (!Array.isArray(value)) return [];
+  return value.slice(0, 3).flatMap((item: unknown) => {
+    if (!item || typeof item !== "object") return [];
+    const x = item as Record<string, unknown>;
+    const cropName = typeof x.cropName === "string" ? x.cropName.trim().slice(0, 120) : "";
+    const areaPercent = Number(x.areaPercent);
+    if (!cropName || !Number.isFinite(areaPercent) || areaPercent <= 0 || areaPercent > 100) return [];
+    return [{
+      cropName, areaPercent,
+      cropVariety: typeof x.cropVariety === "string" ? x.cropVariety.slice(0, 120) : "",
+      localizedCropName: typeof x.localizedCropName === "string" ? x.localizedCropName.slice(0, 120) : "",
+    }];
+  });
+}
+
+export interface MainCropArea {
+  /** Area under the main crop; the whole land when there is no usable intercrop share. */
+  areaAcres: number | null;
+  /** Share of the land under intercrops that was taken off (0 when none). */
+  intercropPercent: number;
+  gap: string | null;
+}
+
+/**
+ * The land's area less the intercrops' shares. Shares that leave the main crop no land (100% or
+ * more together) cannot be right, so the whole land is kept and the gap says so — never a guess.
+ */
+export function mainCropArea(landAreaAcres: number | null | undefined, intercrops: readonly IntercropShare[]): MainCropArea {
+  const land = landAreaAcres != null && Number.isFinite(Number(landAreaAcres)) && Number(landAreaAcres) > 0 ? Number(landAreaAcres) : null;
+  const percent = intercrops.reduce((sum, x) => sum + Number(x.areaPercent), 0);
+  if (!intercrops.length || percent <= 0) return { areaAcres: land, intercropPercent: 0, gap: null };
+  if (percent >= 100) return { areaAcres: land, intercropPercent: 0, gap: `intercrop_shares_leave_no_land_for_main_crop:${percent}_percent_ignored` };
+  if (land == null) return { areaAcres: null, intercropPercent: percent, gap: null };
+  return { areaAcres: Number((land * (1 - percent / 100)).toFixed(4)), intercropPercent: percent, gap: `main_crop_area_less_intercrop:${percent}_percent` };
+}
+
+// ── Seed treatment: a dose per kilogram of seed, for the seed this field needs ─────────────────
+const PER_KG_SEED = new RegExp(String.raw`^\s*${NUM}(?:\s*(?:-|–|—|to)\s*${NUM})?\s*([A-Za-z]+)\s*(?:/|per)\s*kg\s*(?:of\s+)?seed\b`, "i");
+
+/**
+ * "3.0 g/kg seed ..." for a field that needs seedKg of seed. Only a dose that opens with one plain
+ * quantity per kg of seed is multiplied; the seed quantity must be known.
+ */
+export function seedTreatmentDose(dosePerAcreText: unknown, seedKg: number | null | undefined): string | null {
+  const m = PER_KG_SEED.exec(String(dosePerAcreText ?? ""));
+  const seed = Number(seedKg);
+  if (!m || seedKg == null || !Number.isFinite(seed) || seed <= 0) return null;
+  const unit = m[3];
+  if (!DOSE_UNITS.some((u) => u.toLowerCase() === unit.toLowerCase())) return null;
+  const min = Number(m[1]), max = m[2] != null ? Number(m[2]) : min;
+  if (!(min > 0) || max < min) return null;
+  return `For the ${round(seed)} kg of seed this field needs: ${span({ min, max, unit }, seed)} of the product in total.`;
+}
