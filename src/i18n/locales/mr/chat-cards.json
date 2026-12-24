@@ -153,6 +153,39 @@
       "whatAsk": "काय होत आहे",
       "whyAsk": "असे का होत आहे",
       "howAsk": "काय करावे"
+    },
+    "cropRec": {
+      "cropRecommendation": "🌱 पीक शिफारस",
+      "suitability": "अनुकूलता",
+      "sowingWindow": "पेरणी कालावधी",
+      "duration": "कालावधी",
+      "yield": "अपेक्षित उत्पादन",
+      "cost": "अंदाजे खर्च",
+      "revenue": "अंदाजे उत्पन्न",
+      "waterNeed": "पाण्याची गरज",
+      "whyChoose": "✅ का निवडावे",
+      "caution": "⚠️ काळजी घ्या",
+      "otherOptions": "🔄 इतर पर्याय",
+      "takeSoilPhoto": "📷 अधिक अचूकतेसाठी मातीचा फोटो घ्या",
+      "confidence": "विश्वासार्हता",
+      "rulesApplied": "नियम लागू",
+      "days": "दिवस",
+      "perAcre": "/एकर",
+      "noCrops": "या हंगामात कोणतेही पीक शिफारस करता येत नाही। कृपया स्थानिक कृषी अधिकाऱ्यांशी संपर्क साधा।"
+    },
+    "escalation": {
+      "possibleCauses": "संभाव्य कारणे",
+      "confidence": "खात्री",
+      "supporting": "समर्थक पुरावे",
+      "toConfirm": "खात्री करण्यासाठी",
+      "toRuleOut": "वगळण्यासाठी",
+      "needMoreInfo": "निदान पूर्ण करण्यासाठी कृपया द्या:",
+      "takePhoto": "फोटो काढा",
+      "photoTip": "फोटो टिप",
+      "severityQuestion": "समस्या किती तीव्र आहे?",
+      "distributionQuestion": "हे कसे पसरले आहे?",
+      "interimAdvice": "निदानाच्या प्रतीक्षेत:",
+      "confidenceNote": "सध्याची खात्री: {current}% | उपचारासाठी आवश्यक: {threshold}%"
     }
   }
 }

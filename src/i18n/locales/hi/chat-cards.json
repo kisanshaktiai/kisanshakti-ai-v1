@@ -153,6 +153,39 @@
       "whatAsk": "क्या हो रहा है",
       "whyAsk": "ऐसा क्यों हो रहा है",
       "howAsk": "क्या करें"
+    },
+    "cropRec": {
+      "cropRecommendation": "🌱 फसल सिफारिश",
+      "suitability": "अनुकूलता",
+      "sowingWindow": "बुवाई अवधि",
+      "duration": "अवधि",
+      "yield": "अपेक्षित उपज",
+      "cost": "अनुमानित लागत",
+      "revenue": "अनुमानित आय",
+      "waterNeed": "पानी की जरूरत",
+      "whyChoose": "✅ क्यों चुनें",
+      "caution": "⚠️ सावधानी",
+      "otherOptions": "🔄 अन्य विकल्प",
+      "takeSoilPhoto": "📷 बेहतर सटीकता के लिए मिट्टी की फोटो लें",
+      "confidence": "विश्वसनीयता",
+      "rulesApplied": "नियम लागू",
+      "days": "दिन",
+      "perAcre": "/एकड़",
+      "noCrops": "इस मौसम में कोई फसल अनुशंसित नहीं है। कृपया स्थानीय कृषि अधिकारी से संपर्क करें।"
+    },
+    "escalation": {
+      "possibleCauses": "संभावित कारण",
+      "confidence": "विश्वास",
+      "supporting": "समर्थक साक्ष्य",
+      "toConfirm": "पुष्टि के लिए",
+      "toRuleOut": "खारिज करने के लिए",
+      "needMoreInfo": "निदान की पुष्टि के लिए कृपया दें:",
+      "takePhoto": "फोटो लें",
+      "photoTip": "फोटो टिप",
+      "severityQuestion": "समस्या कितनी गंभीर है?",
+      "distributionQuestion": "यह कैसे फैला है?",
+      "interimAdvice": "निदान की प्रतीक्षा में:",
+      "confidenceNote": "वर्तमान विश्वास: {current}% | उपचार के लिए आवश्यक: {threshold}%"
     }
   }
 }

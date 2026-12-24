@@ -290,6 +290,20 @@
     "waiting": "Waiting for check",
     "photoAlt": "Crop photo",
     "chooseLand": "Choose land",
-    "riskWord": "Risk"
+    "riskWord": "Risk",
+    "photoTips": {
+      "title": "Photo Tips for Best Results",
+      "tip1": "Take photos in natural daylight (avoid harsh shadows)",
+      "tip2": "Get close to show leaf details (2-3 feet away)",
+      "tip3": "Include healthy and affected plant parts",
+      "tip4": "Hold camera steady, avoid blurry images",
+      "tip5": "Take multiple angles if you see issues",
+      "avoidLabel": "Avoid:",
+      "avoid1": "Dark or nighttime photos",
+      "avoid2": "Blurry or shaky images",
+      "avoid3": "Photos from too far away",
+      "avoid4": "Photos with heavy shadows",
+      "proTip": "For best analysis, take 2-3 photos: one full plant view, one close-up of leaves, and one of any problem areas."
+    }
   }
 }

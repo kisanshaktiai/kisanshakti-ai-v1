@@ -99,7 +99,8 @@
       "data_refreshed": "✅ Data Refreshed",
       "latest_data": "Latest satellite data loaded",
       "refresh_failed": "❌ Refresh Failed",
-      "try_again": "Please try again"
+      "try_again": "Please try again",
+      "button": "Refresh"
     },
     "check_back": "Check back in {{days}} days",
     "no_clean": "No clean satellite observation yet",

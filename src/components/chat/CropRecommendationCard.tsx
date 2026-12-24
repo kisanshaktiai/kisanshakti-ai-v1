@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import { 
@@ -57,64 +58,30 @@ interface CropRecommendationCardProps {
 // TRANSLATIONS
 // ═══════════════════════════════════════════════════════════════════════════
 
-const LABELS: Record<string, Record<string, string>> = {
-  en: {
-    cropRecommendation: '🌱 Crop Recommendation',
-    suitability: 'Suitability',
-    sowingWindow: 'Sowing Window',
-    duration: 'Duration',
-    yield: 'Expected Yield',
-    cost: 'Estimated Cost',
-    revenue: 'Estimated Revenue',
-    waterNeed: 'Water Need',
-    whyChoose: '✅ Why Choose',
-    caution: '⚠️ Caution',
-    otherOptions: '🔄 Other Options',
-    takeSoilPhoto: '📷 Take Soil Photo for Better Accuracy',
-    confidence: 'Confidence',
-    rulesApplied: 'rules applied',
-    days: 'days',
-    perAcre: '/acre'
-  },
-  hi: {
-    cropRecommendation: '🌱 फसल सिफारिश',
-    suitability: 'अनुकूलता',
-    sowingWindow: 'बुवाई अवधि',
-    duration: 'अवधि',
-    yield: 'अपेक्षित उपज',
-    cost: 'अनुमानित लागत',
-    revenue: 'अनुमानित आय',
-    waterNeed: 'पानी की जरूरत',
-    whyChoose: '✅ क्यों चुनें',
-    caution: '⚠️ सावधानी',
-    otherOptions: '🔄 अन्य विकल्प',
-    takeSoilPhoto: '📷 बेहतर सटीकता के लिए मिट्टी की फोटो लें',
-    confidence: 'विश्वसनीयता',
-    rulesApplied: 'नियम लागू',
-    days: 'दिन',
-    perAcre: '/एकड़'
-  },
-  mr: {
-    cropRecommendation: '🌱 पीक शिफारस',
-    suitability: 'अनुकूलता',
-    sowingWindow: 'पेरणी कालावधी',
-    duration: 'कालावधी',
-    yield: 'अपेक्षित उत्पादन',
-    cost: 'अंदाजे खर्च',
-    revenue: 'अंदाजे उत्पन्न',
-    waterNeed: 'पाण्याची गरज',
-    whyChoose: '✅ का निवडावे',
-    caution: '⚠️ काळजी घ्या',
-    otherOptions: '🔄 इतर पर्याय',
-    takeSoilPhoto: '📷 अधिक अचूकतेसाठी मातीचा फोटो घ्या',
-    confidence: 'विश्वासार्हता',
-    rulesApplied: 'नियम लागू',
-    days: 'दिवस',
-    perAcre: '/एकर'
-  }
-};
+// Wording lives in the language files (chatCards.cropRec), so every language the app adds gets it.
+const LABEL_KEYS = [
+  'cropRecommendation',
+  'suitability',
+  'sowingWindow',
+  'duration',
+  'yield',
+  'cost',
+  'revenue',
+  'waterNeed',
+  'whyChoose',
+  'caution',
+  'otherOptions',
+  'takeSoilPhoto',
+  'confidence',
+  'rulesApplied',
+  'days',
+  'perAcre',
+] as const;
 
-const getLabels = (lang: string) => LABELS[lang] || LABELS.en;
+function useCardLabels(): Record<string, string> {
+  const { t } = useTranslation();
+  return Object.fromEntries(LABEL_KEYS.map((key) => [key, t(`chatCards.cropRec.${key}`)]));
+}
 
 // ═══════════════════════════════════════════════════════════════════════════
 // SINGLE CROP CARD
@@ -127,7 +94,7 @@ interface SingleCropCardProps {
 }
 
 function SingleCropCard({ crop, language, isPrimary = false }: SingleCropCardProps) {
-  const labels = getLabels(language);
+  const labels = useCardLabels();
   
   const getCropName = () => {
     if (language === 'mr') return crop.crop_name_mr;
@@ -299,7 +266,9 @@ function SingleCropCard({ crop, language, isPrimary = false }: SingleCropCardPro
 // ═══════════════════════════════════════════════════════════════════════════
 
 export function CropRecommendationCard({ result, language, onTakeSoilPhoto }: CropRecommendationCardProps) {
-  const labels = getLabels(language);
+  const labels = useCardLabels();
+  const { t } = useTranslation();
+  const noCropsText = t('chatCards.cropRec.noCrops');
   
   if (result.recommendations.length === 0) {
     return (
@@ -313,11 +282,7 @@ export function CropRecommendationCard({ result, language, onTakeSoilPhoto }: Cr
             <AlertTriangle className="h-5 w-5 text-warning" />
           </div>
           <p className="text-sm text-muted-foreground">
-            {language === 'mr'
-              ? 'या हंगामात कोणतेही पीक शिफारस करता येत नाही। कृपया स्थानिक कृषी अधिकाऱ्यांशी संपर्क साधा।'
-              : language === 'hi'
-                ? 'इस मौसम में कोई फसल अनुशंसित नहीं है। कृपया स्थानीय कृषि अधिकारी से संपर्क करें।'
-                : 'No crops recommended for this season. Please consult local agricultural officer.'}
+            {noCropsText}
           </p>
         </div>
       </motion.div>

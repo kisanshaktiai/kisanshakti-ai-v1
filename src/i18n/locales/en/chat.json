@@ -248,7 +248,12 @@
       "useHindi": "Use Hindi",
       "continueUsingApp": "You can continue using the app while downloading",
       "voiceReady": "{{language}} voice ready!",
-      "voiceReadyDesc": "{{language}} voice is now available"
+      "voiceReadyDesc": "{{language}} voice is now available",
+      "installVoice": "Install voice for this language",
+      "speakingIn": "{{language}}",
+      "voiceUnavailable": "Voice not installed on this device",
+      "preview": "Preview",
+      "stopPreview": "Stop"
     },
     "land": {
       "growing": "Growing: {{crop}}"

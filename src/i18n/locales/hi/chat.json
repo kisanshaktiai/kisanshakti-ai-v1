@@ -248,7 +248,12 @@
       "useHindi": "हिंदी इस्तेमाल करें",
       "continueUsingApp": "डाउनलोड के दौरान ऐप चलाते रह सकते हैं",
       "voiceReady": "{{language}} आवाज़ तैयार है!",
-      "voiceReadyDesc": "{{language}} आवाज़ अब उपलब्ध है"
+      "voiceReadyDesc": "{{language}} आवाज़ अब उपलब्ध है",
+      "installVoice": "इस भाषा की आवाज़ इंस्टॉल करें",
+      "speakingIn": "{{language}}",
+      "voiceUnavailable": "इस फ़ोन में यह आवाज़ इंस्टॉल नहीं है",
+      "preview": "सुनकर देखें",
+      "stopPreview": "रोकें"
     },
     "land": {
       "growing": "उगा रहे हैं: {{crop}}"

@@ -105,6 +105,8 @@
       "retry": "Try again",
       "error_title": "Could not start the app",
       "error_body": "Please close and open the app again."
-    }
+    },
+    "read_more": "Read more",
+    "read_less": "Show less"
   }
 }

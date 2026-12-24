@@ -595,3 +595,8 @@ Two links corrected (2026-11-30):
 - `VarietyDetailSheet.tsx`: two large figures with where the variety stands in this crop; type, season and area tags in the farmer's language; resistance as one line per threat with its grade in words ("unknown" rows hidden, section hidden when empty); the farmer's own state marked and listed first. Removed: the data-completeness percentage, and the seed rate and water tiles (5% and 17% of varieties have them; they showed a fixed "kg/ac" and a raw English value).
 - `schedule.json` (en, hi, mr): `schedule.variety.{pick_shortest,pick_highest,without_numbers,duration_label,yield_label,yield_unit,stands_days_*,stands_yield_*,numbers_not_available,grade_*,your_area}`.
 - Not changed: search, "my area / all varieties", the filter sheet, the add-my-variety dialog, the data.
+
+## 2026-12-24 — Forensic UI audit, batch 2: two chat cards
+
+- `CropRecommendationCard.tsx` and `DiagnosticEscalationUI.tsx`: their own en/hi/mr text tables moved, same wording, to `chatCards.cropRec.*` and `chatCards.escalation.*` in `chat-cards.json`. The "no crops this season" sentence moved too.
+- Still to do: schedule product card, voice hints and quick actions, four chat parts (recommendation cards, suggestion type selector, vision analysis card, clarification options), schedule weather alerts, mic button, community trending topics.

@@ -9,6 +9,7 @@
  */
 
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -95,52 +96,26 @@ const getCategoryColor = (category: string) => {
 // TRANSLATIONS
 // ═══════════════════════════════════════════════════════════════════════════
 
-const LABELS: Record<string, Record<string, string>> = {
-  en: {
-    possibleCauses: 'Possible Causes',
-    confidence: 'Confidence',
-    supporting: 'Supporting evidence',
-    toConfirm: 'To confirm',
-    toRuleOut: 'To rule out',
-    needMoreInfo: 'To confirm diagnosis, please provide:',
-    takePhoto: 'Take Photo',
-    photoTip: 'Photo tip',
-    severityQuestion: 'How severe is the problem?',
-    distributionQuestion: 'How is it spread?',
-    interimAdvice: 'While waiting for diagnosis:',
-    confidenceNote: 'Current confidence: {current}% | Needed for treatment: {threshold}%'
-  },
-  hi: {
-    possibleCauses: 'संभावित कारण',
-    confidence: 'विश्वास',
-    supporting: 'समर्थक साक्ष्य',
-    toConfirm: 'पुष्टि के लिए',
-    toRuleOut: 'खारिज करने के लिए',
-    needMoreInfo: 'निदान की पुष्टि के लिए कृपया दें:',
-    takePhoto: 'फोटो लें',
-    photoTip: 'फोटो टिप',
-    severityQuestion: 'समस्या कितनी गंभीर है?',
-    distributionQuestion: 'यह कैसे फैला है?',
-    interimAdvice: 'निदान की प्रतीक्षा में:',
-    confidenceNote: 'वर्तमान विश्वास: {current}% | उपचार के लिए आवश्यक: {threshold}%'
-  },
-  mr: {
-    possibleCauses: 'संभाव्य कारणे',
-    confidence: 'खात्री',
-    supporting: 'समर्थक पुरावे',
-    toConfirm: 'खात्री करण्यासाठी',
-    toRuleOut: 'वगळण्यासाठी',
-    needMoreInfo: 'निदान पूर्ण करण्यासाठी कृपया द्या:',
-    takePhoto: 'फोटो काढा',
-    photoTip: 'फोटो टिप',
-    severityQuestion: 'समस्या किती तीव्र आहे?',
-    distributionQuestion: 'हे कसे पसरले आहे?',
-    interimAdvice: 'निदानाच्या प्रतीक्षेत:',
-    confidenceNote: 'सध्याची खात्री: {current}% | उपचारासाठी आवश्यक: {threshold}%'
-  }
-};
+// Wording lives in the language files (chatCards.escalation), so every language the app adds gets it.
+const LABEL_KEYS = [
+  'possibleCauses',
+  'confidence',
+  'supporting',
+  'toConfirm',
+  'toRuleOut',
+  'needMoreInfo',
+  'takePhoto',
+  'photoTip',
+  'severityQuestion',
+  'distributionQuestion',
+  'interimAdvice',
+  'confidenceNote',
+] as const;
 
-const getLabels = (lang: string) => LABELS[lang] || LABELS.en;
+function useCardLabels(): Record<string, string> {
+  const { t } = useTranslation();
+  return Object.fromEntries(LABEL_KEYS.map((key) => [key, t(`chatCards.escalation.${key}`)]));
+}
 
 // ═══════════════════════════════════════════════════════════════════════════
 // HYPOTHESIS CARD
@@ -243,7 +218,7 @@ export function DiagnosticEscalationUI({
   onSelectOption,
   isLoading = false
 }: DiagnosticEscalationUIProps) {
-  const labels = getLabels(language);
+  const labels = useCardLabels();
   const { hypotheses, required_inputs, current_confidence, threshold_for_treatment, interim_monitoring } = escalationData;
   
   const photoInput = required_inputs.find(i => i.type === 'PHOTO');

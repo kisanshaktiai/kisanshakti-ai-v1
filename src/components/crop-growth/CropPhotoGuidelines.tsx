@@ -20,64 +20,22 @@ interface CropPhotoGuidelinesProps {
 }
 
 export function CropPhotoGuidelines({ collapsed = true, className }: CropPhotoGuidelinesProps) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
 
-  const guidelines = {
-    en: {
-      title: 'Photo Tips for Best Results',
-      tips: [
-        { icon: Sun, text: 'Take photos in natural daylight (avoid harsh shadows)', good: true },
-        { icon: Ruler, text: 'Get close to show leaf details (2-3 feet away)', good: true },
-        { icon: Leaf, text: 'Include healthy and affected plant parts', good: true },
-        { icon: Camera, text: 'Hold camera steady, avoid blurry images', good: true },
-        { icon: ImageIcon, text: 'Take multiple angles if you see issues', good: true },
-      ],
-      avoid: [
-        'Dark or nighttime photos',
-        'Blurry or shaky images',
-        'Photos from too far away',
-        'Photos with heavy shadows',
-      ],
-      proTip: 'For best analysis, take 2-3 photos: one full plant view, one close-up of leaves, and one of any problem areas.',
-    },
-    hi: {
-      title: 'सबसे अच्छे परिणामों के लिए फोटो टिप्स',
-      tips: [
-        { icon: Sun, text: 'प्राकृतिक रोशनी में फोटो लें (कड़ी छाया से बचें)', good: true },
-        { icon: Ruler, text: 'पत्तियों का विवरण दिखाने के लिए करीब जाएं (2-3 फीट)', good: true },
-        { icon: Leaf, text: 'स्वस्थ और प्रभावित पौधे के हिस्से शामिल करें', good: true },
-        { icon: Camera, text: 'कैमरा स्थिर रखें, धुंधली तस्वीरों से बचें', good: true },
-        { icon: ImageIcon, text: 'समस्या दिखे तो कई कोणों से फोटो लें', good: true },
-      ],
-      avoid: [
-        'अंधेरी या रात की तस्वीरें',
-        'धुंधली या हिली हुई तस्वीरें',
-        'बहुत दूर से ली गई तस्वीरें',
-        'गहरी छाया वाली तस्वीरें',
-      ],
-      proTip: 'सर्वोत्तम विश्लेषण के लिए 2-3 फोटो लें: एक पूर्ण पौधे का, एक पत्तियों का क्लोज-अप, और एक समस्या क्षेत्रों का।',
-    },
-    mr: {
-      title: 'उत्तम निकालासाठी फोटो टिप्स',
-      tips: [
-        { icon: Sun, text: 'नैसर्गिक प्रकाशात फोटो घ्या (तीव्र सावल्या टाळा)', good: true },
-        { icon: Ruler, text: 'पानांचे तपशील दाखवण्यासाठी जवळ जा (2-3 फूट)', good: true },
-        { icon: Leaf, text: 'निरोगी आणि प्रभावित झाडाचे भाग समाविष्ट करा', good: true },
-        { icon: Camera, text: 'कॅमेरा स्थिर धरा, धूसर प्रतिमा टाळा', good: true },
-        { icon: ImageIcon, text: 'समस्या दिसल्यास अनेक कोनातून फोटो घ्या', good: true },
-      ],
-      avoid: [
-        'अंधाऱ्या किंवा रात्रीच्या फोटो',
-        'धूसर किंवा हलणारे फोटो',
-        'खूप दूरून घेतलेले फोटो',
-        'जास्त सावल्या असलेले फोटो',
-      ],
-      proTip: 'उत्तम विश्लेषणासाठी 2-3 फोटो घ्या: एक संपूर्ण झाडाचे, एक पानांचा क्लोज-अप, आणि एक समस्या असलेल्या भागाचा।',
-    },
+  // Wording lives in the language files (cropGrowth.photoTips), so every language the app adds gets it.
+  const tips = [
+    { icon: Sun, text: t('cropGrowth.photoTips.tip1') },
+    { icon: Ruler, text: t('cropGrowth.photoTips.tip2') },
+    { icon: Leaf, text: t('cropGrowth.photoTips.tip3') },
+    { icon: Camera, text: t('cropGrowth.photoTips.tip4') },
+    { icon: ImageIcon, text: t('cropGrowth.photoTips.tip5') },
+  ];
+  const content = {
+    title: t('cropGrowth.photoTips.title'),
+    tips,
+    avoid: [1, 2, 3, 4].map((n) => t(`cropGrowth.photoTips.avoid${n}`)),
+    proTip: t('cropGrowth.photoTips.proTip'),
   };
-
-  const currentLang = (i18n.language as 'en' | 'hi' | 'mr') || 'en';
-  const content = guidelines[currentLang] || guidelines.en;
 
   return (
     <Card className={cn("border-primary/20 bg-primary/5", className)}>
@@ -108,7 +66,7 @@ export function CropPhotoGuidelines({ collapsed = true, className }: CropPhotoGu
               <div className="pt-2 border-t border-border/50">
                 <p className="text-xs font-medium text-muted-foreground mb-2 flex items-center gap-1">
                   <XCircle className="h-3 w-3 text-destructive" />
-                  {currentLang === 'hi' ? 'बचें:' : currentLang === 'mr' ? 'टाळा:' : 'Avoid:'}
+                  {t('cropGrowth.photoTips.avoidLabel')}
                 </p>
                 <div className="flex flex-wrap gap-1.5">
                   {content.avoid.map((item, idx) => (

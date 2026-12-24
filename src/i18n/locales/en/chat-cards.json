@@ -153,6 +153,39 @@
       "whatAsk": "What is happening",
       "whyAsk": "Why it is happening",
       "howAsk": "What to do"
+    },
+    "cropRec": {
+      "cropRecommendation": "🌱 Crop Recommendation",
+      "suitability": "Suitability",
+      "sowingWindow": "Sowing Window",
+      "duration": "Duration",
+      "yield": "Expected Yield",
+      "cost": "Estimated Cost",
+      "revenue": "Estimated Revenue",
+      "waterNeed": "Water Need",
+      "whyChoose": "✅ Why Choose",
+      "caution": "⚠️ Caution",
+      "otherOptions": "🔄 Other Options",
+      "takeSoilPhoto": "📷 Take Soil Photo for Better Accuracy",
+      "confidence": "Confidence",
+      "rulesApplied": "rules applied",
+      "days": "days",
+      "perAcre": "/acre",
+      "noCrops": "No crops recommended for this season. Please consult local agricultural officer."
+    },
+    "escalation": {
+      "possibleCauses": "Possible Causes",
+      "confidence": "Confidence",
+      "supporting": "Supporting evidence",
+      "toConfirm": "To confirm",
+      "toRuleOut": "To rule out",
+      "needMoreInfo": "To confirm diagnosis, please provide:",
+      "takePhoto": "Take Photo",
+      "photoTip": "Photo tip",
+      "severityQuestion": "How severe is the problem?",
+      "distributionQuestion": "How is it spread?",
+      "interimAdvice": "While waiting for diagnosis:",
+      "confidenceNote": "Current confidence: {current}% | Needed for treatment: {threshold}%"
     }
   }
 }
