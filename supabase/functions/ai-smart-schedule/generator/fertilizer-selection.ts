@@ -47,6 +47,8 @@
 export interface FertilizerRow {
   id: string;
   region_code?: string | null;
+  /** The agricultural university that published the row; null when written for the whole region. */
+  university_code?: string | null;
   soil_fertility_class?: string | null;
   cultivation_context?: string | null;
   [key: string]: unknown;
@@ -54,6 +56,8 @@ export interface FertilizerRow {
 
 export interface FertilizerSelectionContext {
   regionCode: string | null;
+  /** The agricultural university responsible for the land's district, or null when not known. */
+  universityCode?: string | null;
   /** Raw fertility class from the latest soil test, or null when there is no test. */
   soilFertilityClass: string | null;
   /** The farmer's method lineage: selected method, stage-clock method, parent methods. */
@@ -82,6 +86,8 @@ export interface FertilizerSelection<R extends FertilizerRow> {
   basis: FertilizerBasis;
   gaps: string[];
 }
+
+import { universityTier } from "../db/university-scope.ts";
 
 const norm = (v: unknown) => String(v ?? "").trim().toLowerCase();
 const words = (v: unknown) => norm(v).replace(/[_\-/]+/g, " ").replace(/\s+/g, " ").trim();
@@ -206,16 +212,25 @@ export function selectFertilizerRow<R extends FertilizerRow>(
     (sowingClass ? (c.sowingClasses.includes(sowingClass) ? 16 : c.sowingClasses.length ? 0 : 8) : (c.sowingClasses.length ? 0 : 16)) +
     (c.verdict === "match" ? 4 : 0) +
     (norm(c.row.region_code) ? 2 : 0) +
+    // 2026-12-24: among rows that fit the land's context equally, the land's own agricultural
+    // university's row first, then a row written for the whole state, then another university's.
+    // Below every context level above, so a programme of the wrong water regime, season or
+    // variety is never preferred because of who published it.
+    (universityTier(c.row, ctx.universityCode) === "own" ? 0.5 : universityTier(c.row, ctx.universityCode) === "shared" ? 0.25 : 0) +
     // With no class match, prefer the row with no class or the general (medium) row over a
     // low/high-specific row: a class-specific dose is never the default.
     (!c.rowClass || c.rowClass === "medium" ? 1 : 0);
   const ordered = [...candidates].sort((a, b) => rank(b) - rank(a) || String(a.row.id).localeCompare(String(b.row.id)));
   const best = ordered[0];
   const tied = ordered.filter((c) => rank(c) === rank(best));
+  // Rows that fit the land's context equally, whoever published them (the university level is the
+  // fraction of the rank): the two checks below are about the context, so the publisher of a row
+  // never settles an unknown water regime or season.
+  const contextTied = ordered.filter((c) => Math.floor(rank(c)) === Math.floor(rank(best)));
   // Regime unknown and the best rows are written for different regimes: the dose is not guessed.
-  if (!regime && new Set(tied.map((c) => [...c.regimes].sort().join("+"))).size > 1) return null;
+  if (!regime && new Set(contextTied.map((c) => [...c.regimes].sort().join("+"))).size > 1) return null;
   // The same for the season: not known, and the best rows are written for different seasons.
-  if (!season && new Set(tied.map((c) => [...c.seasons].sort().join("+"))).size > 1) return null;
+  if (!season && new Set(contextTied.map((c) => [...c.seasons].sort().join("+"))).size > 1) return null;
 
   const gaps: string[] = [];
   if (regime && best.regimes.length && !best.regimes.includes(regime))

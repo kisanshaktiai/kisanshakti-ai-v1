@@ -71,6 +71,7 @@ import {
 } from "./db/resolve-inputs.ts";
 import { generateBaseline, GENERATOR_VERSION, toDas, computeTransplantOffset } from "./generator/baseline-generator.ts";
 import { composeFarmerText, COMPOSER_VERSION, type TaskFacts } from "./generator/compose-farmer-text.ts";
+import { expectedHarvestDay } from "./generator/field-dose.ts";
 import { loadVarietyProfile, composerVarietyView } from "./db/variety-profile.ts";
 import { consolidateByStage } from "./generator/stage-work-plan.ts";
 import { applyRuleStageOffsets, biologicalStageOrder, sequenceTasks } from "./generator/stage-sequence.ts";
@@ -770,7 +771,13 @@ serve(async (req) => {
 
     const sow = new Date(inputs.sowingDate);
     const durationDays = baseline.totals.duration_days;
-    const harvestDateStr = durationDays ? new Date(sow.getTime() + durationDays * 86400000).toISOString().split("T")[0] : null;
+    // 2026-12-24: without a verified variety duration the schedule was saved with no expected
+    // harvest date, although it carries a harvest card placed on the crop's own harvest stage.
+    // The schedule's expected harvest date is then that card's day (the same date the farmer sees),
+    // and the gap says where it came from. total_duration_days stays the verified duration only.
+    const harvestCardDay = expectedHarvestDay(durationDays, baseline.tasks);
+    if (!durationDays && harvestCardDay != null) baseline.gaps.push("expected_harvest_date_from_harvest_stage_variety_duration_unverified");
+    const harvestDateStr = harvestCardDay != null ? new Date(sow.getTime() + harvestCardDay * 86400000).toISOString().split("T")[0] : null;
     const narratedIdx = new Set(narration.appliedIndices);
     const tasksToPersist = baseline.tasks.map((t, idx) => ({
       farmer_id: farmerId, tenant_id: tenantId,

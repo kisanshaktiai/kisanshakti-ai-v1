@@ -74,6 +74,8 @@ export interface ResolvedInputs {
   state: string | null;
   district: string | null;
   regionCode: string | null;
+  /** The agricultural university responsible for the land's district (v_land_region.university_code); null when not known. */
+  universityCode?: string | null;
   soilFertilityClass: string | null;
   soilTestId: string | null;
   /** The land's water regime from lands.water_source -> water_sources.is_irrigated; null when not known. */
@@ -441,15 +443,23 @@ export async function resolveInputs(
   // NOT used: the live table is (id, district_id, zone_id) with zero rows — a different,
   // unpopulated concept.
   let regionCode: string | null = null;
+  // 2026-12-24: the land's own agricultural university (its district's, from
+  // district_agri_university through the same view). select("*") so the read is the same before
+  // and after the view carries the column.
+  let universityCode: string | null = null;
   {
     const { data: reg } = await supabase
       .from("v_land_region")
-      .select("region_code, state_code")
+      .select("*")
       .eq("land_id", params.landId)
       .maybeSingle();
     if (reg?.region_code) {
       regionCode = String(reg.region_code);
       provenance.region = { table: "v_land_region", source: `state_code:${reg.state_code ?? ""}` };
+    }
+    if (reg?.university_code) {
+      universityCode = String(reg.university_code);
+      provenance.university = { table: "v_land_region", source: `university_code:${universityCode}` };
     }
   }
   if (!regionCode) gaps.push("region_code_unresolved");
@@ -474,12 +484,12 @@ export async function resolveInputs(
   if (cropCode) {
     const { data: windows } = await supabase
       .from("crop_sowing_window")
-      .select("id, cultivation_method, region_code, season, window_class, water_regime, window_event, start_month, start_day, end_month, end_day")
+      .select("*")
       .ilike("crop_code", cropCode)
       .eq("review_status", "approved")
       .eq("is_active", true);
     sowingWindow = classifySowingWindow((windows || []) as SowingWindowRow[], {
-      regionCode, waterRegime, sowingDate, transplantDate,
+      regionCode, universityCode, waterRegime, sowingDate, transplantDate,
       methodCodes: [cultivationMethod, stageClockMethod].filter((m): m is string => !!m && m !== AMBIGUOUS_CULTIVATION_METHOD),
     });
     gaps.push(...sowingWindow.gaps);
@@ -502,6 +512,7 @@ export async function resolveInputs(
     state: (land?.state as string) || null,
     district: (land?.district as string) || null,
     regionCode,
+    universityCode,
     soilFertilityClass,
     soilTestId,
     waterRegime,

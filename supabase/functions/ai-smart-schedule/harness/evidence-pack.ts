@@ -1,4 +1,10 @@
 // CHANGE LOG
+// 2026-12-24 — THE BASELINE'S APPROVAL GATE ALSO HOLDS HERE. The baseline does not schedule a dated
+//   plant-protection rule, or a rule carrying a chemical class or a dose, until an expert approved
+//   it (gap rule_blocked_pending_expert_approval). The same rule came back here as a candidate and
+//   was planned as a card: the plan said "blocked" and showed the text. Such a dated rule
+//   (trigger_class CONTEXT_SCHEDULE) is no longer a candidate. Observation rules are unaffected:
+//   they are watch items, never dated cards.
 // 2026-12-24 — TWO BASELINE GATES NOW ALSO HOLD FOR RULE CANDIDATES (replay: wheat schedule 139b5ceb).
 //   (1) ONE DOSE AUTHORITY. The baseline does not turn a nutrition rule into a card when an approved
 //       fertilizer programme is on the calendar, but the same rule came back here as a candidate and
@@ -39,9 +45,10 @@ import { buildWatchBrief, type WatchBrief } from "../generator/monitoring-safety
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.57.2";
 import type { ResolvedInputs } from "../db/resolve-inputs.ts";
 import { toDas, computeTransplantOffset, type BaselineTask } from "../generator/baseline-generator.ts";
-import { getDiagnosticCodes, type StageRow, type Provenance } from "../db/agronomy-repo.ts";
+import { getDiagnosticCodes, scopeRulesToUniversity, type StageRow, type Provenance } from "../db/agronomy-repo.ts";
 import { isConditionalNutrientRule, isTransplantClockWording, stagesUseTransplantClock } from "../generator/agronomy-scientific-contract.ts";
 import { resolveRuleTiming } from "../generator/rule-timing.ts";
+import { fieldDose, saysPerAcre } from "../generator/field-dose.ts";
 
 export type CandidateDomain =
   | "LAND_PREPARATION" | "SEED_TREATMENT" | "PLANTING" | "NUTRIENT" | "MICRONUTRIENT"
@@ -167,6 +174,15 @@ export function placeRuleCandidate(
   return { stage: hit.stage, das: timing.das ?? hit.das, gap: timing.gap };
 }
 
+const PROTECTION_CATEGORIES = new Set(["pest", "disease", "weed", "ipm", "proactive_pest", "proactive_monitoring"]);
+/** A dated rule the baseline would block: plant protection, or a chemical class or dose, not yet expert-approved. */
+export function datedRuleNeedsApproval(rule: Record<string, unknown>): boolean {
+  if (String(rule.trigger_class ?? "") !== "CONTEXT_SCHEDULE") return false;
+  const isProtection = PROTECTION_CATEGORIES.has(norm(rule.category));
+  const isSynthetic = Boolean(String(rule.chemical_class ?? "").trim()) || Boolean(rule.dosage_per_acre);
+  return (isProtection || isSynthetic) && rule.expert_approved !== true;
+}
+
 /** True when the baseline already carries the approved fertilizer programme (its split cards are
  *  the only ones that record a dose basis). */
 export function baselineCarriesFertilizerProgramme(existingTasks: BaselineTask[]): boolean {
@@ -223,7 +239,7 @@ function policyAllows(rule: Record<string, unknown>, domain: CandidateDomain, in
 }
 
 /** Farmer-readable steps composed ONLY from the rule row's own fields. Narration translates; nothing is derived. */
-function farmerInstructions(rule: Record<string, unknown>, status: CandidateStatus): string[] {
+function farmerInstructions(rule: Record<string, unknown>, status: CandidateStatus, areaAcres: number | null = null): string[] {
   const out: string[] = [];
   const condition = String(rule.condition_code ?? "").trim();
   const etl = String(rule.etl_threshold ?? "").trim();
@@ -232,7 +248,10 @@ function farmerInstructions(rule: Record<string, unknown>, status: CandidateStat
   const what = [rule.active_ingredient, rule.treatment_type].map((v) => String(v ?? "").trim()).filter(Boolean).join(" — ");
   const dose = String(rule.dosage_per_acre ?? "").trim();
   const method = String(rule.application_method ?? "").trim();
-  if (what || dose || method) out.push(`Apply: ${[what, dose ? `${dose} per acre` : "", method ? `by ${method}` : ""].filter(Boolean).join(", ")}.`);
+  if (what || dose || method) out.push(`Apply: ${[what, dose ? (saysPerAcre(dose) ? dose : `${dose} per acre`) : "", method ? `by ${method}` : ""].filter(Boolean).join(", ")}.`);
+  // 2026-12-24: the same dose worked out for the farmer's own field, when it is one plain quantity per acre.
+  const forField = fieldDose(rule.dosage_per_acre, rule.water_volume_per_acre, areaAcres);
+  if (forField.line) out.push(forField.line);
   if (rule.phi_days != null && String(rule.phi_days).trim() !== "") out.push(`Wait ${rule.phi_days} days after this application before harvest.`);
   return out;
 }
@@ -243,7 +262,7 @@ const watchBrief = (rule: Record<string, unknown>): WatchBrief => buildWatchBrie
 
 /** Offset that mapped this stage's das_min onto the schedule clock (0 for sowing-clock stages). */
 const transplantOffsetOf = (stage: StageRow, das: number) => (stage.das_min != null ? das - Number(stage.das_min) : 0);
-function ruleTask(rule: Record<string, unknown>, stage: StageRow, das: number, domain: CandidateDomain, status: CandidateStatus): BaselineTask {
+function ruleTask(rule: Record<string, unknown>, stage: StageRow, das: number, domain: CandidateDomain, status: CandidateStatus, areaAcres: number | null = null): BaselineTask {
   const ruleId = String(rule.rule_id);
   const condition = String(rule.condition_code ?? "").trim();
   const trigger = String(rule.trigger_class ?? "").trim();
@@ -279,7 +298,7 @@ function ruleTask(rule: Record<string, unknown>, stage: StageRow, das: number, d
     rule_ids: [ruleId],
     confidence: rule.confidence_score != null ? Number(rule.confidence_score) : null,
     source_refs: [{ table: "decision_rules", row_id: ruleId, source: rule.scientific_source != null ? String(rule.scientific_source) : null, authority: rule.icar_package != null ? String(rule.icar_package) : rule.university_source != null ? String(rule.university_source) : null, confidence: rule.confidence_score != null ? Number(rule.confidence_score) : null }],
-    instructions: farmerInstructions(rule, status),
+    instructions: farmerInstructions(rule, status, areaAcres),
     precautions: Array.isArray(rule.contraindications) ? rule.contraindications.map(String).filter(Boolean) : [],
     technical_details: technical,
     resources: {
@@ -311,7 +330,7 @@ export async function buildAgronomicEvidencePack(supabase: SupabaseClient, input
   const programmePresent = baselineCarriesFertilizerProgramme(existingTasks);
 
   const ruleQuery = await supabase.from("decision_rules")
-    .select("rule_id,category,action_type,treatment_type,trigger_class,stage_applicable,condition_code,etl_threshold,etl_value_min,etl_value_max,etl_unit_type,active_ingredient,chemical_class,dosage_per_acre,application_method,phi_days,action_text,scientific_source,icar_package,university_source,confidence_score,priority,expert_approved,data_authority_rank,regulatory_status,verification_status,variety_applicable,cultivation_method_applicable,region_code,soil_type_applicable,climate_zone_applicable,weather_dependency,total_cost_estimated,organic_alternative,sequence_after,prerequisite_rule_ids,enables_rule_ids,blocks_rule_ids,mutually_exclusive_with,requires_field_action,canonical_status,is_safety_block,is_farmer_servable,schedule_role,is_programme_dose,crop_age_days_min,crop_age_days_max")
+    .select("rule_id,category,action_type,treatment_type,trigger_class,stage_applicable,condition_code,etl_threshold,etl_value_min,etl_value_max,etl_unit_type,active_ingredient,chemical_class,dosage_per_acre,water_volume_per_acre,application_method,phi_days,action_text,scientific_source,icar_package,university_source,confidence_score,priority,expert_approved,data_authority_rank,regulatory_status,verification_status,variety_applicable,cultivation_method_applicable,region_code,soil_type_applicable,climate_zone_applicable,weather_dependency,total_cost_estimated,organic_alternative,sequence_after,prerequisite_rule_ids,enables_rule_ids,blocks_rule_ids,mutually_exclusive_with,requires_field_action,canonical_status,is_safety_block,is_farmer_servable,schedule_role,is_programme_dose,crop_age_days_min,crop_age_days_max,expert_approved,chemical_class")
     .eq("is_active", true)
     .in("trigger_class", ["CONTEXT_SCHEDULE", "OBSERVATION"])
     .in("category", ["nutrition", "organic", "weed", "pest", "disease", "irrigation", "management", "physiology", "proactive_pest", "proactive_irrigation", "proactive_monitoring"])
@@ -325,12 +344,16 @@ export async function buildAgronomicEvidencePack(supabase: SupabaseClient, input
   // dose — the same predicate the baseline uses, with the observation catalog's diagnostic flag.
   const diagnosticCodes = await getDiagnosticCodes(supabase, rows.map((r) => String(r.condition_code ?? "")));
   const isDiagnosticCode = (code: string) => diagnosticCodes?.has(code) === true;
-  const filtered = rows
+  const applicable = rows
     .filter((r) => !r.is_safety_block && r.is_farmer_servable !== false)
     .filter((r) => !["invalid", "blocked", "deprecated"].includes(norm(r.canonical_status)))
     .filter((r) => varietyApplies(r.variety_applicable, inputs.varietyName))
     .filter((r) => methodApplies(r.cultivation_method_applicable, inputs))
-    .filter((r) => regionApplies(r.region_code, inputs.regionCode))
+    .filter((r) => regionApplies(r.region_code, inputs.regionCode));
+  // 2026-12-24: the land's own university first (same rule as the baseline's field-action rules).
+  const universityScope = await scopeRulesToUniversity(supabase, inputs.cropCode ?? "", inputs.universityCode, applicable);
+  for (const s of universityScope.superseded) gaps.push(`evidence_rules_of_own_university_used:${inputs.universityCode}:${s.practice}:${s.count}`);
+  const filtered = (universityScope.rows as Array<Record<string, unknown>>)
     .filter((r) => policyAllows(r, classifyRuleDomain(r.category) ?? "MANAGEMENT", inputs))
     .filter((r) => {
       const type = norm(r.action_type);
@@ -340,6 +363,8 @@ export async function buildAgronomicEvidencePack(supabase: SupabaseClient, input
     // 2026-12-24: one dose authority — with the fertilizer programme on the calendar, a rule that
     // states the same standard N-P-K soil dose is not a second card (the baseline records the gap).
     .filter((r) => !(programmePresent && r.is_programme_dose === true))
+    // 2026-12-24: same approval gate as the baseline for a rule that would become a dated card.
+    .filter((r) => !datedRuleNeedsApproval(r))
     // 2026-11-13: a rule worded on the transplanting clock is not dated in a method without one.
     .filter((r) => {
       if (transplantClock || !isTransplantClockWording(r.action_text)) return true;
@@ -363,7 +388,7 @@ export async function buildAgronomicEvidencePack(supabase: SupabaseClient, input
     if (conditionalNutrient) gaps.push(`conditional_nutrient_requires_observation:${String(rule.rule_id)}`);
     const status = conditionalNutrient ? "CONDITIONAL" : statusForRule(rule.trigger_class, rule.action_type);
     const materializable = status !== "MONITOR" && status !== "CONDITIONAL" && rule.requires_field_action !== false;
-    const task = ruleTask(rule, matched.stage, matched.das, domain, status);
+    const task = ruleTask(rule, matched.stage, matched.das, domain, status, inputs.landAreaAcres ?? null);
     const id = `rule_${String(rule.rule_id).replace(/[^a-zA-Z0-9_]+/g, "_")}`;
     candidates.push({
       id, task, kind: "RULE_ACTION", domain, required: false,

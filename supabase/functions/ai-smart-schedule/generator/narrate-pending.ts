@@ -1,4 +1,10 @@
 // CHANGE LOG
+// 2026-12-24 (2) — THE SWEEP STOPS RETRYING A CARD THAT CANNOT PASS. The 10-minute sweep takes the
+//   oldest pending schedules first and had no limit: one schedule was attempted 3,471 times in 24
+//   days, and with as many stuck schedules as the sweep takes per run, a newer schedule would never
+//   be reached. After MAX_SWEEP_ATTEMPTS attempts a schedule's narration is marked STALLED (the
+//   sweep reads only PENDING), with the gate that rejected it in `reason`. Its untranslated cards
+//   stay marked as pending translation for the app; a farmer-initiated narrate still works.
 // 2026-12-24 — each pending task is narrated with its own product names (resources.product_equivalents)
 //   as fact_terms, so a fertilizer card that is mostly a product label can pass the language gate
 //   (generator/narrate.ts, same date).
@@ -26,6 +32,8 @@ const BATCH = 10;                 // tasks per LLM round trip (narrate.ts chunks
 const PERSIST_RESERVE_MS = 6_000; // headroom for the last update + log
 const MIN_BATCH_BUDGET_MS = 12_000;
 const DEFAULT_SWEEP_LIMIT = 5;
+/** Attempts after which the periodic sweep leaves a schedule alone (2 hours at the 10-minute sweep). */
+export const MAX_SWEEP_ATTEMPTS = 12;
 const MAX_SWEEP_LIMIT = 10;
 
 export interface NarratePendingOptions {
@@ -157,9 +165,10 @@ async function recordProgress(
   const prev = (sched.generation_params ?? {}) as Record<string, unknown>;
   const prevN = (prev.narration ?? {}) as Record<string, unknown>;
   const attempts = Number(prevN.attempts ?? 0) + 1;
+  const stalled = stillPending > 0 && attempts >= MAX_SWEEP_ATTEMPTS;
   const narration = {
     ...prevN,
-    status: stillPending === 0 ? "COMPLETE" : "PENDING",
+    status: stillPending === 0 ? "COMPLETE" : stalled ? "STALLED" : "PENDING",
     applied: stillPending === 0,
     narrated_count: total - stillPending,
     total_count: total,

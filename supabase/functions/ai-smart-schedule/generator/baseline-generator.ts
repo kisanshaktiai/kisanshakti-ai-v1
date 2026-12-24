@@ -1,4 +1,14 @@
 // CHANGE LOG
+// 2026-12-24 — REGIONAL IRRIGATION AUTHORITY (replay: wheat, Maharashtra, schedule 8b14bdc6). The
+//   irrigation events came from the crop-wide guideline rows (national source, no region), while the
+//   farmer's own state university rules for the same crop were only folded in as extra lines: the
+//   plan showed waterings on day 0 and day 10 that the state package does not list, and a card dated
+//   day 25 whose own line said "30 to 35 days". When the farmer's region has irrigation rules for
+//   the crop (decision_rules.region_code = the land's region, category irrigation), those rules are
+//   the irrigation events and the crop-wide EVENT rows are not placed. Withdrawal rows (stop
+//   irrigation before harvest) are kept. A region without such rules is unchanged.
+// 2026-12-24 — the sowing card is filed under the stage that holds day 0 (stageHoldingDayZero), not
+//   under land preparation.
 // 2026-09-07 — validator receives each stage's sowing-axis das_min so graph-declared pre-season stages
 //   (negative das) are admitted from the SSOT rather than rejected (V3).
 // 2026-09-05 — v1.6.0 fertilizer completeness (verified against live schedule 6d95e1a4: the basal
@@ -84,6 +94,7 @@
 //   valid DAS range, max 200 events per guideline row) — a 0-interval DB row looped forever
 //   and exhausted the edge worker memory.
 
+import { fieldDose } from "./field-dose.ts";
 import { establishmentDescription } from "./establishment-text.ts";
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.57.2";
 import type { ResolvedInputs } from "../db/resolve-inputs.ts";
@@ -97,6 +108,7 @@ import {
   regionalStageScope,
   getIrrigationGuidelines,
   getFieldActionRules,
+  scopeRulesToUniversity,
   getDiagnosticCodes,
   getObservationRules,
   getVarietyDuration,
@@ -119,6 +131,23 @@ const CANONICAL_TASK_TYPES = new Set([
 ]);
 
 /** Loads public.task_type_map once per generation. DB is the only taxonomy author. */
+/** The stage that holds day 0; of several, the one that starts latest (first listed on a tie). */
+export function stageHoldingDayZero<T>(rows: Array<{ stage: T; from: number | null; to: number | null }>): T | null {
+  let best: { stage: T; from: number } | null = null;
+  for (const r of rows) {
+    if (r.from == null || r.from > 0 || (r.to != null && r.to < 0)) continue;
+    if (!best || r.from > best.from) best = { stage: r.stage, from: r.from };
+  }
+  return best?.stage ?? null;
+}
+
+/** Irrigation rules written for the farmer's own region (never the crop-wide ones). */
+export function regionalIrrigationRules(rules: Array<{ rule_id: string; category: string | null; region_code?: string | null }>, regionCode: string | null): string[] {
+  const region = String(regionCode ?? "").trim();
+  if (!region) return [];
+  return rules.filter((r) => String(r.category ?? "").toLowerCase() === "irrigation" && String(r.region_code ?? "").trim() === region).map((r) => r.rule_id);
+}
+
 async function loadTaskTypeMap(supabase: SupabaseClient): Promise<Map<string, string>> {
   const { data } = await supabase.from("task_type_map").select("raw_value, canonical").limit(2000);
   const map = new Map<string, string>();
@@ -446,7 +475,10 @@ export async function generateBaseline(
   }
 
   if (stages.length) {
-    const sowStage = stages.find((s) => (das0(s, s.das_min) ?? 0) <= 0) || stages[0] || null;
+    // 2026-12-24: the sowing card belongs to the stage that holds day 0 and starts latest. The old
+    // pick was the first stage starting on or before day 0, which is land preparation (-180 to -15)
+    // on any crop that has pre-sowing stages, so the gate reported "day 0 not in -180--15".
+    const sowStage = stageHoldingDayZero(stages.map((s) => ({ stage: s, from: das0(s, s.das_min), to: das0(s, s.das_max) }))) || stages[0] || null;
     // 2026-09-03: seed.rationale is a DERIVATION string ("150 plants/m2 x 18.0 g TGW,
     // corrected for 90% germination, 98% purity …") — audit evidence, not farmer text.
     // The farmer line is built from the same DB numbers in plain words.
@@ -512,7 +544,7 @@ export async function generateBaseline(
 
 
   // ── Fertilizer split tasks ─────────────────────────────────────────────────
-  const fert = await getFertilizerPlan(supabase, inputs.cropCode, inputs.regionCode, inputs.soilFertilityClass, [inputs.cultivationMethod, inputs.stageClockMethod].filter(Boolean) as string[], inputs.cropCycle ?? null, inputs.waterRegime ?? null, inputs.sowingClass ?? null, inputs.sowingSeason ?? null, inputs.varietyId ?? null);
+  const fert = await getFertilizerPlan(supabase, inputs.cropCode, inputs.regionCode, inputs.soilFertilityClass, [inputs.cultivationMethod, inputs.stageClockMethod].filter(Boolean) as string[], inputs.cropCycle ?? null, inputs.waterRegime ?? null, inputs.sowingClass ?? null, inputs.sowingSeason ?? null, inputs.varietyId ?? null, inputs.universityCode ?? null);
   coverage.fertilizer = !!fert && fert.splits.length > 0;
   // Clock-origin names of this crop (DB) and the establishment stage of THIS graph: the stage at
   // day 0 of the schedule clock. Used only to re-anchor a split written against another method's
@@ -669,14 +701,22 @@ export async function generateBaseline(
   // and stamped the whole-stage water total on every one of them. The baseline now emits
   // one recurring task per window; the nightly reconciler turns it into real events from
   // weather / soil water state.
+  // 2026-12-24: the field-action rules are read here (they were read just below) so the irrigation
+  // section can see whether the farmer's region has its own irrigation rules.
+  const ruleScope = await scopeRulesToUniversity(supabase, inputs.cropCode, inputs.universityCode, await getFieldActionRules(supabase, inputs.cropCode, inputs.regionCode, applicMethods));
+  const rules = ruleScope.rows;
+  for (const s of ruleScope.superseded) gaps.push(`rules_of_own_university_used:${inputs.universityCode}:${s.practice}:${s.count}_rules_of_other_universities_not_placed`);
+  const regionalIrrigationRuleIds = regionalIrrigationRules(rules, inputs.regionCode);
+  let supersededGuidelineRows = 0;
   const irrigation = await getIrrigationGuidelines(supabase, inputs.cropCode, inputs.varietyId, stages.map((s) => s.id));
-  coverage.irrigation = irrigation.length > 0;
-  if (!irrigation.length) gaps.push("crop_baseline_guidelines_v2_no_irrigation_rows");
+  coverage.irrigation = irrigation.length > 0 || regionalIrrigationRuleIds.length > 0;
+  if (!irrigation.length && !regionalIrrigationRuleIds.length) gaps.push("crop_baseline_guidelines_v2_no_irrigation_rows");
   let waterMm = 0;
   /** One irrigation task per window start; overlapping rows keep the narrowest window. */
   const irrigationByStart = new Map<number, { task: BaselineTask; width: number }>();
   let irrigationOverlap = false;
   for (const g of irrigation) {
+    if (regionalIrrigationRuleIds.length && Number(g.intervalDays) >= 1) { supersededGuidelineRows++; continue; }
     if (g.waterMm != null) waterMm += g.waterMm;
     if (g.dasStart == null || g.dasEnd == null) continue;
     if (!Number.isFinite(g.dasStart) || !Number.isFinite(g.dasEnd) || g.dasEnd < g.dasStart) {
@@ -803,11 +843,11 @@ export async function generateBaseline(
     }
   }
   if (irrigationOverlap) gaps.push("irrigation_windows_overlapping");
+  if (supersededGuidelineRows) gaps.push(`irrigation_events_from_regional_rules:${inputs.regionCode}:${regionalIrrigationRuleIds.length}_rules:${supersededGuidelineRows}_crop_wide_rows_not_placed`);
   for (const { task } of irrigationByStart.values()) tasks.push(task);
 
 
   // ── Field-action rules (scouting, protection, operations) ──────────────────
-  const rules = await getFieldActionRules(supabase, inputs.cropCode, inputs.regionCode, applicMethods);
   const banned = await getBannedChemicals(supabase);
   const taskTypeMap = await loadTaskTypeMap(supabase);
   coverage.field_actions = rules.length > 0;
@@ -920,6 +960,13 @@ export async function generateBaseline(
       if (rule.phi_days != null) ruleTechnical.push(`PHI: ${rule.phi_days} days`);
       if (rule.scientific_source) ruleTechnical.push(`Source: ${rule.scientific_source}`);
       const ruleInstructions: string[] = [];
+      // 2026-12-24: the rule's per-acre dose worked out for this field (never under an organic
+      // substitution, where the chemical dose is not the applied dose).
+      if (!policyActionText) {
+        const forField = fieldDose(rule.dosage_per_acre, rule.water_volume_per_acre, areaAcres);
+        if (forField.line) ruleInstructions.push(forField.line);
+        else if (forField.gap && !gaps.includes(forField.gap)) gaps.push(forField.gap);
+      }
       const rulePrecautions: string[] = Array.isArray(rule.contraindications)
         ? (rule.contraindications as unknown[]).map((c) => String(c)).filter(Boolean)
         : [];
@@ -986,7 +1033,7 @@ export async function generateBaseline(
       .slice(0, MAX_SCOUT_RULE_IDS)
       .map((r) => r.id);
 
-  const observationRules = await getObservationRules(supabase, inputs.cropCode, inputs.regionCode, applicMethods);
+  const observationRules = (await scopeRulesToUniversity(supabase, inputs.cropCode, inputs.universityCode, await getObservationRules(supabase, inputs.cropCode, inputs.regionCode, applicMethods))).rows;
   coverage.monitoring = false;
   if (observationRules.length) {
     const ruleById = new Map(observationRules.map((r) => [r.rule_id, r]));
