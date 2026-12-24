@@ -9144,6 +9144,7 @@ export type Database = {
           source_locator: string
           start_day: number
           start_month: number
+          university_code: string | null
           updated_at: string
           water_regime: string
           window_class: string
@@ -9168,6 +9169,7 @@ export type Database = {
           source_locator: string
           start_day: number
           start_month: number
+          university_code?: string | null
           updated_at?: string
           water_regime?: string
           window_class: string
@@ -9191,6 +9193,7 @@ export type Database = {
           source_locator?: string
           start_day?: number
           start_month?: number
+          university_code?: string | null
           updated_at?: string
           water_regime?: string
           window_class?: string
@@ -9238,6 +9241,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "v_sources_currency_due"
             referencedColumns: ["source_code"]
+          },
+          {
+            foreignKeyName: "crop_sowing_window_university_code_fkey"
+            columns: ["university_code"]
+            isOneToOne: false
+            referencedRelation: "agri_university"
+            referencedColumns: ["university_code"]
           },
         ]
       }
@@ -9880,6 +9890,7 @@ export type Database = {
           source_locator: string
           stage_present: boolean
           stage_uuid: string
+          university_code: string | null
           updated_at: string
           water_regime: string
           window_class: string | null
@@ -9907,6 +9918,7 @@ export type Database = {
           source_locator: string
           stage_present?: boolean
           stage_uuid: string
+          university_code?: string | null
           updated_at?: string
           water_regime?: string
           window_class?: string | null
@@ -9933,6 +9945,7 @@ export type Database = {
           source_locator?: string
           stage_present?: boolean
           stage_uuid?: string
+          university_code?: string | null
           updated_at?: string
           water_regime?: string
           window_class?: string | null
@@ -9993,6 +10006,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "v_crop_stage_master_null_method"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crop_stage_regional_window_university_code_fkey"
+            columns: ["university_code"]
+            isOneToOne: false
+            referencedRelation: "agri_university"
+            referencedColumns: ["university_code"]
           },
         ]
       }
@@ -12141,6 +12161,7 @@ export type Database = {
           trigger_class: string
           triggers_rule_ids: string[] | null
           uncertainty_handling_mode: string | null
+          university_code: string | null
           university_source: string | null
           updated_at: string | null
           validation_trials: number | null
@@ -12330,6 +12351,7 @@ export type Database = {
           trigger_class?: string
           triggers_rule_ids?: string[] | null
           uncertainty_handling_mode?: string | null
+          university_code?: string | null
           university_source?: string | null
           updated_at?: string | null
           validation_trials?: number | null
@@ -12518,6 +12540,7 @@ export type Database = {
           trigger_class?: string
           triggers_rule_ids?: string[] | null
           uncertainty_handling_mode?: string | null
+          university_code?: string | null
           university_source?: string | null
           updated_at?: string | null
           validation_trials?: number | null
@@ -12565,6 +12588,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "pest_master"
             referencedColumns: ["pest_code"]
+          },
+          {
+            foreignKeyName: "decision_rules_university_code_fkey"
+            columns: ["university_code"]
+            isOneToOne: false
+            referencedRelation: "agri_university"
+            referencedColumns: ["university_code"]
           },
           {
             foreignKeyName: "fk_decision_rules_condition_code"
@@ -16778,6 +16808,7 @@ export type Database = {
           soil_fertility_class: string
           source: string
           split_schedule: string | null
+          university_code: string | null
           variety_id: string | null
         }
         ComputedFields: never
@@ -16798,6 +16829,7 @@ export type Database = {
           soil_fertility_class?: string
           source: string
           split_schedule?: string | null
+          university_code?: string | null
           variety_id?: string | null
         }
         Update: {
@@ -16817,6 +16849,7 @@ export type Database = {
           soil_fertility_class?: string
           source?: string
           split_schedule?: string | null
+          university_code?: string | null
           variety_id?: string | null
         }
         Relationships: [
@@ -16833,6 +16866,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "v_crop_codes"
             referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "fertilizer_recommendation_master_university_code_fkey"
+            columns: ["university_code"]
+            isOneToOne: false
+            referencedRelation: "agri_university"
+            referencedColumns: ["university_code"]
           },
           {
             foreignKeyName: "fertilizer_recommendation_master_variety_id_fkey"
