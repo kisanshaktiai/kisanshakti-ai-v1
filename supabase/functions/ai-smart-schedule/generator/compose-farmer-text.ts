@@ -202,6 +202,9 @@ function prompt(chunk: TaskFacts[], language: string, cropContext: CropContext =
       "When the reference material uses a technical or scientific term the farmer may not know, express the meaning in plain words of his language rather than reproducing the term.",
       "Copy every number, unit, product name and fertilizer grade EXACTLY as supplied. Do not convert, round, add or drop a single number.",
       "Never introduce a number, dose, product, date or threshold that is not in the supplied facts.",
+      // 2026-12-24: one application was written as one step per nutrient and one per product, so a
+      // basal dose read like three separate jobs.
+      "When one task supplies several inputs (for example several nutrients, each with its product quantity), they are the materials of ONE application on the same day: write ONE step that lists every product with its quantity together, then at most one further step that states the nutrient amounts. Never write a separate step for each nutrient or each product.",
       "For every product, chemical, fertilizer and biological-input name: first write the name as farmers and shops say it in the farmer's language, in that language's own script and with no numerals in it, then directly after it put the name exactly as supplied inside round brackets. The supplied name, with its grade or concentration, appears once, inside the brackets, unchanged. A name that is only a grade of numbers is written once, as supplied.",
       "Translate every ordinary English word, including day, days, week and DAS (days after sowing). Keep only numerals, the unit of a supplied quantity, product names and fertilizer grades exactly as given.",
       "When a condition is supplied, begin the steps with that condition so the farmer knows this is done only if he sees it.",
