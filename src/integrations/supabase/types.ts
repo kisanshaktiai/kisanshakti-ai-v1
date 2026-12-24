@@ -12002,6 +12002,7 @@ export type Database = {
           is_active: boolean | null
           is_farmer_servable: boolean | null
           is_proactive_rule: boolean | null
+          is_programme_dose: boolean
           is_safety_block: boolean
           is_system_derived: boolean | null
           knowledge_text: string | null
@@ -12190,6 +12191,7 @@ export type Database = {
           is_active?: boolean | null
           is_farmer_servable?: never
           is_proactive_rule?: boolean | null
+          is_programme_dose?: boolean
           is_safety_block?: boolean
           is_system_derived?: boolean | null
           knowledge_text?: string | null
@@ -12377,6 +12379,7 @@ export type Database = {
           is_active?: boolean | null
           is_farmer_servable?: never
           is_proactive_rule?: boolean | null
+          is_programme_dose?: boolean
           is_safety_block?: boolean
           is_system_derived?: boolean | null
           knowledge_text?: string | null
