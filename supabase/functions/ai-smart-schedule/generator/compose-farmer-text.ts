@@ -93,7 +93,7 @@ export interface ComposeResult {
 
 const NUM_RE = /\d+(?:[.,]\d+)?/g;
 /** A chemical formula (K2O, P2O5, ZnSO4, NH4): its digits are subscripts of the name, not quantities. */
-const FORMULA_RE = /\b(?=[A-Za-z]*\d)(?:[A-Z][a-z]?\d*){2,}\b/g;
+export const FORMULA_RE = /\b(?=[A-Za-z]*\d)(?:[A-Z][a-z]?\d*){2,}\b/g;
 /**
  * Numbers a farmer could act on. Formula tokens are removed on BOTH sides of every comparison
  * (supplied facts and composed text), so "K2O" / "P2O5" neither invent a "2" or "5" nor make a

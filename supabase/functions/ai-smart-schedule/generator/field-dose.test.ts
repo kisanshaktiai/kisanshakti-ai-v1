@@ -98,3 +98,35 @@ Deno.test("sowing card stage: of two stages that start on day 0, the one that en
   assertEquals(stageHoldingDayZero([...rows].reverse()), "sowing");
   assertEquals(stageHoldingDayZero([{ stage: "land", from: -180, to: -15 }, { stage: "open", from: 0, to: null }, { stage: "sow", from: 0, to: 5 }]), "sow");
 });
+
+import { perAcreAmountsForField } from "./field-dose.ts";
+import { isFaithful } from "./narrate.ts";
+
+Deno.test("per-acre amounts inside a rule's sentence are worked out for the field", () => {
+  const text = "At the time of field preparation apply farmyard manure at 4.0 tonnes per acre two to three weeks before sowing, OR vermicompost at 2.0 tonnes per acre one week before sowing.";
+  assertEquals(perAcreAmountsForField(text, 0.1575), "For your field of 0.16 acres: 4.0 tonnes per acre comes to 630 kg; 2.0 tonnes per acre comes to 315 kg.");
+  assertEquals(perAcreAmountsForField(text, 3), "For your field of 3 acres: 4.0 tonnes per acre comes to 12 tonnes; 2.0 tonnes per acre comes to 6 tonnes.");
+  assertEquals(perAcreAmountsForField("Treat the seed with Azotobacter culture 200 g per acre before sowing.", 0.1575), "For your field of 0.16 acres: 200 g per acre comes to 31.5 g.");
+  assertEquals(perAcreAmountsForField("Spray 400-500 ml/acre in 200 L/acre of water.", 2), "For your field of 2 acres: 400 to 500 ml per acre comes to 800 to 1000 ml; 200 L per acre comes to 400 L.");
+});
+
+Deno.test("per-acre amounts: counts, other bases, no area and no amount give nothing", () => {
+  assertEquals(perAcreAmountsForField("Install 5 traps per acre and keep 40000 plants per acre.", 2), null);
+  assertEquals(perAcreAmountsForField("Use 3 g per kg of seed and 2 ml per litre of water.", 2), null);
+  assertEquals(perAcreAmountsForField("Apply 4 tonnes per acre.", null), null);
+  assertEquals(perAcreAmountsForField("Hoe the field once or twice.", 2), null);
+});
+
+Deno.test("translation check: source numbers must all be there; only the source's own formula subscripts may be extra", () => {
+  const src = "Apply 2.87 kg of Nitrogen (N) to this field. Apply 3.82 kg of Phosphorus (P2O5 basis) to this field. Apply 2.55 kg of Potassium (K2O basis) to this field.";
+  // Formula kept in Latin: as before.
+  assertEquals(isFaithful(src, "2.87 kg नत्र, 3.82 kg स्फुरद (P2O5) आणि 2.55 kg पालाश (K2O) द्या."), true);
+  // Formula written in the farmer's script: its subscripts are not new quantities.
+  assertEquals(isFaithful(src, "2.87 kg नत्र, 3.82 kg स्फुरद (पी2ओ5) आणि 2.55 kg पालाश (के2ओ) द्या."), true);
+  // A dropped dose, a changed dose and an invented quantity are still rejected.
+  assertEquals(isFaithful(src, "2.87 kg नत्र आणि 3.82 kg स्फुरद द्या."), false);
+  assertEquals(isFaithful(src, "2.87 kg नत्र, 3.28 kg स्फुरद आणि 2.55 kg पालाश द्या."), false);
+  assertEquals(isFaithful(src, "2.87 kg नत्र, 3.82 kg स्फुरद आणि 2.55 kg पालाश 10 दिवसांत द्या."), false);
+  // Without a formula in the source nothing extra is allowed.
+  assertEquals(isFaithful("Apply 200 ml in 10 litres.", "200 ml 10 लिटर पाण्यात 2 वेळा."), false);
+});

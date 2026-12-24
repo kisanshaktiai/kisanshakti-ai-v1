@@ -94,7 +94,7 @@
 //   valid DAS range, max 200 events per guideline row) — a 0-interval DB row looped forever
 //   and exhausted the edge worker memory.
 
-import { fieldDose, seedTreatmentDose } from "./field-dose.ts";
+import { fieldDose, perAcreAmountsForField, seedTreatmentDose } from "./field-dose.ts";
 import { establishmentDescription } from "./establishment-text.ts";
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.57.2";
 import type { ResolvedInputs } from "../db/resolve-inputs.ts";
@@ -977,6 +977,11 @@ export async function generateBaseline(
         if (forField.line) ruleInstructions.push(forField.line);
         else if (forSeed) ruleInstructions.push(forSeed);
         else if (forField.gap && !gaps.includes(forField.gap)) gaps.push(forField.gap);
+      }
+      // A per-acre amount written inside the rule's own sentence is worked out for the field too.
+      if (!ruleInstructions.length) {
+        const fromText = perAcreAmountsForField(policyActionText || rule.action_text, areaAcres);
+        if (fromText) ruleInstructions.push(fromText);
       }
       const rulePrecautions: string[] = Array.isArray(rule.contraindications)
         ? (rule.contraindications as unknown[]).map((c) => String(c)).filter(Boolean)

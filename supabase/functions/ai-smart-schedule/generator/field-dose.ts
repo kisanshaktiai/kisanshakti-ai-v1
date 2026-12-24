@@ -146,3 +146,41 @@ export function seedTreatmentDose(dosePerAcreText: unknown, seedKg: number | nul
   if (!(min > 0) || max < min) return null;
   return `For the ${round(seed)} kg of seed this field needs: ${span({ min, max, unit }, seed)} of the product in total.`;
 }
+
+// ── Per-acre amounts written inside a rule's sentence ───────────────────────────────────────────
+// 2026-12-24 — "farmyard manure at 4.0 tonnes per acre ... OR vermicompost at 2.0 tonnes per acre":
+// the dose is in the rule's sentence, not in its dose column, so the card showed "per acre" only.
+// Every mass or volume written per acre in the text is worked out for the field. Counts (traps,
+// plants, splits) are not: a share of a trap is not an instruction.
+const TEXT_UNITS = ["tonne", "tonnes", "t", "quintal", "quintals", "q", "kg", "g", "gm", "gram", "grams", "ml", "l", "litre", "litres", "liter", "liters"] as const;
+/** Exact conversions to kg, used only to avoid writing a fraction of a tonne or quintal. */
+const TO_KG: Record<string, number> = { tonne: 1000, tonnes: 1000, t: 1000, quintal: 100, quintals: 100, q: 100 };
+const IN_TEXT = new RegExp(String.raw`${NUM}(?:\s*(?:-|–|—|to)\s*${NUM})?\s*([A-Za-z]+)\s*(?:/|per)\s*acre\b`, "gi");
+
+/**
+ * One sentence giving, for each "<amount> <unit> per acre" in the text, the amount for the field.
+ * Null when the area is not known or the text has no such amount.
+ */
+export function perAcreAmountsForField(text: unknown, areaAcres: number | null | undefined): string | null {
+  const area = Number(areaAcres);
+  if (areaAcres == null || !Number.isFinite(area) || area <= 0) return null;
+  const parts: string[] = [];
+  const seen = new Set<string>();
+  for (const m of String(text ?? "").matchAll(IN_TEXT)) {
+    const unit = m[3];
+    if (!TEXT_UNITS.some((u) => u.toLowerCase() === unit.toLowerCase())) continue;
+    const min = Number(m[1]), max = m[2] != null ? Number(m[2]) : min;
+    if (!(min > 0) || max < min) continue;
+    const written = `${m[1]}${m[2] != null ? ` to ${m[2]}` : ""} ${unit} per acre`;
+    if (seen.has(written.toLowerCase())) continue;
+    seen.add(written.toLowerCase());
+    const factor = TO_KG[unit.toLowerCase()];
+    const whole = { min, max, unit };
+    // Less than one tonne or quintal for the field is said in kg (exact conversion).
+    const forField = factor && max * area < 1 ? span({ min: min * factor, max: max * factor, unit: "kg" }, area) : span(whole, area);
+    parts.push(`${written} comes to ${forField}`);
+  }
+  if (!parts.length) return null;
+  const acres = round(area);
+  return `For your field of ${acres} acre${acres === 1 ? "" : "s"}: ${parts.join("; ")}.`;
+}

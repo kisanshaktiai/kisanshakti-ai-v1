@@ -48,7 +48,7 @@ import { toDas, computeTransplantOffset, type BaselineTask } from "../generator/
 import { getDiagnosticCodes, scopeRulesToUniversity, type StageRow, type Provenance } from "../db/agronomy-repo.ts";
 import { isConditionalNutrientRule, isTransplantClockWording, stagesUseTransplantClock } from "../generator/agronomy-scientific-contract.ts";
 import { resolveRuleTiming } from "../generator/rule-timing.ts";
-import { fieldDose, saysPerAcre } from "../generator/field-dose.ts";
+import { fieldDose, perAcreAmountsForField, saysPerAcre } from "../generator/field-dose.ts";
 
 export type CandidateDomain =
   | "LAND_PREPARATION" | "SEED_TREATMENT" | "PLANTING" | "NUTRIENT" | "MICRONUTRIENT"
@@ -252,6 +252,7 @@ function farmerInstructions(rule: Record<string, unknown>, status: CandidateStat
   // 2026-12-24: the same dose worked out for the farmer's own field, when it is one plain quantity per acre.
   const forField = fieldDose(rule.dosage_per_acre, rule.water_volume_per_acre, areaAcres);
   if (forField.line) out.push(forField.line);
+  else { const fromText = perAcreAmountsForField(rule.action_text, areaAcres); if (fromText) out.push(fromText); }
   if (rule.phi_days != null && String(rule.phi_days).trim() !== "") out.push(`Wait ${rule.phi_days} days after this application before harvest.`);
   return out;
 }

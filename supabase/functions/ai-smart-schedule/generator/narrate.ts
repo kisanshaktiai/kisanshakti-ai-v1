@@ -53,7 +53,7 @@ import { buildTaskRequest, classifyAIFailure, getAPIEndpoint, hasAIProviderKey, 
 export interface NarrationAIContext { db: { from(table: string): any }; farmerId?: string | null }
 type NarrationRoute = { chain: AICatalogModel[]; params: AIRouteParams; emergency: boolean };
 import { isTechnicalLine } from "./farmer-text.ts";
-import { numbersOf } from "./compose-farmer-text.ts";
+import { FORMULA_RE, numbersOf } from "./compose-farmer-text.ts";
 /** fact_terms: product names of this task that stay as printed (never translated). */
 export interface NarratableTask { task_name: string; task_description: string; instructions?: string[]; fact_terms?: string[]; }
 const CHUNK_SIZE = 4; const MAX_CONCURRENCY = 4; const NARRATION_BUDGET_MS = 90_000; const MAX_OUTPUT_TOKENS = 8_000; const RETRY_DELAYS_MS = [2_000, 5_000]; const MAX_RETRY_AFTER_MS = 8_000; let rateLimited = false;
@@ -63,7 +63,23 @@ function cooldownRemaining(provider: AIProvider) { return (cooldownUntil.get(pro
 async function waitForCooldown(provider: AIProvider, signal: AbortSignal) { const wait = cooldownRemaining(provider); if (wait > 0) await sleep(Math.min(wait, MAX_RETRY_AFTER_MS), signal); }
 function noteRateLimit(provider: AIProvider, retryAfterMs: number | null) { rateLimited = true; cooldownUntil.set(provider, Math.max(cooldownUntil.get(provider) ?? 0, Date.now() + (retryAfterMs ?? 5_000))); }
 class RetryableError extends Error { constructor(message: string, readonly retryAfterMs: number | null) { super(message); } }
-export function isFaithful(source: string, translated: string): boolean { const a = numbersOf(source).sort(); const b = numbersOf(translated).sort(); return a.length === b.length && a.every((v, i) => v === b[i]); }
+/**
+ * 2026-12-24 — "Apply fertilizer: N + P + K" stayed in English on every schedule: its description
+ * names the nutrient bases P2O5 and K2O, and the check recorded gate:desc:numbers. A formula written
+ * in Latin letters is skipped by numbersOf, but a translator may write the formula in the farmer's
+ * script, and then its subscripts (2, 5) are read as numbers the source does not have. The numbers
+ * of the source must all be present, exactly as before; the only extra numbers allowed are the
+ * subscripts of formulas that the source line itself contains, each at most as often as it occurs.
+ */
+export function isFaithful(source: string, translated: string): boolean {
+  const required = numbersOf(source);
+  const extra = numbersOf(translated);
+  for (const n of required) { const at = extra.indexOf(n); if (at < 0) return false; extra.splice(at, 1); }
+  if (!extra.length) return true;
+  const subscripts = (source.match(FORMULA_RE) || []).flatMap((f) => f.match(/\d+/g) || []);
+  for (const n of extra) { const at = subscripts.indexOf(n); if (at < 0) return false; subscripts.splice(at, 1); }
+  return true;
+}
 function parseModelJson(content: string): unknown {
   const text = String(content).replace(/^```(?:json)?/i, "").replace(/```$/, "").trim();
   try { return JSON.parse(text); } catch {}
