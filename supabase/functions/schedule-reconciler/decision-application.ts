@@ -41,6 +41,22 @@
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.57.2";
 import { isNoIrrigationDecision, canAdvanceNutrient, irrigationDeferralWithinStage, pickNutrientDecision, evidenceFreshness } from "./decision-contract.ts";
 
+/** Day after sowing on which an irrigation card's window opens: its recurrence's, else its own window's; null when neither is stated. */
+export function irrigationWindowStart(recurrenceStart: unknown, cardFromDas: unknown): number | null {
+  for (const v of [recurrenceStart, cardFromDas]) {
+    if (v === null || v === undefined || v === "") continue;
+    const n = Number(v);
+    if (Number.isFinite(n)) return n;
+  }
+  return null;
+}
+
+/** An irrigation may be brought forward to today only once its window has opened; with no stated window, as before. */
+export function irrigationWindowOpen(todayDas: number | null, windowStart: number | null): boolean {
+  if (windowStart === null) return true;
+  return todayDas != null && todayDas >= windowStart;
+}
+
 export const DECISION_APPLICATION_VERSION = "schedule-reconciler/decision-application@2.3.0";
 
 const iso = (d: Date) => d.toISOString().split("T")[0];
@@ -258,8 +274,14 @@ export async function applyFieldDecisions(supabase: SupabaseClient, input: Field
     if (next && !advancedAlready && !stampedToday(next, "deferred_on") && (urgency === "HIGH" || urgency === "CRITICAL" || norm(irrigate.priority) === "CRITICAL" || stressConfirmed)) {
       const why = stressConfirmed && !(urgency === "HIGH" || urgency === "CRITICAL") ? "water deficit with canopy/heat stress confirmed" : `irrigation due (urgency ${urgency})`;
       const rec = (next.resources?.recurrence ?? null) as Record<string, unknown> | null;
-      const windowStart = Number(rec?.window_start);
-      const windowOpen = todayDas != null && Number.isFinite(windowStart) ? todayDas >= windowStart : true;
+      // 2026-12-25: a dated irrigation card (a regional recommendation's fixed crop-age event) carries
+      // no recurrence, only its own window. Without a window start the event was always treated as
+      // open, so a water alert could pull the first irrigation of a week-old crop forward to today.
+      // The card's own window decides: an irrigation is never brought forward into days before its
+      // window opens. Only a card with neither a recurrence nor a window keeps the old behaviour.
+      const cardWindow = (next.resources?.window ?? null) as Record<string, unknown> | null;
+      const windowStart = irrigationWindowStart(rec?.window_start, cardWindow?.from_das);
+      const windowOpen = irrigationWindowOpen(todayDas, windowStart);
       if (windowOpen && (await state(next, irrigate, "DUE", "ADVANCE", { task_date: next.task_date }, { task_date: input.todayIso }, `Field-state decision: ${why} — next declared irrigation event brought forward to today`, { task_date: input.todayIso, projected_date: input.todayIso, original_date: next.original_date ?? next.task_date, auto_rescheduled: true, adjustment_reason: stressConfirmed ? "decision_water_stress_confirmed" : "decision_irrigate_urgent", resources: { ...(next.resources ?? {}), dynamic: { ...dyn(next), advanced_on: decisionDay, advanced_from: next.task_date, advanced_by: irrigate.id, stress_confirmed: stressConfirmed } } }))) {
         record(next, "ADVANCE", { task_date: next.task_date }, { task_date: input.todayIso }, why + " per farm_decision " + String(irrigate.decision_key), irrigate);
         counters.advanced += 1;

@@ -1,6 +1,6 @@
 // Run: deno test supabase/functions/weather/water-reference.test.ts
 import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
-import { kcForSeasonDay, kcReferencesForSeason, rootZoneForCrop, type SeasonWaterContext } from "./water-reference.ts";
+import { kcForSeasonDay, kcReferencesForSeason, rootZoneForCrop, type KcSourceRows, type SeasonWaterContext } from "./water-reference.ts";
 import { REGISTRY_FALLBACK } from "./sci-methods.ts";
 
 const p = REGISTRY_FALLBACK.KC_REFERENCE_POLICY.params;
@@ -35,7 +35,7 @@ const fao = [
 const rows = { equations, curves, stageMeasured, fao };
 const cane = (over: Partial<SeasonWaterContext> = {}): SeasonWaterContext =>
   ({ cropCode: "sugarcane", regionCode: "IN-MH", cropCycle: "plant", season: "suru", cultivationMethod: "sett_planted", totalDays: 365, ...over });
-const codes = (ctx: SeasonWaterContext, r = rows) => kcReferencesForSeason(ctx, r, policy).map((x) => x.code);
+const codes = (ctx: SeasonWaterContext, r: KcSourceRows = rows) => kcReferencesForSeason(ctx, r, policy).map((x) => x.code);
 
 Deno.test("sett-planted suru plant cane: the plant-cane equation, never the nursery or the ratoon data", () => {
   assertEquals(codes(cane()), ["mpkv_sugarcane_suru_plant_eq", "fao56:sugarcane:plant"]);

@@ -1,6 +1,6 @@
 import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import {
-  depletionFractionForDay, kcClimateAdjusted, kcForGroundCover, kcFromEquation, kcFromPeriods, kcFromStages, waterStressKs,
+  depletionFractionForDay, kcClimateAdjusted, kcForGroundCover, kcFromEquation, kcFromPeriods, kcFromStages, rootDepthForDay, waterStressKs,
 } from "./water-demand.ts";
 
 const r2 = (n: number | null) => (n === null ? null : Math.round(n * 100) / 100);
@@ -63,4 +63,15 @@ Deno.test("MPKV suru ratoon: the equation reproduces the printed weekly table", 
 
 Deno.test("an equation that dips below zero near planting returns no Kc", () => {
   assertEquals(kcFromEquation([-4.695, 5.566, -0.360], 5, 360), null);
+});
+
+Deno.test("FAO-56 Annex 8, Eq. 8-3: root depth grows from Zr min at planting to Zr max at the start of mid-season", () => {
+  // wheat: Zr max 1.0 m (Table 22 lower bound), mid-season starts day 40 (15 + 25)
+  assertEquals(rootDepthForDay(0.15, 1.0, 0, 40), 0.15);
+  assertEquals(r2(rootDepthForDay(0.15, 1.0, 10, 40)), 0.36); // 0.15 + 0.85 x 10/40 = 0.3625
+  assertEquals(rootDepthForDay(0.15, 1.0, 40, 40), 1.0);
+  assertEquals(rootDepthForDay(0.15, 1.0, 90, 40), 1.0);
+  assertEquals(rootDepthForDay(0.15, 0.1, 5, 40), 0.1); // a crop shallower than Zr min keeps its own depth
+  assertEquals(rootDepthForDay(0.15, 1.0, -1, 40), null);
+  assertEquals(rootDepthForDay(0.15, 1.0, 5, 0), null);
 });

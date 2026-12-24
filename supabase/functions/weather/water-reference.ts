@@ -56,6 +56,8 @@ export interface KcReference {
   kcMax: number;
   /** Last day after planting the source was published for. */
   lastDay: number;
+  /** First day after planting on which the source gives its highest Kc. */
+  peakDay: number;
   valueAt: (dayAfterPlanting: number) => number | null;
 }
 
@@ -100,15 +102,15 @@ function specificity(row: Row, ctx: SeasonWaterContext): number {
     + (norm(row.season) ? 1 : 0);
 }
 
-function bounds(valueAt: (d: number) => number | null, lastDay: number): { min: number; max: number } | null {
-  let min = Infinity, max = -Infinity;
+function bounds(valueAt: (d: number) => number | null, lastDay: number): { min: number; max: number; peakDay: number } | null {
+  let min = Infinity, max = -Infinity, peakDay = 0;
   for (let d = 0; d <= lastDay; d++) {
     const v = valueAt(d);
     if (v === null) continue;
     if (v < min) min = v;
-    if (v > max) max = v;
+    if (v > max) { max = v; peakDay = d; }
   }
-  return Number.isFinite(min) && Number.isFinite(max) ? { min, max } : null;
+  return Number.isFinite(min) && Number.isFinite(max) ? { min, max, peakDay } : null;
 }
 
 function equationReference(row: Row, ctx: SeasonWaterContext): KcReference | null {
@@ -122,7 +124,7 @@ function equationReference(row: Row, ctx: SeasonWaterContext): KcReference | nul
   const valueAt = (d: number) => (d < validFrom ? null : kcFromEquation(coefficients, d, total));
   const b = bounds(valueAt, lastDay);
   if (!b) return null;
-  return { kind: "equation", code: String(row.equation_code), reviewStatus: norm(row.review_status), kcMin: b.min, kcMax: b.max, lastDay, valueAt };
+  return { kind: "equation", code: String(row.equation_code), reviewStatus: norm(row.review_status), kcMin: b.min, kcMax: b.max, lastDay, peakDay: b.peakDay, valueAt };
 }
 
 function curveReference(code: string, rows: Row[]): KcReference | null {
@@ -139,7 +141,7 @@ function curveReference(code: string, rows: Row[]): KcReference | null {
   const valueAt = (d: number) => kcFromPeriods(periods, Math.max(d, firstDay));
   const b = bounds(valueAt, lastDay);
   if (!b) return null;
-  return { kind: "curve", code, reviewStatus: norm(rows[0].review_status), kcMin: b.min, kcMax: b.max, lastDay, valueAt };
+  return { kind: "curve", code, reviewStatus: norm(rows[0].review_status), kcMin: b.min, kcMax: b.max, lastDay, peakDay: b.peakDay, valueAt };
 }
 
 /** Stage averages measured on a lysimeter: each stage holds its own average for its printed length. */
@@ -157,7 +159,7 @@ function stageMeasuredReference(code: string, rows: Row[]): KcReference | null {
   const valueAt = (d: number) => kcFromPeriods(periods, d);
   const b = bounds(valueAt, day);
   if (!b) return null;
-  return { kind: "stage_measured", code, reviewStatus: norm(rows[0].review_status), kcMin: b.min, kcMax: b.max, lastDay: day, valueAt };
+  return { kind: "stage_measured", code, reviewStatus: norm(rows[0].review_status), kcMin: b.min, kcMax: b.max, lastDay: day, peakDay: b.peakDay, valueAt };
 }
 
 function faoStageReference(row: Row): KcReference | null {
@@ -173,7 +175,7 @@ function faoStageReference(row: Row): KcReference | null {
   if (!b) return null;
   return {
     kind: "fao_stage", code: `fao56:${norm(row.crop_code)}:${norm(row.crop_cycle) || "any"}`,
-    reviewStatus: norm(row.review_status), kcMin: b.min, kcMax: b.max, lastDay, valueAt,
+    reviewStatus: norm(row.review_status), kcMin: b.min, kcMax: b.max, lastDay, peakDay: b.peakDay, valueAt,
   };
 }
 
@@ -277,4 +279,26 @@ export function rootZoneForCrop(cropCode: string, regionCode: string | null, row
   const depth = num(row.max_root_depth_min_m), p = num(row.depletion_fraction_p);
   if (depth === null || !(depth > 0) || p === null || !(p > 0 && p < 1)) return null;
   return { rootDepthM: depth, depletionFractionP: p, code: `root_zone:${norm(row.crop_code)}` };
+}
+
+/**
+ * Day after planting on which the crop's maximum root depth is reached: the
+ * start of the mid-season of the FAO-56 stage lengths of the crop (Annex 8),
+ * or, when the crop has no stage lengths, the day its Kc source first peaks.
+ */
+export function dayOfMaxRootDepth(
+  ctx: SeasonWaterContext,
+  faoRows: Row[],
+  references: readonly KcReference[],
+  policy: { tiers: KcPolicyTier[]; singleCycleValues: string[] },
+): number | null {
+  const single = (policy.singleCycleValues ?? []).map(norm);
+  const statuses = new Set((policy.tiers ?? []).filter((t) => t.source === "fao_stage").flatMap((t) => t.statuses ?? []).map(norm));
+  for (const r of faoRows) {
+    if (!statuses.has(norm(r.review_status)) || !contextFits(r, ctx, single, false)) continue;
+    const ini = num(r.l_ini_days), dev = num(r.l_dev_days);
+    if (ini !== null && dev !== null && ini + dev > 0) return ini + dev;
+  }
+  const peak = references[0]?.peakDay;
+  return typeof peak === "number" && peak > 0 ? peak : null;
 }

@@ -97,3 +97,16 @@ export function waterStressKs(depletionMm: number, tawMm: number, p: number): nu
   if (depletionMm <= raw) return 1;
   return clamp((tawMm - depletionMm) / ((1 - p) * tawMm), 0, 1);
 }
+
+/**
+ * FAO-56 Annex 8, Eq. 8-3: effective root depth on a day, growing in a straight
+ * line from Zr min at planting to Zr max on the day the maximum depth is
+ * reached ("the maximum effective root depth is reached by the beginning of
+ * the midseason"). Zr max is the Table 22 value.
+ */
+export function rootDepthForDay(zrMinM: number, zrMaxM: number, dayAfterPlanting: number, dayOfMaxDepth: number): number | null {
+  if (![zrMinM, zrMaxM, dayAfterPlanting, dayOfMaxDepth].every(finite)) return null;
+  if (!(zrMaxM > 0) || !(zrMinM > 0) || dayAfterPlanting < 0 || !(dayOfMaxDepth > 0)) return null;
+  if (zrMinM >= zrMaxM || dayAfterPlanting >= dayOfMaxDepth) return zrMaxM;
+  return zrMinM + (zrMaxM - zrMinM) * (dayAfterPlanting / dayOfMaxDepth);
+}
