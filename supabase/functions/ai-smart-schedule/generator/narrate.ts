@@ -1,4 +1,13 @@
 // CHANGE LOG
+// 2026-12-24 — A fertilizer card whose line is mostly a product label could never be accepted
+//   (replay: wheat schedule 139b5ceb, card "Apply fertilizer: N + P + K", rejected on 4 attempts with
+//   a complete model reply each time). The script floor counted every Latin letter of the source,
+//   including the product name the model is told to keep as printed on the bag: for
+//   "... 31.87 kg Single Super Phosphate (SSP) 16% P2O5 (16% P2O5)" it asked for 19 target-script
+//   letters, more than a correct one-sentence translation has. The caller now passes the task's
+//   product names (fact_terms, from resources.product_equivalents) and the floor is measured on the
+//   rest of the line. Numbers are compared with the composer's numbersOf, so the digits of a chemical
+//   formula (P2O5, K2O) are one fact and not two loose numbers. Every other gate is unchanged.
 // 2026-10-03 — key pool (AI control plane Phase 2a): the API key for each request comes from
 //   pickAIKey() (ai_key_slot — several keys per provider, free-pool-first, one key cooled per 429)
 //   instead of getAPIKey(); "configured" means hasAIProviderKey(). The ledger row records which key
@@ -41,15 +50,16 @@ import { buildTaskRequest, classifyAIFailure, getAPIEndpoint, hasAIProviderKey, 
 export interface NarrationAIContext { db: { from(table: string): any }; farmerId?: string | null }
 type NarrationRoute = { chain: AICatalogModel[]; params: AIRouteParams; emergency: boolean };
 import { isTechnicalLine } from "./farmer-text.ts";
-export interface NarratableTask { task_name: string; task_description: string; instructions?: string[]; }
-const NUM_RE = /\d+(?:[.,]\d+)?/g; const CHUNK_SIZE = 4; const MAX_CONCURRENCY = 4; const NARRATION_BUDGET_MS = 90_000; const MAX_OUTPUT_TOKENS = 8_000; const RETRY_DELAYS_MS = [2_000, 5_000]; const MAX_RETRY_AFTER_MS = 8_000; let rateLimited = false;
+import { numbersOf } from "./compose-farmer-text.ts";
+/** fact_terms: product names of this task that stay as printed (never translated). */
+export interface NarratableTask { task_name: string; task_description: string; instructions?: string[]; fact_terms?: string[]; }
+const CHUNK_SIZE = 4; const MAX_CONCURRENCY = 4; const NARRATION_BUDGET_MS = 90_000; const MAX_OUTPUT_TOKENS = 8_000; const RETRY_DELAYS_MS = [2_000, 5_000]; const MAX_RETRY_AFTER_MS = 8_000; let rateLimited = false;
 const cooldownUntil = new Map<AIProvider, number>();
 const sleep = (ms: number, signal: AbortSignal) => new Promise<void>((resolve) => { const id = setTimeout(resolve, ms); signal.addEventListener("abort", () => { clearTimeout(id); resolve(); }, { once: true }); });
 function cooldownRemaining(provider: AIProvider) { return (cooldownUntil.get(provider) ?? 0) - Date.now(); }
 async function waitForCooldown(provider: AIProvider, signal: AbortSignal) { const wait = cooldownRemaining(provider); if (wait > 0) await sleep(Math.min(wait, MAX_RETRY_AFTER_MS), signal); }
 function noteRateLimit(provider: AIProvider, retryAfterMs: number | null) { rateLimited = true; cooldownUntil.set(provider, Math.max(cooldownUntil.get(provider) ?? 0, Date.now() + (retryAfterMs ?? 5_000))); }
 class RetryableError extends Error { constructor(message: string, readonly retryAfterMs: number | null) { super(message); } }
-function numbersOf(s: string): string[] { return (s.match(NUM_RE) || []).map((n) => n.replace(",", ".")); }
 export function isFaithful(source: string, translated: string): boolean { const a = numbersOf(source).sort(); const b = numbersOf(translated).sort(); return a.length === b.length && a.every((v, i) => v === b[i]); }
 function parseModelJson(content: string): unknown {
   const text = String(content).replace(/^```(?:json)?/i, "").replace(/```$/, "").trim();
@@ -62,7 +72,13 @@ function isProvenanceLine(s: string): boolean { return isTechnicalLine(s); }
 function farmerInstructionSource(instructions: string[] | undefined): string[] { return (instructions ?? []).map(String).map((x) => x.trim()).filter(Boolean).filter((x) => !isProvenanceLine(x)); }
 
 /** Reject mixed English output that merely contains one target-language word. */
-function hasFarmerLanguageQuality(value: string, language: string, source?: string): boolean {
+/** The source line without the task's product names: the part that is ordinary text to translate. */
+export function withoutFactTerms(source: string, factTerms: string[] | undefined): string {
+  let out = source;
+  for (const term of [...(factTerms ?? [])].map((x) => String(x ?? "").trim()).filter(Boolean).sort((a, b) => b.length - a.length)) out = out.split(term).join(" ");
+  return out;
+}
+export function hasFarmerLanguageQuality(value: string, language: string, source?: string, factTerms?: string[]): boolean {
   if (language === "en") return true;
   const patterns: Record<string, RegExp> = {
     hi: /[\u0900-\u097F]/g, mr: /[\u0900-\u097F]/g, pa: /[\u0A00-\u0A7F]/g,
@@ -88,14 +104,14 @@ function hasFarmerLanguageQuality(value: string, language: string, source?: stri
   // Floor: a real translation carries target script roughly in proportion to how much ordinary text
   // the source had. Without this, "Apply Potassium fertilizer <one target word>" passes, because
   // every Latin word is "carried" and the ratio has nothing left to weigh.
-  const sourceLetters = source ? (source.match(/[A-Za-z]/g) || []).length : 0;
+  const sourceLetters = source ? (withoutFactTerms(source, factTerms).match(/[A-Za-z]/g) || []).length : 0;
   if (sourceLetters > 0 && scriptChars < sourceLetters * 0.3) return false;
   // Fact-only remainder (product names, grades, units carried over verbatim): the checks above
   // already proved this is a real translation, so accept it.
   if (totalLetters < 3) return true;
   return scriptChars / totalLetters >= 0.65;
 }
-function containsExpectedScript(value: string, language: string, source?: string): boolean { return hasFarmerLanguageQuality(value, language, source); }
+function containsExpectedScript(value: string, language: string, source?: string, factTerms?: string[]): boolean { return hasFarmerLanguageQuality(value, language, source, factTerms); }
 
 async function narrateChunk(chunk: NarratableTask[], offset: number, language: string, signal: AbortSignal, route: NarrationRoute, ai: NarrationAIContext, cropContext: Record<string, unknown> | null = null): Promise<{ items: Array<{ i: number; name?: string; desc?: string; instructions?: string[] }>; provider: AIProvider; model: string }> {
   const payload = chunk.map((t, i) => ({ i, name: t.task_name, desc: t.task_description, instructions: farmerInstructionSource(t.instructions) }));
@@ -166,10 +182,10 @@ export async function narrateTasks(tasks: NarratableTask[], language: string, bu
     while (i < chunks.length) { if (controller.signal.aborted) break; if (configured.every((p) => cooldownRemaining(p.provider) > 0)) break; results.push(...await Promise.allSettled(chunks.slice(i, i + MAX_CONCURRENCY).map((c) => narrateChunkWithRetry(c.items, c.offset, language, controller.signal, route, ai, cropContext)))); i += MAX_CONCURRENCY; }
     for (const result of results) { if (result.status !== "fulfilled") { failures.push((result.reason as Error)?.message || "unknown"); continue; } provider = result.value.provider; model = result.value.model; for (const item of result.value.items) { const unique = uniqueTasks[item.i]; if (!unique) continue;
       const source = farmerInstructionSource(unique.instructions);
-      const nameOk = !!item.name && isFaithful(unique.task_name, item.name) && containsExpectedScript(item.name, language, unique.task_name);
-      const descOk = !!item.desc && isFaithful(unique.task_description, item.desc) && containsExpectedScript(item.desc, language, unique.task_description);
+      const nameOk = !!item.name && isFaithful(unique.task_name, item.name) && containsExpectedScript(item.name, language, unique.task_name, unique.fact_terms);
+      const descOk = !!item.desc && isFaithful(unique.task_description, item.desc) && containsExpectedScript(item.desc, language, unique.task_description, unique.fact_terms);
       const translated = Array.isArray(item.instructions) && item.instructions.length === source.length ? item.instructions.map(String) : null;
-      const stepsOk = !!translated && translated.every((line, idx) => isFaithful(source[idx] ?? "", line) && containsExpectedScript(line, language, source[idx] ?? ""));
+      const stepsOk = !!translated && translated.every((line, idx) => isFaithful(source[idx] ?? "", line) && containsExpectedScript(line, language, source[idx] ?? "", unique.fact_terms));
       // 2026-11-13: a card counts as written only when EVERY field it has passed. Accepting a
       // card on its title alone marked it complete while its description stayed in English.
       const descNeeded = !!String(unique.task_description ?? "").trim(); const stepsNeeded = source.length > 0;
