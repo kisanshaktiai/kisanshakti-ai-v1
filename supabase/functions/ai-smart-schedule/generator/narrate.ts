@@ -1,4 +1,7 @@
 // CHANGE LOG
+// 2026-12-24 (2) — a card the gates reject now says which field and which gate (reason
+//   "gate:steps[3]:numbers" and the like). Until now a rejected card left only "no_output", so
+//   nobody could tell why a card stayed untranslated (one card: 3,471 attempts over 24 days).
 // 2026-12-24 — A fertilizer card whose line is mostly a product label could never be accepted
 //   (replay: wheat schedule 139b5ceb, card "Apply fertilizer: N + P + K", rejected on 4 attempts with
 //   a complete model reply each time). The script floor counted every Latin letter of the source,
@@ -118,7 +121,7 @@ async function narrateChunk(chunk: NarratableTask[], offset: number, language: s
   const prompt = [
     `You are a village agriculture officer explaining farm tasks to a smallholder farmer who left school early.`,
     language === "en" ? `Rewrite the supplied text in very simple spoken English, as a village extension officer would say it to a farmer with little schooling: short sentences; say what to do, when, how much to buy, how to mix, and why; keep every number, unit, product name and date exactly as given.` : `Rewrite the supplied text in natural, simple spoken ${languageLabel(language)}, as a village extension officer would say it to a farmer with little schooling: short sentences; everyday farming words the farmer already uses; say what to do, when, how much to buy, how to mix, and why. Use the target language as the main language, not English transliteration. Keep every number, unit, date, product name and fertilizer grade exactly as given, in Latin script where the farmer reads them that way on the bag.`,
-    language === "en" ? `` : `Translate EVERY ordinary English word, including words like day, days, week, field, spray, apply, seed and fertilizer type names where a common farmer word exists. Keep only numerals, units, brand/product names and fertilizer grades as given. No English word may remain unless it is such a supplied fact.`,
+    language === "en" ? `` : `Translate EVERY ordinary English word, including words like day, days, week, field, spray, apply, seed and fertilizer type names where a common farmer word exists. Keep numerals, units and fertilizer grades as given. For every product, chemical, fertilizer and biological-input name: first write the name as farmers and shops say it in the target language, in that language's own script and with no numerals in it, then directly after it put the name exactly as supplied inside round brackets; the supplied name with its grade or concentration appears once, inside the brackets, unchanged. No other English word may remain.`,
     `The database and deterministic pipeline are the agricultural authority. You only re-word the supplied facts.`,
     `Do NOT use model memory to add agricultural facts, products, doses, timings or treatments.`,
     `Never add, remove, calculate, convert or change a number, unit, date, product, chemical, dose, timing or threshold.`,
@@ -161,6 +164,16 @@ async function narrateChunkWithRetry(chunk: NarratableTask[], offset: number, la
   }
   throw lastError instanceof Error ? lastError : new Error(String(lastError));
 }
+/** Which field of a rejected card failed, and on which gate: "gate:<field>:<missing|numbers|script>". */
+export function gateRejection(unique: NarratableTask, item: { name?: unknown; desc?: unknown; instructions?: unknown }, source: string[], translated: string[] | null, language: string, nameOk: boolean, descFailed: boolean): string {
+  const why = (src: string, out: unknown) => !out ? "missing" : !isFaithful(src, String(out)) ? "numbers" : "script";
+  if (!nameOk) return `gate:name:${why(unique.task_name, item.name)}`;
+  if (descFailed) return `gate:desc:${why(unique.task_description, item.desc)}`;
+  if (!translated) return `gate:steps:count_${Array.isArray(item.instructions) ? item.instructions.length : 0}_of_${source.length}`;
+  const bad = translated.findIndex((line, idx) => !(isFaithful(source[idx] ?? "", line) && hasFarmerLanguageQuality(line, language, source[idx] ?? "", unique.fact_terms)));
+  return `gate:steps[${bad + 1}]:${why(source[bad] ?? "", translated[bad])}`;
+}
+
 export async function narrateTasks(tasks: NarratableTask[], language: string, budgetMs: number | undefined, ai: NarrationAIContext, cropContext: Record<string, unknown> | null = null): Promise<{ tasks: NarratableTask[]; narrated: boolean; narratedCount: number; totalCount: number; appliedIndices: number[]; timedOut: boolean; reason?: string; provider?: string; model?: string }> {
   const totalCount = tasks.length; if (budgetMs !== undefined && budgetMs <= 2_000) return { tasks, narrated: false, narratedCount: 0, totalCount, appliedIndices: [], timedOut: true, reason: "narration_skipped_time_budget" };
   if (!totalCount) return { tasks, narrated: false, narratedCount: 0, totalCount, appliedIndices: [], timedOut: false, reason: "no_tasks" };
@@ -189,13 +202,13 @@ export async function narrateTasks(tasks: NarratableTask[], language: string, bu
       // 2026-11-13: a card counts as written only when EVERY field it has passed. Accepting a
       // card on its title alone marked it complete while its description stayed in English.
       const descNeeded = !!String(unique.task_description ?? "").trim(); const stepsNeeded = source.length > 0;
-      if (!nameOk || (descNeeded && !descOk) || (stepsNeeded && !stepsOk)) continue;
+      if (!nameOk || (descNeeded && !descOk) || (stepsNeeded && !stepsOk)) { failures.push(gateRejection(unique, item, source, translated, language, nameOk, descNeeded && !descOk)); continue; }
       // 2026-11-15: the whole card must read as the requested language, not another one of its script.
-      if (wrongSameScriptLanguage([item.name, item.desc, ...(translated ?? [])].map((x) => String(x ?? "")).join(" \n "), language)) continue;
+      if (wrongSameScriptLanguage([item.name, item.desc, ...(translated ?? [])].map((x) => String(x ?? "")).join(" \n "), language)) { failures.push("gate:card:other_language_of_same_script"); continue; }
       for (const idx of members[item.i] ?? []) { const target = out[idx]; if (!target) continue; if (nameOk) target.task_name = String(item.name); if (descOk) target.task_description = String(item.desc); if (stepsOk && translated) target.instructions = translated; appliedIndices.add(idx); }
     } }
   } finally { clearTimeout(budgetTimer); }
-  const applied = appliedIndices.size; const uniqueFailures = [...new Set(failures)].slice(0, 2);
+  const applied = appliedIndices.size; const uniqueFailures = [...new Set(failures)].slice(0, 4);
   const timedOut = controller.signal.aborted || uniqueFailures.some((failure) => /budget_exhausted|AbortError|aborted/i.test(failure));
   if (!applied) return { tasks: out, narrated: false, narratedCount: 0, totalCount, appliedIndices: [], timedOut, reason: `llm_failed:${uniqueFailures.join("|") || "no_output"}`, provider, model };
   return { tasks: out, narrated: applied === totalCount, narratedCount: applied, totalCount, appliedIndices: [...appliedIndices].sort((a, b) => a - b), timedOut, reason: applied < totalCount ? `partial:${applied}/${totalCount}:${uniqueFailures.join("|") || "translation_unavailable"}` : undefined, provider, model };

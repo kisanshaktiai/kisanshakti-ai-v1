@@ -45,18 +45,19 @@
 // 2026-08-18 — Phase 2: created DB-only agronomy repository.
 
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.57.2";
+import { getRuleUniversityCodes, preferOwnUniversity, universityTier, withRuleUniversity, type UniversityScoped } from "./university-scope.ts";
 
 export interface Provenance { table: string; row_id?: string | null; source?: string | null; authority?: string | null; confidence?: number | null; }
 export interface StageRow { id:string; crop_code:string; growth_stage:string; stage_code:string|null; das_min:number|null; das_max:number|null; das_reference:string|null; clock_reference:string|null; gdd_min:number|null; gdd_max:number|null; base_temperature_c:number|null; cultivation_method:string|null; crop_cycle:string|null; is_moisture_critical:boolean|null; kc_coefficient:number|null; boundary_grace_days:number|null;  /** Set when the selected variety's own stage window (variety_phenology_profile) replaced the crop-level one. */ regional_window_source?:string|null; variety_window_source?:string|null; /** calendar_reliability of that variety window (e.g. indicative for a derived profile). */ variety_window_reliability?:string|null;  /** crop_stage_master.phenology_index: the stage's position in the crop's biological sequence (null on some operational stages). */ phenology_index?:number|null; }
 
 /** One active variety_phenology_profile row: the variety's own window for one crop stage. */
 /** One row of crop_stage_regional_window. */
-export interface RegionalStageWindow { id?:string|null; stage_uuid:string|null; region_code:string|null; cultivation_method:string|null; season:string|null; window_class:string|null; water_regime:string|null; stage_present:boolean|null; das_min_override:number|null; das_max_override:number|null; das_reference:string|null; source_code:string|null; }
+export interface RegionalStageWindow { university_code?:string|null; id?:string|null; stage_uuid:string|null; region_code:string|null; cultivation_method:string|null; season:string|null; window_class:string|null; water_regime:string|null; stage_present:boolean|null; das_min_override:number|null; das_max_override:number|null; das_reference:string|null; source_code:string|null; }
 /** The land and crop context a regional stage window must fit. */
-export interface RegionalStageScope { regionCode:string|null; waterRegime:string|null; season:string|null; sowingClass:string|null; }
-export function regionalStageScope(inputs:{regionCode?:string|null;waterRegime?:string|null;sowingSeason?:string|null;sowingClass?:string|null}|null|undefined):RegionalStageScope|null {
+export interface RegionalStageScope { regionCode:string|null; waterRegime:string|null; season:string|null; sowingClass:string|null; universityCode?:string|null; }
+export function regionalStageScope(inputs:{regionCode?:string|null;waterRegime?:string|null;sowingSeason?:string|null;sowingClass?:string|null;universityCode?:string|null}|null|undefined):RegionalStageScope|null {
   if(!inputs?.regionCode) return null;
-  return {regionCode:inputs.regionCode,waterRegime:inputs.waterRegime??null,season:inputs.sowingSeason??null,sowingClass:inputs.sowingClass??null};
+  return {regionCode:inputs.regionCode,waterRegime:inputs.waterRegime??null,season:inputs.sowingSeason??null,sowingClass:inputs.sowingClass??null,universityCode:inputs.universityCode??null};
 }
 /**
  * Applies the region's own stage windows to the crop-level graph (pure).
@@ -70,7 +71,11 @@ export function applyRegionalStageWindows(rows:StageRow[],windows:RegionalStageW
   const norm=(v:unknown)=>String(v??"").trim().toLowerCase();
   const region=norm(scope.regionCode);
   const dims:Array<[keyof RegionalStageWindow,string]>=[["cultivation_method",norm(cultivationMethod)],["season",norm(scope.season)],["window_class",norm(scope.sowingClass)],["water_regime",norm(scope.waterRegime)]];
-  const best=new Map<string,{w:RegionalStageWindow;score:number}>();
+  // 2026-12-24: a window of the land's own university outranks a window written for the whole
+  // state, which outranks a window of another university of the same state (used only when the
+  // stage has nothing nearer). Within one of these levels the most specific window wins, as before.
+  const tierOf=(w:RegionalStageWindow):number=>{const t=universityTier(w,scope.universityCode);return t==="own"?2:t==="shared"?1:0;};
+  const best=new Map<string,{w:RegionalStageWindow;score:number;tier:number}>();
   for(const w of windows){
     if(!w.stage_uuid||norm(w.region_code)!==region) continue;
     let score=0,fits=true;
@@ -79,7 +84,8 @@ export function applyRegionalStageWindows(rows:StageRow[],windows:RegionalStageW
     const present=w.stage_present!==false;
     if(present&&(w.das_min_override==null||w.das_max_override==null||Number(w.das_min_override)>Number(w.das_max_override))) continue;
     const prev=best.get(w.stage_uuid);
-    if(!prev||score>prev.score||(score===prev.score&&String(w.id??"")<String(prev.w.id??""))) best.set(w.stage_uuid,{w,score});
+    const tier=tierOf(w);
+    if(!prev||tier>prev.tier||(tier===prev.tier&&(score>prev.score||(score===prev.score&&String(w.id??"")<String(prev.w.id??""))))) best.set(w.stage_uuid,{w,score,tier});
   }
   if(!best.size) return rows;
   const out:StageRow[]=[];
@@ -141,7 +147,7 @@ export async function getStages(supabase:SupabaseClient,cropCode:string,cropCycl
   if(cultivationMethod){const wanted=cultivationMethod.toLowerCase();rows=rows.filter(r=>{const m=String(r.cultivation_method??"").trim().toLowerCase();return !m||m==="any"||m===wanted;});}
   rows=rows.sort((a,b)=>(a.das_min??0)-(b.das_min??0)||String(a.stage_code??"").localeCompare(String(b.stage_code??"")));
   if(regional?.regionCode&&rows.length){
-    const {data:regionalWindows,error:regionalError}=await supabase.from("crop_stage_regional_window").select("id, stage_uuid, region_code, cultivation_method, season, window_class, water_regime, stage_present, das_min_override, das_max_override, das_reference, source_code").ilike("crop_code",cropCode).eq("region_code",regional.regionCode).eq("review_status","approved").eq("is_active",true);
+    const {data:regionalWindows,error:regionalError}=await supabase.from("crop_stage_regional_window").select("*").ilike("crop_code",cropCode).eq("region_code",regional.regionCode).eq("review_status","approved").eq("is_active",true);
     if(!regionalError) rows=applyRegionalStageWindows(rows,(regionalWindows??[]) as RegionalStageWindow[],cultivationMethod,regional);
   }
   if(!varietyId||!rows.length) return rows;
@@ -312,7 +318,7 @@ export async function getSeedRate(
 
 export interface FertilizerPlan { n_kg_ha:number|null;p2o5_kg_ha:number|null;k2o_kg_ha:number|null;splits:Array<Record<string,unknown>>;gaps:string[];provenance:Provenance;cultivation_context:string|null;basis:FertilizerBasis; }
 import { selectFertilizerRow, type FertilizerBasis, type FertilizerRow } from "../generator/fertilizer-selection.ts";
-export async function getFertilizerPlan(supabase:SupabaseClient,cropCode:string,regionCode:string|null,fertilityClass:string|null,methodTokens:string[]=[],cropCycle:string|null=null,waterRegime:string|null=null,sowingClass:string|null=null,season:string|null=null,varietyId:string|null=null):Promise<FertilizerPlan|null>{
+export async function getFertilizerPlan(supabase:SupabaseClient,cropCode:string,regionCode:string|null,fertilityClass:string|null,methodTokens:string[]=[],cropCycle:string|null=null,waterRegime:string|null=null,sowingClass:string|null=null,season:string|null=null,varietyId:string|null=null,universityCode:string|null=null):Promise<FertilizerPlan|null>{
   // select("*"): variety_id is read when the column exists and is simply absent before it does.
   const {data}=await supabase.from("fertilizer_recommendation_master").select("*").ilike("crop_code",cropCode).eq("review_status","approved");const rows=(data||[]) as FertilizerRow[];if(!rows.length)return null;
   // 2026-11-12: selection moved to generator/fertilizer-selection.ts (pure). Vocabulary for
@@ -322,7 +328,7 @@ export async function getFertilizerPlan(supabase:SupabaseClient,cropCode:string,
     supabase.from("crop_stage_master").select("crop_cycle").ilike("crop_code",cropCode).eq("is_active",true).limit(1000),
     supabase.from("scope_vocabulary").select("code").eq("domain","season").limit(200),
   ]);
-  const selection=selectFertilizerRow(rows,{regionCode,soilFertilityClass:fertilityClass,methodCodes:methodTokens,cropCycle,waterRegime,sowingClass,season,varietyId,
+  const selection=selectFertilizerRow(rows,{regionCode,universityCode,soilFertilityClass:fertilityClass,methodCodes:methodTokens,cropCycle,waterRegime,sowingClass,season,varietyId,
     seasonVocabulary:[...new Set((seasonRows||[]).map((r:Record<string,unknown>)=>String(r.code??"")).filter(Boolean))],
     methodVocabulary:[...new Set((methodRows||[]).map((r:Record<string,unknown>)=>String(r.method_code??"")).filter(Boolean))],
     cycleVocabulary:[...new Set((cycleRows||[]).map((r:Record<string,unknown>)=>String(r.crop_cycle??"")).filter(Boolean))]});
@@ -351,12 +357,22 @@ export async function getIrrigationGuidelines(supabase:SupabaseClient,cropCode:s
   return rows.filter((r:Record<string,unknown>)=>r.irrigation_interval_days!=null||r.water_requirement_mm!=null).map((r:Record<string,unknown>)=>({stageId:(r.stage_master_id as string)??null,growthStage:(r.growth_stage as string)??null,dasStart:r.das_start!=null?Number(r.das_start):null,dasEnd:r.das_end!=null?Number(r.das_end):null,intervalDays:r.irrigation_interval_days!=null?Number(r.irrigation_interval_days):null,waterMm:r.water_requirement_mm!=null?Number(r.water_requirement_mm):null,notes:(r.notes as string)??null,criticalMoisturePercent:r.critical_moisture_percent!=null?Number(r.critical_moisture_percent):null,provenance:{table:"crop_baseline_guidelines_v2",row_id:(r.id as string)??null,source:(r.source_reference as string)??null}}));
 }
 
-export interface FieldActionRule {rule_id:string;category:string|null;action_type:string|null;action_text:string|null;stage_applicable:unknown;priority:number|null;phi_days:number|null;chemical_class:string|null;scientific_source:string|null;biological_group:string|null;etl_threshold:string|null;dosage_per_acre:string|null;contraindications:unknown;organic_alternative?:string|null;ipm_level?:number|string|null;expert_approved:boolean|null;crop_age_days_min?:number|null;crop_age_days_max?:number|null;condition_code?:string|null;schedule_role?:string|null;/** How the input is applied (e.g. seed_treatment_slurry): DB column. */application_method?:string|null;/** Rules this one is done after, on the same day (DB order of operations). */sequence_after?:string[]|null;}
+export interface FieldActionRule {water_volume_per_acre?:string|null;region_code?:string|null;rule_id:string;category:string|null;action_type:string|null;action_text:string|null;stage_applicable:unknown;priority:number|null;phi_days:number|null;chemical_class:string|null;scientific_source:string|null;biological_group:string|null;etl_threshold:string|null;dosage_per_acre:string|null;contraindications:unknown;organic_alternative?:string|null;ipm_level?:number|string|null;expert_approved:boolean|null;crop_age_days_min?:number|null;crop_age_days_max?:number|null;condition_code?:string|null;schedule_role?:string|null;/** How the input is applied (e.g. seed_treatment_slurry): DB column. */application_method?:string|null;/** Rules this one is done after, on the same day (DB order of operations). */sequence_after?:string[]|null;}
 const regionFilter=(regionCode:string|null):string=>regionCode?`region_code.is.null,region_code.eq.${regionCode}`:`region_code.is.null`;
 const methodFilter=(methods:string[]|null|undefined):string=>`cultivation_method_applicable.is.null,cultivation_method_applicable.ov.{${[...new Set(["any",...(methods??[]).filter(Boolean)])].join(",")}}`;
+/**
+ * 2026-12-24 — the land's own university first. Within one rule category, when the land's own
+ * university has rules, the rules of another university of the same state are set aside; rules
+ * that name no university stay. `superseded` reports what was set aside.
+ */
+export async function scopeRulesToUniversity<T extends {rule_id?:unknown;category?:unknown}>(supabase:SupabaseClient,cropCode:string,universityCode:string|null|undefined,rows:T[]):Promise<{rows:Array<T&UniversityScoped>;superseded:Array<{practice:string;count:number}>}>{
+  if(!universityCode||!rows.length) return {rows:rows as Array<T&UniversityScoped>,superseded:[]};
+  const tagged=withRuleUniversity(rows,await getRuleUniversityCodes(supabase,cropCode));
+  return preferOwnUniversity(tagged,universityCode,(r)=>String(r.category??""));
+}
 export async function getFieldActionRules(supabase:SupabaseClient,cropCode:string,regionCode:string|null,methods:string[]):Promise<FieldActionRule[]>{
   const FIELD_ACTION_RULE_LIMIT=1000;
-  const {data}=await supabase.from("decision_rules").select("rule_id, category, action_type, action_text, stage_applicable, priority, phi_days, chemical_class, scientific_source, biological_group, etl_threshold, dosage_per_acre, contraindications, crop_code, organic_alternative, ipm_level, expert_approved, crop_age_days_min, crop_age_days_max, condition_code, application_method, sequence_after").eq("is_active",true).eq("requires_field_action",true).eq("trigger_class","CONTEXT_SCHEDULE").eq("is_safety_block",false).neq("is_farmer_servable",false).or(`crop_code.ilike.${cropCode},crop_code.ilike.ALL`).or(regionFilter(regionCode)).or(methodFilter(methods)).limit(FIELD_ACTION_RULE_LIMIT);
+  const {data}=await supabase.from("decision_rules").select("rule_id, category, action_type, action_text, stage_applicable, priority, phi_days, chemical_class, scientific_source, biological_group, etl_threshold, dosage_per_acre, water_volume_per_acre, contraindications, crop_code, organic_alternative, ipm_level, expert_approved, crop_age_days_min, crop_age_days_max, condition_code, application_method, sequence_after, region_code").eq("is_active",true).eq("requires_field_action",true).eq("trigger_class","CONTEXT_SCHEDULE").eq("is_safety_block",false).neq("is_farmer_servable",false).or(`crop_code.ilike.${cropCode},crop_code.ilike.ALL`).or(regionFilter(regionCode)).or(methodFilter(methods)).limit(FIELD_ACTION_RULE_LIMIT);
   const rows=(data||[]) as FieldActionRule[];
   // 2026-11-13 — SCHEDULE OPERATIONS filed under another trigger class. Core practices (seed
   // treatment, nursery bed, puddling, gap filling) are stored as general advice rules, so they never
@@ -365,7 +381,7 @@ export async function getFieldActionRules(supabase:SupabaseClient,cropCode:strin
   // its use elsewhere are untouched. Only an expert-approved rule is served (fail closed): these texts
   // carry rates and doses. Read tolerantly: without the columns nothing is added.
   try{
-    const extra=await supabase.from("decision_rules").select("rule_id, category, action_type, action_text, stage_applicable, priority, phi_days, chemical_class, scientific_source, biological_group, etl_threshold, dosage_per_acre, contraindications, crop_code, organic_alternative, ipm_level, expert_approved, crop_age_days_min, crop_age_days_max, schedule_role, schedule_stage, condition_code, application_method, sequence_after").eq("is_active",true).eq("schedule_role","operation").eq("expert_approved",true).eq("is_safety_block",false).neq("is_farmer_servable",false).or(`crop_code.ilike.${cropCode},crop_code.ilike.ALL`).or(regionFilter(regionCode)).or(methodFilter(methods)).limit(FIELD_ACTION_RULE_LIMIT);
+    const extra=await supabase.from("decision_rules").select("rule_id, category, action_type, action_text, stage_applicable, priority, phi_days, chemical_class, scientific_source, biological_group, etl_threshold, dosage_per_acre, water_volume_per_acre, contraindications, crop_code, organic_alternative, ipm_level, expert_approved, crop_age_days_min, crop_age_days_max, schedule_role, schedule_stage, condition_code, application_method, sequence_after, region_code").eq("is_active",true).eq("schedule_role","operation").eq("expert_approved",true).eq("is_safety_block",false).neq("is_farmer_servable",false).or(`crop_code.ilike.${cropCode},crop_code.ilike.ALL`).or(regionFilter(regionCode)).or(methodFilter(methods)).limit(FIELD_ACTION_RULE_LIMIT);
     if(!extra.error){
       const have=new Set(rows.map(r=>r.rule_id));
       for(const r of (extra.data||[]) as Array<Record<string,unknown>>){

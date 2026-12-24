@@ -30,6 +30,8 @@ export interface SowingWindowRow {
   id?: string | null;
   cultivation_method?: string | null;
   region_code?: string | null;
+  /** The agricultural university that published the window; null when written for the whole region. */
+  university_code?: string | null;
   season?: string | null;
   window_class?: string | null;
   water_regime?: string | null;
@@ -42,6 +44,8 @@ export interface SowingWindowRow {
 
 export interface SowingWindowContext {
   regionCode: string | null;
+  /** The agricultural university responsible for the land's district, or null when not known. */
+  universityCode?: string | null;
   /** The schedule's cultivation method and its stage-clock method. */
   methodCodes: string[];
   /** "irrigated" | "rainfed" | null (not known). */
@@ -72,6 +76,8 @@ export interface SowingWindowResult {
   before: { season: string | null; windowClass: string | null; days: number } | null;
   gaps: string[];
 }
+
+import { universityTier } from "../db/university-scope.ts";
 
 const norm = (v: unknown) => String(v ?? "").trim().toLowerCase();
 const DAY_MS = 86_400_000;
@@ -123,6 +129,10 @@ export function classifySowingWindow(rows: SowingWindowRow[], ctx: SowingWindowC
   scoped = stateRows.length ? stateRows : scoped.filter((r) => !norm(r.region_code));
   // A window written for one water regime does not describe a land of the other.
   if (regime) scoped = scoped.filter((r) => !norm(r.water_regime) || norm(r.water_regime) === "any" || norm(r.water_regime) === regime);
+  // 2026-12-24: when the land's own agricultural university has windows that fit, the windows of
+  // another university of the same state are set aside (one university's set of windows is used
+  // whole). Without any of its own, every window of the state is used, as before.
+  if (scoped.some((r) => universityTier(r, ctx.universityCode) === "own")) scoped = scoped.filter((r) => universityTier(r, ctx.universityCode) !== "other");
   if (!scoped.length) return empty("no_window_data", ["sowing_window_no_published_window"]);
 
   // Transplanting date when it is known and the crop has transplanting windows; else the sowing date.

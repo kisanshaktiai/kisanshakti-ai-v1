@@ -6,8 +6,9 @@ import { describe, expect, it } from "vitest";
 import {
   baselineCarriesFertilizerProgramme, buildAgronomicEvidencePack, placeRuleCandidate,
 } from "../../supabase/functions/ai-smart-schedule/harness/evidence-pack";
-import { hasFarmerLanguageQuality, isFaithful, withoutFactTerms } from "../../supabase/functions/ai-smart-schedule/generator/narrate";
-import { productNamesOf } from "../../supabase/functions/ai-smart-schedule/generator/narrate-pending";
+import { gateRejection, hasFarmerLanguageQuality, isFaithful, withoutFactTerms } from "../../supabase/functions/ai-smart-schedule/generator/narrate";
+import { MAX_SWEEP_ATTEMPTS, productNamesOf } from "../../supabase/functions/ai-smart-schedule/generator/narrate-pending";
+import { regionalIrrigationRules, stageHoldingDayZero } from "../../supabase/functions/ai-smart-schedule/generator/baseline-generator";
 
 const stage = (code: string, min: number, max: number, extra: Record<string, unknown> = {}) =>
   ({ id: `id-${code}`, stage_code: `X_${code.toUpperCase()}`, growth_stage: code, das_min: min, das_max: max, das_reference: "sowing", ...extra }) as any;
@@ -109,5 +110,48 @@ describe("language gate: a product label is a fact, not untranslated text", () =
     expect(isFaithful("Apply 5.1 kg of Phosphorus (P2O5 basis) to this field.", "या शेतात 5.1 kg स्फुरद द्या.")).toBe(true);
     expect(isFaithful("Apply 5.1 kg of Phosphorus (P2O5 basis) to this field.", "या शेतात 5.7 kg स्फुरद (P2O5) द्या.")).toBe(false);
     expect(isFaithful("Give 8.33 kg Urea 46% N", "8.33 kg Urea द्या")).toBe(false);
+  });
+});
+
+// 2026-12-24 (2)
+describe("regional irrigation authority", () => {
+  const rules = [
+    { rule_id: "IRR_STATE_1", category: "irrigation", region_code: "IN-XX" },
+    { rule_id: "IRR_STATE_2", category: "Irrigation", region_code: "IN-XX" },
+    { rule_id: "IRR_NATIONAL", category: "irrigation", region_code: null },
+    { rule_id: "IRR_OTHER_STATE", category: "irrigation", region_code: "IN-YY" },
+    { rule_id: "WEED_STATE", category: "weed", region_code: "IN-XX" },
+  ];
+  it("counts only irrigation rules written for the land's own region", () => {
+    expect(regionalIrrigationRules(rules, "IN-XX")).toEqual(["IRR_STATE_1", "IRR_STATE_2"]);
+  });
+  it("finds none for a region without its own rules, or when the region is unknown", () => {
+    expect(regionalIrrigationRules(rules, "IN-ZZ")).toEqual([]);
+    expect(regionalIrrigationRules(rules, null)).toEqual([]);
+  });
+});
+
+describe("a rejected card names its gate", () => {
+  const task = { task_name: "Apply fertilizer", task_description: "Apply 5.1 kg of Phosphorus to this field.", instructions: ["Give 8.33 kg Urea.", "Irrigate after it."] };
+  it("reports the field and the reason", () => {
+    expect(gateRejection(task, { name: "" }, task.instructions, null, "mr", false, false)).toBe("gate:name:missing");
+    expect(gateRejection(task, { name: "खत द्या", desc: "या शेतात 5.7 kg स्फुरद द्या." }, task.instructions, null, "mr", true, true)).toBe("gate:desc:numbers");
+    expect(gateRejection(task, { name: "खत द्या", desc: "x", instructions: ["a"] }, task.instructions, null, "mr", true, false)).toBe("gate:steps:count_1_of_2");
+    expect(gateRejection(task, { name: "खत द्या" }, task.instructions, ["8.33 kg Urea द्या.", "Irrigate after it."], "mr", true, false)).toBe("gate:steps[2]:script");
+    expect(gateRejection(task, { name: "खत द्या" }, task.instructions, ["8 kg Urea द्या.", "नंतर पाणी द्या."], "mr", true, false)).toBe("gate:steps[1]:numbers");
+  });
+  it("the sweep has an attempt limit", () => { expect(MAX_SWEEP_ATTEMPTS).toBeGreaterThan(0); expect(MAX_SWEEP_ATTEMPTS).toBeLessThanOrEqual(24); });
+});
+
+describe("the sowing card's stage", () => {
+  const rows = [
+    { stage: "land_preparation", from: -180, to: -15 }, { stage: "pre_sowing", from: -30, to: 0 },
+    { stage: "sowing", from: 0, to: 7 }, { stage: "germination", from: 0, to: 9 }, { stage: "seedling", from: 10, to: 17 },
+  ];
+  it("is the stage that holds day 0 and starts latest, not land preparation", () => { expect(stageHoldingDayZero(rows)).toBe("sowing"); });
+  it("works without pre-sowing stages and with an open-ended or unknown stage", () => {
+    expect(stageHoldingDayZero([{ stage: "nursery", from: 0, to: 25 }, { stage: "main", from: 26, to: 90 }])).toBe("nursery");
+    expect(stageHoldingDayZero([{ stage: "open", from: -5, to: null }, { stage: "unknown", from: null, to: null }])).toBe("open");
+    expect(stageHoldingDayZero([{ stage: "late", from: 3, to: 9 }])).toBeNull();
   });
 });

@@ -31,8 +31,10 @@ Deno.test("production schedule path passes the full resolved context into Harnes
   assert(src.includes("evidencePack"));
 });
 
-Deno.test("planner keeps model failures fail-safe", async () => {
+// 2026-12-24: the plan is deterministic on every run; no planner model is called.
+Deno.test("plan is built from the database without a planner model", async () => {
   const src = await read("supabase/functions/ai-smart-schedule/harness/index.ts");
-  assert(src.includes("deterministic_fallback"));
+  assert(src.includes("deterministic_db_plan"));
   assert(src.includes("optional evidence candidates were not auto-applied"));
+  assert(!src.includes("requestPlan("));
 });

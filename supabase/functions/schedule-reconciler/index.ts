@@ -1,4 +1,12 @@
 // CHANGE LOG
+// 2026-12-24 — v1.6.1 CROP IDENTITY BY CODE, NOT BY DISPLAY NAME. The SSOT gate compared the stage
+//   master's crop_code ("jowar", "brinjal") with the schedule's display name only ("Jowar (Sorghum)",
+//   "Brinjal (Eggplant)"), so every crop whose label is not its code failed closed as
+//   PHENOLOGY_SSOT_CONFLICT on every run: 52 conflict rows in 30 days on two live schedules, zero
+//   weather or field-state adaptation for them. 41 of the 115 crops in the register have such a
+//   label. The schedule's crop is now resolved from crop_schedules.crop_id (crops.value, crops.label)
+//   and the gate accepts any of the schedule's own names. A real mismatch (another crop's stage on
+//   the land) still fails closed. No other behaviour changes.
 // 2026-09-08 — v1.5.0 CLOSED LOOP. (1) Field-condition mutations now come from the DB's own
 //   farm_decision rows (derive_farm_decisions over land_farm_state and decision_rules) via
 //   decision-application.ts — the reconciler joins existing engines, it is not one. (2) Every
@@ -97,7 +105,7 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
-const ENGINE_VERSION = "schedule-reconciler@1.6.0";
+const ENGINE_VERSION = "schedule-reconciler@1.6.1";
 const json = (b: unknown, s = 200) =>
   new Response(JSON.stringify(b), { status: s, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
@@ -137,6 +145,11 @@ export interface SsotContext {
   resolvedStageMethod: string | null;
   resolvedStageCycle: string | null;
   landStageCrop: string | null;
+}
+
+/** Every name the schedule's crop goes by: its saved display name, and the register's code and label. */
+export function scheduleCropNamesOf(cropName: unknown, cropRow: { label?: unknown; value?: unknown } | null): string[] {
+  return [...new Set([cropName, cropRow?.value, cropRow?.label].map((x) => String(x ?? "").trim()).filter(Boolean))];
 }
 
 /** Pure SSOT gate: machine-readable conflict code, or null when coherent. Never resolves
@@ -199,7 +212,7 @@ serve(async (req) => {
 
     let q = supabase
       .from("crop_schedules")
-      .select("id, land_id, farmer_id, tenant_id, crop_name, sowing_date, transplant_date, cultivation_method, crop_cycle, variety_id, generation_params")
+      .select("id, land_id, farmer_id, tenant_id, crop_name, crop_id, sowing_date, transplant_date, cultivation_method, crop_cycle, variety_id, generation_params")
       .eq("is_active", true)
       .eq("status", "active")
       .limit(500);
@@ -239,6 +252,12 @@ serve(async (req) => {
           .maybeSingle();
         landCropName = (cropRow?.label ?? cropRow?.value ?? null) as string | null;
       }
+      // 2026-12-24: the schedule's own crop, by id — its code and its label (see change log).
+      let scheduleCropRow: { label?: string | null; value?: string | null } | null = null;
+      if (sched.crop_id) {
+        const { data } = await supabase.from("crops").select("label, value").eq("id", sched.crop_id).maybeSingle();
+        scheduleCropRow = data ?? null;
+      }
       let landStageCrop: string | null = null;
       if (land?.stage_uuid) {
         const { data: landStage } = await supabase
@@ -265,7 +284,7 @@ serve(async (req) => {
 
       // 2b. SSOT gate — any conflict fails CLOSED for this whole schedule (zero mutations).
       const conflict = assessSsotConflict({
-        scheduleCropNames: [sched.crop_name],
+        scheduleCropNames: scheduleCropNamesOf(sched.crop_name, scheduleCropRow),
         scheduleMethod: sched.cultivation_method ?? null,
         scheduleCycle: sched.crop_cycle ?? null,
         landCropName,

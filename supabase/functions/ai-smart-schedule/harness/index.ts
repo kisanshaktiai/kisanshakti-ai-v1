@@ -1,4 +1,15 @@
 // CHANGE LOG
+// 2026-12-24 — THE DATABASE DECIDES WHAT IS IN THE PLAN, NOT A MODEL (replay: wheat, same field, same
+//   sowing date, generated twice in 16 hours: 26 cards, then 22). When the planner model answered,
+//   the plan carried the state university's manure, seed inoculation and two foliar feeds; when it
+//   answered NEEDS_DATA the fallback dropped all four, because the fallback kept a scheduled
+//   candidate only for a task type the baseline did not have. Of 35 live plans, 27 were fallback
+//   plans. The plan is now built in one deterministic way for every run: the required baseline, and
+//   every candidate the database classifies as a scheduled practice for this crop, region and
+//   method. What used to make that unsafe is closed in the evidence pack: a rule that repeats the
+//   fertilizer programme's dose and a dated rule that is not yet expert-approved are no longer
+//   candidates; a rule card of the same type and stage as a baseline card still folds into it. No
+//   model is called here. The model only writes the farmer's language, later.
 // 2026-09-27 — AI model SSOT: applyScheduleHarness passes its optional `ai` context (service-role client,
 //   farmer) to requestPlan, whose model chain now comes from the AI model registry (schedule.compose).
 // 2026-09-08 — ONE CARD PER STAGE for water and harvest: DB rule cards of the same type and stage as a
@@ -42,25 +53,19 @@ import {
   type ScheduleHarnessContext,
 } from "./types.ts";
 import { buildCandidateGraph, canonicalSequence } from "./candidate-graph.ts";
-import { requestPlan, type PlannerAIContext } from "./llm-v3.ts";
-import { runPlanner } from "./plan-assembly.ts";
-import { validatePlanIntent } from "./validator.ts";
+import type { PlannerAIContext } from "./llm-v3.ts";
 import { plannerVarietyView, type VarietyProfile } from "../db/variety-profile.ts";
 import { foldWatchBriefs } from "../generator/watch-relevance.ts";
 
-const MAX_ATTEMPTS = 2;
 const DEFAULT_BUDGET_MS = 40_000;
-const MIN_ATTEMPT_MS = 8_000;
 
-const fallback = (c: ScheduleHarnessContext, baselineTasks: BaselineTask[]): PlanIntent => {
+/** The plan: required baseline candidates, and every database-classified scheduled practice. */
+export const deterministicPlan = (c: ScheduleHarnessContext): PlanIntent => {
   const requiredOrder = canonicalSequence(c.graph);
   const requiredRank = new Map(requiredOrder.map((id, i) => [id, i]));
-  const baselineTypes = new Set(baselineTasks.map((t) => t.task_type));
-  // Conditional candidates are non-materializable (they fold into scouting), so only
-  // SCHEDULED candidates for a domain the baseline does not already cover are added here.
-  const optional = c.graph.nodes.filter((n) =>
-    !n.required && n.materializable && n.default_status === "SCHEDULED" && !baselineTypes.has(n.task_type)
-  );
+  // Conditional candidates are non-materializable (they fold into scouting); a scheduled practice
+  // is a dated card whatever task types the baseline already has.
+  const optional = c.graph.nodes.filter((n) => !n.required && n.materializable && n.default_status === "SCHEDULED");
   const nodes = [
     ...requiredOrder.map((id) => c.graph.nodes.find((n) => n.id === id)!).filter(Boolean),
     ...optional,
@@ -76,15 +81,13 @@ const fallback = (c: ScheduleHarnessContext, baselineTasks: BaselineTask[]): Pla
     sequence: nodes.map((n, i) => ({
       candidate_id: n.id,
       sequence_order: i + 1,
-      status: n.required ? ("SCHEDULED" as const) : (n.default_status as PlanItem["status"]),
+      status: "SCHEDULED" as const,
       reason: n.required
-        ? "Deterministic fallback retained the database-backed baseline."
-        : n.default_status === "CONDITIONAL"
-          ? "Deterministic fallback retained a DB-classified conditional treatment; it applies only when its trigger is met."
-          : "Deterministic fallback retained a DB-scheduled candidate for a domain the baseline does not cover.",
+        ? "Database-backed baseline."
+        : "The database classifies this rule as a scheduled practice for this crop, region and method.",
     })),
     uncertainties: c.gaps,
-    reasoning_summary: "Deterministic fallback preserved the required database-backed baseline; optional evidence candidates were not auto-applied by a model — only DB-classified CONDITIONAL candidates and SCHEDULED candidates for uncovered domains were retained.",
+    reasoning_summary: "The plan holds the required database-backed baseline and every practice the database classifies as scheduled; optional evidence candidates were not auto-applied by a model, and conditional treatments stay watch items on the scouting cards.",
   };
 };
 
@@ -249,45 +252,8 @@ export async function applyScheduleHarness(
 
   if (isContext) {
     const context = input as ScheduleHarnessContext;
-    const graph = context.graph;
-    // 2026-11-12: bounded plan → validate → repair loop lives in plan-assembly.runPlanner (pure,
-    // regression-tested with an injected planner). The trace now reports what really happened.
-    let providerAttempts: unknown = null;
-    const outcome = await runPlanner(graph, async (repairErrors) => {
-      try { return await requestPlan(context, repairErrors, { deadlineAt, ai: input.ai }); }
-      catch (error) { providerAttempts = (error as { provider_attempts?: unknown })?.provider_attempts ?? providerAttempts; throw error; }
-    }, validatePlanIntent, { maxAttempts: MAX_ATTEMPTS, minAttemptMs: MIN_ATTEMPT_MS, remainingMs: remaining });
-    if (outcome.ok) {
-      const materialized = foldSameStageRuleCards(foldWatchBriefs(materialize(tasks, context.evidencePack, outcome.plan, "llm_evidence_pack"), context.evidencePack, context.varietyProfile ?? null, context.symptoms ?? null));
-      return {
-        tasks: materialized,
-        result: {
-          applied: true,
-          status: "READY",
-          plan: outcome.plan,
-          selectedIds: outcome.plan.sequence
-            .filter((x) => x.status === "SCHEDULED" || x.status === "CONDITIONAL")
-            .map((x) => x.candidate_id),
-          trace: {
-            harness_version: HARNESS_VERSION,
-            planner: "llm_evidence_pack",
-            provider: outcome.provider,
-            model: outcome.model,
-            attempts: outcome.attempts,
-            elapsed_ms: Date.now() - startedAt,
-            baseline_candidate_count: tasks.length,
-            evidence_candidate_count: context.evidencePack.candidates.length,
-            materialized_candidate_count: materialized.length,
-            domain_summary: context.evidencePack.domain_summary,
-            domain_coverage: outcome.plan.domain_coverage ?? null,
-            validation_errors: [],
-          },
-        },
-      };
-    }
-    const errors = outcome.errors;
-    const plan = fallback(context, tasks);
-    const materialized = foldSameStageRuleCards(foldWatchBriefs(materialize(tasks, context.evidencePack, plan, "deterministic_fallback"), context.evidencePack, context.varietyProfile ?? null, context.symptoms ?? null));
+    const plan = deterministicPlan(context);
+    const materialized = foldSameStageRuleCards(foldWatchBriefs(materialize(tasks, context.evidencePack, plan, "deterministic_db_plan"), context.evidencePack, context.varietyProfile ?? null, context.symptoms ?? null));
     return {
       tasks: materialized,
       result: {
@@ -297,17 +263,14 @@ export async function applyScheduleHarness(
         selectedIds: plan.sequence.map((x) => x.candidate_id),
         trace: {
           harness_version: HARNESS_VERSION,
-          planner: "deterministic_fallback",
-          attempts: outcome.attempts,
-          fallback_reason: errors[0] ?? "unknown",
-          provider_attempts: providerAttempts,
-          budget_ms: Math.max(0, input.budgetMs ?? DEFAULT_BUDGET_MS),
+          planner: "deterministic_db_plan",
+          attempts: 0,
           elapsed_ms: Date.now() - startedAt,
           baseline_candidate_count: tasks.length,
           evidence_candidate_count: context.evidencePack.candidates.length,
           materialized_candidate_count: materialized.length,
           domain_summary: context.evidencePack.domain_summary,
-          validation_errors: errors,
+          validation_errors: [],
         },
       },
     };
