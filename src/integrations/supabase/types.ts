@@ -9056,7 +9056,10 @@ export type Database = {
           seed_rate_rationale: string | null
           seed_rate_variety_type: string | null
           source: string
+          sowing_class: string | null
+          university_code: string | null
           updated_at: string
+          water_regime: string | null
         }
         ComputedFields: never
         Insert: {
@@ -9078,7 +9081,10 @@ export type Database = {
           seed_rate_rationale?: string | null
           seed_rate_variety_type?: string | null
           source: string
+          sowing_class?: string | null
+          university_code?: string | null
           updated_at?: string
+          water_regime?: string | null
         }
         Update: {
           created_at?: string
@@ -9099,7 +9105,10 @@ export type Database = {
           seed_rate_rationale?: string | null
           seed_rate_variety_type?: string | null
           source?: string
+          sowing_class?: string | null
+          university_code?: string | null
           updated_at?: string
+          water_regime?: string | null
         }
         Relationships: [
           {
@@ -9122,6 +9131,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "cultivation_method_master"
             referencedColumns: ["method_code"]
+          },
+          {
+            foreignKeyName: "crop_seed_rate_standard_university_code_fkey"
+            columns: ["university_code"]
+            isOneToOne: false
+            referencedRelation: "agri_university"
+            referencedColumns: ["university_code"]
           },
         ]
       }
