@@ -41,20 +41,3 @@ Deno.test("60-day run, tomato of FAO-56 Example 37 (TAW 160, p 0.40, ETc 6 mm/da
   assertEquals(days.slice(0, 3), [11, 22, 33]); // 64 mm RAW / 6 mm a day -> day 11 (66 mm), then every 11 days
   assertEquals(irrigations, 5);
 });
-
-import { seedbedIrrigationAtSeasonStart } from "./assumed-irrigation.ts";
-
-const seedbedBase = { irrigated: true, cropNewToEngine: true, planted: true, plantedWithinLookback: true, irrigationSincePlanting: false, depletionMm: 38.7, tawMm: 38.7, recordedEventsToday: 0, alreadyBookedToday: false };
-
-Deno.test("seedbed: a newly planted irrigated crop starts with the root zone refilled, once", () => {
-  assertEquals(seedbedIrrigationAtSeasonStart(seedbedBase), { netDepthMm: 38.7, basis: "seedbed_moist_at_season_start" });
-  // Below the readily available water too: the seedbed is moist whatever the empty field's state was.
-  assertEquals(seedbedIrrigationAtSeasonStart({ ...seedbedBase, depletionMm: 12, tawMm: 40 })?.netDepthMm, 12);
-});
-
-Deno.test("seedbed: never for rainfed land, a crop already running, a future or long-past planting, or after any irrigation", () => {
-  for (const change of [
-    { irrigated: false }, { cropNewToEngine: false }, { planted: false }, { plantedWithinLookback: false },
-    { irrigationSincePlanting: true }, { alreadyBookedToday: true }, { recordedEventsToday: 1 }, { depletionMm: 0 },
-  ]) assertEquals(seedbedIrrigationAtSeasonStart({ ...seedbedBase, ...change }), null);
-});

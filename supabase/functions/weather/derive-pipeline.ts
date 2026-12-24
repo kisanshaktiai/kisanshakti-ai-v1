@@ -126,7 +126,7 @@ import {
 import { resolveNdviQuality, type NdviCandidateRow } from "./ndvi-resolver.ts";
 import { methodParam, methodParams } from "./sci-methods.ts";
 import { depletionFractionForDay, rootDepthForDay, waterStressKs } from "./water-demand.ts";
-import { assumedIrrigationForDay, seedbedIrrigationAtSeasonStart, EVENT_IRRIGATION_APPLIED, EVENT_IRRIGATION_ASSUMED } from "./assumed-irrigation.ts";
+import { assumedIrrigationForDay, EVENT_IRRIGATION_APPLIED, EVENT_IRRIGATION_ASSUMED } from "./assumed-irrigation.ts";
 import {
   dayOfMaxRootDepth,
   kcForSeasonDay,
@@ -620,7 +620,7 @@ export async function deriveLandDaily(
     supabase.from("ndvi_data")
       .select("ndvi_value, mean_ndvi, median_ndvi, date, quality_score, valid_fraction, is_interpolated, rvi_value")
       .eq("land_id", land.id).order("date", { ascending: false }).limit(8),
-    supabase.from("land_weather_state").select("metric_date, root_depletion_mm, taw_mm, disease_risk_score, heat_stress_dh, frost_risk_score, raw_mm, computed_at, etc_mm")
+    supabase.from("land_weather_state").select("metric_date, root_depletion_mm, taw_mm, disease_risk_score, heat_stress_dh, frost_risk_score, raw_mm, computed_at")
       .eq("land_id", land.id).lt("metric_date", day)
       .order("metric_date", { ascending: false }).limit(1).maybeSingle(),
     supabase.from("weather_current").select("data_source, temperature_celsius, humidity_percent, wind_speed_kmh, cloud_cover_percent, pressure_hpa, dew_point_celsius, observation_time")
@@ -1188,19 +1188,7 @@ export async function deriveLandDaily(
       .find((r) => String(r.value ?? "").trim().toLowerCase() === landSource);
     const irrigated = landSource && source && typeof source.is_irrigated === "boolean" ? source.is_irrigated : null;
     if (irrigated === null) out.reasons.push("WATER_REGIME_UNKNOWN_NO_ASSUMED_IRRIGATION");
-    // 2026-12-25: a newly planted irrigated crop starts on a moist seedbed (see assumed-irrigation.ts).
-    const plantedOn = String(season.transplant_date ?? season.sowing_date ?? "").slice(0, 10);
-    const lookbackStart = new Date(anchor.getTime() - UNVERIFIED_LOOKBACK_DAYS * 86400000).toISOString().slice(0, 10);
-    const seedbed = seedbedIrrigationAtSeasonStart({
-      irrigated: irrigated === true,
-      cropNewToEngine: prev !== null && num(prev.etc_mm) === null && etc !== null,
-      planted: !!plantedOn && plantedOn <= day,
-      plantedWithinLookback: !!plantedOn && plantedOn >= lookbackStart,
-      irrigationSincePlanting: !!plantedOn && allIrrEvents.some((e) => String(e.created_at).slice(0, 10) >= plantedOn),
-      depletionMm: depletion, tawMm: tawRaw.taw_mm,
-      recordedEventsToday: irrig.eventsUsed, alreadyBookedToday: assumedBookedToday,
-    });
-    const assumed = seedbed ?? assumedIrrigationForDay({
+    const assumed = assumedIrrigationForDay({
       irrigated: irrigated === true, depletionMm: depletion, rawMm: tawRaw.raw_mm, tawMm: tawRaw.taw_mm,
       recordedEventsToday: irrig.eventsUsed, alreadyBookedToday: assumedBookedToday,
     });

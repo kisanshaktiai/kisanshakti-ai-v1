@@ -770,6 +770,15 @@ export async function generateBaseline(
     // interval 0 is NOT an invalid row: the DB says "no irrigation in this window"
     // (rice maturity/harvest = drain the field). Emit the withdrawal advisory instead
     // of dropping late-season water management entirely.
+    // 2026-12-24: "no interval" is a withdrawal only when the row also says the crop needs no water
+    // in that window (maturity, harvest). A row with no interval that itself states a water need
+    // (a germination row: 15 mm) was turned into "do not irrigate, let the field drain" — the
+    // opposite of what the row says. Such a row gives no irrigation timing, so no card is made
+    // from it and the reason is recorded.
+    if (step < 1 && g.waterMm != null && Number(g.waterMm) > 0) {
+      gaps.push(`irrigation_row_without_interval_states_water_need:${g.growthStage}:${g.waterMm}mm_no_withdrawal_card`);
+      continue;
+    }
     const isWithdrawal = step < 1;
     if (isWithdrawal) {
       irrigationInstructions.unshift("No irrigation in this window — let the field drain.");
