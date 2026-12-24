@@ -38,7 +38,7 @@ export interface AssumedIrrigation {
    * "state_reset_no_irrigation_record": the bucket had run to the wilting point because no
    * irrigation was ever recorded; the refill only brings the model back to a living field.
    */
-  basis: "fao56_refill_at_raw" | "state_reset_no_irrigation_record";
+  basis: "fao56_refill_at_raw" | "state_reset_no_irrigation_record" | "seedbed_moist_at_season_start";
 }
 
 export function assumedIrrigationForDay(i: AssumedIrrigationInput): AssumedIrrigation | null {
@@ -50,4 +50,39 @@ export function assumedIrrigationForDay(i: AssumedIrrigationInput): AssumedIrrig
     netDepthMm: Math.min(i.depletionMm, i.tawMm),
     basis: i.depletionMm >= 0.98 * i.tawMm ? "state_reset_no_irrigation_record" : "fao56_refill_at_raw",
   };
+}
+
+/**
+ * 2026-12-25 — The seedbed of an irrigated crop is moist when the crop is sown or planted: the
+ * field is wetted before sowing and sown at working condition, or irrigated straight after sowing
+ * (Maharashtra recommendation for wheat: sow after wetting the field; the first irrigation after
+ * sowing is at 18-21 days). The balance, however, carried the dryness of the empty field into the
+ * new crop, so a week-old crop on a watered field was reported as critically dry.
+ *
+ * On the first day the engine sees a newly planted crop, with no irrigation recorded or assumed
+ * since planting, the root zone is refilled once. It is an assumption, booked as such, and it is
+ * never made for a crop planted longer ago than the engine can look back for irrigation events.
+ */
+export interface SeedbedInput {
+  irrigated: boolean;
+  /** Yesterday's state had no crop water use and today's has: the engine sees this crop for the first time. */
+  cropNewToEngine: boolean;
+  /** Planting day is on or before the day being computed. */
+  planted: boolean;
+  /** Planting day lies inside the window the engine reads irrigation events for. */
+  plantedWithinLookback: boolean;
+  /** An irrigation (recorded or assumed) exists on or after the planting day. */
+  irrigationSincePlanting: boolean;
+  depletionMm: number;
+  tawMm: number;
+  recordedEventsToday: number;
+  alreadyBookedToday: boolean;
+}
+
+export function seedbedIrrigationAtSeasonStart(i: SeedbedInput): AssumedIrrigation | null {
+  if (!i.irrigated || !i.cropNewToEngine || !i.planted || !i.plantedWithinLookback) return null;
+  if (i.irrigationSincePlanting || i.alreadyBookedToday || i.recordedEventsToday > 0) return null;
+  const ok = [i.depletionMm, i.tawMm].every((v) => typeof v === "number" && Number.isFinite(v));
+  if (!ok || !(i.tawMm > 0) || !(i.depletionMm > 0)) return null;
+  return { netDepthMm: Math.min(i.depletionMm, i.tawMm), basis: "seedbed_moist_at_season_start" };
 }
