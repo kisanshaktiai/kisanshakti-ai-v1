@@ -636,3 +636,14 @@ Two links corrected (2026-11-30):
 - **Season road** (`lib/seasonRoad.ts`, `SeasonRoad.tsx`): the bands from the table as a road, the field's readings since sowing as a line. A crop without bands shows only its own line.
 - No longer used by any page: `FieldSkyMap`, `FieldGoogleMap`, `FieldStateCard`, `SkyCard`, `AttentionCard`, `NeighbourCard`, `WaterCard`, `AskCard`, `SeasonCard`, `CropStageFigure` (all in `components/land/sky/`).
 - 2026-12-25, later: a small field shows its picture clear, without a hatch, with one message ("This is a small field. Take the colours as approximate."). "Small" is the pipeline's own reason (`field_too_small`); an old picture without a grade no longer counts as small.
+
+## 2026-12-26 — Land details page: the field's year and its diary
+
+- `src/pages/LandDetails.tsx` is one page, no tabs. Order: land button; year circle; the two crops; today's job; water, soil and satellite tiles; weather risks and spray hours (only when there are any); photo and listen; diary; facts of the field; irrigation system; change / remove.
+- **Rules** (`src/lib/fieldYear.ts`, tested): the circle starts far enough back to show the crop before; the crop before fades out at its start because only its harvest date is stored on the land; a harvest date dated after the present sowing is not used. The job is today's task, else the newest unfinished one of the last seven days. When the harvest date has passed the page says so and does not say that no work is left.
+- **Data**: the land row, `useFieldSky`, `useTodayTasks`, `crop_photo_diagnosis` dates, `useLandEnvState`. No new endpoint, no write except "work done" (`schedulesApi.setTaskCompletion`, as on the Work page).
+- **Tiles**: soil from the free soil map is labelled an estimate and is not called good or bad. The four parts of the satellite tile follow its words (`PARTS` in `FieldTiles.tsx`): dashes without a crop or a judgement, all four marked when the whole field is behind.
+- **Removed**: the five tabs with their empty states, the soil health score written in the code, reads of `land_activities` and `crop_history` (no rows for any farmer), the "+" buttons to pages that do not exist, the Google map and the 3D block. `FarmIntelligenceCard` is no longer used by any page.
+- The rule for how a crop was started (sown, planted, transplanted, ratoon) moved from `SeasonRoad.tsx` to `startedBy` in `skyVerdict.ts`; the diary and the season road share it.
+- `SidesTile` in `SkyCards.tsx` is split into `SidesDrawing` and `SidesTile`; `plantGlyph` in `FieldScene.tsx` is exported. Neither changes what the satellite page or the home page shows.
+- Translations: irrigation names in `lands.wizard.irrigation_types` corrected (mr: flood, furrow, manual, surface; hi: flood, manual). They also show on add land and edit land.

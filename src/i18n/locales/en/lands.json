@@ -386,6 +386,73 @@
       "manage_crops": "Manage Crops",
       "view_details": "View Details"
     },
+    "page": {
+      "day": "Day {{das}}",
+      "no_crop": "No crop in this field now",
+      "add_crop": "Add a crop",
+      "crop_before": "Crop before",
+      "harvested_on": "Harvested {{date}}",
+      "harvest_on": "Harvest: {{date}}",
+      "harvest_was": "Harvest was due {{date}}",
+      "job_today": "Today's job",
+      "job_yesterday": "Was due yesterday",
+      "job_late": "Was due {{date}}",
+      "job_next": "Next: {{date}} · {{task}}",
+      "all_jobs": "All jobs",
+      "edit": "Change details",
+      "remove": "Remove this field",
+      "water": {
+        "title": "Soil water",
+        "dry": "Needs water",
+        "dry_both": "Needs water",
+        "leaves_drier": "Less moisture",
+        "ok": "Enough",
+        "standing": "Standing water",
+        "not_worked_out": "Not worked out"
+      },
+      "soil": {
+        "title": "Soil",
+        "title_estimate": "Soil · estimate",
+        "test": "Not tested yet",
+        "report": "See the report",
+        "low": "Low {{list}}"
+      },
+      "sky": {
+        "title": "Satellite",
+        "ok": "All well",
+        "above": "Extra green",
+        "below": "Less green",
+        "behind": "Well behind",
+        "slower": "A little behind",
+        "corner": "Check a corner",
+        "paused": "No crop",
+        "too_small": "Small field",
+        "before_sowing": "Before sowing",
+        "clouds": "Clouds",
+        "no_picture": "No picture",
+        "seen_only": "See picture"
+      },
+      "diary": {
+        "title": "This field's diary",
+        "older": "See older",
+        "harvest_due": "{{crop}} · harvest",
+        "transplanted": "{{crop}} · transplanted",
+        "harvested": "{{crop}} · harvested",
+        "harvested_unknown": "Crop harvested",
+        "photo": "Photo of the field taken",
+        "satellite": "The satellite saw the field",
+        "added": "Field added to the app"
+      },
+      "info": {
+        "survey": "Survey / gat number",
+        "owner": "Ownership",
+        "soil": "Soil",
+        "water_from": "Water from",
+        "water_how": "How you water",
+        "place": "Village",
+        "fill": "Fill in"
+      }
+    },
     "details": {
       "total_area": "Total Area",
       "current_crop": "Current Crop",

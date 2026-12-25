@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatSkyDay, stageKey, type FieldSky } from '@/hooks/useFieldSky';
 import { buildSeasonRoad } from '@/lib/seasonRoad';
-import { cannotJudge } from '@/components/land/sky/skyVerdict';
+import { cannotJudge, startedBy } from '@/components/land/sky/skyVerdict';
 
 const W = 340, H = 150, TOP = 14, GROUND = 138;
 type P = [number, number];
@@ -44,8 +44,7 @@ export function SeasonRoad({ sky }: { sky: FieldSky }) {
   const plants = (data?.stages ?? []).filter((s, i, a) => i === 0 || X(s.day) - X(a[i - 1].day) > 16).slice(0, 12);
   const compared = !cannotJudge(sky) && road.length > 0 && ['above', 'within', 'below'].includes(st.state);
   const title = t(!data ? 'sky.road.cover' : compared ? `sky.road.${st.state}` : road.length ? 'sky.road.plain' : 'sky.road.own');
-  const reference = st.index != null ? st.ladder[st.index]?.dasReference ?? null : null;
-  const startKey = reference === 'planting' ? 'planting' : reference === 'ratoon_initiation' ? 'ratoon_initiation' : reference === 'transplanting' && st.transplantAfter == null ? 'transplanting' : 'sowing';
+  const startKey = startedBy(sky);
   const todayX = data ? (X(data.today) / W) * 100 : 100;
   const next = data && st.next?.name && st.next.id !== st.ladder[st.index ?? -1]?.id ? t(stageKey(st.next.name), st.next.name) : null;
   // the road's name goes on its widest open part, right of today

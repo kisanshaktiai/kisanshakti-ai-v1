@@ -122,24 +122,42 @@ export function NeighbourTile({ sky, wide }: { sky: FieldSky; wide?: boolean }) 
 }
 
 /* ---------- the four sides ---------- */
-export function SidesTile({ sky }: { sky: FieldSky }) {
+const sidesOf = (sky: FieldSky) => ({
+  weak: weakSide(sky)?.quarter ?? null,
+  known: sky.zone.quarters != null && !cannotJudge(sky) && sky.stage.state !== 'before_sowing',
+});
+
+/**
+ * The field in four parts, north on top: a tick, a mark on the weak side, or a dash while the sides are not known.
+ * `small` is the drawing for a narrow tile: no compass letters (they would be too small to read), and `say` lets the
+ * tile keep the four parts in step with its words: the whole field behind, or nothing to say.
+ */
+export function SidesDrawing({ sky, className, small, say = 'sides' }: { sky: FieldSky; className?: string; small?: boolean; say?: 'sides' | 'whole' | 'nothing' }) {
   const { t } = useTranslation();
-  const weak = weakSide(sky)?.quarter ?? null;
-  const known = sky.zone.quarters != null && !cannotJudge(sky) && sky.stage.state !== 'before_sowing';
+  const sides = sidesOf(sky);
+  const weak = sides.weak, known = say === 'whole' || (say === 'sides' && sides.known);
   const at: Record<Quarter, [number, number]> = { NW: [22, 16], NE: [76, 16], SW: [22, 70], SE: [76, 70] };
   const letter = (key: string, x: number, y: number) => <text x={x} y={y} textAnchor="middle" className="fill-foreground text-[13px] font-bold">{t(`sky.map.${key}`)}</text>;
   return (
-    <section className={cn(CARD, 'min-w-0 p-3')}>
-      <svg viewBox="0 0 148 136" className="mx-auto block h-[116px] w-full" aria-hidden>
-        {(Object.keys(at) as Quarter[]).map((q) => { const [x, y] = at[q]; const bad = q === weak; return (
+      <svg viewBox={small ? '20 14 108 108' : '0 0 148 136'} className={className} aria-hidden>
+        {(Object.keys(at) as Quarter[]).map((q) => { const [x, y] = at[q]; const bad = say === 'whole' || q === weak; return (
           <g key={q} fill="none" strokeLinecap="round" strokeLinejoin="round">
             <rect x={x} y={y} width="50" height="50" rx="12" fill={!known ? 'hsl(var(--muted))' : bad ? 'hsl(var(--warning))' : 'hsl(var(--success))'} />
             {known && !bad && <path d={`M${x + 16} ${y + 26}l6 6 12-14`} stroke="hsl(var(--success-foreground))" strokeWidth="4" />}
             {known && bad && <path d={`M${x + 25} ${y + 13}v14M${x + 25} ${y + 37}v.1`} stroke="hsl(var(--card))" strokeWidth="5.5" />}
             {!known && <path d={`M${x + 18} ${y + 25}h14`} stroke="hsl(var(--muted-foreground))" strokeWidth="4" />}
           </g>); })}
-        {letter('n', 74, 12)}{letter('s', 74, 134)}{letter('w', 9, 73)}{letter('e', 139, 73)}
+        {!small && <>{letter('n', 74, 12)}{letter('s', 74, 134)}{letter('w', 9, 73)}{letter('e', 139, 73)}</>}
       </svg>
+  );
+}
+
+export function SidesTile({ sky }: { sky: FieldSky }) {
+  const { t } = useTranslation();
+  const { weak, known } = sidesOf(sky);
+  return (
+    <section className={cn(CARD, 'min-w-0 p-3')}>
+      <SidesDrawing sky={sky} className="mx-auto block h-[116px] w-full" />
       <p className="mt-2 lf-cap text-muted-foreground">{t('sky.sides.title')}</p>
       <p className="lf-lab font-bold text-foreground" style={{ overflowWrap: 'anywhere' }}>{t(!known ? 'sky.sides.unknown' : weak ? 'sky.sides.one_weak' : 'sky.sides.same')}</p>
     </section>

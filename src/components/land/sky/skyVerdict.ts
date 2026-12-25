@@ -23,6 +23,13 @@ export function weakSide(sky: FieldSky): { quarter: Quarter; green: boolean; moi
   return { quarter, green: g != null, moist: w === quarter, repeated: (g ? sky.zone.level : sky.zone.water.level) === 'check' };
 }
 
+/** how this crop was started, from what its stage counts its days from (crop_stage_master.das_reference); a transplanted crop was sown first */
+export function startedBy(sky: FieldSky): 'planting' | 'ratoon_initiation' | 'transplanting' | 'sowing' {
+  const st = sky.stage;
+  const reference = st.index != null ? st.ladder[st.index]?.dasReference ?? null : null;
+  return reference === 'planting' ? 'planting' : reference === 'ratoon_initiation' ? 'ratoon_initiation' : reference === 'transplanting' && st.transplantAfter == null ? 'transplanting' : 'sowing';
+}
+
 export function skyVerdict(sky: FieldSky): SkyVerdict {
   switch (sky.state) {
     case 'crop_on_hold': return 'paused';

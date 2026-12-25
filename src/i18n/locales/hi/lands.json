@@ -258,9 +258,9 @@
       "irrigation_types": {
         "drip": "ड्रिप",
         "sprinkler": "स्प्रिंकलर",
-        "flood": "फ्लड",
+        "flood": "क्यारी में पानी भरकर",
         "furrow": "नाली",
-        "manual": "मैनुअल",
+        "manual": "हाथ से",
         "none": "कोई नहीं",
         "surface": "सतही"
       },
@@ -384,6 +384,73 @@
         "error": "भूमि हटाने में विफल",
         "link_copied": "लिंक कॉपी किया गया",
         "link_copied_message": "भूमि लिंक क्लिपबोर्ड पर कॉपी किया गया"
+      }
+    },
+    "page": {
+      "day": "{{das}}वाँ दिन",
+      "no_crop": "इस खेत में अभी फसल नहीं है",
+      "add_crop": "फसल जोड़ें",
+      "crop_before": "पिछली फसल",
+      "harvested_on": "{{date}} को काटी",
+      "harvest_on": "कटाई: {{date}}",
+      "harvest_was": "कटाई की तारीख {{date}} थी",
+      "job_today": "आज का काम",
+      "job_yesterday": "कल करना था",
+      "job_late": "{{date}} को करना था",
+      "job_next": "आगे: {{date}} · {{task}}",
+      "all_jobs": "सारे काम",
+      "edit": "जानकारी बदलें",
+      "remove": "खेत हटाएँ",
+      "water": {
+        "title": "मिट्टी में पानी",
+        "dry": "पानी चाहिए",
+        "dry_both": "पानी चाहिए",
+        "leaves_drier": "नमी घटी है",
+        "ok": "काफ़ी है",
+        "standing": "पानी भरा है",
+        "not_worked_out": "हिसाब बाकी"
+      },
+      "soil": {
+        "title": "मिट्टी",
+        "title_estimate": "मिट्टी · अंदाज़न",
+        "test": "जाँच बाकी",
+        "report": "रिपोर्ट देखें",
+        "low": "{{list}} कम"
+      },
+      "sky": {
+        "title": "सैटेलाइट",
+        "ok": "सब ठीक",
+        "above": "ज़्यादा हरा",
+        "below": "कम हरा",
+        "behind": "काफ़ी पीछे",
+        "slower": "थोड़ा पीछे",
+        "corner": "कोना देखें",
+        "paused": "फसल नहीं",
+        "too_small": "खेत छोटा",
+        "before_sowing": "बुवाई से पहले",
+        "clouds": "बादल थे",
+        "no_picture": "तस्वीर नहीं",
+        "seen_only": "तस्वीर देखें"
+      },
+      "diary": {
+        "title": "इस खेत की डायरी",
+        "older": "पुराना देखें",
+        "harvest_due": "{{crop}} · कटाई",
+        "transplanted": "{{crop}} · रोपाई",
+        "harvested": "{{crop}} · कटाई हो गई",
+        "harvested_unknown": "फसल की कटाई हो गई",
+        "photo": "खेत की फ़ोटो ली",
+        "satellite": "सैटेलाइट ने खेत देखा",
+        "added": "खेत ऐप में जोड़ा"
+      },
+      "info": {
+        "survey": "खसरा / गट नंबर",
+        "owner": "मालिकाना",
+        "soil": "मिट्टी",
+        "water_from": "पानी कहाँ से",
+        "water_how": "पानी कैसे देते हैं",
+        "place": "गाँव",
+        "fill": "जानकारी भरें"
       }
     },
     "details": {

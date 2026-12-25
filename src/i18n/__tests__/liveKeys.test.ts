@@ -37,6 +37,20 @@ const KEYS = [
   'sky.road.plain', 'sky.road.own', 'sky.road.cover', 'sky.road.wanted', 'sky.change.more',
   'sky.change.less', 'sky.change.same', 'sky.change.before_sowing', 'sky.change.how', 'sky.ask.corner',
   'sky.details.stage_then', 'ndvi.error.load_failed', 'ndvi.error.retry', 'living.scene.day', 'home.unnamed_land',
+  // Land details page: year circle and diary (2026-12-26).
+  'lands.page.day', 'lands.page.no_crop', 'lands.page.add_crop', 'lands.page.crop_before', 'lands.page.harvested_on',
+  'lands.page.harvest_on', 'lands.page.harvest_was', 'lands.page.job_today', 'lands.page.job_yesterday', 'lands.page.job_late',
+  'lands.page.job_next', 'lands.page.all_jobs', 'lands.page.edit', 'lands.page.remove', 'lands.page.water.title',
+  'lands.page.water.dry', 'lands.page.water.dry_both', 'lands.page.water.leaves_drier', 'lands.page.water.ok', 'lands.page.water.standing',
+  'lands.page.water.not_worked_out', 'lands.page.soil.title', 'lands.page.soil.title_estimate', 'lands.page.soil.test', 'lands.page.soil.report',
+  'lands.page.soil.low', 'lands.page.sky.title', 'lands.page.sky.ok', 'lands.page.sky.above', 'lands.page.sky.below',
+  'lands.page.sky.behind', 'lands.page.sky.slower', 'lands.page.sky.corner', 'lands.page.sky.paused', 'lands.page.sky.too_small',
+  'lands.page.sky.before_sowing', 'lands.page.sky.clouds', 'lands.page.sky.no_picture', 'lands.page.sky.seen_only', 'lands.page.diary.title',
+  'lands.page.diary.older', 'lands.page.diary.harvest_due', 'sky.stage.sowing', 'sky.stage.planting', 'sky.stage.transplanting', 'sky.stage.ratoon_initiation', 'lands.page.diary.transplanted', 'lands.page.diary.harvested',
+  'lands.page.diary.harvested_unknown', 'lands.page.diary.photo', 'lands.page.diary.satellite', 'lands.page.diary.added', 'lands.page.info.survey',
+  'lands.page.info.owner', 'lands.page.info.soil', 'lands.page.info.water_from', 'lands.page.info.water_how', 'lands.page.info.place',
+  'lands.page.info.fill', 'living.day.mark_done', 'living.brief.all_clear', 'common.showLess', 'schedule.toast.sync_failed',
+  'living.land.satellite',
 ];
 
 describe('texts the screens ask for exist in every translated language', () => {

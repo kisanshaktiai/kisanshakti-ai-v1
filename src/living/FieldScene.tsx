@@ -50,7 +50,7 @@ interface FieldSceneProps {
  * One plant of the row, drawn by how that kind of crop is built. Drawing instructions only: no crop is named
  * here; the crops table says which form a crop has. `h` is the plant's drawn height for the stage reached.
  */
-function plantGlyph(form: string | null | undefined, x: number, y: number, h: number): { d: string; dots: Array<[number, number, number]>; width: number } {
+export function plantGlyph(form: string | null | undefined, x: number, y: number, h: number): { d: string; dots: Array<[number, number, number]>; width: number } {
   const n = (v: number) => v.toFixed(1);
   switch (form) {
     case 'clump_grass':

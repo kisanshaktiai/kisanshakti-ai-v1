@@ -254,11 +254,11 @@
       "irrigation_types": {
         "drip": "ठिबक",
         "sprinkler": "फवारा",
-        "flood": "पूर",
-        "furrow": "खोबणी",
-        "manual": "हातचलित",
+        "flood": "पाटपाणी",
+        "furrow": "सरीने",
+        "manual": "हाताने",
         "none": "नाही",
-        "surface": "पृष्ठभाग"
+        "surface": "जमिनीवरून"
       },
       "review": {
         "land_area": "जमीन क्षेत्र",
@@ -382,6 +382,73 @@
       "manage_crops": "पीक व्यवस्थापन",
       "view_details": "तपशील पहा"
     },
+    "page": {
+      "day": "{{das}} वा दिवस",
+      "no_crop": "सध्या या शेतात पीक नाही",
+      "add_crop": "पीक नोंदवा",
+      "crop_before": "आधीचं पीक",
+      "harvested_on": "{{date}}ला काढलं",
+      "harvest_on": "काढणी: {{date}}",
+      "harvest_was": "काढणीची तारीख {{date}} होती",
+      "job_today": "आजचं काम",
+      "job_yesterday": "काल करायचं होतं",
+      "job_late": "{{date}}ला करायचं होतं",
+      "job_next": "पुढे: {{date}} · {{task}}",
+      "all_jobs": "सगळी कामं",
+      "edit": "माहिती बदला",
+      "remove": "शेत काढून टाका",
+      "water": {
+        "title": "जमिनीत पाणी",
+        "dry": "पाणी हवंय",
+        "dry_both": "पाणी हवंय",
+        "leaves_drier": "ओलावा घटलाय",
+        "ok": "पुरेसं आहे",
+        "standing": "पाणी साचलंय",
+        "not_worked_out": "हिशोब बाकी"
+      },
+      "soil": {
+        "title": "माती",
+        "title_estimate": "माती · अंदाजे",
+        "test": "तपासणी बाकी",
+        "report": "अहवाल बघा",
+        "low": "{{list}} कमी"
+      },
+      "sky": {
+        "title": "उपग्रह",
+        "ok": "सगळं ठीक",
+        "above": "जास्त हिरवं",
+        "below": "कमी हिरवं",
+        "behind": "बरंच मागे",
+        "slower": "थोडं मागे",
+        "corner": "कोपरा बघा",
+        "paused": "पीक नाही",
+        "too_small": "शेत लहान",
+        "before_sowing": "पेरणीपूर्वीचं",
+        "clouds": "ढग होते",
+        "no_picture": "चित्र नाही",
+        "seen_only": "चित्र बघा"
+      },
+      "diary": {
+        "title": "या शेताची डायरी",
+        "older": "जुनं बघा",
+        "harvest_due": "{{crop}} · काढणी",
+        "transplanted": "{{crop}} · लावणी",
+        "harvested": "{{crop}} · काढणी झाली",
+        "harvested_unknown": "पिकाची काढणी झाली",
+        "photo": "शेताचा फोटो काढला",
+        "satellite": "उपग्रहाने शेत बघितलं",
+        "added": "शेत ॲपमध्ये नोंदवलं"
+      },
+      "info": {
+        "survey": "गट नंबर",
+        "owner": "मालकी",
+        "soil": "माती",
+        "water_from": "पाणी कुठून",
+        "water_how": "पाणी कसं देता",
+        "place": "गाव",
+        "fill": "माहिती भरा"
+      }
+    },
     "details": {
       "total_area": "एकूण क्षेत्र",
       "current_crop": "वर्तमान पीक",
@@ -451,7 +518,7 @@
       },
       "delete": {
         "dialog_title": "जमीन हटवा?",
-        "dialog_description": "हे कायमस्वरूपी \"{{name}}\" आणि सर्व संबंधित डेटा हटवेल। ही क्रिया पूर्ववत करता येणार नाही.",
+        "dialog_description": "हे कायमस्वरूपी \"{{name}}\" आणि सर्व संबंधित डेटा हटवेल. ही क्रिया पूर्ववत करता येणार नाही.",
         "cancel": "रद्द करा",
         "confirm": "कायमस्वरूपी हटवा",
         "success_title": "यश",
