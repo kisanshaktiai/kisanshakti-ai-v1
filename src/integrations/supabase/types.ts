@@ -21609,6 +21609,7 @@ export type Database = {
         Row: {
           active_schedule_id: string | null
           area_acres: number
+          area_basis: string | null
           area_guntas: number | null
           area_sqft: number | null
           boundary: unknown
@@ -21675,6 +21676,7 @@ export type Database = {
           notes: string | null
           organic_carbon_percent: number | null
           ownership_type: string | null
+          parent_land_id: string | null
           phenology_index: number | null
           phosphorus_kg_per_ha: number | null
           planting_date: string | null
@@ -21708,6 +21710,7 @@ export type Database = {
         Insert: {
           active_schedule_id?: string | null
           area_acres: number
+          area_basis?: string | null
           area_guntas?: number | null
           area_sqft?: number | null
           boundary?: unknown
@@ -21774,6 +21777,7 @@ export type Database = {
           notes?: string | null
           organic_carbon_percent?: number | null
           ownership_type?: string | null
+          parent_land_id?: string | null
           phenology_index?: number | null
           phosphorus_kg_per_ha?: number | null
           planting_date?: string | null
@@ -21806,6 +21810,7 @@ export type Database = {
         Update: {
           active_schedule_id?: string | null
           area_acres?: number
+          area_basis?: string | null
           area_guntas?: number | null
           area_sqft?: number | null
           boundary?: unknown
@@ -21872,6 +21877,7 @@ export type Database = {
           notes?: string | null
           organic_carbon_percent?: number | null
           ownership_type?: string | null
+          parent_land_id?: string | null
           phenology_index?: number | null
           phosphorus_kg_per_ha?: number | null
           planting_date?: string | null
@@ -22013,6 +22019,69 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "mgrs_tiles"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lands_parent_land_id_fkey"
+            columns: ["parent_land_id"]
+            isOneToOne: false
+            referencedRelation: "land_agent_context"
+            referencedColumns: ["land_id"]
+          },
+          {
+            foreignKeyName: "lands_parent_land_id_fkey"
+            columns: ["parent_land_id"]
+            isOneToOne: false
+            referencedRelation: "land_boundary_overlaps"
+            referencedColumns: ["land_a_id"]
+          },
+          {
+            foreignKeyName: "lands_parent_land_id_fkey"
+            columns: ["parent_land_id"]
+            isOneToOne: false
+            referencedRelation: "land_boundary_overlaps"
+            referencedColumns: ["land_b_id"]
+          },
+          {
+            foreignKeyName: "lands_parent_land_id_fkey"
+            columns: ["parent_land_id"]
+            isOneToOne: false
+            referencedRelation: "land_tile_coverage"
+            referencedColumns: ["land_id"]
+          },
+          {
+            foreignKeyName: "lands_parent_land_id_fkey"
+            columns: ["parent_land_id"]
+            isOneToOne: false
+            referencedRelation: "lands"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lands_parent_land_id_fkey"
+            columns: ["parent_land_id"]
+            isOneToOne: false
+            referencedRelation: "v_gdd_pipeline_health"
+            referencedColumns: ["land_id"]
+          },
+          {
+            foreignKeyName: "lands_parent_land_id_fkey"
+            columns: ["parent_land_id"]
+            isOneToOne: false
+            referencedRelation: "v_land_economics"
+            referencedColumns: ["land_id"]
+          },
+          {
+            foreignKeyName: "lands_parent_land_id_fkey"
+            columns: ["parent_land_id"]
+            isOneToOne: false
+            referencedRelation: "v_land_region"
+            referencedColumns: ["land_id"]
+          },
+          {
+            foreignKeyName: "lands_parent_land_id_fkey"
+            columns: ["parent_land_id"]
+            isOneToOne: false
+            referencedRelation: "vw_soil_summary"
+            referencedColumns: ["land_id"]
           },
           {
             foreignKeyName: "lands_previous_crop_id_fkey"
