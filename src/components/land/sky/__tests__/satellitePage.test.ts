@@ -20,10 +20,15 @@ describe('what the page says first', () => {
     expect(skyVerdict(sky({ state: 'something_wrong' }))).toBe('behind');
   });
   it('sends nobody to a corner from a reading that is too weak, too old or older than the crop', () => {
-    expect(skyVerdict(sky({ zone: weak, state: 'stage_unverified', sky: { evidence: 'insufficient' } }))).toBe('too_small');
+    expect(weakSide(sky({ zone: weak, state: 'stage_unverified', sky: { evidence: 'insufficient' } }))).toBeNull();
     expect(weakSide(sky({ zone: weak, state: 'unclear' }))).toBeNull();
     expect(skyVerdict(sky({ zone: weak, state: 'stage_unverified', stage: { state: 'before_sowing' } }))).toBe('before_sowing');
     expect(skyVerdict(sky({ zone: weak, state: 'crop_on_hold', cropActive: false }))).toBe('paused');
+  });
+  it('says "small field" only when the pipeline gives that reason, never for a big field with an old, ungraded picture', () => {
+    const none = { level: 'none', quarter: null, water: { level: 'none', quarter: null }, quarters: null };
+    expect(skyVerdict(sky({ state: 'stage_unverified', sky: { evidence: 'insufficient' }, zone: { ...none, reason: 'field_too_small' } }))).toBe('too_small');
+    expect(skyVerdict(sky({ state: 'stage_unverified', sky: { evidence: 'unrated' }, zone: { ...none, reason: null } }))).toBe('seen_only');
   });
   it('takes a side that differs only in moisture, and tells one pass from two', () => {
     expect(weakSide(sky({ zone: { ...weak, level: 'none', quarter: null, water: { level: 'check', quarter: 'SE' } } }))).toEqual({ quarter: 'SE', green: false, moist: true, repeated: true });

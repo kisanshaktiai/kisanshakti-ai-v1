@@ -33,7 +33,7 @@ const KEYS = [
   'sky.beside.well_behind', 'sky.beside.ahead', 'sky.beside.unknown', 'sky.sides.title', 'sky.sides.same',
   'sky.sides.one_weak', 'sky.sides.unknown', 'sky.sure.title', 'sky.sure.high', 'sky.sure.medium',
   'sky.sure.low', 'sky.sure.weak', 'sky.sure.once', 'sky.sure.once_sub', 'sky.sure.twice',
-  'sky.sure.twice_sub', 'sky.sure.photo_better', 'sky.road.above', 'sky.road.within', 'sky.road.below',
+  'sky.sure.twice_sub', 'sky.verdict.too_small_sub', 'sky.road.above', 'sky.road.within', 'sky.road.below',
   'sky.road.plain', 'sky.road.own', 'sky.road.cover', 'sky.road.wanted', 'sky.change.more',
   'sky.change.less', 'sky.change.same', 'sky.change.before_sowing', 'sky.change.how', 'sky.ask.corner',
   'sky.details.stage_then', 'ndvi.error.load_failed', 'ndvi.error.retry', 'living.scene.day', 'home.unnamed_land',

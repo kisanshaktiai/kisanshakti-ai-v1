@@ -12,11 +12,11 @@ import { useGreenPicture } from '@/lib/greenPicture';
 import { dayDiff } from '@/lib/stageLane';
 import { GREEN_PICTURE_STOPS, NDVI_COLOR_STOPS, colourRampCss } from '@/lib/ndviScience';
 import { FieldHero, type FieldPicture } from '@/components/land/sky/FieldHero';
-import { NeighbourTile, SideSureTile, SidesTile, SureBars, VerdictRow, VisitsCard, WaterRow, useVerdictWords, useWaterWords } from '@/components/land/sky/SkyCards';
+import { NeighbourTile, SideSureTile, SidesTile, VerdictRow, VisitsCard, WaterRow, useVerdictWords, useWaterWords } from '@/components/land/sky/SkyCards';
 import { SeasonRoad } from '@/components/land/sky/SeasonRoad';
 import { DetailsCard } from '@/components/land/sky/DetailsCard';
 import { LandPick } from '@/components/land/sky/LandPick';
-import { greenChange, isTooSmall, skyVerdict, weakSide } from '@/components/land/sky/skyVerdict';
+import { cannotJudge, greenChange, isSmallField, skyVerdict, weakSide } from '@/components/land/sky/skyVerdict';
 import { CropPhotoCapture } from '@/components/Photo/CropPhotoCapture';
 import { BackButton } from '@/living/BackButton';
 import { ringFromBoundary } from '@/living/fieldGeometry';
@@ -69,7 +69,7 @@ export default function NDVIAnalysis() {
   const words = useVerdictWords(sky, verdict);
   const water = useWaterWords(sky);
   const side = weakSide(sky);
-  const unsure = isTooSmall(sky);
+  const unsure = cannotJudge(sky);
   // the flag stands for what the picture shows: in the moisture picture only a side that is less moist
   const flag = !side ? null : mode === 'moist' ? (sky.zone.water.level !== 'none' ? sky.zone.water.quarter : null) : mode === 'standing' ? null : side.quarter;
 
@@ -147,7 +147,7 @@ export default function NDVIAnalysis() {
           <button type="button" onClick={onRefresh} className="rounded-full bg-primary px-6 lf-lab font-bold text-primary-foreground" style={{ minHeight: 'var(--lf-tap)' }}>{t('ndvi.error.retry')}</button>
         </div>
       ) : land && (<>
-        {ring && <FieldHero key={selectedLandId ?? 'none'} ring={ring} picture={picture} older={olderPicture} weak={flag} unsure={unsure} />}
+        {ring && <FieldHero key={selectedLandId ?? 'none'} ring={ring} picture={picture} older={olderPicture} weak={flag} />}
 
         <div className="flex flex-col gap-3" style={{ padding: '10px var(--lf-gut) 16px' }}>
           {picture && ring && key.css && (
@@ -176,9 +176,8 @@ export default function NDVIAnalysis() {
           )}
 
           <VerdictRow verdict={verdict} {...words} />
-          {verdict === 'too_small' && (
-            <section className="flex items-center gap-3 rounded-[var(--lf-r)] border border-border bg-card p-3"><SureBars level={1} big /><span className="min-w-0"><span className="lf-lab block font-bold text-foreground">{t('sky.sure.weak')}</span><span className="lf-cap block text-muted-foreground">{t('sky.sure.photo_better')}</span></span></section>
-          )}
+          {/* a small field with another message first (no crop, clouds, before sowing) is still told why its colours are approximate */}
+          {verdict !== 'too_small' && isSmallField(sky) && <p className="lf-cap text-muted-foreground">{t('sky.verdict.too_small')}. {t('sky.verdict.too_small_sub')}</p>}
           {verdict === 'too_small' && actions}
           {crop && <WaterRow sky={sky} />}
           {compareSides && (side

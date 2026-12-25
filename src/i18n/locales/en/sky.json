@@ -281,7 +281,8 @@
       "above": "Greener than expected for this stage",
       "ok": "The crop is growing as it should at this stage",
       "paused": "No crop is registered on this field now",
-      "too_small": "The field is too small to read clearly",
+      "too_small": "This is a small field",
+      "too_small_sub": "Take the colours in the picture as approximate.",
       "before_sowing": "This picture is from before sowing",
       "clouds": "Clouds have hidden the field",
       "no_picture": "The satellite has not seen the field clearly yet",
@@ -324,12 +325,11 @@
       "high": "Sure",
       "medium": "Fairly sure",
       "low": "Not very sure",
-      "weak": "Could not be read well",
+      "weak": "Approximate",
       "once": "Seen once",
       "once_sub": "If it shows on the next visit too, we can be sure.",
       "twice": "Seen twice",
-      "twice_sub": "The same side showed on two visits in a row.",
-      "photo_better": "A photo of the field will tell more than the satellite."
+      "twice_sub": "The same side showed on two visits in a row."
     },
     "road": {
       "above": "Greener than the usual path",

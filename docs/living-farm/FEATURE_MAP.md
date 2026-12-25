@@ -635,3 +635,4 @@ Two links corrected (2026-11-30):
 - **Water**: `irrigation_needed = null` reads "not worked out yet" and marks no step on the scale; before, it read as no shortage.
 - **Season road** (`lib/seasonRoad.ts`, `SeasonRoad.tsx`): the bands from the table as a road, the field's readings since sowing as a line. A crop without bands shows only its own line.
 - No longer used by any page: `FieldSkyMap`, `FieldGoogleMap`, `FieldStateCard`, `SkyCard`, `AttentionCard`, `NeighbourCard`, `WaterCard`, `AskCard`, `SeasonCard`, `CropStageFigure` (all in `components/land/sky/`).
+- 2026-12-25, later: a small field shows its picture clear, without a hatch, with one message ("This is a small field. Take the colours as approximate."). "Small" is the pipeline's own reason (`field_too_small`); an old picture without a grade no longer counts as small.

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { CloudOff, Footprints, Leaf, PauseCircle, Satellite, Sprout, TrendingDown, TriangleAlert, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { formatSkyDay, stageKey, type FieldSky, type Quarter } from '@/hooks/useFieldSky';
-import { isTooSmall, waterVerdict, weakSide, type SkyVerdict } from '@/components/land/sky/skyVerdict';
+import { cannotJudge, waterVerdict, weakSide, type SkyVerdict } from '@/components/land/sky/skyVerdict';
 
 /**
  * The cards under the picture on the satellite page. Each one is a drawing a farmer knows (soil, a bund between two
@@ -31,6 +31,7 @@ export function useVerdictWords(sky: FieldSky, verdict: SkyVerdict): { title: st
   const title = t(`sky.verdict.${verdict}`, { corner });
   if (verdict === 'corner') return { title, sub: t(side!.green ? (side!.moist ? 'sky.verdict.corner_both' : 'sky.verdict.corner_green') : 'sky.verdict.corner_moist') };
   if (verdict === 'below' || verdict === 'behind') return { title, sub: side ? t('sky.verdict.start_corner', { corner }) : t('sky.verdict.walk') };
+  if (verdict === 'too_small') return { title, sub: t('sky.verdict.too_small_sub') };
   if (verdict === 'paused') return { title, sub: t(sky.latest ? 'sky.verdict.paused_sub' : 'sky.state.on_hold_detail') };
   if (verdict === 'clouds') return { title, sub: sky.radar ? t('sky.state.radar_note', { date: formatSkyDay(sky.radar.date, i18n.language, 'long') }) : null };
   if (verdict === 'seen_only' && sky.stage.state === 'no_sowing_date') return { title, sub: t('sky.state.need_sowing') };
@@ -124,7 +125,7 @@ export function NeighbourTile({ sky, wide }: { sky: FieldSky; wide?: boolean }) 
 export function SidesTile({ sky }: { sky: FieldSky }) {
   const { t } = useTranslation();
   const weak = weakSide(sky)?.quarter ?? null;
-  const known = sky.zone.quarters != null && !isTooSmall(sky) && sky.stage.state !== 'before_sowing';
+  const known = sky.zone.quarters != null && !cannotJudge(sky) && sky.stage.state !== 'before_sowing';
   const at: Record<Quarter, [number, number]> = { NW: [22, 16], NE: [76, 16], SW: [22, 70], SE: [76, 70] };
   const letter = (key: string, x: number, y: number) => <text x={x} y={y} textAnchor="middle" className="fill-foreground text-[13px] font-bold">{t(`sky.map.${key}`)}</text>;
   return (

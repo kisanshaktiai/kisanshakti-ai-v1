@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatSkyDay, stageKey, type FieldSky } from '@/hooks/useFieldSky';
 import { buildSeasonRoad } from '@/lib/seasonRoad';
-import { isTooSmall } from '@/components/land/sky/skyVerdict';
+import { cannotJudge } from '@/components/land/sky/skyVerdict';
 
 const W = 340, H = 150, TOP = 14, GROUND = 138;
 type P = [number, number];
@@ -39,11 +39,10 @@ export function SeasonRoad({ sky }: { sky: FieldSky }) {
   const runs = seen.reduce<Array<typeof seen>>((all, s, i) => { if (i && s.day - seen[i - 1].day <= GAP_DAYS) all[all.length - 1].push(s); else all.push([s]); return all; }, []);
   const last = seen[seen.length - 1] ?? null;
   const dots = seen.length <= 12;
-  const faint = isTooSmall(sky);
 
   // two rows may start on the same day; one plant is enough, and never so many that they touch
   const plants = (data?.stages ?? []).filter((s, i, a) => i === 0 || X(s.day) - X(a[i - 1].day) > 16).slice(0, 12);
-  const compared = !faint && road.length > 0 && ['above', 'within', 'below'].includes(st.state);
+  const compared = !cannotJudge(sky) && road.length > 0 && ['above', 'within', 'below'].includes(st.state);
   const title = t(!data ? 'sky.road.cover' : compared ? `sky.road.${st.state}` : road.length ? 'sky.road.plain' : 'sky.road.own');
   const reference = st.index != null ? st.ladder[st.index]?.dasReference ?? null : null;
   const startKey = reference === 'planting' ? 'planting' : reference === 'ratoon_initiation' ? 'ratoon_initiation' : reference === 'transplanting' && st.transplantAfter == null ? 'transplanting' : 'sowing';
@@ -67,7 +66,7 @@ export function SeasonRoad({ sky }: { sky: FieldSky }) {
               <path d="M0 0V-24M0 -6Q-9 -9 -11 -18M0 -9Q9 -12 11 -21M0 -14Q-6 -18 -7 -26" />
             </g>); })}
           {data && <path d={`M${X(data.today)} ${H}V${TOP + 24}`} stroke="hsl(var(--foreground))" strokeWidth="1.8" strokeDasharray="3 4" />}
-          <g opacity={faint ? 0.45 : 1}>
+          <g>
             {runs.map((r) => r.length > 1 && <path key={r[0].date} d={curve(r.map((s): P => [X(s.day), Y(s.ndvi)]))} fill="none" stroke="hsl(var(--primary))" strokeWidth="4" strokeLinecap="round" />)}
             {seen.map((s) => (s === last || dots) && <circle key={s.date} cx={X(s.day)} cy={Y(s.ndvi)} r={s === last ? 8.5 : 4.5} fill={s === last ? 'hsl(var(--primary))' : 'hsl(var(--card))'} stroke={s === last ? 'hsl(var(--card))' : 'hsl(var(--primary))'} strokeWidth="3" />)}
           </g>

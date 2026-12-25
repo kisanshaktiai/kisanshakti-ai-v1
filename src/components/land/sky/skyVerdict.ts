@@ -8,11 +8,14 @@ export type SkyVerdict =
   | 'below' | 'behind' | 'slower' | 'corner' | 'above' | 'ok'
   | 'paused' | 'too_small' | 'before_sowing' | 'clouds' | 'no_picture' | 'seen_only';
 
-export const isTooSmall = (sky: FieldSky): boolean => sky.latest != null && ['insufficient', 'unrated'].includes(String(sky.sky.evidence ?? '').toLowerCase());
+/** the pipeline's own reason for the newest pass. Only this says "small": an old picture without a grade says nothing about the field's size. */
+export const isSmallField = (sky: FieldSky): boolean => sky.zone.reason === 'field_too_small';
+/** a reading that carries no judgement: graded too weak, or never graded. The picture and the reading are still shown as they are. */
+export const cannotJudge = (sky: FieldSky): boolean => sky.latest != null && ['insufficient', 'unrated'].includes(String(sky.sky.evidence ?? '').toLowerCase());
 
 /** the side of the field to walk to, by the pipeline's own "where to check": growth first, moisture when only that differs */
 export function weakSide(sky: FieldSky): { quarter: Quarter; green: boolean; moist: boolean; repeated: boolean } | null {
-  if (!sky.cropActive || isTooSmall(sky) || sky.state === 'unclear' || sky.state === 'no_data' || sky.stage.state === 'before_sowing') return null;
+  if (!sky.cropActive || cannotJudge(sky) || sky.state === 'unclear' || sky.state === 'no_data' || sky.stage.state === 'before_sowing') return null;
   const g = sky.zone.level !== 'none' ? sky.zone.quarter : null;
   const w = sky.zone.water.level !== 'none' ? sky.zone.water.quarter : null;
   const quarter = g ?? w;
@@ -28,8 +31,8 @@ export function skyVerdict(sky: FieldSky): SkyVerdict {
     case 'something_wrong': return sky.stage.state === 'below' ? 'below' : 'behind';
     default: break;
   }
-  if (isTooSmall(sky)) return 'too_small';
   if (sky.stage.state === 'before_sowing') return 'before_sowing';
+  if (cannotJudge(sky)) return isSmallField(sky) ? 'too_small' : 'seen_only';
   if (weakSide(sky)) return 'corner';
   if (sky.state === 'slower') return 'slower';
   if (sky.state === 'above_band') return 'above';

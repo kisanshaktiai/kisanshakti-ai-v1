@@ -24,13 +24,11 @@ const FULL_PAD = { top: 120, right: 40, bottom: 120, left: 40 };
  * the satellite colours clipped to the boundary, the boundary, the weak side with a flag, and the sliding line that parts
  * an older picture from the newest one.
  */
-export function FieldHero({ ring, picture, older, weak, unsure, onOpenChange }: {
+export function FieldHero({ ring, picture, older, weak, onOpenChange }: {
   ring: LngLat[] | null; picture: FieldPicture | null;
   /** set = compare: this picture left of the line, `picture` right of it */
   older: FieldPicture | null;
   weak: Quarter | null;
-  /** the pipeline could not read this field well: the colours are kept, under a hatch */
-  unsure: boolean;
   onOpenChange?: (open: boolean) => void;
 }) {
   const { t, i18n } = useTranslation();
@@ -121,13 +119,11 @@ export function FieldHero({ ring, picture, older, weak, unsure, onOpenChange }: 
             <clipPath id={`f${uid}`}><polygon points={shapes.field} /></clipPath>
             <clipPath id={`l${uid}`}><rect x="0" y="0" width={lineX} height={view.h} /></clipPath>
             <clipPath id={`r${uid}`}><rect x={lineX} y="0" width={Math.max(0, view.w - lineX)} height={view.h} /></clipPath>
-            <pattern id={`h${uid}`} width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="10" fill="hsl(var(--card) / 0.6)" /></pattern>
           </defs>
           <g clipPath={`url(#f${uid})`}>
             {!picture?.url && <polygon points={shapes.field} fill="hsl(var(--card) / 0.35)" />}
-            {picture?.url && shapes.now && <g clipPath={older ? `url(#r${uid})` : undefined}><image href={picture.url} {...shapes.now} preserveAspectRatio="none" opacity={unsure ? 0.6 : 0.9} /></g>}
+            {picture?.url && shapes.now && <g clipPath={older ? `url(#r${uid})` : undefined}><image href={picture.url} {...shapes.now} preserveAspectRatio="none" opacity={0.9} /></g>}
             {older?.url && shapes.then && <g clipPath={`url(#l${uid})`}><image href={older.url} {...shapes.then} preserveAspectRatio="none" opacity={0.9} /></g>}
-            {unsure && <polygon points={shapes.field} fill={`url(#h${uid})`} />}
           </g>
           {/* white on purpose: the boundary has to stand out against the photo, whatever the tenant's colours are */}
           <polygon points={shapes.field} fill="none" stroke="#fff" strokeWidth="3" strokeLinejoin="round" />
