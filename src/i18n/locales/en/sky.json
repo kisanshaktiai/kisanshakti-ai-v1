@@ -78,6 +78,7 @@
       "on_hold": "No crop is registered, so the water check is paused."
     },
     "ask": {
+      "corner": "Take a photo of that corner",
       "title": "What to check",
       "cta": "Take a photo of the field",
       "urgent": "Please walk the field and send a photo of the weakest-looking spot. That tells us more than the satellite can.",
@@ -257,7 +258,97 @@
       "photo": "Send a photo",
       "map": "Map"
     },
+    "scale": {
+      "less": "less green",
+      "more": "more green"
+    },
+    "mode": {
+      "green": "Greenness",
+      "moist": "Moisture",
+      "compare": "Before · now"
+    },
+    "corner": {
+      "NE": "north-east",
+      "NW": "north-west",
+      "SE": "south-east",
+      "SW": "south-west"
+    },
+    "verdict": {
+      "below": "Less green than it should be at this stage",
+      "behind": "Well behind the crop around it",
+      "slower": "Growing a little slower than the fields around it",
+      "corner": "Go and look at the {{corner}} corner",
+      "above": "Greener than expected for this stage",
+      "ok": "The crop is growing as it should at this stage",
+      "paused": "No crop is registered on this field now",
+      "too_small": "The field is too small to read clearly",
+      "before_sowing": "This picture is from before sowing",
+      "clouds": "Clouds have hidden the field",
+      "no_picture": "The satellite has not seen the field clearly yet",
+      "seen_only": "The field was seen, but we cannot yet say if the crop is on track",
+      "corner_green": "Less green than the rest of the field",
+      "corner_moist": "Less moist than the rest of the field",
+      "corner_both": "Less green and less moist than the rest of the field",
+      "start_corner": "Look at the {{corner}} corner first",
+      "walk": "Walk through the field once today",
+      "paused_sub": "The picture shows greenness only. It can be weeds or grass."
+    },
+    "wet": {
+      "dry": "The field needs water",
+      "dry_both": "The field needs water",
+      "dry_both_sub": "The leaves have dried too. Check for wilting.",
+      "leaves_drier": "The crop holds less moisture than last time",
+      "leaves_drier_sub": "Keep an eye on the field this week.",
+      "standing": "Standing water was seen in the field",
+      "ok": "There is enough water now",
+      "not_worked_out": "Water has not been worked out yet",
+      "not_worked_out_sub": "Look at the soil in the field yourself before you irrigate.",
+      "as_of": "Worked out on {{date}}"
+    },
+    "beside": {
+      "title": "Beside the crop around it",
+      "with": "Keeping pace",
+      "behind": "A little behind",
+      "well_behind": "Well behind",
+      "ahead": "Ahead",
+      "unknown": "No comparison yet"
+    },
+    "sides": {
+      "title": "Four sides of the field",
+      "same": "All four alike",
+      "one_weak": "One side is behind",
+      "unknown": "Sides cannot be told apart yet"
+    },
+    "sure": {
+      "title": "How sure?",
+      "high": "Sure",
+      "medium": "Fairly sure",
+      "low": "Not very sure",
+      "weak": "Could not be read well",
+      "once": "Seen once",
+      "once_sub": "If it shows on the next visit too, we can be sure.",
+      "twice": "Seen twice",
+      "twice_sub": "The same side showed on two visits in a row.",
+      "photo_better": "A photo of the field will tell more than the satellite."
+    },
+    "road": {
+      "above": "Greener than the usual path",
+      "within": "The crop is on the right path",
+      "below": "Below the usual path",
+      "plain": "The crop's path this season",
+      "own": "Greenness since sowing",
+      "cover": "Greenness seen on this field",
+      "wanted": "How green it should be"
+    },
+    "change": {
+      "more": "Greener than {{days}} days ago",
+      "less": "Less green than {{days}} days ago",
+      "same": "About as green as {{days}} days ago",
+      "before_sowing": "The older picture is from before sowing",
+      "how": "Slide the line with your finger."
+    },
     "details": {
+      "stage_then": "Stage on the day of the picture",
       "title": "The numbers behind this",
       "na": "Not available",
       "ndvi": "Crop greenness (NDVI)",

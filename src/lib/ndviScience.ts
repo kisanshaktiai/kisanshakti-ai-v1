@@ -54,6 +54,22 @@ export const ZONE_CLASS_COLOURS = {
   higher: 'rgb(39, 174, 96)',
 } as const;
 
+/**
+ * The same NDVI values in shades of one green, pale to deep. Farmers read yellow and red as "damaged", while the
+ * pipeline's ramp uses them for a young crop, so the satellite page repaints the pipeline's picture with these stops
+ * (see greenPicture.ts). One fixed scale for every day and every field: the same shade always means the same reading.
+ * Picture colours, not theme colours.
+ */
+export const GREEN_PICTURE_STOPS: Array<{ value: number; hex: string }> = [
+  { value: 0, hex: '#F3EFCB' },
+  { value: 0.2, hex: '#DCE79E' },
+  { value: 0.35, hex: '#B4D774' },
+  { value: 0.5, hex: '#7CBF4E' },
+  { value: 0.65, hex: '#46983A' },
+  { value: 0.8, hex: '#227A33' },
+  { value: 1, hex: '#0F5524' },
+];
+
 /** A left-to-right CSS gradient across a list of colour stops, spaced by their values. */
 export function colourRampCss(stops: Array<{ value: number; hex: string }>): string | null {
   if (!stops || stops.length < 2) return null;

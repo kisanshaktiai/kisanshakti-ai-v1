@@ -13,10 +13,13 @@ import { stageKey, type FieldSky } from '@/hooks/useFieldSky';
  */
 export function CropStageLine({ sky, cropName, className }: { sky: FieldSky; cropName?: string; className?: string }) {
   const { t } = useTranslation();
-  const lane = sky.stage.ladder;
-  const idx = sky.stage.index;
-  if (!lane.length || idx == null || !lane[idx]) return null;
-  const current = lane[idx];
+  const ladder = sky.stage.ladder;
+  const at = sky.stage.index;
+  if (!ladder.length || at == null || !ladder[at]) return null;
+  const current = ladder[at];
+  // rows the table puts at the same place are one step of the crop's life, so they are one dot
+  const lane = ladder.filter((s, i) => i === 0 || s.place == null || s.place !== ladder[i - 1].place);
+  const idx = ladder.slice(0, at + 1).filter((s, i) => i === 0 || s.place == null || s.place !== ladder[i - 1].place).length - 1;
   const name = current.name ? t(stageKey(current.name), current.name) : null;
   const das = sky.stage.das;
 

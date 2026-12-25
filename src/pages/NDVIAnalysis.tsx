@@ -1,147 +1,196 @@
-import { lazy, Suspense, useState, useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { motion, useReducedMotion } from 'framer-motion';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, RefreshCw, Satellite, Sun, Map as MapIcon, LineChart, CloudOff, Sprout } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
+import { useParams } from 'react-router-dom';
+import { Camera, CloudOff, Droplets, Leaf, MoveHorizontal, Volume2, VolumeX, Waves, type LucideIcon } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { landsApi } from '@/services/landsApi';
-import { useFieldSky } from '@/hooks/useFieldSky';
-import { FieldStateCard } from '@/components/land/sky/FieldStateCard';
-import { NeighbourCard } from '@/components/land/sky/NeighbourCard';
-import { WaterCard } from '@/components/land/sky/WaterCard';
-import { SkyCard } from '@/components/land/sky/SkyCard';
-import { AskCard } from '@/components/land/sky/AskCard';
-import { AttentionCard } from '@/components/land/sky/AttentionCard';
+import { formatSkyDay, useFieldSky, type LayerFrame } from '@/hooks/useFieldSky';
+import { useSignedSatelliteImage } from '@/hooks/useSignedSatelliteImage';
+import { useSatelliteLayerConfig } from '@/hooks/useSatelliteLayerConfig';
+import { useGreenPicture } from '@/lib/greenPicture';
+import { dayDiff } from '@/lib/stageLane';
+import { GREEN_PICTURE_STOPS, NDVI_COLOR_STOPS, colourRampCss } from '@/lib/ndviScience';
+import { FieldHero, type FieldPicture } from '@/components/land/sky/FieldHero';
+import { NeighbourTile, SideSureTile, SidesTile, SureBars, VerdictRow, VisitsCard, WaterRow, useVerdictWords, useWaterWords } from '@/components/land/sky/SkyCards';
+import { SeasonRoad } from '@/components/land/sky/SeasonRoad';
 import { DetailsCard } from '@/components/land/sky/DetailsCard';
+import { LandPick } from '@/components/land/sky/LandPick';
+import { greenChange, isTooSmall, skyVerdict, weakSide } from '@/components/land/sky/skyVerdict';
+import { CropPhotoCapture } from '@/components/Photo/CropPhotoCapture';
+import { BackButton } from '@/living/BackButton';
+import { ringFromBoundary } from '@/living/fieldGeometry';
 import { rememberChosenLand, readChosenLand } from '@/living/useChosenLand';
 import '@/living/living.css';
 import { useAuthStore } from '@/stores/authStore';
 import { useTenant } from '@/contexts/TenantContext';
 import { useToast } from '@/hooks/use-toast';
 import { useTextToSpeech } from '@/hooks/useTextToSpeech';
-import { useLandCropIcons, useLandCropIds } from '@/hooks/useLandCropIcons';
-import { CropImage } from '@/components/crops/CropImage';
-import { cn } from '@/lib/utils';
 
-interface LandRow { id: string; name: string; area_acres: number; current_crop?: string; current_crop_id?: string | null; stage_uuid?: string | null; boundary_polygon_old?: { coordinates?: number[][][] } | null; center_point_old?: { coordinates?: number[] } | null; last_ndvi_value?: number; ndvi_thumbnail_url?: string | null; last_ndvi_calculation?: string | null; }
+interface LandRow { id: string; name: string; area_acres: number; current_crop?: string; current_crop_id?: string | null; stage_uuid?: string | null; boundary_polygon_old?: unknown; last_ndvi_value?: number; last_ndvi_calculation?: string | null }
 // Every satellite query the screen is built from (see useFieldSky); the refresh button reloads all of them.
 const SKY_QUERY_KEYS = ['ndvi-analysis', 'field-sky-intel', 'field-sky-radar', 'field-sky-schedule', 'land-weather-state'];
-// The map and the season chart carry the map and chart libraries; each is fetched when its tab is first opened.
-const FieldSkyMap = lazy(() => import('@/components/land/sky/FieldSkyMap').then((m) => ({ default: m.FieldSkyMap })));
-const SeasonCard = lazy(() => import('@/components/land/sky/SeasonCard').then((m) => ({ default: m.SeasonCard })));
-// One short sequence when a field's cards arrive (and again when the farmer picks another field).
-const CARD_SEQUENCE = { hidden: {}, shown: { transition: { staggerChildren: 0.06 } } };
-const CARD_ITEM = { hidden: { opacity: 0, y: 10 }, shown: { opacity: 1, y: 0, transition: { duration: 0.3, ease: 'easeOut' as const } } };
+type Mode = 'green' | 'moist' | 'standing' | 'compare';
+/** the pipeline's layer_code behind each water picture (satellite_layer_config) */
+const WATER_LAYER = { moist: 'canopy_moisture_signal', standing: 'surface_water_trace' } as const;
+/** how many older days are offered beside the newest one, so the row never needs a sideways scroll */
+const OLDER_DAYS = 6;
+
+/** The picture of a pass's greenness: the NDVI picture (one colour scale for every day); the zone picture only for a pass stored without it. */
+const greenFrame = (f: LayerFrame | null) => (f ? { path: f.ndviPicture?.path ?? f.path, bounds: f.ndviPicture?.bounds ?? f.bounds, kind: f.ndviPicture || f.kind === 'gradient' ? ('gradient' as const) : ('zones' as const), date: f.date } : null);
 
 /**
- * "My field from the sky." Every card shows a picture, a comparison and one
- * sentence. Values are read from governed sources (see useFieldSky); this page
- * holds no agronomic thresholds and issues no recommendations — the ask-back
- * card hands the question to the farmer's own eyes and camera.
+ * "My field from the sky", one page: the field from above, what it means in one line, water, the crop beside its
+ * neighbours, the four sides, the season and the satellite's visits. Values are read from governed sources (see
+ * useFieldSky); this page holds no agronomic thresholds and gives no recommendation — it points to the field and to the
+ * phone's camera.
  */
-const LANDS_FIRST = 4;
-
 export default function NDVIAnalysis() {
-  const { t } = useTranslation(); const navigate = useNavigate(); const { id: urlLandId } = useParams<{ id?: string }>();
-  const { session } = useAuthStore(); const { tenant } = useTenant(); const { toast } = useToast(); const { speak, isSpeaking, stop } = useTextToSpeech(); const queryClient = useQueryClient(); const reduceMotion = useReducedMotion();
+  const { t, i18n } = useTranslation(); const { id: urlLandId } = useParams<{ id?: string }>();
+  const { session } = useAuthStore(); const { tenant } = useTenant(); const { toast } = useToast(); const { speak, isSpeaking, stop } = useTextToSpeech(); const queryClient = useQueryClient();
   const [selectedLandId, setSelectedLandId] = useState<string | null>(urlLandId || null);
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [allLandsOpen, setAllLandsOpen] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
-  const [tab, setTab] = useState<'today' | 'map' | 'season'>('today');
-  // Cost: a Google map is billed when it is CREATED. Create it only when the farmer first opens
-  // the Map tab; after that keep it mounted (forceMount + hidden) so switching tabs never re-bills.
-  const [mapOpened, setMapOpened] = useState(false);
-  useEffect(() => { if (tab === 'map') setMapOpened(true); }, [tab]);
-  type SkyTab = 'today' | 'map' | 'season';
+  const [mode, setMode] = useState<Mode>('green');
+  const [olderDate, setOlderDate] = useState<string | null>(null);
+  const [camera, setCamera] = useState(false);
 
   const tenantId = session?.tenantId ?? tenant?.id;
   const { data: lands = [], isLoading: landsLoading, refetch: refetchLands } = useQuery({ queryKey: ['lands', session?.farmerId, tenantId], queryFn: async () => ((await landsApi.fetchLands()) || []) as LandRow[], enabled: !!session?.farmerId && !!tenantId });
-  const hasSatellite = (l: LandRow) => l.last_ndvi_value != null || !!l.last_ndvi_calculation;
-  const landsWithData = useMemo(() => lands.filter(hasSatellite), [lands]);
   // Every land has its own context: open on the land the farmer last chose anywhere in the app, and remember a choice made here.
-  useEffect(() => { if (!selectedLandId && lands.length) { const chosen = readChosenLand(); setSelectedLandId((lands.find(l => l.id === chosen) ?? landsWithData[0] ?? lands[0]).id); } }, [lands, landsWithData, selectedLandId]);
+  useEffect(() => { if (!selectedLandId && lands.length) { const chosen = readChosenLand(); setSelectedLandId((lands.find(l => l.id === chosen) ?? lands.find(l => l.last_ndvi_value != null || !!l.last_ndvi_calculation) ?? lands[0]).id); } }, [lands, selectedLandId]);
   useEffect(() => { if (selectedLandId) rememberChosenLand(selectedLandId); }, [selectedLandId]);
-  const selectedLand = lands.find(l => l.id === selectedLandId) || null;
-  // the land chooser stays short: the first few lands, always with the chosen one, the rest behind one button
-  const shownLands = useMemo(() => { if (allLandsOpen || lands.length <= LANDS_FIRST) return lands; const first = lands.slice(0, LANDS_FIRST); if (selectedLand && !first.includes(selectedLand)) first[LANDS_FIRST - 1] = selectedLand; return first; }, [lands, allLandsOpen, selectedLand]);
-  // each land's crop icon comes from the crops master (crops.icon), not from a crop list in code
-  const cropIcons = useLandCropIcons(lands);
-  const cropIds = useLandCropIds(lands);
+  useEffect(() => { setMode('green'); setOlderDate(null); }, [selectedLandId]);
+  const land = lands.find(l => l.id === selectedLandId) || null;
+  const ring = useMemo(() => ringFromBoundary(land?.boundary_polygon_old), [land]);
 
   const sky = useFieldSky(selectedLandId, reloadKey);
+  const verdict = skyVerdict(sky);
+  const words = useVerdictWords(sky, verdict);
+  const water = useWaterWords(sky);
+  const side = weakSide(sky);
+  const unsure = isTooSmall(sky);
+  // the flag stands for what the picture shows: in the moisture picture only a side that is less moist
+  const flag = !side ? null : mode === 'moist' ? (sky.zone.water.level !== 'none' ? sky.zone.water.quarter : null) : mode === 'standing' ? null : side.quarter;
 
-  const onRefresh = async () => { setIsRefreshing(true); setReloadKey(k => k + 1); await Promise.all([refetchLands(), ...SKY_QUERY_KEYS.map(key => queryClient.invalidateQueries({ queryKey: [key] }))]); toast({ title: t('ndvi.refresh.data_refreshed', 'Data refreshed') }); setIsRefreshing(false); };
-  const onSpeak = (text: string) => { if (isSpeaking) return stop(); speak(text); };
+  // the pictures: the newest day of the chosen kind, and in compare mode an older day of the same crop
+  const greens = useMemo(() => sky.layerFrames.vigour.map(greenFrame), [sky.layerFrames.vigour]);
+  const olderFrames = useMemo(() => {
+    const all = greens.slice(1).filter((f) => f?.kind === 'gradient');
+    const own = sky.stage.sowingDate ? all.filter((f) => f!.date.slice(0, 10) >= sky.stage.sowingDate!.slice(0, 10)) : all;
+    return (own.length ? own : all).slice(0, OLDER_DAYS);
+  }, [greens, sky.stage.sowingDate]);
+  const waterFrame = mode === 'moist' ? sky.layerFrames.moisture[0] ?? null : mode === 'standing' ? sky.layerFrames.standing[0] ?? null : null;
+  const newest = greens[0] ?? null;
+  const older = mode === 'compare' ? olderFrames.find((f) => f!.date === olderDate) ?? olderFrames[olderFrames.length - 1] ?? null : null;
+  const sign = [session?.farmerId, tenantId, selectedLandId ?? undefined] as const;
+  const nowImg = useSignedSatelliteImage((waterFrame ?? newest)?.path ?? null, ...sign);
+  const olderImg = useSignedSatelliteImage(older?.path ?? null, ...sign);
+  const nowGreen = useGreenPicture(waterFrame ? null : nowImg.url, newest?.kind ?? 'gradient');
+  const olderGreen = useGreenPicture(olderImg.url, 'gradient');
+  const shown = waterFrame ?? newest;
+  const picture: FieldPicture | null = useMemo(() => (shown ? { url: waterFrame ? nowImg.url : nowGreen.url, bounds: shown.bounds, date: shown.date } : null), [shown, waterFrame, nowImg.url, nowGreen.url]);
+  const olderPicture: FieldPicture | null = useMemo(() => (older ? { url: olderGreen.url, bounds: older.bounds, date: older.date } : null), [older, olderGreen.url]);
 
-  const boundary = useMemo(() => { const coords = selectedLand?.boundary_polygon_old?.coordinates?.[0]; return coords ? coords.map((c: number[]) => ({ lat: c[1], lng: c[0] })) : []; }, [selectedLand]);
-  const centerPoint = useMemo(() => { const c = selectedLand?.center_point_old?.coordinates; return c ? { lat: c[1], lng: c[0] } : { lat: 20.5937, lng: 78.9629 }; }, [selectedLand]);
-  // Back: return to the previous screen; when opened directly (no in-app history) go to Home instead of leaving the app.
-  const goBack = () => { const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0; if (idx > 0) navigate(-1); else navigate('/app', { replace: true }); };
-  const landName = selectedLand?.name || t('sky.your_field', 'your field');
+  const ramps = useSatelliteLayerConfig().data;
+  const key = waterFrame
+    ? { css: colourRampCss(ramps?.[WATER_LAYER[mode as 'moist' | 'standing']]?.stops ?? []), low: t(mode === 'moist' ? 'sky.legend.dry' : 'sky.legend.none'), high: t(mode === 'moist' ? 'sky.legend.moist' : 'sky.legend.water') }
+    : { css: colourRampCss(nowGreen.green ? GREEN_PICTURE_STOPS : NDVI_COLOR_STOPS), low: t('sky.scale.less'), high: t('sky.scale.more') };
 
-  return <div className="min-h-full bg-background flex flex-col">
-    <Tabs value={tab} onValueChange={v => setTab(v as SkyTab)} className="flex-1 flex flex-col">
-    <header className="sticky top-0 z-30 bg-background border-b border-border/40">
-      <div className="lf-pagebar flex items-center gap-1 px-2 h-12">
-        <Button variant="ghost" size="icon" aria-label={t('common.back', 'Back')} onClick={goBack} className="h-10 w-10 rounded-full shrink-0 active:scale-95"><ArrowLeft className="h-5 w-5" /></Button>
-        <div className="flex items-center gap-2 min-w-0 flex-1">
-          <span className="relative h-8 w-8 rounded-full bg-primary/15 grid place-items-center shrink-0">
-            <Satellite className="h-4 w-4 text-primary" />
-          </span>
-          <div className="min-w-0"><h1 className="lf-lab truncate leading-tight">{t('sky.title', 'My field from the sky')}</h1>
-            {selectedLand && <p className="lf-fs-cap text-muted-foreground truncate leading-tight">{selectedLand.name} · {selectedLand.area_acres} {t('alerts.acres_short')}</p>}</div>
+  const modes = ([
+    { code: 'green', icon: Leaf, label: t('sky.mode.green'), on: true },
+    { code: 'moist', icon: Droplets, label: t('sky.mode.moist'), on: sky.layerFrames.moisture.length > 0 },
+    { code: 'standing', icon: Waves, label: t('sky.layer.standing'), on: sky.layerFrames.standing.length > 0 },
+    { code: 'compare', icon: MoveHorizontal, label: t('sky.mode.compare'), on: olderFrames.length > 0 },
+  ] as Array<{ code: Mode; icon: LucideIcon; label: string; on: boolean }>).filter((m) => m.on);
+
+  const compared = (() => {
+    if (!older || !newest) return null;
+    if (sky.stage.sowingDate && older.date.slice(0, 10) < sky.stage.sowingDate.slice(0, 10)) return t('sky.change.before_sowing');
+    const on = (d: string) => sky.history.find((h) => h.date.slice(0, 10) === d.slice(0, 10));
+    const change = greenChange(on(older.date), on(newest.date));
+    return change ? t(`sky.change.${change}`, { days: dayDiff(newest.date, older.date) ?? 0 }) : null;
+  })();
+
+  const onRefresh = async () => { setIsRefreshing(true); setReloadKey(k => k + 1); await Promise.all([refetchLands(), ...SKY_QUERY_KEYS.map(k => queryClient.invalidateQueries({ queryKey: [k] }))]); toast({ title: t('ndvi.refresh.data_refreshed', 'Data refreshed') }); setIsRefreshing(false); };
+  const spoken = [words.title, words.sub, sky.cropActive ? water.title : null, sky.cropActive ? water.sub : null, sky.cropActive && !unsure ? `${t('sky.beside.title')}: ${t(`sky.beside.${sky.neighbours.state}`)}` : null].filter(Boolean).join('. ');
+
+  const canPhoto = !!selectedLandId && !!session?.farmerId && !!tenantId;
+  const actions = canPhoto && (
+    <div className="flex items-center gap-2" data-guide="sky-actions">
+      <button type="button" onClick={() => setCamera(true)} className="flex min-w-0 flex-1 items-center justify-center gap-2 rounded-full bg-primary px-3 lf-lab font-bold text-primary-foreground" style={{ minHeight: 'var(--lf-tap)' }}>
+        <Camera size={21} aria-hidden className="shrink-0" /><span className="min-w-0">{t(verdict === 'corner' ? 'sky.ask.corner' : 'sky.ask.cta')}</span>
+      </button>
+      <button type="button" onClick={() => (isSpeaking ? stop() : speak(spoken))} aria-pressed={isSpeaking} aria-label={t('sky.read_aloud')} className="lf-round bg-primary/10 text-primary">{isSpeaking ? <VolumeX size={22} aria-hidden /> : <Volume2 size={22} aria-hidden />}</button>
+    </div>
+  );
+  // when the farmer has to go and look, the camera comes straight after the reason; otherwise after the season
+  const askFirst = ['corner', 'below', 'behind', 'slower', 'too_small'].includes(verdict);
+  const crop = sky.cropActive;
+  const compareSides = crop && !unsure && sky.stage.state !== 'before_sowing';
+
+  return (
+    <div className="min-h-full bg-background">
+      <div className="lf-pagebar flex items-center gap-2" style={{ padding: '10px var(--lf-gut)' }}>
+        <BackButton fallback="/app" />
+        {landsLoading ? <Skeleton className="flex-1 rounded-full" style={{ height: 'var(--lf-tap)' }} /> : <LandPick lands={lands} land={land} onChoose={setSelectedLandId} />}
+      </div>
+
+      {sky.loading || landsLoading ? (
+        <div aria-busy="true">
+          <Skeleton className="w-full rounded-none" style={{ height: 'clamp(196px, 64vw, 300px)' }} />
+          <div className="flex flex-col gap-3" style={{ padding: '14px var(--lf-gut)' }}><Skeleton className="h-12 rounded-full" /><Skeleton className="h-14 rounded-[var(--lf-r)]" /><Skeleton className="h-24 rounded-[var(--lf-r)]" /></div>
         </div>
-        <Button variant="ghost" size="icon" aria-label={t('ndvi.refresh.button', 'Refresh')} onClick={onRefresh} disabled={isRefreshing} className="h-10 w-10 rounded-full shrink-0"><RefreshCw className={cn('h-4 w-4', isRefreshing && 'animate-spin')} /></Button>
-      </div>
-      <div className="flex flex-wrap gap-2 px-3 py-1.5 mb-1">
-        {landsLoading ? [1, 2, 3].map(i => <Skeleton key={i} className="h-11 w-24 rounded-full" />) : shownLands.map(land => {
-          const active = land.id === selectedLandId;
-          return <button key={land.id} onClick={() => setSelectedLandId(land.id)} aria-pressed={active} className={cn('min-w-0 flex items-center gap-1.5 pl-1.5 pr-3 h-11 rounded-full border lf-cap font-semibold transition-colors', active ? 'bg-primary text-primary-foreground border-primary' : 'bg-card border-border text-foreground')}>
-            <span className={cn('h-8 w-8 shrink-0 rounded-full grid place-items-center text-sm', active ? 'bg-primary-foreground/20' : 'bg-muted')}>{cropIds[land.id] ? <CropImage thumbOnly cropId={cropIds[land.id]} cropName={land.name || ''} fallbackIcon={cropIcons[land.id]} className="h-8 w-8 rounded-full bg-transparent text-sm" /> : (cropIcons[land.id] ?? <Sprout className="h-4 w-4" aria-hidden />)}</span>
-            <span className="truncate max-w-[9rem]">{land.name}</span>
-            {hasSatellite(land) && <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', active ? 'bg-primary-foreground' : 'bg-success')} aria-hidden />}
-          </button>;
-        })}
-        {!landsLoading && lands.length > LANDS_FIRST && (
-          <button type="button" onClick={() => setAllLandsOpen(o => !o)} aria-expanded={allLandsOpen} className="h-11 rounded-full border border-dashed border-border px-3.5 lf-cap font-semibold text-primary">
-            {allLandsOpen ? t('common.showLess') : `${t('common.showMore')} · ${lands.length - LANDS_FIRST}`}
-          </button>
-        )}
-      </div>
-      <div className="px-3 pb-2.5"><TabsList className="w-full grid grid-cols-3 h-12 rounded-full bg-muted/60 p-1">
-        <TabsTrigger value="today" className="h-full rounded-full lf-fs-cap gap-1 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow"><Sun className="h-3.5 w-3.5" />{t('sky.tab.today', 'Today')}</TabsTrigger>
-        <TabsTrigger value="map" className="h-full rounded-full lf-fs-cap gap-1 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow"><MapIcon className="h-3.5 w-3.5" />{t('sky.tab.map', 'Map')}</TabsTrigger>
-        <TabsTrigger value="season" className="h-full rounded-full lf-fs-cap gap-1 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow"><LineChart className="h-3.5 w-3.5" />{t('sky.tab.season', 'Season')}</TabsTrigger>
-      </TabsList></div>
-    </header>
+      ) : sky.error ? (
+        <div className="flex flex-col items-center gap-3 text-center" style={{ padding: '48px var(--lf-gut)' }}>
+          <CloudOff size={34} aria-hidden className="text-destructive" /><p className="lf-lab text-foreground">{t('ndvi.error.load_failed')}</p>
+          <button type="button" onClick={onRefresh} className="rounded-full bg-primary px-6 lf-lab font-bold text-primary-foreground" style={{ minHeight: 'var(--lf-tap)' }}>{t('ndvi.error.retry')}</button>
+        </div>
+      ) : land && (<>
+        {ring && <FieldHero key={selectedLandId ?? 'none'} ring={ring} picture={picture} older={olderPicture} weak={flag} unsure={unsure} />}
 
-      <TabsContent value="today" className="flex-1 px-3 pt-3 pb-28 flex flex-col gap-3 mt-0 data-[state=inactive]:hidden">
-        {sky.loading ? <><Skeleton className="h-24 rounded-3xl" /><Skeleton className="h-32 rounded-3xl" /><Skeleton className="h-24 rounded-3xl" /></>
-        : sky.error ? <Card className="rounded-3xl border-destructive/40"><CardContent className="py-8 text-center space-y-2"><CloudOff className="h-5 w-5 mx-auto text-destructive" /><p className="text-sm text-destructive">{t('ndvi.error.load_failed', 'Could not load satellite data. Please try again.')}</p><Button variant="outline" size="sm" onClick={onRefresh} className="rounded-lg">{t('ndvi.error.retry', 'Retry')}</Button></CardContent></Card>
-        : <motion.div key={selectedLandId ?? 'none'} variants={CARD_SEQUENCE} initial={reduceMotion ? false : 'hidden'} animate="shown" className="flex flex-col gap-3">
-          <motion.div variants={CARD_ITEM}><FieldStateCard sky={sky} landName={landName} landId={selectedLandId} farmerId={session?.farmerId} tenantId={tenantId} onSpeak={onSpeak} isSpeaking={isSpeaking} onOpenMap={() => setTab('map')} /></motion.div>
-          <motion.div variants={CARD_ITEM}><SkyCard sky={sky} /></motion.div>
-          {selectedLandId && session?.farmerId && tenantId && <motion.div variants={CARD_ITEM} className="empty:hidden"><AttentionCard sky={sky} landId={selectedLandId} cropName={selectedLand?.current_crop} farmerId={session.farmerId} tenantId={tenantId} onShowOnMap={() => setTab('map')} /></motion.div>}
-          <motion.div variants={CARD_ITEM}><NeighbourCard sky={sky} /></motion.div>
-          <motion.div variants={CARD_ITEM}><WaterCard sky={sky} /></motion.div>
-          {selectedLandId && session?.farmerId && tenantId && <motion.div variants={CARD_ITEM} className="empty:hidden"><AskCard sky={sky} landId={selectedLandId} cropName={selectedLand?.current_crop} farmerId={session.farmerId} tenantId={tenantId} /></motion.div>}
-          <motion.div variants={CARD_ITEM}><DetailsCard sky={sky} /></motion.div>
-        </motion.div>}
-      </TabsContent>
+        <div className="flex flex-col gap-3" style={{ padding: '10px var(--lf-gut) 16px' }}>
+          {picture && ring && key.css && (
+            <div className="flex items-center gap-2 lf-cap text-muted-foreground"><span>{key.low}</span><span className="h-2.5 min-w-0 flex-1 rounded-full border border-border" style={{ backgroundImage: key.css }} aria-hidden /><span>{key.high}</span></div>
+          )}
+          {ring && modes.length > 1 && (
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('sky.title')}>
+              {modes.map((m) => { const Icon = m.icon; const on = m.code === mode; return (
+                <button key={m.code} type="button" onClick={() => setMode(m.code)} aria-pressed={on}
+                  className={`flex min-w-fit flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-full border px-2 lf-fs-cap font-bold ${on ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-foreground'}`} style={{ minHeight: 46 }}>
+                  <Icon size={16} aria-hidden className="shrink-0" />{m.label}
+                </button>); })}
+            </div>
+          )}
+          {older && (
+            <section className="rounded-[var(--lf-r)] border border-border bg-card p-3">
+              {compared && <p className="lf-lab font-bold text-foreground">{compared}</p>}
+              <p className="lf-cap text-muted-foreground">{t('sky.change.how')}</p>
+              {olderFrames.length > 1 && (
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {olderFrames.map((f) => { const on = f!.date === older.date; return (
+                    <button key={f!.date} type="button" aria-pressed={on} onClick={() => setOlderDate(f!.date)} className={`rounded-full border px-3 lf-fs-cap font-bold ${on ? 'border-primary bg-primary/10 text-primary' : 'border-border bg-card text-foreground'}`} style={{ minHeight: 44 }}>{formatSkyDay(f!.date, i18n.language)}</button>); })}
+                </div>
+              )}
+            </section>
+          )}
 
-      {/* forceMount: Radix unmounts inactive tabs, and every remount of the Google map is a billable load. Keep it alive, hide it. */}
-      <TabsContent value="map" forceMount className={cn('px-0 pt-2 pb-0 mt-0', tab !== 'map' && 'hidden')}>
-        {mapOpened && selectedLandId && <Suspense fallback={<Skeleton className="mx-3 h-64 rounded-3xl" />}><FieldSkyMap sky={sky} landId={selectedLandId} farmerId={session?.farmerId} tenantId={tenantId} boundary={boundary} centerLat={centerPoint.lat} centerLng={centerPoint.lng} /></Suspense>}
-      </TabsContent>
-
-      <TabsContent value="season" className="flex-1 px-3 pt-3 pb-24 space-y-3 mt-0">
-        {sky.loading ? <Skeleton className="h-56 rounded-3xl" /> : <><Suspense fallback={<Skeleton className="h-56 rounded-3xl" />}><SeasonCard sky={sky} /></Suspense><SkyCard sky={sky} /></>}
-      </TabsContent>
-    </Tabs>
-  </div>;
+          <VerdictRow verdict={verdict} {...words} />
+          {verdict === 'too_small' && (
+            <section className="flex items-center gap-3 rounded-[var(--lf-r)] border border-border bg-card p-3"><SureBars level={1} big /><span className="min-w-0"><span className="lf-lab block font-bold text-foreground">{t('sky.sure.weak')}</span><span className="lf-cap block text-muted-foreground">{t('sky.sure.photo_better')}</span></span></section>
+          )}
+          {verdict === 'too_small' && actions}
+          {crop && <WaterRow sky={sky} />}
+          {compareSides && (side
+            ? <><div className="grid grid-cols-2 gap-2.5"><SidesTile sky={sky} /><SideSureTile repeated={side.repeated} /></div>{askFirst && actions}<NeighbourTile sky={sky} wide /></>
+            : <><div className="grid grid-cols-2 gap-2.5"><NeighbourTile sky={sky} /><SidesTile sky={sky} /></div>{askFirst && actions}</>)}
+          <SeasonRoad sky={sky} />
+          <VisitsCard sky={sky} />
+          {!(askFirst && (compareSides || verdict === 'too_small')) && actions}
+          <DetailsCard sky={sky} onRefresh={onRefresh} refreshing={isRefreshing} />
+        </div>
+      </>)}
+      {canPhoto && <CropPhotoCapture isOpen={camera} onClose={() => setCamera(false)} purpose="land_card" farmerId={session!.farmerId!} tenantId={tenantId!} landId={selectedLandId!} />}
+    </div>
+  );
 }

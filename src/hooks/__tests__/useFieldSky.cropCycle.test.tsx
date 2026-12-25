@@ -15,6 +15,7 @@ const h = vi.hoisted(() => ({
   ndvi: {} as Record<string, unknown>,
   weather: null as Record<string, unknown> | null,
   stageRow: null as Record<string, unknown> | null,
+  lane: null as Array<Record<string, unknown>> | null,
   stageReads: 0,
 }));
 
@@ -29,7 +30,7 @@ vi.mock('@/integrations/supabase/client', () => {
     const c: Record<string, unknown> = {};
     for (const m of ['select', 'eq', 'is', 'order']) c[m] = () => c;
     c.maybeSingle = async () => { h.stageReads++; return { data: h.stageRow, error: null }; };
-    c.then = (ok: (v: unknown) => unknown) => Promise.resolve({ data: h.stageRow ? [h.stageRow] : [], error: null }).then(ok);
+    c.then = (ok: (v: unknown) => unknown) => Promise.resolve({ data: h.lane ?? (h.stageRow ? [h.stageRow] : []), error: null }).then(ok);
     return c;
   };
   return { supabase: { from: () => chain() } };
@@ -59,7 +60,7 @@ const run = async () => {
 };
 
 beforeEach(() => {
-  h.stageReads = 0; h.stageRow = null;
+  h.stageReads = 0; h.stageRow = null; h.lane = null;
   // the soil-water balance says "needs water" and canopy moisture fell — the signals that raised the fallow-field alerts
   h.weather = { irrigation_needed: true, water_deficit_mm: 24, metric_date: '2026-11-18' };
 });
@@ -153,5 +154,49 @@ describe('useFieldSky crop-cycle gate', () => {
     const sky = await run();
     expect(sky.state).toBe('something_wrong');
     expect(attentionLevel(sky)).toBe('severe');
+  });
+});
+
+describe('useFieldSky compares a picture with the stage of the day it was taken', () => {
+  const iso = (daysAgo: number) => new Date(Date.now() - daysAgo * 86400000).toISOString().slice(0, 10);
+  const stage = (id: string, min: number, max: number, idx: number | null, ndvi: [number, number] | null) =>
+    ({ ...band(ndvi?.[0] ?? null, ndvi?.[1] ?? null), id, crop_code: 'WHEAT', stage_code: id, growth_stage: id, das_min: min, das_max: max, phenology_index: idx });
+  const cri = stage('cri', 18, 24, 3, [0.22, 0.40]), tillering = stage('tillering', 25, 49, 4, [0.35, 0.62]), prep = stage('land_preparation', -180, -15, null, null);
+  const sown = { transplant_date: null, cultivation_method: null, crop_name: 'Wheat' };
+  beforeEach(() => {
+    h.lands = [{ id: LAND, lifecycle_status: 'CROP_ACTIVE', stage_uuid: 'tillering', das: 25 }];
+    h.stageRow = tillering; h.lane = [cri, tillering, prep]; h.weather = { irrigation_needed: false };
+  });
+
+  it('day-21 reading 0.46 is above the band of day 21, though it is inside the band of day 25', async () => {
+    setSatellite(pass(iso(4), 0.46), pass(iso(11), 0.51), { ...sown, sowing_date: iso(25) });
+    const sky = await run();
+    expect(sky.stage.stageCode).toBe('tillering');      // "now" is still the engine's stage
+    expect(sky.stage.compared?.code).toBe('cri');
+    expect(sky.stage.state).toBe('above');
+    expect(sky.state).toBe('above_band');
+  });
+
+  it('day-21 reading 0.30 is on track for day 21, not "something wrong" against day 25', async () => {
+    setSatellite(pass(iso(4), 0.30), pass(iso(11), 0.28), { ...sown, sowing_date: iso(25) });
+    const sky = await run();
+    expect(sky.state).toBe('as_expected');
+    expect(attentionLevel(sky)).toBeNull();
+  });
+
+  it('a picture taken before sowing gives no verdict and no attention, even behind the neighbours', async () => {
+    h.lands = [{ id: LAND, lifecycle_status: 'CROP_ACTIVE', stage_uuid: 'cri', das: 3 }]; h.stageRow = cri;
+    setSatellite(pass(iso(5), 0.12), pass(iso(10), 0.15), { ...sown, sowing_date: iso(3) });
+    (h.ndvi.bundle as { intel: unknown[] }).intel = [{ acquisition_date: iso(5), observed_or_predicted: 'observed', parcel_context_robust_z: -3, evidence_json: { context_present: true } }];
+    const sky = await run();
+    expect(sky.neighbours.state).toBe('well_behind');
+    expect(sky.stage.state).toBe('before_sowing');
+    expect(sky.state).toBe('stage_unverified');
+    expect(attentionLevel(sky)).toBeNull();
+  });
+
+  it('the lane has no land-preparation row, so it cannot be counted as a stage', async () => {
+    setSatellite(pass(iso(4), 0.46), pass(iso(11), 0.51), { ...sown, sowing_date: iso(25) });
+    expect((await run()).stage.ladder.map((s) => s.code)).toEqual(['cri', 'tillering']);
   });
 });

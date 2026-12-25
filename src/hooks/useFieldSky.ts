@@ -29,6 +29,11 @@
  * the finished crop (stage cache, DAS, old sowing dates) are not read. "As expected" is said only after
  * a real comparison with the stage's expected band on a reading the pipeline did not grade too weak;
  * anything less is "stage_unverified", never a green verdict.
+ *
+ * 2026-12-25 pass-day comparison: a picture is compared with the stage the crop was in on the day the picture was TAKEN
+ * (stage.compared). The engine's current stage is still the only "now"; the table's day windows are used only to look back
+ * from it when the picture is older than that stage (see stageLane.stageOnPassDay). A picture taken before sowing gives no
+ * verdict at all. The lane leaves out rows that end before day 0 (land preparation) and keeps growing order.
  */
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -38,6 +43,7 @@ import { useTenant } from '@/contexts/TenantContext';
 import { landsApi } from '@/services/landsApi';
 import { useNDVIAnalysis, type NDVIDataComplete } from '@/hooks/useNDVIAnalysis';
 import { useLandWeatherState, type LandWeatherState } from '@/hooks/useLandWeatherState';
+import { dayDiff, orderLane, stageOnPassDay } from '@/lib/stageLane';
 
 export type FieldState = 'as_expected' | 'above_band' | 'slower' | 'something_wrong' | 'unclear' | 'no_data'
   /** no crop in the field now (no active sown schedule, or the land is released): no crop verdict */
@@ -45,7 +51,9 @@ export type FieldState = 'as_expected' | 'above_band' | 'slower' | 'something_wr
   /** a crop is registered and the satellite saw it, but no valid stage comparison could be made */
   | 'stage_unverified';
 export type CohortState = 'well_behind' | 'behind' | 'with' | 'ahead' | 'unknown';
-export type StageState = 'below' | 'within' | 'above' | 'no_sowing_date' | 'not_resolved' | 'no_band' | 'no_crop';
+export type StageState = 'below' | 'within' | 'above' | 'no_sowing_date' | 'not_resolved' | 'no_band' | 'no_crop'
+  /** the newest picture is older than this crop: it shows what stood in the field before sowing */
+  | 'before_sowing';
 export type SkyState = 'clear' | 'hazy' | 'cloudy' | 'radar_only' | 'none';
 
 interface IntelRow { acquisition_date: string; observed_or_predicted: string | null; observed_ndvi: number | null; context_ndvi_median: number | null; parcel_context_robust_z: number | null; parcel_context_delta: number | null; evidence_json: Record<string, unknown> | null; estimated_ndvi_low: number | null; estimated_ndvi_high: number | null; intelligence_status: string | null; }
@@ -61,7 +69,9 @@ interface LandCtxRow { id: string; current_crop: string | null; current_crop_id:
 export interface StageStep { id: string; code: string; name: string | null; dasMin: number | null; dasMax: number | null; heightCm: number | null; leaves: number | null;
   ndviMin: number | null; ndviMax: number | null; nodeType: string | null; moistureCritical: boolean; heatCritical: boolean;
   /** what the stage's day window counts from (sowing, planting, transplanting, nursery_sowing, ratoon_initiation) */
-  dasReference: string | null }
+  dasReference: string | null;
+  /** the table's order number; two rows with the same number are the same place in the crop's life */
+  place?: number | null }
 interface WaterRowLite { acquisition_date?: string; image_path?: string | null; image_metadata?: Record<string, unknown>; evidence_json?: Record<string, unknown> }
 
 export interface LayerFrame { date: string; path: string; bounds: { west: number; south: number; east: number; north: number } | null; kind: 'zones' | 'gradient'; shares: { lower: number; normal: number; higher: number } | null;
@@ -83,7 +93,8 @@ export interface FieldSky {
   /** newest decision-grade optical pass (all v3 columns) */
   latest: NDVIDataComplete | null;
   previous: NDVIDataComplete | null;
-  history: Array<{ date: string; ndvi: number; quality?: number | null }>;
+  /** `low` / `high`: the pipeline's 95% interval for that pass, when it was stored */
+  history: Array<{ date: string; ndvi: number; quality?: number | null; low: number | null; high: number | null }>;
   /** newest radar pass, for cloudy days, and the radar pass before it */
   radar: { date: string; rvi: number | null; cross_ratio_db: number | null; prevDate: string | null; prevRvi: number | null } | null;
   /** the satellite's recent visits to this field, newest first: clear optical passes and radar passes */
@@ -104,7 +115,11 @@ export interface FieldSky {
            /** who set the stage (lands.stage_source, e.g. phenology_ssot) and when */
            source: string | null; resolvedAt: string | null;
            /** newest pass's NDVI with the pipeline's 95% interval (null ends = not published), compared against the band */
-           reading: { value: number; low: number | null; high: number | null; date: string | null } | null };
+           reading: { value: number; low: number | null; high: number | null; date: string | null } | null;
+           /** the stage the newest picture was compared with: the crop's stage on the day it was taken (null when there was none to compare) */
+           compared: StageStep | null;
+           /** days from sowing to transplanting; null when the crop was not transplanted */
+           transplantAfter: number | null };
   /** `mine` and `around` are the field's NDVI and the median of the crop around it ON THE SAME PASS (asOf), as the pipeline stored them */
   neighbours: { state: CohortState; z: number | null; delta: number | null; mine: number | null; around: number | null; contextPresent: boolean; asOf: string | null };
   forecast: { low: number | null; high: number | null; targetDate: string | null; daysAhead: number | null } | null;
@@ -118,9 +133,9 @@ export interface FieldSky {
 
 const n = (v: unknown): number | null => (v === null || v === undefined || v === '' ? null : Number.isFinite(Number(v)) ? Number(v) : null);
 /** Day and short month in the app language, for pass dates ("12 Sep"). Digits stay 0-9, like every other number on the screen. */
-export function formatSkyDay(iso: string | null | undefined, lang?: string): string {
+export function formatSkyDay(iso: string | null | undefined, lang?: string, month: 'short' | 'long' = 'short'): string {
   if (!iso) return '';
-  try { return new Intl.DateTimeFormat(lang || undefined, { day: 'numeric', month: 'short', numberingSystem: 'latn' }).format(new Date(iso)); } catch { return String(iso); }
+  try { return new Intl.DateTimeFormat(lang || undefined, { day: 'numeric', month, numberingSystem: 'latn' }).format(new Date(iso)); } catch { return String(iso); }
 }
 /**
  * Translation key for a crop_stage_master.growth_stage ("grain_filling", "Grand growth" → sky.stage.grain_filling /
@@ -140,7 +155,8 @@ export function attentionLevel(sky: FieldSky): 'severe' | 'watch' | null {
   // no crop in the field: nothing to protect, so no "walk the field" / "needs water" call
   if (!sky.cropActive) return null;
   if (sky.state === 'something_wrong' || sky.water.agreeing >= 2) return 'severe';
-  if (sky.state === 'slower' || sky.neighbours.state === 'well_behind' || sky.water.agreeing >= 1) return 'watch';
+  const behind = sky.neighbours.state === 'well_behind' && sky.stage.state !== 'before_sowing';
+  if (sky.state === 'slower' || behind || sky.water.agreeing >= 1) return 'watch';
   return null;
 }
 const VISITS_SHOWN = 8;
@@ -192,6 +208,8 @@ export function useFieldSky(landId: string | null, reloadKey = 0): FieldSky {
   // Sowing date from the active schedule only. The land row's last_sowing_date / planting_date belong
   // to whatever crop was there before (e.g. last year's date on a land growing a new crop).
   const sowingDate: string | null = cropActive ? (scheduleQ.data?.sowing_date ?? scheduleQ.data?.transplant_date ?? null) : null;
+  const transplantDate: string | null = cropActive ? (scheduleQ.data?.transplant_date ?? null) : null;
+  const transplantAfter = transplantDate && scheduleQ.data?.sowing_date ? dayDiff(transplantDate, scheduleQ.data.sowing_date) : null;
   const sowingSource: 'schedule' | null = sowingDate ? 'schedule' : null;
   // The stage, its DAS and its crop come from the phenology engine's cache on the land row — never from
   // today minus a sowing date (overlapping stage windows, e.g. maturity 130-150 and harvest 140-160,
@@ -216,7 +234,7 @@ export function useFieldSky(landId: string | null, reloadKey = 0): FieldSky {
       const lane = await q.order('phenology_index', { ascending: true, nullsFirst: false }).order('das_min', { ascending: true });
       if (lane.error) throw lane.error;
       const rows = (lane.data || []) as StageRow[];
-      return { current: row, lane: rows.some((r) => r.id === row.id) ? rows : [...rows, row] };
+      return { current: row, lane: orderLane(rows.some((r) => r.id === row.id) ? rows : [...rows, row], row.id) };
     },
   });
   const cropCode: string | null = stageQ.data?.current?.crop_code ?? null;
@@ -249,7 +267,7 @@ export function useFieldSky(landId: string | null, reloadKey = 0): FieldSky {
     const ladderRows = stageQ.data?.lane ?? [];
     const toStep = (r: StageRow): StageStep => ({ id: r.id, code: r.stage_code, name: r.growth_stage, dasMin: n(r.das_min), dasMax: n(r.das_max),
       heightCm: mid(r.expected_height_cm_min, r.expected_height_cm_max), leaves: mid(r.expected_leaf_count_min, r.expected_leaf_count_max),
-      ndviMin: n(r.expected_ndvi_min), ndviMax: n(r.expected_ndvi_max), nodeType: r.stage_node_type, moistureCritical: r.is_moisture_critical === true, heatCritical: r.is_heat_critical === true, dasReference: r.das_reference ?? null });
+      ndviMin: n(r.expected_ndvi_min), ndviMax: n(r.expected_ndvi_max), nodeType: r.stage_node_type, moistureCritical: r.is_moisture_critical === true, heatCritical: r.is_heat_critical === true, dasReference: r.das_reference ?? null, place: n(r.phenology_index) });
     const ladder = ladderRows.map(toStep);
     const band = stageQ.data?.current ?? null;
     const found = band ? ladderRows.findIndex((r) => r.id === band.id) : -1;
@@ -257,18 +275,26 @@ export function useFieldSky(landId: string | null, reloadKey = 0): FieldSky {
     const nextRow = band ? (ladderRows.find((r) => r.id === band.next_stage_id) ?? (stageIndex != null ? ladderRows[stageIndex + 1] : undefined) ?? null) : null;
 
     // the newest pass's NDVI and the pipeline's 95% interval for that same pass (ndvi_intelligence.evidence_json)
-    const passIntel = latest ? (intelQ.data || []).find((r) => r.observed_or_predicted !== 'predicted' && r.acquisition_date === passDate(latest)) ?? null : null;
-    const reading = latest?.ndvi_value != null ? { value: Number(latest.ndvi_value), low: n(passIntel?.evidence_json?.ndvi_lower_95), high: n(passIntel?.evidence_json?.ndvi_upper_95), date: passDate(latest) } : null;
+    const intervalOn = (date: string | null): { low: number | null; high: number | null } => {
+      const row = date ? (intelQ.data || []).find((r) => r.observed_or_predicted !== 'predicted' && r.acquisition_date === date) : null;
+      return { low: n(row?.evidence_json?.ndvi_lower_95), high: n(row?.evidence_json?.ndvi_upper_95) };
+    };
+    const reading = latest?.ndvi_value != null ? { value: Number(latest.ndvi_value), ...intervalOn(passDate(latest)), date: passDate(latest) } : null;
+
+    // the stage on the day the picture was taken: that is what its greenness has to be compared with
+    const onPass = band && reading?.date ? stageOnPassDay(band, ladderRows, reading.date, new Date().toISOString().slice(0, 10), { sowing: sowingDate, transplant: transplantDate }) : null;
+    const comparedRow: StageRow | null = onPass == null || onPass.kind === 'before_crop' ? null : onPass.row;
 
     let stageState: StageState = 'no_sowing_date';
     if (!cropActive) stageState = 'no_crop';
     else if (stageUuid && stageQ.isLoading) stageState = 'no_band'; // the stage row is on its way: say nothing yet
     else if (!band) stageState = sowingDate || das != null || stageUuid ? 'not_resolved' : 'no_sowing_date';
-    else if (band.expected_ndvi_min == null || band.expected_ndvi_max == null || !reading) stageState = 'no_band';
+    else if (onPass?.kind === 'before_crop') stageState = 'before_sowing';
+    else if (!reading || comparedRow?.expected_ndvi_min == null || comparedRow.expected_ndvi_max == null) stageState = 'no_band';
     else {
       // "below" only when even the top of the pass's interval is under the band; "above" only when even its bottom is over it
       const lo = reading.low ?? reading.value, hi = reading.high ?? reading.value;
-      stageState = hi < Number(band.expected_ndvi_min) ? 'below' : lo > Number(band.expected_ndvi_max) ? 'above' : 'within';
+      stageState = hi < Number(comparedRow.expected_ndvi_min) ? 'below' : lo > Number(comparedRow.expected_ndvi_max) ? 'above' : 'within';
     }
 
     // neighbours (pipeline robust z)
@@ -310,7 +336,8 @@ export function useFieldSky(landId: string | null, reloadKey = 0): FieldSky {
     if (!cropActive) state = 'crop_on_hold';
     else if (!latest) state = radar ? 'unclear' : 'no_data';
     else if (!fresh) state = 'unclear';
-    else if (weakEvidence) state = 'stage_unverified';
+    // too weak to judge, or taken before this crop was sown: no verdict from either the stage or the neighbours
+    else if (weakEvidence || stageState === 'before_sowing') state = 'stage_unverified';
     else if (stageState === 'below' || cohort === 'well_behind') state = 'something_wrong';
     else if (cohort === 'behind') state = 'slower';
     // greener than the stage's band is said as it is — at maturity/harvest it means the crop is not ripening yet,
@@ -324,7 +351,7 @@ export function useFieldSky(landId: string | null, reloadKey = 0): FieldSky {
     return {
       landId, cropActive, loading: ndviLoading || landsQ.isLoading || intelQ.isLoading || scheduleQ.isLoading || (!!stageUuid && stageQ.isLoading), error: ndviError ?? landsQ.error ?? intelQ.error ?? stageQ.error ?? null,
       latest, previous: prevRow,
-      history: (history || []).filter((h) => h.ndvi_value != null).map((h) => ({ date: h.date, ndvi: Number(h.ndvi_value), quality: h.quality_score ?? null })),
+      history: (history || []).filter((h) => h.ndvi_value != null).map((h) => ({ date: h.date, ndvi: Number(h.ndvi_value), quality: h.quality_score ?? null, ...intervalOn(h.date) })),
       radar,
       visits: [
         ...(history || []).map((h) => ({ date: h.date, kind: 'clear' as const })),
@@ -361,7 +388,8 @@ export function useFieldSky(landId: string | null, reloadKey = 0): FieldSky {
       sky: { state: skyState, ageDays, cloudPct, fieldSeenPct: fieldSeen ?? null, evidence: latest?.evidence_confidence ?? null, epc: n(latest?.effective_pixel_count), purity: n(latest?.coverage_weighted_purity) },
       stage: { state: stageState, das, stageCode: band?.stage_code ?? null, stageName: band?.growth_stage ?? null, expectedMin: n(band?.expected_ndvi_min), expectedMax: n(band?.expected_ndvi_max), sowingDate, cropCode,
                ladder, index: stageIndex, heightCm: band ? mid(band.expected_height_cm_min, band.expected_height_cm_max) : null, leaves: band ? mid(band.expected_leaf_count_min, band.expected_leaf_count_max) : null, sowingSource,
-               next: nextRow ? toStep(nextRow) : null, source: landRow?.stage_source ?? null, resolvedAt: landRow?.stage_resolved_at ?? null, reading },
+               next: nextRow ? toStep(nextRow) : null, source: landRow?.stage_source ?? null, resolvedAt: landRow?.stage_resolved_at ?? null, reading,
+               compared: comparedRow ? toStep(comparedRow) : null, transplantAfter },
       neighbours: { state: cohort, z, delta: n(obs?.parcel_context_delta), mine: n(obs?.observed_ndvi), around: n(obs?.context_ndvi_median), contextPresent: obs ? ctxPresent(obs) : false, asOf: obs?.acquisition_date ?? null },
       forecast,
       water: { ndmi, ndmiPrev, ndmiDrop, passGapDays: daysBetween(passDate(latest), passDate(prevRow)), waterDeficitMm: waterDeficit, irrigationNeeded, balanceStatus: st?.water_balance_status ?? null, rainMm, urgency: st?.irrigation_urgency ?? null, asOf: st?.metric_date ?? null, agreeing,
@@ -369,5 +397,5 @@ export function useFieldSky(landId: string | null, reloadKey = 0): FieldSky {
       greenness: { ndre, ndrePrev, ndreDrop: ndre != null && ndrePrev != null ? ndrePrev - ndre : null },
       state,
     };
-  }, [landId, cropActive, latestRaw, current, history, ndviLoading, ndviError, landsQ.isLoading, landsQ.error, landRow, scheduleQ.isLoading, sowingSource, intelQ.data, intelQ.isLoading, intelQ.error, radarQ.data, stageQ.data, stageQ.isLoading, stageQ.error, stageUuid, weather.state, canopy.layers, surface.layers, sowingDate, das, cropCode]);
+  }, [landId, cropActive, latestRaw, current, history, ndviLoading, ndviError, landsQ.isLoading, landsQ.error, landRow, scheduleQ.isLoading, sowingSource, intelQ.data, intelQ.isLoading, intelQ.error, radarQ.data, stageQ.data, stageQ.isLoading, stageQ.error, stageUuid, weather.state, canopy.layers, surface.layers, sowingDate, transplantDate, transplantAfter, das, cropCode]);
 }
