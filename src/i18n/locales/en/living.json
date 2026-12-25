@@ -95,7 +95,8 @@
       "satellite": "Satellite view",
       "edit": "Edit this land",
       "guntas": "guntas",
-      "no_boundary": "No boundary drawn"
+      "no_boundary": "No boundary drawn",
+      "today": "Today in this field"
     },
     "chat": {
       "remove_attachment": "Remove this picture"

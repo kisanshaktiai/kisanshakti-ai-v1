@@ -612,3 +612,13 @@ Two links corrected (2026-11-30):
 ## 2026-12-25 — My Profile: top row and spacing
 
 - `src/pages/Profile.tsx`: the back button and the page name (`nav.profile`) are one top row level with the floating buttons (the Schemes pattern), in place of the empty band above the back button; the page adds no padding of its own under the last row (the shell's bottom-bar clearance stays). The "still to fill" card names three fields and then "+N". Land and experience show a dash when not saved, and the location row is hidden when no place is saved.
+
+## 2026-12-25 — Land page (पाहणी): today line and a meter per band
+
+- `src/pages/LandCore.tsx`. Same column and the same data paths as before; nothing new is fetched.
+  - **Today line** above the column: the one thing this field needs, in this order — water (`sky.water.irrigationNeeded`), the crop verdict when it is "slower" or "something wrong", a nutrient the soil report rates low — otherwise "nothing due" or "no crop". It opens the page that holds the detail. New text: `living.land.today`.
+  - **Sky**: wind (km/h) and humidity from the weather row, with the Weather page's own labels.
+  - **Crop**: a bar for the day's place in the crop's own lane of stages (day ÷ the lane's last day; by stage order when the lane has no days).
+  - **Water**: one reading, and the shortfall in mm (`weather.farming.deficit_mm`) when the weather function gives one. The column draws roots, the level the crop needs (dashed) and the level now. No proportion bar: the page has no total to draw one against.
+  - **Soil**: head is "pH value"; pH on a 4–10 axis; N, P, K each as a bar in the band its report gives (no bar fill when a value has no band). The "open soil report" pill is gone (the whole row opens the report); "add soil test" stays when there is no soil data.
+  - On screens up to 640 px tall the secondary lines hide (`lf-hide-short`) so the page still fits without scrolling.

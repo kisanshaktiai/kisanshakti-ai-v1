@@ -19,7 +19,7 @@ const KEYS = [
   'chatCards.cropRec.suitability', 'chatCards.cropRec.noCrops', 'chatCards.cropRec.otherOptions',
   'chatCards.escalation.possibleCauses', 'chatCards.escalation.confidenceNote', 'chatCards.escalation.interimAdvice',
   // Profile and Crop Growth redesign (2026-12-25).
-  'profile.completion.to_fill', 'nav.profile', 'cropGrowth.stageLine.title', 'cropGrowth.stageLine.count', 'cropGrowth.journey',
+  'profile.completion.to_fill', 'living.land.today', 'weather.stats.wind', 'weather.stats.humidity', 'weather.units.kmh', 'weather.farming.deficit_mm', 'soil.low', 'soil.medium', 'soil.high', 'soil.nutrientName.n', 'nav.profile', 'cropGrowth.stageLine.title', 'cropGrowth.stageLine.count', 'cropGrowth.journey',
   'cropGrowth.ask.shot_plant', 'cropGrowth.ask.shot_leaf', 'cropGrowth.ask.shot_rows',
 ];
 
