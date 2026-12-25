@@ -136,6 +136,27 @@
       "schedule_view": "Step 3: AI Schedule",
       "of_total": "Step {{current}} of {{total}}"
     },
+    "land_share": {
+      "title": "How much of this land is under this crop?",
+      "plot_area": "Total land: {{area}}",
+      "free_area": "Free for a new crop: {{area}}",
+      "no_free": "No free area is left on this land.",
+      "whole": "Whole land",
+      "whole_hint": "This crop is on the full land.",
+      "whole_blocked": "Other crops are already on parts of this land.",
+      "part": "Only a part",
+      "part_hint": "Other crops are on the rest of this land.",
+      "area_label": "Area under this crop",
+      "continue": "Continue",
+      "exceeds": "This is more than the free area ({{area}}).",
+      "invalid": "Enter the area.",
+      "reuse_title": "Use a part already marked",
+      "in_use_title": "Crops already on this land",
+      "part_of": "Part of {{plot}}",
+      "loading": "Checking this land…",
+      "load_failed": "Could not check this land. Go back and try again.",
+      "failed": "Could not save this part. Try again."
+    },
     "land_selector": {
       "ai_schedule_ready": "AI Schedule Ready",
       "generate_schedule": "Generate Schedule",

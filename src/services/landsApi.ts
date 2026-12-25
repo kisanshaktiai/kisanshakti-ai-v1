@@ -61,6 +61,24 @@ interface LandData {
   created_at?: string;
   updated_at?: string;
   active_schedule_id?: string | null;
+  /** Set on a crop block: the plot this land is a part of. A plot (a land with its own boundary) has none. */
+  parent_land_id?: string | null;
+  /** How a crop block's area was obtained (share_entered / map_marked); a plot has none. */
+  area_basis?: string | null;
+}
+
+/** The lands row of a crop block, as lands-api returns it. */
+export type CropBlockLand = LandData;
+/** A part of a plot that already exists as a crop block. */
+export interface CropBlockInfo {
+  id: string; name: string; area_acres: number; area_guntas: number | null;
+  area_basis: string | null; has_crop: boolean; crop_name: string | null;
+}
+/** How a plot's area is used: what its blocks hold and what is free for a new crop. */
+export interface PlotUseState {
+  plot: { id: string; name: string | null; area_acres: number; area_guntas: number | null };
+  use: { plot_area_acres: number; whole_land_crop: boolean; used_acres: number; free_acres: number };
+  blocks: CropBlockInfo[];
 }
 
 
@@ -192,6 +210,26 @@ class LandsApiService {
     });
     const body = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(body.code || 'IRRIGATION_SETUP_FAILED');
+    return body;
+  }
+
+  /** How a plot's area is used by its crop blocks, and what is free. */
+  async plotUse(plotId: string): Promise<PlotUseState> {
+    const headers = await this.getHeaders();
+    const response = await this.fetchWithRetry(`${LANDS_API_URL}?action=crop-block&land_id=${encodeURIComponent(plotId)}`, { method: 'GET', headers });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(body.code || 'CROP_BLOCK_READ_FAILED');
+    return body;
+  }
+
+  /** Save a crop block of the given area on a plot. Never auto-retried: a repeat would save a second block. */
+  async createCropBlock(plotId: string, areaAcres: number): Promise<PlotUseState & { data: CropBlockLand }> {
+    const headers = await this.getHeaders();
+    const response = await fetch(`${LANDS_API_URL}?action=crop-block&land_id=${encodeURIComponent(plotId)}`, {
+      method: 'POST', headers, body: JSON.stringify({ area_acres: areaAcres }), signal: AbortSignal.timeout(30000),
+    });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(body.code || 'CROP_BLOCK_SAVE_FAILED');
     return body;
   }
 

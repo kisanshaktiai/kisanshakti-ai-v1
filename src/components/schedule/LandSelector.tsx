@@ -36,6 +36,8 @@ interface Land {
   irrigation_type?: string;
   current_crop?: string;
   current_crop_id?: string | null;
+  /** Set on a crop block: the plot this land is a part of. */
+  parent_land_id?: string | null;
   stage_uuid?: string | null;
   soil_ph?: number;
   organic_carbon_percent?: number;
@@ -229,6 +231,11 @@ export default function LandSelector({ lands, onSelectLand, onViewSchedule, onEd
                   )}
                   <div className="min-w-0 flex-1">
                     <p className="lf-lab break-words text-foreground">{land.name}</p>
+                    {land.parent_land_id && lands.some(l => l.id === land.parent_land_id) && (
+                      <p className="lf-cap break-words text-muted-foreground">
+                        {t('schedule.land_share.part_of', 'Part of {{plot}}', { plot: lands.find(l => l.id === land.parent_land_id)?.name })}
+                      </p>
+                    )}
                     <p className="lf-cap break-words text-muted-foreground" style={{ fontVariantNumeric: 'tabular-nums' }}>
                       {[area, place].filter(Boolean).join(' · ')}
                     </p>

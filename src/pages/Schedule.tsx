@@ -10,9 +10,10 @@ import { useToast } from '@/hooks/use-toast';
 import { useAuthStore } from '@/stores/authStore';
 import { useTenant } from '@/contexts/TenantContext';
 import { useLanguageStore } from '@/stores/languageStore';
-import { landsApi } from '@/services/landsApi';
+import { landsApi, type CropBlockLand } from '@/services/landsApi';
 import { schedulesApi } from '@/services/schedulesApi';
 import LandSelector from '@/components/schedule/LandSelector';
+import LandShareStep from '@/components/schedule/LandShareStep';
 import { PageShell } from '@/components/layout/PageShell';
 import { EmptyState } from '@/components/layout/EmptyState';
 import CropDateInput from '@/components/schedule/CropDateInput';
@@ -48,6 +49,8 @@ interface Land {
   stage_uuid?: string | null;
   soil_ph?: number;
   organic_carbon_percent?: number;
+  /** Set on a crop block: the plot this land is a part of. */
+  parent_land_id?: string | null;
 }
 
 type FlowStep = 'land-selection' | 'crop-input' | 'schedule-view' | 'review-view';
@@ -128,15 +131,39 @@ export default function Schedule() {
         stage_uuid: land.stage_uuid ?? null,
         soil_ph: (land as any).soil_ph || undefined,
         organic_carbon_percent: (land as any).organic_carbon_percent || undefined,
+        parent_land_id: land.parent_land_id ?? null,
       }));
       setLands(mappedLands);
     }
   }, [fetchedLands]);
 
+  // A new crop on a plot first asks how much of the plot it stands on (LandShareStep). A crop block
+  // already has its own area, so it goes straight to the crop form.
+  const [landShareAsked, setLandShareAsked] = useState(true);
+
   const handleLandSelect = (land: Land) => {
     setEditingReviewDraft(null);
     setSelectedLand(land);
+    setLandShareAsked(!!land.parent_land_id);
     setFlowStep('crop-input');
+  };
+
+  // The crop is on a part of the plot: the schedule is made for that crop block.
+  const handleCropBlockChosen = (block: CropBlockLand) => {
+    if (!block.id || !selectedLand) return;
+    setSelectedLand({
+      ...selectedLand,
+      id: block.id,
+      name: block.name || selectedLand.name,
+      area_acres: block.area_acres || 0,
+      area_guntas: block.area_guntas,
+      current_crop: undefined,
+      current_crop_id: null,
+      stage_uuid: null,
+      parent_land_id: block.parent_land_id ?? selectedLand.id,
+    });
+    setLandShareAsked(true);
+    refetchLands();
   };
 
   const handleViewSchedule = (landId: string) => {
@@ -551,6 +578,7 @@ export default function Schedule() {
     if (flowStep === 'crop-input') {
       setFlowStep('land-selection');
       setSelectedLand(null);
+      setLandShareAsked(true);
     } else if (flowStep === 'schedule-view' || flowStep === 'review-view') {
       setFlowStep('land-selection');
       setSelectedLand(null);
@@ -691,7 +719,17 @@ export default function Schedule() {
           </div>
         )}
 
-        {flowStep === 'crop-input' && selectedLand && (
+        {flowStep === 'crop-input' && selectedLand && !landShareAsked && (
+          <div className="animate-slide-in-right">
+            <LandShareStep
+              land={selectedLand}
+              onWholeLand={() => setLandShareAsked(true)}
+              onBlock={handleCropBlockChosen}
+            />
+          </div>
+        )}
+
+        {flowStep === 'crop-input' && selectedLand && landShareAsked && (
           <div className="animate-slide-in-right">
             <CropDateInput
               land={selectedLand}
