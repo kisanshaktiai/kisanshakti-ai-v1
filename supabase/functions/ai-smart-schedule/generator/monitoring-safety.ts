@@ -6,7 +6,12 @@
  * Authorization is now decided ONCE, from the decision_rules row's own typed fields, before any
  * text exists; text is only ever rendered from an authorized structure. Composition into the
  * farmer's language is separately bound by the numeric fact boundary (compose-farmer-text.ts).
+ *
+ * 2026-12-25 — the waiting-period gate of the decision brain (../../_shared/ruleServingGate.ts) now also holds here:
+ * a rule that names a product is authorized only when its waiting period is verified on the label or does not
+ * apply. Before this the schedule had no such check, so it could print a product the chat withholds.
  */
+import { passesWaitingPeriodGate } from "../../_shared/ruleServingGate.ts";
 const text = (v: unknown) => String(v ?? "").trim();
 const lower = (v: unknown) => text(v).toLowerCase();
 
@@ -31,6 +36,8 @@ export function treatmentAuthorization(rule: Record<string, unknown>, bannedChem
   if (chem && bannedChemicalClasses.has(chem)) return { carriesInput, authorized: false, reason: "banned_chemical_class" };
   const regulatory = lower(rule.regulatory_status);
   if (text(rule.active_ingredient) && regulatory && regulatory !== "approved") return { carriesInput, authorized: false, reason: "regulatory_status_not_approved" };
+  // 2026-12-25 — same waiting-period gate as the chat brain. The schedule has no warning line, so only the invariant passes here.
+  if (text(rule.active_ingredient) && !passesWaitingPeriodGate(rule)) return { carriesInput, authorized: false, reason: "waiting_period_not_verified" };
   return { carriesInput, authorized: true, reason: null };
 }
 

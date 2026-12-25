@@ -13,6 +13,9 @@
  * - LLM is strictly prohibited from inventing treatments
  *
  * CHANGE LOG (newest first)
+ * 2026-12-25 UTC — loadAuthorizedRules reads decision_rules through the same two filters as the other lanes (data/rule-repository.ts
+ *   SERVABILITY_OR and phiInvariantOr). Before this the graph lane had no waiting-period filter, so a product rule withheld by the
+ *   snapshot and by the direct lane could still be loaded here.
  * Change-log entries before 2026-12-01 for this file are kept in docs/changelog/ai-agriculture-chat/decision__symbolic-reasoner.md (moved 2026-12-12 to keep the function under the deploy size limit; no code changed).
  */
 import { createClient } from 'npm:@supabase/supabase-js@2.57.2';
@@ -24,7 +27,8 @@ import {
   isAbioticRule,
   hasBioticEvidence as taxonomyHasBioticEvidence,
 } from '../utils/db-driven-taxonomies.ts';
-import { getConfigJson } from '../utils/db-ssot/system-config-cache.ts';
+import { getConfigJson, preloadSystemConfig } from '../utils/db-ssot/system-config-cache.ts';
+import { SERVABILITY_OR, phiInvariantOr } from '../data/rule-repository.ts';
 import {
   getObservationMaster as _getObservationMasterDb,
   observationIndexReady as _observationIndexReady,
@@ -873,6 +877,7 @@ export class SymbolicReasoner {
       return cached;
     }
 
+    await preloadSystemConfig(this.supabase); // 2026-12-25 — the waiting-period gate reads system_config
     const loaded: any[] = [];
     const CHUNK = 100;
     for (let i = 0; i < ruleIds.length; i += CHUNK) {
@@ -889,7 +894,9 @@ export class SymbolicReasoner {
         // recommendation; block rows (rule_intent='block' / is_safety_block)
         // stay loaded because a banned-chemical block is non-servable by
         // construction and must still be able to block.
-        .or('is_farmer_servable.eq.true,rule_intent.eq.block,is_safety_block.eq.true');
+        .or(SERVABILITY_OR)
+        // WAITING-PERIOD GATE (2026-12-25): same filter as the snapshot and the direct lane.
+        .or(phiInvariantOr());
       if (error) {
         console.error('❌ Failed to load authorized rules:', error);
         const { KnowledgeLoadError } = await import('../data/rule-repository.ts');

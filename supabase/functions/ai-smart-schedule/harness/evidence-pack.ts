@@ -1,4 +1,8 @@
 // CHANGE LOG
+// 2026-12-25 — THE DECISION BRAIN'S WAITING-PERIOD GATE ALSO HOLDS HERE (../../_shared/ruleServingGate.ts). A rule that
+//   names a product passes only when decision_rules.phi_status says its waiting period is verified on the label or
+//   does not apply. A dated rule that fails is no longer a candidate; a watch item that fails stays a watch item but
+//   its product, dose and waiting-period lines are not printed. phi_status is added to the rule query for this.
 // 2026-12-24 — THE BASELINE'S APPROVAL GATE ALSO HOLDS HERE. The baseline does not schedule a dated
 //   plant-protection rule, or a rule carrying a chemical class or a dose, until an expert approved
 //   it (gap rule_blocked_pending_expert_approval). The same rule came back here as a candidate and
@@ -42,6 +46,7 @@
 //   (4) Every audited domain with no candidate for this crop/method/region is written to gaps as
 //       NO_AUTHORITATIVE_RULE:<DOMAIN> so the schedule states what it could not evaluate.
 import { buildWatchBrief, type WatchBrief } from "../generator/monitoring-safety.ts";
+import { passesWaitingPeriodGate } from "../../_shared/ruleServingGate.ts";
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.57.2";
 import type { ResolvedInputs } from "../db/resolve-inputs.ts";
 import { toDas, computeTransplantOffset, type BaselineTask } from "../generator/baseline-generator.ts";
@@ -221,6 +226,10 @@ function policyAllows(rule: Record<string, unknown>, domain: CandidateDomain, in
   // is not currently authorized; the validator prevents it becoming SCHEDULED.
   if (norm(rule.trigger_class) === "observation") return true;
 
+  // 2026-12-25 — waiting-period gate of the decision brain: a product rule is planned only when its waiting period
+  // is verified on the label or does not apply (no warning line exists on a schedule card).
+  if (!passesWaitingPeriodGate(rule)) return false;
+
   const activeIngredient = norm(rule.active_ingredient);
   const synthetic = !!activeIngredient;
   const policy = policyKind(inputs.farmingPolicy);
@@ -245,6 +254,8 @@ function farmerInstructions(rule: Record<string, unknown>, status: CandidateStat
   const etl = String(rule.etl_threshold ?? "").trim();
   if (status === "CONDITIONAL") out.push(`Only if: ${etl || condition || "the condition described by the rule is confirmed in the field"}.`);
   else if (status === "MONITOR") out.push(`Monitor for: ${etl || condition || "the condition described by the rule"}.`);
+  // 2026-12-25 — a watch item whose product fails the waiting-period gate keeps its "monitor for" line only.
+  if (!passesWaitingPeriodGate(rule)) return out;
   const what = [rule.active_ingredient, rule.treatment_type].map((v) => String(v ?? "").trim()).filter(Boolean).join(" — ");
   const dose = String(rule.dosage_per_acre ?? "").trim();
   const method = String(rule.application_method ?? "").trim();
@@ -267,16 +278,21 @@ function ruleTask(rule: Record<string, unknown>, stage: StageRow, das: number, d
   const ruleId = String(rule.rule_id);
   const condition = String(rule.condition_code ?? "").trim();
   const trigger = String(rule.trigger_class ?? "").trim();
-  const actionText = String(rule.action_text ?? "").trim();
+  // 2026-12-25 — a rule whose product fails the waiting-period gate is carried as a watch item only: its own text and
+  // product lines are not printed (the text of such a rule can name the product and its dose).
+  const productWithheld = !passesWaitingPeriodGate(rule);
+  const actionText = productWithheld ? "" : String(rule.action_text ?? "").trim();
   const technical: string[] = [];
   if (condition) technical.push(`Condition: ${condition}`);
   if (trigger) technical.push(`Trigger: ${trigger}`);
   if (rule.etl_threshold) technical.push(`ETL: ${String(rule.etl_threshold)}`);
   if (rule.etl_value_min != null || rule.etl_value_max != null) technical.push(`ETL range: ${rule.etl_value_min ?? ""}–${rule.etl_value_max ?? ""} ${rule.etl_unit_type ?? ""}`.trim());
-  if (rule.active_ingredient) technical.push(`Active ingredient: ${rule.active_ingredient}`);
-  if (rule.dosage_per_acre) technical.push(`Dose/acre: ${rule.dosage_per_acre}`);
-  if (rule.application_method) technical.push(`Application method: ${rule.application_method}`);
-  if (rule.phi_days != null) technical.push(`PHI: ${rule.phi_days} days`);
+  if (!productWithheld) {
+    if (rule.active_ingredient) technical.push(`Active ingredient: ${rule.active_ingredient}`);
+    if (rule.dosage_per_acre) technical.push(`Dose/acre: ${rule.dosage_per_acre}`);
+    if (rule.application_method) technical.push(`Application method: ${rule.application_method}`);
+    if (rule.phi_days != null) technical.push(`PHI: ${rule.phi_days} days`);
+  }
   if (rule.regulatory_status) technical.push(`Regulatory status: ${rule.regulatory_status}`);
 
   return {
@@ -331,7 +347,7 @@ export async function buildAgronomicEvidencePack(supabase: SupabaseClient, input
   const programmePresent = baselineCarriesFertilizerProgramme(existingTasks);
 
   const ruleQuery = await supabase.from("decision_rules")
-    .select("rule_id,category,action_type,treatment_type,trigger_class,stage_applicable,condition_code,etl_threshold,etl_value_min,etl_value_max,etl_unit_type,active_ingredient,chemical_class,dosage_per_acre,water_volume_per_acre,application_method,phi_days,action_text,scientific_source,icar_package,university_source,confidence_score,priority,expert_approved,data_authority_rank,regulatory_status,verification_status,variety_applicable,cultivation_method_applicable,region_code,soil_type_applicable,climate_zone_applicable,weather_dependency,total_cost_estimated,organic_alternative,sequence_after,prerequisite_rule_ids,enables_rule_ids,blocks_rule_ids,mutually_exclusive_with,requires_field_action,canonical_status,is_safety_block,is_farmer_servable,schedule_role,is_programme_dose,crop_age_days_min,crop_age_days_max,expert_approved,chemical_class")
+    .select("rule_id,category,action_type,treatment_type,trigger_class,stage_applicable,condition_code,etl_threshold,etl_value_min,etl_value_max,etl_unit_type,active_ingredient,chemical_class,dosage_per_acre,water_volume_per_acre,application_method,phi_days,action_text,scientific_source,icar_package,university_source,confidence_score,priority,expert_approved,data_authority_rank,regulatory_status,verification_status,variety_applicable,cultivation_method_applicable,region_code,soil_type_applicable,climate_zone_applicable,weather_dependency,total_cost_estimated,organic_alternative,sequence_after,prerequisite_rule_ids,enables_rule_ids,blocks_rule_ids,mutually_exclusive_with,requires_field_action,canonical_status,is_safety_block,is_farmer_servable,schedule_role,is_programme_dose,crop_age_days_min,crop_age_days_max,expert_approved,chemical_class,phi_status")
     .eq("is_active", true)
     .in("trigger_class", ["CONTEXT_SCHEDULE", "OBSERVATION"])
     .in("category", ["nutrition", "organic", "weed", "pest", "disease", "irrigation", "management", "physiology", "proactive_pest", "proactive_irrigation", "proactive_monitoring"])

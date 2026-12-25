@@ -1,10 +1,17 @@
 /**
  * CHANGE LOG (newest first)
- * 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/data__rule-repository.md; no code changed.
+ * 2026-12-25 UTC — ONE rule-serving gate. The two filters and the warning gate are defined in ../../_shared/ruleServingGate.ts and
+ *   used by every lane: the snapshot here, decision/context-rule-selector.ts, decision/symbolic-reasoner.ts (which had no
+ *   waiting-period filter) and the ai-smart-schedule function. phiInvariantOr() adds the statuses of the system_config row
+ *   `phi_warning_gate`; no row keeps the filter exactly as before. The snapshot preloads system_config before it builds the filter.
  * ═══════════════════════════════════════════════════════════════════════════
  */
 
 import { createClient } from 'npm:@supabase/supabase-js@2.57.2';
+import { preloadSystemConfig, getConfigRaw } from '../utils/db-ssot/system-config-cache.ts';
+import {
+  SERVABILITY_OR, PHI_INVARIANT_OR, PHI_WARNING_GATE_KEY, parsePhiWarningGate, phiInvariantOrFor, type PhiWarningGate,
+} from '../../_shared/ruleServingGate.ts';
 
 // FIX-4 (P1-6, 2026-08-09): typed error so orchestrate() can distinguish
 // "knowledge DB unavailable" (fail CLOSED) from "no matching rules" (legitimate).
@@ -15,13 +22,27 @@ import { createClient } from 'npm:@supabase/supabase-js@2.57.2';
 // need dosage_per_acre + PHI (pest/disease/weed) + expert_approved). Block rows
 // are kept regardless because a banned-chemical block is non-servable by
 // construction and must still be able to block.
-export const SERVABILITY_OR = 'is_farmer_servable.eq.true,rule_intent.eq.block,is_safety_block.eq.true';
+// 2026-12-25 — the filter string itself now lives in ../../_shared/ruleServingGate.ts (one definition for all functions).
+export { SERVABILITY_OR, PHI_INVARIANT_OR };
+export type { PhiWarningGate };
 // 2026-09-06 — PHI INVARIANT (certification review P0-A). is_farmer_servable is a GENERATED column that only
 // checks phi_days IS NOT NULL, so a chemical with a typed-but-unverified waiting period was reaching farmers.
 // A row passes this second gate when it carries no input (active_ingredient null), or its PHI status is
 // label-verified / explicitly not applicable. Blocks still pass through SERVABILITY_OR above; this filter is
 // ANDed by PostgREST, so a block with a stray status would need active_ingredient null — blocks carry none.
-export const PHI_INVARIANT_OR = 'active_ingredient.is.null,phi_status.in.(PHI_REQUIRED_VERIFIED,PHI_NOT_APPLICABLE)';
+
+// 2026-12-25 — WARNING GATE (crop-agnostic; see ../../_shared/ruleServingGate.ts). The review result is carried by the rule
+// itself in decision_rules.phi_status; which statuses are open, and the warning sentence, live in the system_config row
+// `phi_warning_gate`. This function's copy of that row comes from the system-config cache.
+/** The warning gate as stored in system_config; closed when the row is absent or malformed. */
+export function readPhiWarningGate(): PhiWarningGate {
+  return parsePhiWarningGate(getConfigRaw<unknown>(PHI_WARNING_GATE_KEY, null));
+}
+/** PostgREST `or` filter of the waiting-period gate for every lane of this function that reads decision_rules to
+ *  serve a farmer: the invariant, plus the statuses the warning gate opens. */
+export function phiInvariantOr(): string {
+  return phiInvariantOrFor(readPhiWarningGate());
+}
 
 export class KnowledgeLoadError extends Error {
   constructor(msg: string) {
@@ -181,12 +202,12 @@ function buildSnapshot(rows: RawRuleRow[], fingerprint: string): RuleSnapshot {
 async function readVersionFingerprint(sb: any): Promise<string> {
   try {
     const [countRes, latestRes] = await Promise.all([
-      sb.from('decision_rules').select('rule_id', { count: 'exact', head: true }).eq('is_active', true).or(SERVABILITY_OR).or(PHI_INVARIANT_OR),
+      sb.from('decision_rules').select('rule_id', { count: 'exact', head: true }).eq('is_active', true).or(SERVABILITY_OR).or(phiInvariantOr()),
       sb.from('decision_rules')
         .select('updated_at')
         .eq('is_active', true)
         .or(SERVABILITY_OR)
-        .or(PHI_INVARIANT_OR)
+        .or(phiInvariantOr())
         .order('updated_at', { ascending: false, nullsFirst: false })
         .limit(1)
         .maybeSingle(),
@@ -213,7 +234,7 @@ async function fetchRows(sb: any): Promise<RawRuleRow[]> {
       .select('*')
       .eq('is_active', true)
       .or(SERVABILITY_OR) // SERVABILITY GATE (2026-09-03) — see header
-      .or(PHI_INVARIANT_OR) // PHI INVARIANT (2026-09-06) — see header
+      .or(phiInvariantOr()) // PHI INVARIANT (2026-09-06) — see header
       .order('rule_id', { ascending: true })
       .range(from, from + PAGE - 1);
     if (error) {
@@ -246,6 +267,8 @@ export async function getRuleSnapshot(supabaseClient?: any): Promise<RuleSnapsho
       throw new KnowledgeLoadError('Missing Supabase credentials for decision_rules snapshot');
     }
     try {
+      // 2026-12-25 — the PHI gate reads system_config, so the config cache is filled before the filter is built.
+      await preloadSystemConfig(sb);
       // version_hash invalidation: unchanged fingerprint -> extend TTL, skip refetch.
       const fingerprint = await readVersionFingerprint(sb);
       if (current && fingerprint && fingerprint === current.versionFingerprint) {

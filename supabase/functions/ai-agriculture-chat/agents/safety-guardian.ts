@@ -4,6 +4,9 @@
  * Final safety checkpoint before agricultural advice reaches farmers.
  * ───────────────────────────────────────────────────────────────────────────
  * CHANGE LOG (newest first)
+ * 2026-12-25 UTC — the waiting period compared with the harvest date comes only from the fired rule (decision_rules.phi_days). The fixed
+ *   product table PHI_DATABASE that was read when the rule carried none is removed: its day counts were not crop-specific label data.
+ *   The fixed list BANNED_SUBSTANCES_INDIA was imported and never read (the banned check reads chemical_regulatory_status); it is removed too.
  * 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/agents__safety-guardian.md; no code changed.
  * ═══════════════════════════════════════════════════════════════════════════
  */
@@ -30,8 +33,6 @@ import type {
   BlockedDecisionMessage
 } from './safety-guardian-types.ts';
 import {
-  BANNED_SUBSTANCES_INDIA,  // P4d retained for RegulatoryCheck licence-lookup only
-  PHI_DATABASE,               // P4d retained (schema columns pending)
   EMERGENCY_KEYWORDS,         // human-distress branches (poisoning / mass_death)
   ESCALATION_SLA_HOURS,
 } from './safety-guardian-types.ts';
@@ -278,20 +279,19 @@ export class SafetyGuardian {
     
     const productName = decision.primary_decision?.application_details?.product_name?.toUpperCase().replace(/\s+/g, '_') || '';
     // 2026-12-06 — the waiting period comes from the fired rule itself (decision_rules.phi_days, carried on
-    // application_details.phi_days). The legacy PHI_DATABASE map is read only when the rule carries none.
-    // Before this, a product missing from that map was never compared with the harvest date at all.
+    // application_details.phi_days). 2026-12-25 — and from nowhere else: the fixed product table is gone.
     const rulePhiRaw = (decision.primary_decision?.application_details as any)?.phi_days;
     const rulePhiDays = typeof rulePhiRaw === 'number' && Number.isFinite(rulePhiRaw) && rulePhiRaw > 0 ? rulePhiRaw : null;
-    const phiEntry = rulePhiDays != null ? { phi_days: rulePhiDays } : PHI_DATABASE[productName];
+    const phiEntry = rulePhiDays != null ? { phi_days: rulePhiDays } : null;
     
     if (!phiEntry) {
-      // No waiting period on the rule and none in the legacy map - nothing to compare
+      // No waiting period on the rule - nothing to compare
       return { passed: true, violations: [], action: 'ALLOW' };
     }
     
     if (!context.expected_harvest_date) {
       // No harvest date - cannot compare; the waiting period itself still reaches the farmer via phi_days
-      console.warn(`[FOOD_SAFETY_GATE] harvest_date=unknown product=${productName} phi_days=${phiEntry.phi_days} source=${rulePhiDays != null ? 'rule' : 'legacy_map'} action=ALLOW`);
+      console.warn(`[FOOD_SAFETY_GATE] harvest_date=unknown product=${productName} phi_days=${phiEntry.phi_days} source=rule action=ALLOW`);
       return { passed: true, violations: [], action: 'ALLOW' };
     }
     
@@ -312,7 +312,7 @@ export class SafetyGuardian {
       });
     }
     
-    console.log(`[FOOD_SAFETY_GATE] product=${productName} phi_days=${phiEntry.phi_days} source=${rulePhiDays != null ? 'rule' : 'legacy_map'} days_to_harvest=${daysToHarvest} gap_days=${gapDays} violations=${violations.length}`);
+    console.log(`[FOOD_SAFETY_GATE] product=${productName} phi_days=${phiEntry.phi_days} source=rule days_to_harvest=${daysToHarvest} gap_days=${gapDays} violations=${violations.length}`);
     return {
       passed: violations.length === 0,
       violations,

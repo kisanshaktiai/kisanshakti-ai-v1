@@ -3,8 +3,14 @@
  * Lane B — CONTEXT rule selector (zero-observation advisory)
  * ───────────────────────────────────────────────────────────────────────────
  * CHANGE LOG (newest first)
+ * 2026-12-25 UTC — the two rule-serving filters come from data/rule-repository.ts (SERVABILITY_OR, phiInvariantOr); the copies of
+ *   both filter strings kept in this file are removed. phiInvariantOr reads the system_config row `phi_warning_gate`; no row keeps
+ *   the gate exactly as before.
  * Change-log entries before 2026-12-01 for this file are kept in docs/changelog/ai-agriculture-chat/decision__context-rule-selector.md (moved 2026-12-12 to keep the function under the deploy size limit; no code changed).
  */
+import { SERVABILITY_OR, phiInvariantOr } from '../data/rule-repository.ts';
+import { preloadSystemConfig } from '../utils/db-ssot/system-config-cache.ts';
+
 export type ContextTriggerClass = 'CONTEXT_SCHEDULE' | 'CONTEXT_BLOCK';
 
 export interface ContextRuleQuery {
@@ -21,14 +27,10 @@ export interface ContextRuleQuery {
   traceId?: string;
 }
 
-/** PostgREST `or` filter: farmer-servable rows, plus block rows (see rule-repository). */
-const SERVABILITY_OR = 'is_farmer_servable.eq.true,rule_intent.eq.block,is_safety_block.eq.true';
-/** PostgREST `or` filter: PHI INVARIANT, same string as data/rule-repository.ts (2026-09-06). A row that
- *  carries an input passes only when its waiting period is label-verified or explicitly not applicable.
+/** SERVABILITY: farmer-servable rows, plus block rows - the filter string is data/rule-repository.ts SERVABILITY_OR. */
+/** PHI INVARIANT: the filter is built by data/rule-repository.ts (phiInvariantOr), one definition for both lanes.
  *  2026-12-06: the direct lane read decision_rules without it, so a schedule rule with an unverified
- *  waiting period could be served here while the symptom lane already withheld it. Block rows carry no
- *  active_ingredient, so they still pass. */
-const PHI_INVARIANT_OR = 'active_ingredient.is.null,phi_status.in.(PHI_REQUIRED_VERIFIED,PHI_NOT_APPLICABLE)';
+ *  waiting period could be served here while the symptom lane already withheld it. */
 
 /**
  * REGION GATE (2026-09-03). decision_rules.region_code null/'' = global (passes);
@@ -115,6 +117,7 @@ export async function selectContextRules(
 
   let rows: any[] = [];
   try {
+    await preloadSystemConfig(supabase); // 2026-12-25 — the PHI gate reads system_config
     const cropVariants = Array.from(new Set([
       crop, crop.toUpperCase(),
       ...UNIVERSAL, ...UNIVERSAL.map((u) => u.toUpperCase()),
@@ -124,7 +127,7 @@ export async function selectContextRules(
       .select('*')
       .eq('is_active', true)
       .or(SERVABILITY_OR) // SERVABILITY GATE (2026-09-03)
-      .or(PHI_INVARIANT_OR) // PHI INVARIANT (2026-12-06) — same gate as the symptom-lane snapshot
+      .or(phiInvariantOr()) // PHI INVARIANT (2026-12-06) — same gate as the symptom-lane snapshot
       .in('trigger_class', ['CONTEXT_SCHEDULE', 'CONTEXT_BLOCK'])
       .in('crop_code', cropVariants)
       .order('priority', { ascending: false })
@@ -872,6 +875,7 @@ export async function selectSchedulePosition(
       return out;
     }
 
+    await preloadSystemConfig(supabase); // 2026-12-25 — the PHI gate reads system_config
     const cropVariants = Array.from(new Set([
       crop, crop.toUpperCase(),
       ...UNIVERSAL, ...UNIVERSAL.map((u) => u.toUpperCase()),
@@ -882,7 +886,7 @@ export async function selectSchedulePosition(
         .select('rule_id,category,growth_stage,stage_applicable,crop_age_days_min,crop_age_days_max,cultivation_method_applicable,region_code,priority,action_text')
         .eq('is_active', true)
         .or(SERVABILITY_OR)
-        .or(PHI_INVARIANT_OR)
+        .or(phiInvariantOr())
         .eq('trigger_class', 'CONTEXT_SCHEDULE')
         .in('crop_code', cropVariants)
         .in('category', categories)

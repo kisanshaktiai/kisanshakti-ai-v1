@@ -1,4 +1,6 @@
 // CHANGE LOG (newest first)
+// 2026-12-25 UTC — a rule whose waiting-period status is listed in the system_config row `phi_warning_gate` gets that row's warning
+//   sentence as its first safety line, and no day count is printed for it. The status is read from the rule row by rule_id.
 // 2026-12-13 UTC — a card line already said by an earlier line (how_lines inside how_to_fix, a note repeating the
 //   action) is dropped before the card is returned; the farmer read the same sentence twice. Audit 12 Dec, cause 7.
 // 2026-12-12 07:30 UTC — secondary decisions arrive flat from buildSecondaryDecisions() (action_text on the entry), so they now reach extras;
@@ -14,6 +16,7 @@
  * Products come from master_products through the existing lookup — never from the model.
  */
 import { explainDecision, type FactFrame, type Fact } from './explainer.ts';
+import { readPhiWarningGate } from '../data/rule-repository.ts';
 
 export interface AdvisorProduct { name: string; brand?: string | null; company?: string | null; image_url?: string | null; pack_sizes?: string | null; product_id?: string | null;
   /** set only when the farmer's tenant sells it (see lookupMarketProductDetails) */
@@ -43,7 +46,7 @@ export interface AdvisorCard {
 type SourceFacts = { crop?: string; stage?: string; das?: number | null; kind: AdvisorCard['kind']; rule_id?: string | null;
   cause?: string | null; action_text?: string | null; reason_text?: string | null;
   product?: string | null; dose?: string | null; method?: string | null; water?: string | null; timing?: string | null;
-  safety: string[]; checks: string[]; failures: string[]; options: Array<{ title: string; text: string }>;
+  safety: string[]; /** the waiting-period line inside `safety`, when the rule carries a day count */ phi_line?: string | null; checks: string[]; failures: string[]; options: Array<{ title: string; text: string }>;
   economics?: { yield_gain_pct?: number | null; cost_min?: number | null; cost_max?: number | null; cost_estimated?: number | null } | null;
   provenance: AdvisorCard['provenance'];
   extras: Array<{ title: string; text: string }> };
@@ -54,7 +57,8 @@ function collectFacts(decision: any): SourceFacts | null {
   const at = String(p.action_type || '').toUpperCase();
   const isBlock = /^(BLOCK|NO_ACTION_REQUIRED|URGENT_BLOCK|WEATHER_BLOCK|AVOID)$/.test(at) || String(a.rule_intent || '').toLowerCase() === 'block';
   const safety: string[] = [];
-  if (typeof a.phi_days === 'number' && a.phi_days > 0) safety.push(`PHI ${a.phi_days} days`);
+  const phiLine = (typeof a.phi_days === 'number' && a.phi_days > 0) ? `PHI ${a.phi_days} days` : null;
+  if (phiLine) safety.push(phiLine);
   if (typeof a.reentry_interval_hours === 'number' && a.reentry_interval_hours > 0) safety.push(`re-entry ${a.reentry_interval_hours} h`);
   if (a.bee_toxicity && String(a.bee_toxicity).toLowerCase() === 'high') safety.push('highly toxic to bees — never during flowering');
   if (a.farmer_safety_level && String(a.farmer_safety_level).toLowerCase() !== 'safe') safety.push(`safety: ${a.farmer_safety_level}`);
@@ -83,7 +87,7 @@ function collectFacts(decision: any): SourceFacts | null {
   return { kind: isBlock ? 'DO_NOT' : 'ADVICE', rule_id: p.rule_id || a.rule_id || null, cause: p.cause || a.cause || null,
     action_text: a.action_text || p.specific_action || null, reason_text: a.reason_text || null,
     product: a.active_ingredient || ((p.rule_id || a.rule_id) ? null : a.product_name) || null, dose: a.dosage_per_acre || null, method: a.application_method || null,
-    water: a.water_volume_per_acre || null, timing: p.timing?.best_time_of_day || null, safety, checks, failures, options, economics, provenance, extras };
+    water: a.water_volume_per_acre || null, timing: p.timing?.best_time_of_day || null, safety, phi_line: phiLine, checks, failures, options, economics, provenance, extras };
 }
 
 /** The symbolic layer's decision, expressed as a semantic frame the explainer can speak from. */
@@ -159,6 +163,24 @@ export async function buildAdvisorCard(opts: {
   f.crop = opts.landContext?.current_crop || opts.decision?.land_context?.crop || undefined;
   f.stage = opts.landContext?.growth_stage || opts.decision?.land_context?.growth_stage || undefined;
   f.das = opts.landContext?.days_since_sowing ?? null;
+
+  // 2026-12-25 — WARNING LINE. When the rule's waiting-period status is one the owner opened in system_config
+  // (`phi_warning_gate`), the farmer is told that the label states no waiting period, and no day count is shown.
+  const gate = readPhiWarningGate();
+  if (f.kind !== 'DO_NOT' && f.rule_id && f.product && gate.warning && gate.statuses.length > 0 && opts.supabase) {
+    try {
+      const id = String(f.rule_id);
+      const { data } = await opts.supabase.from('decision_rules').select('phi_status')
+        .in('rule_id', Array.from(new Set([id, id.toUpperCase()]))).limit(1);
+      const status = String((Array.isArray(data) ? data[0] : data)?.phi_status ?? '');
+      if (status && gate.statuses.includes(status)) {
+        f.safety = [gate.warning, ...f.safety.filter((s2) => s2 !== f.phi_line)];
+        console.log(`[PHI_WARNING_LINE] trace=${opts.traceId ?? 'n/a'} rule_id=${id} phi_status=${status} added=true`);
+      }
+    } catch (e) {
+      console.warn(`[PHI_WARNING_LINE] trace=${opts.traceId ?? 'n/a'} lookup_failed err=${(e as Error).message}`);
+    }
+  }
 
   const frame = toFactFrame(f);
   frame.area_acres = Number.isFinite(Number(opts.landContext?.area_acres)) ? Number(opts.landContext.area_acres) : null;

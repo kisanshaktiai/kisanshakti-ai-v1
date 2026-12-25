@@ -1,4 +1,7 @@
 // CHANGE LOG
+// 2026-12-25 — getFieldActionRules: both rule queries carry the decision brain's waiting-period filter
+//   (../../_shared/ruleServingGate.ts PHI_INVARIANT_OR): a rule that names a product is read only when its waiting period
+//   is verified on the label or does not apply. No rule fails it today; the filter keeps a later one out.
 // 2026-09-09 — getSeedRate now also returns the row's seed_rate_basis_code and its broadcast band.
 //   The computed rate is the DRILL / line-sown figure; a smallholder broadcasting by hand needs the
 //   broadcast rate, which sits in the same row and was simply never read. The schedule stated one
@@ -45,6 +48,7 @@
 // 2026-08-18 — Phase 2: created DB-only agronomy repository.
 
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.57.2";
+import { PHI_INVARIANT_OR } from "../../_shared/ruleServingGate.ts";
 import { selectSeedRateStandard } from "./seed-rate-standard.ts";
 import { getRuleUniversityCodes, preferOwnUniversity, universityTier, withRuleUniversity, type UniversityScoped } from "./university-scope.ts";
 
@@ -377,7 +381,7 @@ export async function scopeRulesToUniversity<T extends {rule_id?:unknown;categor
 }
 export async function getFieldActionRules(supabase:SupabaseClient,cropCode:string,regionCode:string|null,methods:string[]):Promise<FieldActionRule[]>{
   const FIELD_ACTION_RULE_LIMIT=1000;
-  const {data}=await supabase.from("decision_rules").select("rule_id, category, action_type, action_text, stage_applicable, priority, phi_days, chemical_class, scientific_source, biological_group, etl_threshold, dosage_per_acre, water_volume_per_acre, contraindications, crop_code, organic_alternative, ipm_level, expert_approved, crop_age_days_min, crop_age_days_max, condition_code, application_method, sequence_after, region_code").eq("is_active",true).eq("requires_field_action",true).eq("trigger_class","CONTEXT_SCHEDULE").eq("is_safety_block",false).neq("is_farmer_servable",false).or(`crop_code.ilike.${cropCode},crop_code.ilike.ALL`).or(regionFilter(regionCode)).or(methodFilter(methods)).limit(FIELD_ACTION_RULE_LIMIT);
+  const {data}=await supabase.from("decision_rules").select("rule_id, category, action_type, action_text, stage_applicable, priority, phi_days, chemical_class, scientific_source, biological_group, etl_threshold, dosage_per_acre, water_volume_per_acre, contraindications, crop_code, organic_alternative, ipm_level, expert_approved, crop_age_days_min, crop_age_days_max, condition_code, application_method, sequence_after, region_code").eq("is_active",true).eq("requires_field_action",true).eq("trigger_class","CONTEXT_SCHEDULE").eq("is_safety_block",false).neq("is_farmer_servable",false).or(PHI_INVARIANT_OR).or(`crop_code.ilike.${cropCode},crop_code.ilike.ALL`).or(regionFilter(regionCode)).or(methodFilter(methods)).limit(FIELD_ACTION_RULE_LIMIT);
   const rows=(data||[]) as FieldActionRule[];
   // 2026-11-13 — SCHEDULE OPERATIONS filed under another trigger class. Core practices (seed
   // treatment, nursery bed, puddling, gap filling) are stored as general advice rules, so they never
@@ -386,7 +390,7 @@ export async function getFieldActionRules(supabase:SupabaseClient,cropCode:strin
   // its use elsewhere are untouched. Only an expert-approved rule is served (fail closed): these texts
   // carry rates and doses. Read tolerantly: without the columns nothing is added.
   try{
-    const extra=await supabase.from("decision_rules").select("rule_id, category, action_type, action_text, stage_applicable, priority, phi_days, chemical_class, scientific_source, biological_group, etl_threshold, dosage_per_acre, water_volume_per_acre, contraindications, crop_code, organic_alternative, ipm_level, expert_approved, crop_age_days_min, crop_age_days_max, schedule_role, schedule_stage, condition_code, application_method, sequence_after, region_code").eq("is_active",true).eq("schedule_role","operation").eq("expert_approved",true).eq("is_safety_block",false).neq("is_farmer_servable",false).or(`crop_code.ilike.${cropCode},crop_code.ilike.ALL`).or(regionFilter(regionCode)).or(methodFilter(methods)).limit(FIELD_ACTION_RULE_LIMIT);
+    const extra=await supabase.from("decision_rules").select("rule_id, category, action_type, action_text, stage_applicable, priority, phi_days, chemical_class, scientific_source, biological_group, etl_threshold, dosage_per_acre, water_volume_per_acre, contraindications, crop_code, organic_alternative, ipm_level, expert_approved, crop_age_days_min, crop_age_days_max, schedule_role, schedule_stage, condition_code, application_method, sequence_after, region_code").eq("is_active",true).eq("schedule_role","operation").eq("expert_approved",true).eq("is_safety_block",false).neq("is_farmer_servable",false).or(PHI_INVARIANT_OR).or(`crop_code.ilike.${cropCode},crop_code.ilike.ALL`).or(regionFilter(regionCode)).or(methodFilter(methods)).limit(FIELD_ACTION_RULE_LIMIT);
     if(!extra.error){
       const have=new Set(rows.map(r=>r.rule_id));
       for(const r of (extra.data||[]) as Array<Record<string,unknown>>){

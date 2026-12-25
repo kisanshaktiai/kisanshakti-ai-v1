@@ -180,101 +180,11 @@ export interface BannedSubstanceEntry {
   global_status?: string;
 }
 
-// PHI Database Entry
-export interface PHIDatabaseEntry {
-  phi_days: number;
-  mrl_safe: boolean;
-  mrl_value_mg_kg?: number;
-  export_restrictions?: string[];
-}
-
 // Constants
-export const BANNED_SUBSTANCES_INDIA: Record<string, BannedSubstanceEntry> = {
-  'MONOCROTOPHOS': {
-    status: 'BANNED',
-    banned_since: '2020-04-01',
-    reason: 'High human toxicity, bird mortality',
-    use_cases_banned: 'ALL',
-    penalty: 'Criminal prosecution under Insecticides Act'
-  },
-  'ENDOSULFAN': {
-    status: 'BANNED',
-    banned_since: '2011-05-13',
-    reason: 'Environmental persistence, neurological damage',
-    use_cases_banned: 'ALL',
-    global_status: 'Stockholm Convention banned'
-  },
-  'CARBOFURAN': {
-    status: 'BANNED',
-    banned_since: '2020-01-01',
-    reason: 'Extreme toxicity, WHO Class Ib',
-    use_cases_banned: 'ALL'
-  },
-  'PHORATE': {
-    status: 'BANNED',
-    banned_since: '2020-01-01',
-    reason: 'Organophosphate, high acute toxicity',
-    use_cases_banned: 'ALL'
-  },
-  'METHYL_PARATHION': {
-    status: 'BANNED',
-    banned_since: '2018-12-31',
-    reason: 'WHO Class Ia - extremely hazardous',
-    use_cases_banned: 'ALL'
-  },
-  'TRIAZOPHOS': {
-    status: 'BANNED',
-    banned_since: '2020-12-31',
-    reason: 'High acute toxicity',
-    use_cases_banned: 'ALL'
-  },
-  'CHLORPYRIFOS': {
-    status: 'RESTRICTED',
-    reason: 'Neurotoxicity concerns',
-    allowed_uses: ['AGRICULTURE_WITH_LICENSE'],
-    restrictions: [
-      'Licensed applicator only',
-      'Not during flowering',
-      'PHI minimum 15 days',
-      'Buffer zone 50m from water'
-    ]
-  },
-  'ALUMINUM_PHOSPHIDE': {
-    status: 'HIGHLY_RESTRICTED',
-    reason: 'Generates phosphine gas - lethal if misused',
-    allowed_uses: ['Fumigation only'],
-    restrictions: [
-      'Certified pest control operator only',
-      'Sealed storage application',
-      'Mandatory safety training',
-      'Medical facility within 30 minutes'
-    ]
-  },
-  'DICOFOL': {
-    status: 'BANNED',
-    banned_since: '2020-01-01',
-    reason: 'Organochlorine, environmental persistence',
-    use_cases_banned: 'ALL'
-  }
-};
-
-export const PHI_DATABASE: Record<string, PHIDatabaseEntry> = {
-  'NEEM_OIL': { phi_days: 1, mrl_safe: true },
-  'BEAUVERIA_BASSIANA': { phi_days: 0, mrl_safe: true },
-  'BACILLUS_THURINGIENSIS': { phi_days: 0, mrl_safe: true },
-  'TRICHODERMA': { phi_days: 0, mrl_safe: true },
-  'IMIDACLOPRID': { phi_days: 21, mrl_safe: true, mrl_value_mg_kg: 0.5 },
-  'CHLORPYRIFOS': { phi_days: 15, mrl_safe: true, mrl_value_mg_kg: 0.2 },
-  'CYPERMETHRIN': { phi_days: 7, mrl_safe: true, mrl_value_mg_kg: 0.5 },
-  'LAMBDA_CYHALOTHRIN': { phi_days: 7, mrl_safe: true, mrl_value_mg_kg: 0.3 },
-  'SPINOSAD': { phi_days: 3, mrl_safe: true, mrl_value_mg_kg: 0.3 },
-  'THIAMETHOXAM': { phi_days: 14, mrl_safe: true, mrl_value_mg_kg: 0.2 },
-  'ACETAMIPRID': { phi_days: 7, mrl_safe: true, mrl_value_mg_kg: 0.3 },
-  'MANCOZEB': { phi_days: 21, mrl_safe: true, mrl_value_mg_kg: 3.0 },
-  'COPPER_OXYCHLORIDE': { phi_days: 7, mrl_safe: true, mrl_value_mg_kg: 20.0 },
-  'CARBENDAZIM': { phi_days: 14, mrl_safe: true, mrl_value_mg_kg: 0.5 },
-  'PROPICONAZOLE': { phi_days: 14, mrl_safe: true, mrl_value_mg_kg: 0.5 }
-};
+// 2026-12-25 — the fixed list BANNED_SUBSTANCES_INDIA was removed: nothing read it; the banned check reads the
+// chemical_regulatory_status table (utils/db-ssot/phase1-caches.ts).
+// 2026-12-25 — the fixed product waiting-period table (PHI_DATABASE) was removed: the waiting period comes only from
+// the fired rule (decision_rules.phi_days), which is label data for that crop.
 
 export const EMERGENCY_KEYWORDS = {
   poisoning: ['विष', 'poison', 'बेहोश', 'unconscious', 'उलटी', 'vomiting', 'मृत्यू', 'चक्कर', 'dizziness'],
