@@ -21241,6 +21241,128 @@ export type Database = {
           },
         ]
       }
+      land_water_verdict: {
+        Row: {
+          computed_at: string
+          crop_code: string | null
+          crop_signs: number
+          engine_as_of: string | null
+          evidence: NonNullable<Json>
+          farmer_id: string | null
+          gaps: string[]
+          high_priority: boolean
+          id: string
+          land_id: string
+          level: string
+          method: string
+          model_dry: boolean | null
+          quantity: Json | null
+          tenant_id: string | null
+          verdict_date: string
+        }
+        ComputedFields: never
+        Insert: {
+          computed_at?: string
+          crop_code?: string | null
+          crop_signs?: number
+          engine_as_of?: string | null
+          evidence?: NonNullable<Json>
+          farmer_id?: string | null
+          gaps?: string[]
+          high_priority?: boolean
+          id?: string
+          land_id: string
+          level: string
+          method: string
+          model_dry?: boolean | null
+          quantity?: Json | null
+          tenant_id?: string | null
+          verdict_date: string
+        }
+        Update: {
+          computed_at?: string
+          crop_code?: string | null
+          crop_signs?: number
+          engine_as_of?: string | null
+          evidence?: NonNullable<Json>
+          farmer_id?: string | null
+          gaps?: string[]
+          high_priority?: boolean
+          id?: string
+          land_id?: string
+          level?: string
+          method?: string
+          model_dry?: boolean | null
+          quantity?: Json | null
+          tenant_id?: string | null
+          verdict_date?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "land_water_verdict_land_id_fkey"
+            columns: ["land_id"]
+            isOneToOne: false
+            referencedRelation: "land_agent_context"
+            referencedColumns: ["land_id"]
+          },
+          {
+            foreignKeyName: "land_water_verdict_land_id_fkey"
+            columns: ["land_id"]
+            isOneToOne: false
+            referencedRelation: "land_boundary_overlaps"
+            referencedColumns: ["land_a_id"]
+          },
+          {
+            foreignKeyName: "land_water_verdict_land_id_fkey"
+            columns: ["land_id"]
+            isOneToOne: false
+            referencedRelation: "land_boundary_overlaps"
+            referencedColumns: ["land_b_id"]
+          },
+          {
+            foreignKeyName: "land_water_verdict_land_id_fkey"
+            columns: ["land_id"]
+            isOneToOne: false
+            referencedRelation: "land_tile_coverage"
+            referencedColumns: ["land_id"]
+          },
+          {
+            foreignKeyName: "land_water_verdict_land_id_fkey"
+            columns: ["land_id"]
+            isOneToOne: false
+            referencedRelation: "lands"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "land_water_verdict_land_id_fkey"
+            columns: ["land_id"]
+            isOneToOne: false
+            referencedRelation: "v_gdd_pipeline_health"
+            referencedColumns: ["land_id"]
+          },
+          {
+            foreignKeyName: "land_water_verdict_land_id_fkey"
+            columns: ["land_id"]
+            isOneToOne: false
+            referencedRelation: "v_land_economics"
+            referencedColumns: ["land_id"]
+          },
+          {
+            foreignKeyName: "land_water_verdict_land_id_fkey"
+            columns: ["land_id"]
+            isOneToOne: false
+            referencedRelation: "v_land_region"
+            referencedColumns: ["land_id"]
+          },
+          {
+            foreignKeyName: "land_water_verdict_land_id_fkey"
+            columns: ["land_id"]
+            isOneToOne: false
+            referencedRelation: "vw_soil_summary"
+            referencedColumns: ["land_id"]
+          },
+        ]
+      }
       land_weather_state: {
         Row: {
           cell_key: string | null
