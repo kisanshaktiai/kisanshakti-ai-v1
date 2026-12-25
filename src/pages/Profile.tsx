@@ -160,11 +160,16 @@ export default function Profile() {
     : user.irrigationType;
 
   return (
-    <PageShell padding="default" spacing="none">
-      <div className="lf-pagetop mx-auto w-full max-w-2xl animate-fade-in space-y-4 lg:grid lg:max-w-5xl lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0">
+    <PageShell padding="none" spacing="none">
+      {/* The top row sits level with the floating buttons (as on Schemes), so no empty band above it;
+          the shell already clears the bottom bar, so nothing is added under the last row. */}
+      <div className="mx-auto w-full max-w-2xl animate-fade-in space-y-3 lg:grid lg:max-w-5xl lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0" style={{ padding: '12px var(--lf-gut) 0' }}>
         {/* ── Column 1: who the farmer is ─────────────────────────────── */}
-        <div className="space-y-4">
-          <BackButton />
+        <div className="space-y-3">
+          <div className="lf-pagebar flex min-h-[var(--lf-tap)] items-center gap-3">
+            <BackButton />
+            <p className="lf-head min-w-0 flex-1 truncate text-foreground">{t('nav.profile')}</p>
+          </div>
           {/* Identity: who this is, on the card surface */}
           <section className={cn(sectionCardClass, 'p-4')}>
             <div className="flex items-center gap-3">
@@ -213,7 +218,10 @@ export default function Profile() {
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-bold leading-snug text-foreground">{t('profile.completion.to_fill')}</span>
-                  <span className="mt-0.5 line-clamp-2 block text-sm leading-snug text-muted-foreground">{missingFields.join(' · ')}</span>
+                  <span className="mt-0.5 block break-words text-sm leading-snug text-muted-foreground">
+                    {missingFields.slice(0, 3).join(' · ')}
+                    {missingFields.length > 3 && <span className="font-semibold tabular-nums text-foreground"> · +{missingFields.length - 3}</span>}
+                  </span>
                 </span>
                 <ChevronRight className="h-5 w-5 shrink-0 text-foreground" aria-hidden="true" />
               </button>
@@ -233,8 +241,8 @@ export default function Profile() {
           {/* Farm Details */}
           <SectionCard title={t('profile.farm_info.title')} icon={LandPlot}>
             <div className="grid grid-cols-2 gap-2">
-              <BigFact value={user?.totalLandAcres || 0} unit={t('profile.farm_info.acres')} label={t('profile.farm_info.total_land')} />
-              <BigFact value={user?.farmingExperienceYears || 0} unit={t('profile.farm_info.years')} label={t('profile.farm_info.experience')} />
+              <BigFact value={user?.totalLandAcres || '—'} unit={user?.totalLandAcres ? t('profile.farm_info.acres') : ''} label={t('profile.farm_info.total_land')} />
+              <BigFact value={user?.farmingExperienceYears || '—'} unit={user?.farmingExperienceYears ? t('profile.farm_info.years') : ''} label={t('profile.farm_info.experience')} />
             </div>
             <div className="mt-2 grid grid-cols-3 gap-2">
               <HaveTile icon={Droplets} label={t('profile.farm_info.irrigation')} value={irrigationLabel} has={!!user?.hasIrrigation} />
@@ -276,7 +284,8 @@ export default function Profile() {
               )}
             </div>
 
-            {/* Location */}
+            {/* Location — only when a place is saved; the card above already says when it is not */}
+            {(user?.village || user?.taluka || user?.district || user?.state || user?.pincode) && (
             <div className="mt-4 flex items-start gap-3 border-t border-border pt-4">
               <IconTile icon={MapPin} size="sm" />
               <div className="min-w-0 flex-1">
@@ -289,12 +298,13 @@ export default function Profile() {
                 )}
               </div>
             </div>
+            )}
           </SectionCard>
 
         </div>
 
         {/* ── Column 2: plan, settings and account ────────────────────── */}
-        <div className="space-y-4">
+        <div className="space-y-3">
           {/* Subscription Card — entry point to /app/subscription */}
           <SubscriptionCard />
 

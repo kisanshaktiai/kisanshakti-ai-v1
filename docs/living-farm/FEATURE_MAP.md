@@ -608,3 +608,7 @@ Two links corrected (2026-11-30):
   - `src/components/crop-growth/CropStageLine.tsx` (new): one dot per stage of the crop's own lane (`useFieldSky().stage.ladder` and `.index`), any lane length; draws nothing without a lane or a resolved stage.
   - `src/components/crop-growth/CropGrowthHistory.tsx`: the same rows on one rail with a dot per check (high risk, canopy under 70, analysed, not analysed).
   - New texts: `cropGrowth.stageLine.title`, `cropGrowth.stageLine.count`, `cropGrowth.journey`.
+
+## 2026-12-25 — My Profile: top row and spacing
+
+- `src/pages/Profile.tsx`: the back button and the page name (`nav.profile`) are one top row level with the floating buttons (the Schemes pattern), in place of the empty band above the back button; the page adds no padding of its own under the last row (the shell's bottom-bar clearance stays). The "still to fill" card names three fields and then "+N". Land and experience show a dash when not saved, and the location row is hidden when no place is saved.
