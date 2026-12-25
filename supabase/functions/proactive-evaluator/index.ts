@@ -30,6 +30,7 @@ import { carriesDose, loadGraph, loadLandRegions, readGraphLink, selectGraphAdvi
 import { resolveCropCanonical } from '../_shared/crop-resolver.ts';
 import { authorizeEvaluator } from './internal-auth.ts';
 import { cropCycleGate, type CropCycleHoldReason } from './crop-cycle.ts';
+import { recordWaterVerdicts } from './water-verdict-store.ts';
 
 // =====================================================
 // v134 — HARVEST WINDOW (2026-11-20). First live day: the same run that raised
@@ -774,6 +775,10 @@ async function processOneTenant(
   if (heldLandIds.length > 0) {
     console.log(`[CROP_CYCLE_HOLD][${tenantId.slice(0, 8)}] ${heldLandIds.length} land(s) held — no crop in the field now (no_active_sown_schedule=${heldByReason.no_active_sown_schedule} land_released=${heldByReason.land_released})`);
   }
+
+  // 2026-12-25: the one water verdict of every land with a crop, stored once a day (record only —
+  // no alert reads it yet). See water-verdict-store.ts.
+  await recordWaterVerdicts(supabase, todayStr, landContexts, methods, cfg.derived_max_age_days);
 
   // v134 H2: lands in their harvest countdown get the harvest card only.
   const harvestPlan = landContexts.length > 0 ? await loadHarvestPlan(supabase, todayStr) : null;
