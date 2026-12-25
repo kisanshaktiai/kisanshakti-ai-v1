@@ -78,13 +78,20 @@ export function CropGrowthHistory({
     );
   }
 
+  // The dot on the rail carries the same reading as the badge: high risk, a weak canopy, or fine.
+  const railTone = (analysis?: Analysis, health?: number | null) =>
+    analysis?.risk_level === 'critical' || analysis?.risk_level === 'high' ? 'bg-destructive'
+      : health != null && health < 70 ? 'bg-warning'
+      : analysis ? 'bg-primary' : 'bg-border';
+
   return (
-    <section className={cn('space-y-2', className)}>
-      <h3 className="flex items-center gap-2 px-1 lf-lab text-foreground">
+    <section className={cn('rounded-[var(--lf-r)] border border-border bg-card p-3', className)}>
+      <h3 className="flex items-center gap-2 lf-lab text-foreground">
         <Calendar className="h-4 w-4 text-primary" aria-hidden />
-        {t('cropGrowth.uploadHistory', 'Upload History')}
+        {t('cropGrowth.journey')}
       </h3>
-      <ul className="space-y-2">
+      {/* One rail, newest photo first: each check is a stop on it */}
+      <ul className="relative mt-2 pl-6 before:absolute before:bottom-3 before:left-[7px] before:top-3 before:w-0.5 before:rounded-full before:bg-border">
         {uploads.map((upload) => {
           const analysis = getAnalysisForUpload(upload.id);
           const healthScore = analysis?.canopy_health_score
@@ -92,9 +99,10 @@ export function CropGrowthHistory({
             : null;
 
           return (
-            <li key={upload.id} className="flex gap-3 rounded-[var(--lf-r)] border border-border bg-card p-3">
+            <li key={upload.id} className="relative flex gap-3 border-t border-border py-3 first:border-t-0">
+              <span className={cn('absolute -left-6 top-5 h-4 w-4 rounded-full border-2 border-card', railTone(analysis, healthScore))} aria-hidden />
               {/* Thumbnail */}
-              <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-2xl bg-muted">
+              <div className="relative h-[72px] w-[72px] shrink-0 overflow-hidden rounded-2xl bg-muted">
                 {upload.file_type === 'video' ? (
                   <video src={upload.file_url} className="h-full w-full object-cover" preload="metadata" />
                 ) : (

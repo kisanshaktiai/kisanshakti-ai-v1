@@ -18,6 +18,9 @@ const KEYS = [
   // Chat cards, moved out of the components into the language files.
   'chatCards.cropRec.suitability', 'chatCards.cropRec.noCrops', 'chatCards.cropRec.otherOptions',
   'chatCards.escalation.possibleCauses', 'chatCards.escalation.confidenceNote', 'chatCards.escalation.interimAdvice',
+  // Profile and Crop Growth redesign (2026-12-25).
+  'profile.completion.to_fill', 'cropGrowth.stageLine.title', 'cropGrowth.stageLine.count', 'cropGrowth.journey',
+  'cropGrowth.ask.shot_plant', 'cropGrowth.ask.shot_leaf', 'cropGrowth.ask.shot_rows',
 ];
 
 describe('texts the screens ask for exist in every translated language', () => {

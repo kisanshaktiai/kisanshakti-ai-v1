@@ -16,7 +16,8 @@
       "subsistence": "Subsistence"
     },
     "completion": {
-      "label": "Profile Completion"
+      "label": "Profile Completion",
+      "to_fill": "Still to fill"
     },
     "info": {
       "phone": "Phone",

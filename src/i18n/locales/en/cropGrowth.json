@@ -304,6 +304,11 @@
       "avoid3": "Photos from too far away",
       "avoid4": "Photos with heavy shadows",
       "proTip": "For best analysis, take 2-3 photos: one full plant view, one close-up of leaves, and one of any problem areas."
-    }
+    },
+    "stageLine": {
+      "title": "Where the crop is now",
+      "count": "Stage {{n}} of {{total}}"
+    },
+    "journey": "Photo journey"
   }
 }

@@ -600,3 +600,11 @@ Two links corrected (2026-11-30):
 
 - `CropRecommendationCard.tsx` and `DiagnosticEscalationUI.tsx`: their own en/hi/mr text tables moved, same wording, to `chatCards.cropRec.*` and `chatCards.escalation.*` in `chat-cards.json`. The "no crops this season" sentence moved too.
 - Still to do: schedule product card, voice hints and quick actions, four chat parts (recommendation cards, suggestion type selector, vision analysis card, clarification options), schedule weather alerts, mic button, community trending topics.
+
+## 2026-12-25 — My Profile and Crop Growth: simpler layout
+
+- **My Profile** (`src/pages/Profile.tsx`): identity on the card surface; the incomplete-profile card names the empty fields (the Edit Profile labels) and opens Edit Profile; land and experience as two large numbers; irrigation, tractor and storage as three have / not-have tiles; farm type as one line. The app-usage block (opens, AI questions, last active) is removed; "member since" stays as one line. Voice settings, sync status and the plan card are unchanged. New text: `profile.completion.to_fill`.
+- **Crop Growth** (`src/pages/CropGrowthTracking.tsx`): order is land pills, stage line, photo button, expected-and-seen card, alerts, photo journey, newest analysis, 3D plant. The Overview / History tabs are gone; nothing they held is removed.
+  - `src/components/crop-growth/CropStageLine.tsx` (new): one dot per stage of the crop's own lane (`useFieldSky().stage.ladder` and `.index`), any lane length; draws nothing without a lane or a resolved stage.
+  - `src/components/crop-growth/CropGrowthHistory.tsx`: the same rows on one rail with a dot per check (high risk, canopy under 70, analysed, not analysed).
+  - New texts: `cropGrowth.stageLine.title`, `cropGrowth.stageLine.count`, `cropGrowth.journey`.
