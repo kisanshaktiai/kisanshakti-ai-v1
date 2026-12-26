@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils';
 import { landsApi, type CropBlockLand, type PlotUseState } from '@/services/landsApi';
 
 /**
- * "How much of this land is under this crop?" — asked when the farmer starts a crop on a plot.
+ * "How much of this land is for the new crop?" — asked when the farmer starts a crop on a plot.
  * Whole land: the schedule is made for the plot, as before. Only a part: a crop block of that area is
  * saved under the plot (lands-api?action=crop-block) and the schedule is made for the block, so every
  * dose is for the area the crop really stands on. The other parts stay free for other crops.
@@ -99,7 +99,7 @@ const LandShareStep: React.FC<LandShareStepProps> = ({ land, onWholeLand, onBloc
     <div className="relative px-[var(--lf-gut)] py-3 lf-pb-dock space-y-3">
       <div>
         <h2 className="lf-lab break-words text-foreground">
-          {t('schedule.land_share.title', 'How much of this land is under this crop?')}
+          {t('schedule.land_share.title', 'How much of this land is for the new crop?')}
         </h2>
         <p className="lf-cap break-words text-muted-foreground" style={{ fontVariantNumeric: 'tabular-nums' }}>
           {land.name} · {t('schedule.land_share.plot_area', 'Total land: {{area}}', { area: areaText(land.area_acres) })}
@@ -149,7 +149,7 @@ const LandShareStep: React.FC<LandShareStepProps> = ({ land, onWholeLand, onBloc
               <span className="lf-lab block break-words text-foreground">{t('schedule.land_share.whole', 'Whole land')}</span>
               <span className="lf-cap block break-words text-muted-foreground">
                 {wholeLandOpen
-                  ? t('schedule.land_share.whole_hint', 'This crop is on the full land.')
+                  ? t('schedule.land_share.whole_hint', 'The new crop takes the full land.')
                   : t('schedule.land_share.whole_blocked', 'Other crops are already on parts of this land.')}
               </span>
             </span>
@@ -178,7 +178,7 @@ const LandShareStep: React.FC<LandShareStepProps> = ({ land, onWholeLand, onBloc
                 <span className="min-w-0 flex-1">
                   <span className="lf-lab block break-words text-foreground">{t('schedule.land_share.part', 'Only a part')}</span>
                   <span className="lf-cap block break-words text-muted-foreground">
-                    {t('schedule.land_share.part_hint', 'Other crops are on the rest of this land.')}
+                    {t('schedule.land_share.part_hint', 'The new crop takes only a part. The rest stays free for another crop.')}
                   </span>
                 </span>
               </button>
@@ -186,7 +186,7 @@ const LandShareStep: React.FC<LandShareStepProps> = ({ land, onWholeLand, onBloc
               {partOpen && (
                 <div className="space-y-2 px-3 pb-3">
                   <Label htmlFor="land-share-area" className="lf-cap text-foreground">
-                    {t('schedule.land_share.area_label', 'Area under this crop')}
+                    {t('schedule.land_share.area_label', 'Area for the new crop')}
                   </Label>
                   <div className="flex items-center gap-2">
                     <Input
