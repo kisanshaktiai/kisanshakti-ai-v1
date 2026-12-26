@@ -3,7 +3,8 @@
 //   is emptied by index.ts only after the turn, so cards of an older question were held back). (2) A typed question is
 //   answered on its own signs: when the decision point says ALLOW, or ASK with no card left, the stated signs go to the
 //   confirmed-evidence path a card pick uses (before, every typed question ended in cards and the stated signs were lost).
-//   (3) The turn's confirmed signs are reset per request and set on the card-pick path.
+//   (3) The turn's confirmed signs are reset per request and set on the card-pick path. (4) One treatment per confirmed
+//   cause: the cause's other treatment rules are not listed again as secondary findings.
 // 2026-12-26 (3) — Type contract only: the request options now declare `progressChannel`, the working-steps
 //   channel id the app sends (utils/working-steps.ts), so the sender construction type-checks. No behaviour change.
 // 2026-12-26 (2) — The follow-up question first says which signs were understood (clarification_ack_intro_<lang>); a "none of
@@ -3663,6 +3664,9 @@ export class AIAgentOrchestrator {
                 secondary_decisions: buildSecondaryDecisions(
                   { matched_responses: ruleResult.matched_responses },
                   primaryDecisionObject?.rule_id,
+                  3,
+                  // 2026-12-27 — one treatment per confirmed cause: its other treatment rules are not repeated.
+                  (stateWithQuery.winning_hypothesis_treatment_rule_ids ?? []) as string[],
                 ),
                 warnings: ruleResult.warnings,
                 metadata: {

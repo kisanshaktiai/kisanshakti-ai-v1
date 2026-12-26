@@ -1,4 +1,5 @@
 // CHANGE LOG (newest first)
+// 2026-12-27 — buildSecondaryDecisions: other treatment rules of the same confirmed cause as the primary are not listed again.
 // 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/agents__deterministic-response-builder.md
 import { loadObservationLabels } from '../i18n/observation-label-loader.ts';
 import { getTranslation, initializeTranslationCache } from '../i18n/translation-loader.ts';
@@ -1380,13 +1381,20 @@ export function buildSecondaryDecisions(
   decision: any,
   primaryRuleId: string | null | undefined,
   limit = 3,
+  // 2026-12-27 — rule ids that are other treatments of the SAME confirmed cause as the primary rule. They are
+  // alternatives to the primary (for example the all-India version of a state rule), not additional findings,
+  // and are not listed again (live case 27 Dec, wheat: the state dose and the national dose were both shown).
+  alternativeTreatmentRuleIds: ReadonlyArray<string> = [],
 ): any[] {
   const matched: any[] = Array.isArray(decision?.matched_responses) ? decision.matched_responses : [];
   const seen = new Set<string>();
   const out: any[] = [];
+  const _alt = new Set(alternativeTreatmentRuleIds.map((r) => String(r ?? '').trim().toUpperCase()).filter(Boolean));
+  const _primaryIsTreatment = _alt.has(String(primaryRuleId ?? '').trim().toUpperCase());
   for (const resp of matched) {
     const rid = String(resp?.rule_id ?? '');
     if (!rid || rid === String(primaryRuleId ?? '') || seen.has(rid)) continue;
+    if (_primaryIsTreatment && _alt.has(rid.trim().toUpperCase())) continue;
     if (isDiagnosisRule(resp)) continue;
     if (!resp?.action_text && !resp?.reason_text) continue;
     seen.add(rid);
