@@ -1,4 +1,7 @@
 // CHANGE LOG (newest first)
+// 2026-12-26 (2) — The follow-up question first says which signs were understood (clarification_ack_intro_<lang>); a "none of
+//   these" card turns the offered signs into absent signs and the turn is judged on the signs already given; when nothing more
+//   can be asked the farmer still gets the answer of the most likely cause, marked likely by the advisor card.
 // 2026-12-26 — Decision Brain, owner's nine-step design. SIGN UNDERSTANDING: the language model reads the farmer's own
 //   message and picks, by meaning, the crop's signs the farmer states, may mean or denies (agents/stated-sign-grounder.ts);
 //   word-list keys become suggestions once that step ran. DECISION POINT: decision/decision-policy.ts decides ALLOW or ASK
@@ -639,7 +642,7 @@ import {
   assertClarificationContract,
   canonicalizeObservationKey,
 } from '../runtime/clarification-contract.ts';
-import { buildHypothesisClarificationOptions } from '../decision/hypothesis-clarification-builder.ts';
+import { buildHypothesisClarificationOptions, loadSignLabels as _loadSignLabels } from '../decision/hypothesis-clarification-builder.ts';
 import { resolveHypothesesFromObservations } from '../decision/observation-hypothesis-resolver.ts';
 import { canonicalObsCode, canonicalIntentCode, canonicalCropCode, canonicalSymbolCode } from '../utils/canonical-code.ts';
 import { logDebug } from '../utils/log.ts';
@@ -1061,6 +1064,36 @@ export class AIAgentOrchestrator {
   }
 
   
+  /**
+   * 2026-12-26 (2) — the question that follows a sign the farmer already gave. It first says what was understood
+   * (the database wording of the given signs) and then asks what else is seen. The sentence is the system_config
+   * row `clarification_ack_intro_<lang>` with the marker {signs}; without that row, or when the given signs have no
+   * wording in the database, the general intro is used as before. No words are written in code.
+   */
+  private async clarificationIntroWithAck(
+    language: string,
+    farmerMessage: string,
+    cropName: string | undefined,
+    givenSignCodes: ReadonlyArray<string>,
+  ): Promise<string> {
+    const base = this.generateDefaultClarification(language, farmerMessage, cropName);
+    try {
+      const lang = String(language || 'en').toLowerCase().split('-')[0];
+      const pick = (l: string): string => {
+        const v = getConfigRaw<string>(`clarification_ack_intro_${l}`, '');
+        return typeof v === 'string' ? v.trim() : '';
+      };
+      const template = pick(lang) || pick('en');
+      if (!template || !template.includes('{signs}')) return base;
+      const labels = await _loadSignLabels(this.supabase, givenSignCodes, lang);
+      if (labels.length === 0) return base;
+      return template.replace('{signs}', labels.join(', '));
+    } catch (e) {
+      console.warn(`[CLARIFICATION_ACK_INTRO] failed err=${(e as Error).message}`);
+      return base;
+    }
+  }
+
   // Generate clarification structure with i18n keys
   private generateIntentMismatchClarification(
     language: string,
@@ -1736,9 +1769,31 @@ export class AIAgentOrchestrator {
       const _ruleM = safeFarmerMessage.match(/\[rule_id:([^\]]+)\]/i);
       (this as any).__embeddedConfirmedCause = _causeM ? _causeM[1].trim() : null;
       (this as any).__embeddedConfirmedRuleId = _ruleM ? _ruleM[1].trim() : null;
+      // 2026-12-26 (2) — "NONE OF THESE" CARD. The farmer says none of the offered signs is present. The offered
+      // signs become signs said to be absent, and the turn is judged on the signs the farmer gave before
+      // (the session's confirmed signs), so the decision uses what is known instead of a new sign.
+      (this as any).__noneOfThesePicked = false;
+      if (_embedded.includes('none_of_these')) {
+        const _ss: any = options.sessionState ?? null;
+        const _offered = ((_ss?.pendingClarificationObservationKeys ?? []) as unknown[])
+          .map((k) => canonicalObsCode(String(k ?? '').trim())).filter((k) => k && k !== 'photo_upload' && k !== 'none_of_these');
+        const _given = ((_ss?.confirmedObservationKeys ?? []) as unknown[])
+          .map((k) => canonicalObsCode(String(k ?? '').trim())).filter((k) => k && k !== 'photo_upload' && k !== 'none_of_these');
+        const _givenSet = new Set(_given);
+        const _nowDenied = _offered.filter((k) => !_givenSet.has(k));
+        if (_ss) {
+          const _priorDenied = ((_ss.deniedObservationKeys ?? []) as unknown[]).map((k) => String(k ?? '').trim().toLowerCase()).filter(Boolean);
+          _ss.deniedObservationKeys = Array.from(new Set([..._priorDenied, ..._nowDenied]));
+        }
+        _embedded.splice(0, _embedded.length, ..._given.filter((k, i) => _given.indexOf(k) === i));
+        (this as any).__noneOfThesePicked = true;
+        console.log(
+          `[NONE_OF_THESE] trace=${traceId} offered_now_absent=[${_nowDenied.join(',')}] judged_on=[${_embedded.join(',')}]`,
+        );
+      }
       (this as any).__embeddedConfirmedObs = _embedded;
 
-      if (_embedded.length > 0 || _causeM || _ruleM) {
+      if (_embedded.length > 0 || _causeM || _ruleM || (this as any).__noneOfThesePicked) {
         // Strip ALL bracket markers from the text that proceeds to NLU /
         // language detection. `farmerMessage` (chat history) stays untouched.
         safeFarmerMessage = safeFarmerMessage
@@ -2522,12 +2577,13 @@ export class AIAgentOrchestrator {
             const kept = opts.filter((o) => {
               const k = canonicalizeObservationKey(o?.observation_key || '');
               if (!k) return false;
-              if (k === 'photo_upload') return true;
+              if (k === 'photo_upload' || k === 'none_of_these') return true;
               return !seen.has(k);
             });
-            const diagnostic = kept.filter(
-              (o) => canonicalizeObservationKey(o?.observation_key || '') !== 'photo_upload',
-            );
+            const diagnostic = kept.filter((o) => {
+              const _k = canonicalizeObservationKey(o?.observation_key || '');
+              return _k !== 'photo_upload' && _k !== 'none_of_these';
+            });
             if (diagnostic.length === 0) {
               console.warn(
                 `[CLARIFICATION_REPEAT_BLOCKED][${traceId}] all ${opts.length} candidate options ` +
@@ -2808,6 +2864,7 @@ export class AIAgentOrchestrator {
               hypothesis_id: h.hypothesis_id,
               confidence: Number(h.confidence_score) || 0,
               matched_signs: Array.isArray(h.matched_conditions) ? h.matched_conditions.length : 0,
+              decisive_signs: Array.isArray((h as any).decisive_matches) ? (h as any).decisive_matches.length : 0,
             })),
             _pickPolicy,
           );
@@ -2961,9 +3018,9 @@ export class AIAgentOrchestrator {
               session_id: sessionId,
               question: {
                 question_id: `graph_gap_${Date.now()}`,
-                text_en: this.generateDefaultClarification('en', farmerMessage, cropName),
+                text_en: await this.clarificationIntroWithAck('en', farmerMessage, cropName, optionEvidence.real_codes),
                 [`text_${String(options.language || 'en').toLowerCase().split('-')[0]}`]:
-                  this.generateDefaultClarification(options.language || 'en', farmerMessage, cropName),
+                  await this.clarificationIntroWithAck(options.language || 'en', farmerMessage, cropName, optionEvidence.real_codes),
                 options: clarificationOptions,
                 scope: 'GRAPH_KNOWLEDGE_GAP',
                 source: 'hypothesis_graph',
@@ -3063,9 +3120,9 @@ export class AIAgentOrchestrator {
               session_id: sessionId,
               question: {
                 question_id: `hyp_rule_gap_${Date.now()}`,
-                text_en: this.generateDefaultClarification('en', farmerMessage, cropName),
+                text_en: await this.clarificationIntroWithAck('en', farmerMessage, cropName, optionEvidence.real_codes),
                 [`text_${String(options.language || 'en').toLowerCase().split('-')[0]}`]:
-                  this.generateDefaultClarification(options.language || 'en', farmerMessage, cropName),
+                  await this.clarificationIntroWithAck(options.language || 'en', farmerMessage, cropName, optionEvidence.real_codes),
                 options: clarificationOptions,
                 scope: 'GRAPH_KNOWLEDGE_GAP',
                 source: 'hypothesis_graph',
@@ -3129,14 +3186,15 @@ export class AIAgentOrchestrator {
               `gap=${optionGraphResolution.structured_gap_reason ?? 'none'} → no rule evaluated`,
             );
             allRulesForOption = [];
-          } else if (_pickDecision.outcome === 'ASK' && !_pickDecision.top_meets_confidence && optionEvidence.real_symptom_count > 0) {
-            // 2026-12-26 — nothing more could be asked and the top cause is still below the confidence
-            // setting: a reliable recommendation cannot be made yet, so no rule is evaluated (design step 4).
+          } else if (_pickDecision.outcome === 'ASK' && optionEvidence.real_symptom_count > 0) {
+            // 2026-12-26 (2) — nothing more could be asked and the evidence is still below the settings. The farmer
+            // is not left without an answer: the rules of the most likely cause are evaluated, and the advisor card
+            // marks the answer as likely (not confirmed) and holds back chemical products (system_config
+            // `evidence_caution_gate`). This replaces the earlier "no rule evaluated" for a below-confidence cause.
             console.warn(
-              `[DECISION_NOT_ALLOWED] trace=${traceId} top=${_pickDecision.top_hypothesis_id} ` +
-              `confidence=${_pickDecision.top_confidence.toFixed(2)} below=${_pickPolicy.allow_min_confidence} → no rule evaluated`,
+              `[DECISION_LIKELY_ONLY] trace=${traceId} top=${_pickDecision.top_hypothesis_id} ` +
+              `confidence=${_pickDecision.top_confidence.toFixed(2)} reason=${_pickDecision.reason} → answer marked likely`,
             );
-            allRulesForOption = [];
           }
           if (optionGraphRuleIds.length > 0) {
             // ═══════════════════════════════════════════════════════════════
@@ -5568,6 +5626,7 @@ export class AIAgentOrchestrator {
                 hypothesis_id: h.hypothesis_id,
                 confidence: Number(h.confidence_score) || 0,
                 matched_signs: Array.isArray(h.matched_conditions) ? h.matched_conditions.length : 0,
+                decisive_signs: Array.isArray((h as any).decisive_matches) ? (h as any).decisive_matches.length : 0,
               })),
               _policy,
             );
@@ -5631,8 +5690,8 @@ export class AIAgentOrchestrator {
                   session_id: sessionId,
                   question: {
                     question_id: `brain_ask_${Date.now()}`,
-                    text_en: this.generateDefaultClarification('en', farmerMessage, _cropRaw),
-                    [`text_${_askLang}`]: this.generateDefaultClarification(options.language || 'en', farmerMessage, _cropRaw),
+                    text_en: await this.clarificationIntroWithAck('en', farmerMessage, _cropRaw, _turnEvidence),
+                    [`text_${_askLang}`]: await this.clarificationIntroWithAck(options.language || 'en', farmerMessage, _cropRaw, _turnEvidence),
                     options: _askOptions,
                     scope: 'GRAPH_KNOWLEDGE_GAP',
                     source: 'hypothesis_graph',

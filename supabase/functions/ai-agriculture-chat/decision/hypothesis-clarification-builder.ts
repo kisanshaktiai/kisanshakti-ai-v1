@@ -1,6 +1,8 @@
 /**
  * ═══════════════════════════════════════════════════════════════════════════
  * CHANGE LOG (newest first)
+ * 2026-12-26 UTC (2) — a "none of these" card (system_config clarification_none_option_<lang>) is added before the photo card when
+ *   the farmer has already given at least one sign; loadSignLabels returns the database wording of given signs.
  * 2026-12-26 UTC — confirm_first_observations (signs to confirm are offered first) and denied_observations (never offered
  *   again, passed to the graph).
  * 2026-12-26 UTC — the applicability gate at the card surface reads the land's region for REGION rows (withLandRegion).
@@ -733,7 +735,12 @@ export async function buildHypothesisClarificationOptions(
   }
 
   // Photo option is appended last on every clarification card (DB-sourced text).
-  const optionsWithPhoto = await withPhotoOption(input.supabase, lang, options);
+  // 2026-12-26 (2) — the farmer who sees none of the offered signs needs a card to say so. It is offered only
+  // when the farmer has already given a sign, because the answer then rests on that sign.
+  const optionsWithNone = confirmedEvidence.real_codes.length > 0
+    ? await withNoneOption(input.supabase, lang, options)
+    : options;
+  const optionsWithPhoto = await withPhotoOption(input.supabase, lang, optionsWithNone);
 
   return {
     options: optionsWithPhoto as HypothesisClarificationOption[],
@@ -879,6 +886,94 @@ export async function withPhotoOption<T extends { observation_key?: string }>(
   return photo ? [...options, photo as unknown as T] : options;
 }
 
+
+// "NONE OF THESE" OPTION (DB-sourced, same pattern as the photo option).
+export const NONE_OPTION_KEY = 'none_of_these';
+
+/** True for a card that is not a sign (photo, none of these): it is never stored as an asked or seen sign. */
+export function isNonSignOptionKey(key: unknown): boolean {
+  const k = String(key ?? '').trim().toLowerCase();
+  return k === PHOTO_OPTION_KEY || k === NONE_OPTION_KEY;
+}
+
+export async function buildNoneOption(
+  supabase: any,
+  lang: string,
+): Promise<HypothesisClarificationOption | null> {
+  try {
+    const { data } = await supabase
+      .from('system_config')
+      .select('config_key, config_value')
+      .in('config_key', [`clarification_none_option_${lang}`, 'clarification_none_option_en']);
+    const byKey = new Map<string, any>();
+    for (const r of data ?? []) byKey.set(String(r.config_key), r.config_value);
+    const raw =
+      byKey.get(`clarification_none_option_${lang}`) ??
+      byKey.get('clarification_none_option_en') ??
+      null;
+    const label = typeof raw === 'object' && raw !== null ? String(raw.value ?? '') : String(raw ?? '');
+    if (!label.trim()) {
+      console.warn(
+        `[NONE_OPTION_MISSING] system_config clarification_none_option_${lang} / _en not seeded — "none of these" card skipped`,
+      );
+      return null;
+    }
+    return {
+      observation_id: NONE_OPTION_KEY,
+      observation_code: NONE_OPTION_KEY,
+      observation_key: NONE_OPTION_KEY,
+      hypothesis_id: 'N/A',
+      hypothesis_condition_id: 'N/A',
+      display_text: label.trim(),
+      label: label.trim(),
+      value: NONE_OPTION_KEY,
+      confidence_weight: 0,
+      source: 'hypothesis_graph',
+      hypothesis_ids: [],
+      is_discriminator: false,
+      is_required: false,
+      aggregate_score: 0,
+    };
+  } catch (e) {
+    console.warn(`[NONE_OPTION_FAILED] err=${(e as Error).message}`);
+    return null;
+  }
+}
+
+/** Appends the "none of these" option after the sign cards (idempotent; needs at least one sign card). */
+export async function withNoneOption<T extends { observation_key?: string }>(
+  supabase: any,
+  lang: string,
+  options: T[],
+): Promise<T[]> {
+  if (!Array.isArray(options) || options.length === 0) return options;
+  if (options.some((o) => String(o?.observation_key || '').toLowerCase() === NONE_OPTION_KEY)) return options;
+  const none = await buildNoneOption(supabase, lang);
+  return none ? [...options, none as unknown as T] : options;
+}
+
+/**
+ * The database wording of signs, in the farmer's language (English when that language has no row), in the order
+ * given. A sign with no wording in the database is left out; nothing is worded in code.
+ */
+export async function loadSignLabels(supabase: any, codes: ReadonlyArray<unknown>, lang: string): Promise<string[]> {
+  const list = Array.from(new Set((codes ?? []).map((c) => String(c ?? '').trim().toLowerCase()).filter(Boolean)))
+    .filter((c) => !isNonSignOptionKey(c));
+  if (list.length === 0) return [];
+  try {
+    const byCode = await loadTranslations(supabase, list, String(lang || 'en').toLowerCase().split('-')[0]);
+    const out: string[] = [];
+    for (const c of list) {
+      const hit = byCode.get(c) ?? byCode.get(c.toUpperCase());
+      const text = String(hit?.text ?? '').trim();
+      if (text && !out.includes(text)) out.push(text);
+    }
+    return out;
+  } catch (e) {
+    console.warn(`[SIGN_LABELS_FAILED] err=${(e as Error).message}`);
+    return [];
+  }
+}
 
 export function extractObservationCodes(condition: ConditionRow): string[] {
   const out: string[] = [];

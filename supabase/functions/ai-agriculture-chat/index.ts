@@ -1,4 +1,6 @@
 // CHANGE LOG (newest first)
+// 2026-12-26 (2) — The advisor card receives the decision point's evidence level (likely-only answers say so and hold back a
+//   chemical product); the "none of these" card key is never stored as an asked or seen sign.
 // 2026-12-26 — Denied signs (signs the farmer said are not present) are kept with the session beside the confirmed
 //   signs, passed to the brain, and cleared with them when a new question starts.
 // 2026-12-26 — Evidence ledger age: signs remembered in a session are dropped when the farmer returns after more
@@ -1448,7 +1450,7 @@ serve(async (req) => {
         const _maxRounds = Number(getConfigNumber('max_clarification_rounds', 3)) || 3;
         const _outKeys = ((orchestratorResponse as any)?.question?.options ?? [])
           .map((o: any) => String(o?.observation_key ?? '').trim().toLowerCase())
-          .filter((k: string) => k && k !== 'photo_upload');
+          .filter((k: string) => k && k !== 'photo_upload' && k !== 'none_of_these');
         const _askedSet = new Set(_priorAskedObservationKeys);
         const _isSubsetOfAsked = _outKeys.length > 0 && _outKeys.every((k: string) => _askedSet.has(k));
         const _budgetExhausted = _clarificationRoundCounter >= _maxRounds;
@@ -2969,7 +2971,19 @@ serve(async (req) => {
           // service-role client reads the route and writes the usage ledger for this farmer.
           const { explainerLLM: _explainerLLM } = await import('./agents/llm-response-formatter.ts');
           const _explainTrace = (orchestratorResponse.metadata as any)?.trace_id ?? null;
+          // 2026-12-26 — EVIDENCE LEVEL from the brain's decision point for this turn. ASK that still reached an
+          // answer (nothing more could be asked) = likely only; no decision point on this turn = unchanged card.
+          const _bd: any = (orch as any)?.__brainDecision ?? null;
+          const _evidence = _bd && (_bd.outcome === 'ASK' || _bd.outcome === 'ALLOW')
+            ? {
+                level: (_bd.outcome === 'ASK' ? 'LIKELY' : 'CONFIRMED') as 'LIKELY' | 'CONFIRMED',
+                top_hypothesis_id: _bd.top_hypothesis_id ?? null,
+                given_signs: Array.isArray((orch as any)?._lastConfirmedObservationCodes)
+                  ? ((orch as any)._lastConfirmedObservationCodes as unknown[]).map((c) => String(c ?? '')) : [],
+              }
+            : null;
           advisorCard = await buildAdvisorCard({
+            evidence: _evidence,
             decision: _d, lang: detectedLanguage, supabase,
             llm: (system: string, user: string) => _explainerLLM(system, user, { db: supabase, farmerId: finalFarmerId, traceId: _explainTrace }),
             landContext: (orchestratorResponse as any)?.land_context
@@ -2984,7 +2998,10 @@ serve(async (req) => {
 
       // 2026-09-11 — SINGLE FARMER-FACING RENDERER: when the card was explained by the LLM from DB facts it is the
       // stored farmer text; the legacy renderers with hand-written bilingual strings leave the decision path.
-      if (advisorCard && (advisorCard.source?.explained_by === 'LLM' || advisorCard.source?.explained_by === 'LLM_REPAIRED')) {
+      // 2026-12-26 — on likely-only evidence the card is the farmer text in every case, so a legacy text that
+      // still names a held-back product is never shown.
+      if (advisorCard && (advisorCard.source?.explained_by === 'LLM' || advisorCard.source?.explained_by === 'LLM_REPAIRED'
+        || advisorCard.source?.evidence_level === 'LIKELY')) {
         const _cardText = [advisorCard.greeting, advisorCard.what_happened, advisorCard.why, advisorCard.how_to_fix,
           ...(advisorCard.how_lines ?? []), ...(advisorCard.extras ?? []).map((e: any) => e?.text).filter(Boolean)]
           .filter((x: unknown) => typeof x === 'string' && String(x).trim()).join('\n\n');
@@ -3195,7 +3212,7 @@ serve(async (req) => {
     const clarificationObservationKeys: string[] =
       rawOptions
         .map((o: any) => (o?.observation_key || ''))
-        .filter((k: string) => k.toLowerCase() !== 'photo_upload');
+        .filter((k: string) => k.toLowerCase() !== 'photo_upload' && k.toLowerCase() !== 'none_of_these');
 
     // Contract invariant: a clarification turn without any option is a dead-end
     // card for the farmer — surface it loudly instead of silently shipping it.
@@ -3433,7 +3450,7 @@ serve(async (req) => {
       ? (orch as any)._lastConfirmedObservationCodes
       : (Array.isArray((orch as any)?._lastRealObservations) ? (orch as any)._lastRealObservations : null);
     const _turnConfirmedKeys: string[] = _turnConfirmedSource
-      ? _turnConfirmedSource.map((o) => String(o ?? '').trim().toLowerCase()).filter(Boolean)
+      ? _turnConfirmedSource.map((o) => String(o ?? '').trim().toLowerCase()).filter((k) => k && k !== 'none_of_these' && k !== 'photo_upload')
       : [];
     const cumulativeConfirmedObservationKeys = Array.from(new Set([
       ..._priorConfirmedObservationKeys,
@@ -3450,7 +3467,7 @@ serve(async (req) => {
     const cumulativeAskedObservationKeys = Array.from(new Set([
       ..._priorAskedObservationKeys,
       ...clarificationObservationKeys.map((k) => String(k).trim().toLowerCase()),
-    ])).filter((k) => k && k !== 'photo_upload');
+    ])).filter((k) => k && k !== 'photo_upload' && k !== 'none_of_these');
 
     console.log(
       `[EVIDENCE_LEDGER] trace=${traceId} confirmed=${cumulativeConfirmedObservationKeys.length} ` +

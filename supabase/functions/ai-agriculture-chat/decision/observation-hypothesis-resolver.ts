@@ -1,6 +1,7 @@
 /**
  * ═══════════════════════════════════════════════════════════════════════════
  * CHANGE LOG (newest first)
+ * 2026-12-26 UTC (2) — each resolution carries decisive_matches (matched signs marked is_discriminator) from the evaluator.
  * 2026-12-26 UTC — optional denied_observations (signs the farmer said are not present) is passed to the graph evaluator.
  * 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/decision__observation-hypothesis-resolver.md; no code changed.
  * 2026-12-16 UTC — optional canonical_context is passed to the graph evaluator unchanged, so the evaluator can
@@ -54,6 +55,8 @@ export interface ObservationHypothesisResolution {
   candidate_rule_ids: string[];
   candidate_rule_link_priority?: Record<string, number>;
   candidate_treatment_rule_ids?: string[];
+  /** 2026-12-26 — matched signs whose graph row is marked as identifying the cause alone. */
+  decisive_matches?: string[];
   eliminated_reason?: string | null;
 }
 
@@ -99,6 +102,7 @@ const toResolution = (c: any): ObservationHypothesisResolution => ({
   candidate_rule_ids: c.candidate_rule_ids ?? [],
   candidate_rule_link_priority: c.candidate_rule_link_priority ?? {},
   candidate_treatment_rule_ids: Array.isArray(c.candidate_treatment_rule_ids) ? c.candidate_treatment_rule_ids : [],
+  decisive_matches: Array.isArray(c.decisive_matches) ? c.decisive_matches : [],
   eliminated_reason: c.eliminated_reason ?? null,
 });
 
@@ -128,7 +132,18 @@ export async function resolveHypothesesFromObservations(
     );
   }
 
+  // 2026-12-26 (3) — the evaluator throws STAGE_FILTER_KILLED_VALID_DIAGNOSIS when every matched cause was removed
+  // for a reason that is not an agronomic contradiction (for example no linked rule applies at this stage). The
+  // main graph path handles that error; the decision points and the card builder call this resolver and did not,
+  // so the whole turn failed. Here it is returned as "no surviving cause" and logged.
   const runGraph = (codes: string[]): Promise<GraphHypothesisResult> =>
+    runGraphUnguarded(codes).catch((e: unknown) => {
+      const msg = (e as Error)?.message ?? String(e);
+      if (!msg.startsWith('STAGE_FILTER_KILLED_VALID_DIAGNOSIS')) throw e;
+      console.warn(`[OBS_HYP_RESOLVER] trace=${trace} graph_no_survivor reason="${msg.slice(0, 220)}" action=return_no_surviving_cause`);
+      return { candidates: [], eliminated: [] } as unknown as GraphHypothesisResult;
+    });
+  const runGraphUnguarded = (codes: string[]): Promise<GraphHypothesisResult> =>
     evaluateHypothesisGraph({
       crop_code: input.crop_context?.crop_code ?? null,
       crop_group: input.crop_context?.crop_group ?? input.crop_context?.crop_code ?? null,

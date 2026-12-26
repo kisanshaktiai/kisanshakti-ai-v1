@@ -61,6 +61,7 @@ export async function runBrainCases(supabase: any, cases: readonly BrainTestCase
         hypothesis_id: h.hypothesis_id,
         confidence: Number(h.confidence_score) || 0,
         matched_signs: Array.isArray(h.matched_conditions) ? h.matched_conditions.length : 0,
+        decisive_signs: Array.isArray((h as any).decisive_matches) ? (h as any).decisive_matches.length : 0,
       })),
       policy,
     );

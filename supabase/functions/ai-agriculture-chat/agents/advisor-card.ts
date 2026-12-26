@@ -1,4 +1,8 @@
 // CHANGE LOG (newest first)
+// 2026-12-26 UTC — EVIDENCE LEVEL. When the brain's evidence for the cause is below its settings (opts.evidence.level = 'LIKELY')
+//   the farmer still gets the card: the cause is marked as likely, the other signs of that cause are listed to check, and a
+//   product of a chemical input class (system_config `evidence_caution_gate`) is held back with its dose. Non-chemical
+//   advice (fertiliser due, water, cultural, biological) is shown as it is.
 // 2026-12-25 UTC — a rule whose waiting-period status is listed in the system_config row `phi_warning_gate` gets that row's warning
 //   sentence as its first safety line, and no day count is printed for it. The status is read from the rule row by rule_id.
 // 2026-12-13 UTC — a card line already said by an earlier line (how_lines inside how_to_fix, a note repeating the
@@ -17,6 +21,45 @@
  */
 import { explainDecision, type FactFrame, type Fact } from './explainer.ts';
 import { readPhiWarningGate } from '../data/rule-repository.ts';
+import { getConfigRaw } from '../utils/db-ssot/system-config-cache.ts';
+import { loadSignLabels } from '../decision/hypothesis-clarification-builder.ts';
+
+/** What the brain's decision point says about the evidence behind this answer. */
+export interface AdvisorEvidence {
+  level: 'CONFIRMED' | 'LIKELY';
+  top_hypothesis_id?: string | null;
+  /** signs the farmer gave (never listed again as signs to check) */
+  given_signs?: ReadonlyArray<string>;
+}
+export interface EvidenceCautionGate {
+  withheld_input_classes: string[]; withhold_when_class_missing: boolean;
+  notice: string; withheld_action: string; watch_intro: string;
+}
+/** Classes held back when the settings row is absent. The farmer-facing sentences come only from the row. */
+export const EVIDENCE_CAUTION_FALLBACK: EvidenceCautionGate = {
+  withheld_input_classes: ['synthetic', 'mixed_synthetic'], withhold_when_class_missing: true,
+  notice: '', withheld_action: '', watch_intro: '',
+};
+export function parseEvidenceCautionGate(raw: unknown): EvidenceCautionGate {
+  const r = (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw as Record<string, unknown> : {};
+  const classes = Array.isArray(r.withheld_input_classes)
+    ? r.withheld_input_classes.map((c) => String(c ?? '').trim().toLowerCase()).filter(Boolean)
+    : EVIDENCE_CAUTION_FALLBACK.withheld_input_classes;
+  const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
+  return {
+    withheld_input_classes: classes,
+    withhold_when_class_missing: typeof r.withhold_when_class_missing === 'boolean'
+      ? r.withhold_when_class_missing : EVIDENCE_CAUTION_FALLBACK.withhold_when_class_missing,
+    notice: str(r.notice), withheld_action: str(r.withheld_action), watch_intro: str(r.watch_intro),
+  };
+}
+/** True when a product of this input class is held back on likely-only evidence. */
+export function productWithheld(gate: EvidenceCautionGate, inputClass: unknown, hasProduct: boolean): boolean {
+  if (!hasProduct) return false;
+  const cls = String(inputClass ?? '').trim().toLowerCase();
+  if (!cls || cls === 'unknown') return gate.withhold_when_class_missing;
+  return gate.withheld_input_classes.includes(cls);
+}
 
 export interface AdvisorProduct { name: string; brand?: string | null; company?: string | null; image_url?: string | null; pack_sizes?: string | null; product_id?: string | null;
   /** set only when the farmer's tenant sells it (see lookupMarketProductDetails) */
@@ -40,7 +83,9 @@ export interface AdvisorCard {
     university_source?: string | null; mode_of_action?: string | null; chemical_class?: string | null;
     resistance_group?: string | null; regulatory_status?: string | null; phi_source?: string | null;
     confidence_score?: number | null; knowledge_text?: string | null };
-  source: { rule_id?: string | null; explained_by: 'LLM' | 'LLM_REPAIRED' | 'FACTS_ONLY'; verification?: unknown };
+  source: { rule_id?: string | null; explained_by: 'LLM' | 'LLM_REPAIRED' | 'FACTS_ONLY'; verification?: unknown;
+    /** 2026-12-26 — the decision point's evidence level for this answer, and whether a chemical product was held back */
+    evidence_level?: 'CONFIRMED' | 'LIKELY' | null; product_withheld?: boolean };
 }
 
 type SourceFacts = { crop?: string; stage?: string; das?: number | null; kind: AdvisorCard['kind']; rule_id?: string | null;
@@ -157,6 +202,8 @@ export async function buildAdvisorCard(opts: {
   decision: any; lang: string; supabase: any; landContext?: any;
   llm?: (system: string, user: string) => Promise<string>;
   products?: AdvisorProduct[]; traceId?: string; greetingFallback?: string;
+  /** 2026-12-26 — the decision point's evidence level; absent = as before (no change to the card). */
+  evidence?: AdvisorEvidence | null;
 }): Promise<AdvisorCard | null> {
   const f = collectFacts(opts.decision); if (!f) return null;
   const lang = String(opts.lang || 'en');
@@ -182,6 +229,48 @@ export async function buildAdvisorCard(opts: {
     }
   }
 
+  // 2026-12-26 — EVIDENCE LEVEL. Likely-only evidence: the farmer still gets the answer, but it says so, lists what
+  // to check, and a chemical product is not given with a dose until the problem is confirmed.
+  let _productWithheld = false;
+  const _likely = opts.evidence?.level === 'LIKELY' && f.kind !== 'DO_NOT';
+  if (_likely) {
+    const cGate = parseEvidenceCautionGate(getConfigRaw<unknown>('evidence_caution_gate', null));
+    let inputClass = '';
+    if (f.rule_id && f.product && opts.supabase) {
+      try {
+        const id = String(f.rule_id);
+        const { data } = await opts.supabase.from('decision_rules').select('input_class')
+          .in('rule_id', Array.from(new Set([id, id.toUpperCase()]))).limit(1);
+        inputClass = String((Array.isArray(data) ? data[0] : data)?.input_class ?? '');
+      } catch (e) {
+        console.warn(`[EVIDENCE_LEVEL] trace=${opts.traceId ?? 'n/a'} input_class lookup_failed err=${(e as Error).message}`);
+      }
+    }
+    _productWithheld = productWithheld(cGate, inputClass, !!f.product);
+    if (_productWithheld) {
+      f.product = null; f.dose = null; f.method = null; f.water = null; f.timing = null;
+      f.safety = []; f.phi_line = null; f.economics = null; f.checks = []; f.failures = [];
+      f.options = f.options.filter((o) => o.title === 'organic');
+      f.provenance = { ...f.provenance, mode_of_action: null, resistance_group: null };
+      f.action_text = cGate.withheld_action || null;
+    }
+    if (cGate.notice && f.cause) f.cause = `${cGate.notice} ${f.cause}`;
+    if (cGate.watch_intro && opts.evidence?.top_hypothesis_id && opts.supabase) {
+      try {
+        const { data } = await opts.supabase.from('hypothesis_conditions').select('condition_key, is_quarantined')
+          .eq('hypothesis_id', String(opts.evidence.top_hypothesis_id)).eq('condition_type', 'OBSERVATION');
+        const given = new Set((opts.evidence.given_signs ?? []).map((c) => String(c ?? '').trim().toLowerCase()));
+        const codes = (Array.isArray(data) ? data : []).filter((r: any) => r?.is_quarantined !== true)
+          .map((r: any) => String(r?.condition_key ?? '').trim().toLowerCase()).filter((c: string) => c && !given.has(c));
+        const labels = (await loadSignLabels(opts.supabase, codes, lang)).slice(0, 3);
+        if (labels.length > 0) f.checks = [`${cGate.watch_intro} ${labels.join('; ')}`, ...f.checks];
+      } catch (e) {
+        console.warn(`[EVIDENCE_LEVEL] trace=${opts.traceId ?? 'n/a'} signs_to_check lookup_failed err=${(e as Error).message}`);
+      }
+    }
+    console.log(`[EVIDENCE_LEVEL] trace=${opts.traceId ?? 'n/a'} level=LIKELY rule_id=${f.rule_id ?? 'n/a'} input_class=${inputClass || 'n/a'} product_withheld=${_productWithheld} notice=${!!cGate.notice}`);
+  }
+
   const frame = toFactFrame(f);
   frame.area_acres = Number.isFinite(Number(opts.landContext?.area_acres)) ? Number(opts.landContext.area_acres) : null;
   const base = factsOnlyCard(f);
@@ -198,7 +287,8 @@ export async function buildAdvisorCard(opts: {
     what_happened: explained.what_happened, why: explained.why, how_to_fix: explained.how_to_fix,
     how_lines: explained.how_lines, extras: explained.extras,
     options: f.options, economics: f.economics ?? null, provenance: f.provenance,
-    products: opts.products ?? [],
-    source: { rule_id: f.rule_id, explained_by: explained.explained_by, verification: explained.verification },
+    products: _productWithheld ? [] : (opts.products ?? []),
+    source: { rule_id: f.rule_id, explained_by: explained.explained_by, verification: explained.verification,
+      evidence_level: opts.evidence?.level ?? null, product_withheld: _productWithheld },
   };
 }

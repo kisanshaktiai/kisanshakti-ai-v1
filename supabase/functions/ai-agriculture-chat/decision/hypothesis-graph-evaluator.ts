@@ -1,5 +1,6 @@
 /**
  * CHANGE LOG (audit trail — newest first, keep entries short)
+ * 2026-12-26 UTC (3) — each cause reports decisive_matches: its matched signs whose condition row is marked is_discriminator.
  * 2026-12-26 UTC — (1) Denied signs: `denied_observation_codes` (signs the farmer said are not present). A cause all of
  *   whose required signs are denied is eliminated REQUIRED_SIGN_DENIED. (2) The score weights 0.6 / 0.3 / 0.1 that
  *   were typed in the formula are read from system_config `hypothesis_score_weights` (same values when the row is absent).
@@ -292,6 +293,8 @@ export interface GraphHypothesisCandidate {
   severity_model: string | null;
 
   positive_matches: string[];   // observed ∩ (required|supporting)
+  /** 2026-12-26 — matched signs marked is_discriminator on their condition row. */
+  decisive_matches?: string[];
   negative_matches: string[];   // observed ∩ (blocking|exclusion)
   missing_required: string[];   // required ∧ ¬observed
   blocking_conditions: string[]; // blocking hits currently active
@@ -589,6 +592,7 @@ async function evaluateHypothesisGraphUncached(
         crop_group: m.crop_group ?? null,
         severity_model: m.severity_model ?? null,
         positive_matches: buckets.positive_matches,
+      decisive_matches: buckets.decisive_matches,
         negative_matches: buckets.negative_matches,
         missing_required: buckets.missing_required,
         blocking_conditions: buckets.blocking_conditions,
@@ -647,6 +651,7 @@ async function evaluateHypothesisGraphUncached(
         crop_group: m.crop_group ?? null,
         severity_model: m.severity_model ?? null,
         positive_matches: buckets.positive_matches,
+      decisive_matches: buckets.decisive_matches,
         negative_matches: buckets.negative_matches,
         missing_required: buckets.missing_required,
         blocking_conditions: buckets.blocking_conditions,
@@ -685,6 +690,7 @@ async function evaluateHypothesisGraphUncached(
         crop_group: m.crop_group ?? null,
         severity_model: m.severity_model ?? null,
         positive_matches: buckets.positive_matches,
+      decisive_matches: buckets.decisive_matches,
         negative_matches: buckets.negative_matches,
         missing_required: buckets.missing_required,
         blocking_conditions: buckets.blocking_conditions,
@@ -720,6 +726,7 @@ async function evaluateHypothesisGraphUncached(
         crop_group: m.crop_group ?? null,
         severity_model: m.severity_model ?? null,
         positive_matches: buckets.positive_matches,
+      decisive_matches: buckets.decisive_matches,
         negative_matches: buckets.negative_matches,
         missing_required: buckets.missing_required,
         blocking_conditions: buckets.blocking_conditions,
@@ -790,6 +797,7 @@ async function evaluateHypothesisGraphUncached(
       severity_model: m.severity_model ?? null,
 
       positive_matches: buckets.positive_matches,
+      decisive_matches: buckets.decisive_matches,
       negative_matches: buckets.negative_matches,
       missing_required: buckets.missing_required,
       blocking_conditions: buckets.blocking_conditions,
@@ -1052,7 +1060,7 @@ async function queryAnchorHypotheses(
     for (let from = 0; ; from += pageSize) {
       let q = supabase
         .from('hypothesis_conditions')
-        .select('hypothesis_id, condition_type, condition_key, operator, value_json, is_required, weight')
+        .select('hypothesis_id, condition_type, condition_key, operator, value_json, is_required, weight, is_discriminator')
         .eq('condition_type', 'OBSERVATION')
         .eq('is_quarantined', false);
       if (cropHypIds) q = q.in('hypothesis_id', cropHypIds);
@@ -1105,7 +1113,7 @@ async function queryAllConditions(supabase: any, hypIds: string[]): Promise<Map<
   try {
     const { data, error } = await supabase
       .from('hypothesis_conditions')
-      .select('hypothesis_id, condition_type, condition_key, operator, value_json, is_required, weight')
+      .select('hypothesis_id, condition_type, condition_key, operator, value_json, is_required, weight, is_discriminator')
       .eq('is_quarantined', false)
       .in('hypothesis_id', hypIds);
     if (error) {
@@ -1250,6 +1258,8 @@ interface Buckets {
   negative_matches: string[];
   missing_required: string[];
   blocking_conditions: string[];
+  /** 2026-12-26 — matched signs whose condition row is marked is_discriminator (the sign alone identifies the cause). */
+  decisive_matches: string[];
 
   positive_weight_total: number;
   positive_weight_matched: number;
@@ -1265,6 +1275,7 @@ function bucketizeConditions(conds: ConditionRow[], observed: ObservationSet, co
     negative_matches: [],
     missing_required: [],
     blocking_conditions: [],
+    decisive_matches: [],
     positive_weight_total: 0,
     positive_weight_matched: 0,
   };
@@ -1288,6 +1299,7 @@ function bucketizeConditions(conds: ConditionRow[], observed: ObservationSet, co
         b.positive_weight_total += w;
         if (observed.keys.has(key)) {
           if (!b.positive_matches.includes(displayCode)) b.positive_matches.push(displayCode);
+          if ((c as any).is_discriminator === true && !b.decisive_matches.includes(displayCode)) b.decisive_matches.push(displayCode);
           b.positive_weight_matched += w;
         } else if (c.is_required) {
           if (!b.missing_required.includes(norm.canonicalCode)) b.missing_required.push(norm.canonicalCode);

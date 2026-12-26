@@ -1,4 +1,6 @@
 // CHANGE LOG (newest first)
+// 2026-12-26 (2) — A decisive sign: when the top cause is matched on a sign that the graph marks as identifying it alone
+//   (hypothesis_conditions.is_discriminator), one sign is enough (setting allow_on_decisive_sign, on when absent).
 // 2026-12-26 — New. The single place that says when the Decision Brain may answer and when it must ask.
 //   Owner's design, steps 4 and 7: with enough evidence the brain goes on to the validated recommendation
 //   (ALLOW); without it the brain asks the farmer for the sign that separates the remaining causes (ASK).
@@ -20,6 +22,8 @@ export interface DecisionPolicy {
   readonly allow_min_lead: number;
   /** ... and only when at least this many of its signs are matched. */
   readonly allow_min_matched_signs: number;
+  /** ... or, when true, on one matched sign that the graph marks as identifying the cause alone. */
+  readonly allow_on_decisive_sign: boolean;
 }
 
 /** Values used when system_config has no `decision_policy` row. */
@@ -30,6 +34,8 @@ export const DECISION_POLICY_FALLBACK: DecisionPolicy = Object.freeze({
   allow_min_lead: 0.15,
   // One matching sign alone is not enough to answer (owner's design, step 5); the brain asks for a second.
   allow_min_matched_signs: 2,
+  // A sign such as rust pustules or the insect itself identifies its cause without a second sign.
+  allow_on_decisive_sign: true,
 });
 
 const num = (v: unknown, fallback: number): number => {
@@ -47,6 +53,7 @@ export function loadDecisionPolicy(): DecisionPolicy {
     allow_min_confidence: num(row.allow_min_confidence, f.allow_min_confidence),
     allow_min_lead: num(row.allow_min_lead, f.allow_min_lead),
     allow_min_matched_signs: num(row.allow_min_matched_signs, f.allow_min_matched_signs),
+    allow_on_decisive_sign: typeof row.allow_on_decisive_sign === 'boolean' ? row.allow_on_decisive_sign : f.allow_on_decisive_sign,
   });
 }
 
@@ -66,6 +73,8 @@ export interface DecisionCandidate {
   readonly confidence: number;
   /** How many of the cause's signs the farmer's evidence matched. */
   readonly matched_signs: number;
+  /** How many of those matched signs the graph marks as identifying this cause alone (absent = none). */
+  readonly decisive_signs?: number;
 }
 
 export type DecisionOutcome = 'ALLOW' | 'ASK';
@@ -103,7 +112,9 @@ export function decideOutcome(candidates: ReadonlyArray<DecisionCandidate>, poli
   const meets = topConfidence >= policy.allow_min_confidence;
   const base = { top_hypothesis_id: top.hypothesis_id, top_confidence: topConfidence, lead, top_meets_confidence: meets };
   if (!meets) return { outcome: 'ASK', reason: 'TOP_CAUSE_BELOW_CONFIDENCE', ...base };
-  if (num(top.matched_signs, 0) < policy.allow_min_matched_signs) return { outcome: 'ASK', reason: 'TOO_FEW_MATCHED_SIGNS', ...base };
+  const enoughSigns = num(top.matched_signs, 0) >= policy.allow_min_matched_signs ||
+    (policy.allow_on_decisive_sign === true && num(top.decisive_signs, 0) >= 1);
+  if (!enoughSigns) return { outcome: 'ASK', reason: 'TOO_FEW_MATCHED_SIGNS', ...base };
   if (lead !== null && lead < policy.allow_min_lead) return { outcome: 'ASK', reason: 'SECOND_CAUSE_TOO_CLOSE', ...base };
   return { outcome: 'ALLOW', reason: 'TOP_CAUSE_CLEAR', ...base };
 }
@@ -112,5 +123,5 @@ export function decideOutcome(candidates: ReadonlyArray<DecisionCandidate>, poli
 export function describeDecision(d: BrainDecision, policy: DecisionPolicy): string {
   return `outcome=${d.outcome} reason=${d.reason} top=${d.top_hypothesis_id ?? 'none'} ` +
     `confidence=${d.top_confidence.toFixed(2)} lead=${d.lead === null ? 'only_cause' : d.lead.toFixed(2)} ` +
-    `policy(min_confidence=${policy.allow_min_confidence},min_lead=${policy.allow_min_lead},min_signs=${policy.allow_min_matched_signs})`;
+    `policy(min_confidence=${policy.allow_min_confidence},min_lead=${policy.allow_min_lead},min_signs=${policy.allow_min_matched_signs},decisive_sign=${policy.allow_on_decisive_sign})`;
 }
