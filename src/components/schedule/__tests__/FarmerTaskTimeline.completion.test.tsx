@@ -30,6 +30,61 @@ const historical = {
   resources: { timeline: { state: 'HISTORICAL_UNCONFIRMED', as_of: '2026-11-15' } },
 };
 
+describe('FarmerTaskTimeline — expand all', () => {
+  const tasks = [historical, { ...historical, id: 'task-2', task_name: 'Field inspection' }];
+  const trigger = (name: string, expanded: boolean) => screen.getByRole('button', {
+    name: `${name}. schedule.timeline.${expanded ? 'collapse' : 'expand'}`,
+  });
+  beforeEach(() => {
+    setTaskCompletion.mockReset();
+    (document as unknown as { elementsFromPoint: () => Element[] }).elementsFromPoint = () => [];
+    Element.prototype.scrollIntoView = vi.fn();
+  });
+
+  it('keeps normal individual expansion exclusive', () => {
+    render(<FarmerTaskTimeline tasks={tasks} />);
+    fireEvent.click(trigger('Seed treatment', false));
+    fireEvent.click(trigger('Field inspection', false));
+    expect(trigger('Seed treatment', false).getAttribute('aria-expanded')).toBe('false');
+    expect(trigger('Field inspection', true).getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it.each(['basic', 'stage'] as const)('opens and closes all displayed cards in %s view without saving tasks', (layout) => {
+    render(<FarmerTaskTimeline tasks={tasks} layout={layout} />);
+    fireEvent.click(screen.getByRole('button', { name: 'schedule.timeline.expand_all' }));
+    expect(trigger('Seed treatment', true).getAttribute('aria-expanded')).toBe('true');
+    expect(trigger('Field inspection', true).getAttribute('aria-expanded')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'schedule.timeline.collapse_all' }));
+    expect(trigger('Seed treatment', false).getAttribute('aria-expanded')).toBe('false');
+    expect(trigger('Field inspection', false).getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(trigger('Seed treatment', false));
+    fireEvent.click(trigger('Field inspection', false));
+    expect(trigger('Seed treatment', false).getAttribute('aria-expanded')).toBe('false');
+    expect(setTaskCompletion).not.toHaveBeenCalled();
+  });
+
+  it('allows closing one bulk-expanded card without closing its neighbors', () => {
+    render(<FarmerTaskTimeline tasks={tasks} />);
+    fireEvent.click(screen.getByRole('button', { name: 'schedule.timeline.expand_all' }));
+    fireEvent.click(trigger('Seed treatment', true));
+    expect(trigger('Field inspection', true).getAttribute('aria-expanded')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'schedule.timeline.expand_all' }));
+    expect(trigger('Seed treatment', true).getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('does not expand unseen tasks when the displayed list changes', () => {
+    const { rerender } = render(<FarmerTaskTimeline tasks={tasks} />);
+    fireEvent.click(screen.getByRole('button', { name: 'schedule.timeline.expand_all' }));
+    rerender(<FarmerTaskTimeline tasks={[...tasks, { ...historical, id: 'task-3', task_name: 'New task' }]} />);
+    expect(trigger('New task', false).getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('does not add an unnecessary bulk button for one task', () => {
+    render(<FarmerTaskTimeline tasks={[historical]} />);
+    expect(screen.queryByRole('button', { name: 'schedule.timeline.expand_all' })).toBeNull();
+  });
+});
+
 describe('FarmerTaskTimeline — past card the farmer has not confirmed', () => {
   beforeEach(() => {
     setTaskCompletion.mockReset();

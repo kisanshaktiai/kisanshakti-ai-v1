@@ -501,7 +501,9 @@
       "tomorrow": "Tomorrow",
       "current_work": "Current field work",
       "expand": "Show instructions",
-      "collapse": "Hide instructions"
+      "collapse": "Hide instructions",
+      "expand_all": "Expand all",
+      "collapse_all": "Collapse all"
     },
     "dialog": {
       "description": "Description",
