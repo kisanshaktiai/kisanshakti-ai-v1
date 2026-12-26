@@ -37,9 +37,11 @@ describe("YieldShield + Lovable review and activation integrated contract", () =
     expect(page).toContain("initialDraft={editingReviewDraft}");
     expect(page).toContain("!policy || !method");
     expect(page).toContain("setEditingReviewDraft(draft); setFlowStep('crop-input')");
-    expect(editor).toContain("initialDraft?.crop_inputs.cropCycle");
-    expect(editor).toContain("setSowingDate(sow)");
-    expect(editor).toContain("setSelectedCultivationMethod");
+    // 2026-12-26: cycle and method are one choice, and the farmer gives one date. That a draft comes back whole is
+    // tested by use in CropDateInput.nurseryDates.test.tsx ("a saved review draft").
+    expect(editor).toContain("const { cultivationMethod, cropCycle } = initialDraft.crop_inputs");
+    expect(editor).toContain("valid(sow) ? sow : undefined");
+    expect(editor).toContain("setChoiceKey(saved.key)");
   });
 
   it("forbids browser callers from SECURITY DEFINER schedule writes", () => {

@@ -33,6 +33,8 @@ interface CentralizedCropSelectorProps {
   showSearch?: boolean;
   showHeader?: boolean;
   variant?: 'default' | 'compact' | 'modal';
+  /** Crops a schedule can be made for. The others stay in the list, marked "soon", and cannot be opened. Left out or null: nothing is marked. */
+  readyIds?: Set<string> | null;
 }
 
 const TILE = 'relative flex flex-col overflow-hidden rounded-[var(--lf-r)] border bg-card text-center transition-transform duration-150 active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100';
@@ -42,7 +44,8 @@ export function CentralizedCropSelector({
   onSelect,
   className,
   showSearch = true,
-  variant = 'default'
+  variant = 'default',
+  readyIds = null
 }: CentralizedCropSelectorProps) {
   const { t, i18n } = useTranslation();
   const [groups, setGroups] = useState<CropGroup[]>([]);
@@ -151,7 +154,8 @@ export function CentralizedCropSelector({
   );
 
   const query = searchQuery.trim().toLowerCase();
-  const shownCrops = useMemo(() => {
+  const isReady = (crop: Crop) => !readyIds || readyIds.has(crop.id);
+  const foundCrops = useMemo(() => {
     if (query) {
       return crops.filter((crop) =>
         [crop.label, crop.label_hi, crop.label_mr].some((name) => name?.toLowerCase().includes(query))
@@ -159,6 +163,8 @@ export function CentralizedCropSelector({
     }
     return selectedGroup ? cropsByGroup.get(selectedGroup.id) ?? [] : [];
   }, [query, crops, selectedGroup, cropsByGroup]);
+  // crops that can be opened stand first; the order inside each part is the catalogue's own
+  const shownCrops = useMemo(() => (readyIds ? [...foundCrops].sort((a, b) => Number(readyIds.has(b.id)) - Number(readyIds.has(a.id))) : foundCrops), [foundCrops, readyIds]);
 
   const showCrops = !!query || !!selectedGroup;
 
@@ -211,26 +217,30 @@ export function CentralizedCropSelector({
       {shownCrops.map((crop) => {
         const isSelected = selectedCrop?.id === crop.id || selectedCropId === crop.id;
         const name = displayCropName(crop);
+        const ready = isReady(crop);
 
         return (
           <button
             key={crop.id}
             type="button"
             aria-pressed={isSelected}
-            className={cn(TILE, isSelected ? 'border-primary bg-primary/10' : 'border-border')}
+            disabled={!ready}
+            className={cn(TILE, isSelected ? 'border-primary bg-primary/10' : 'border-border', !ready && 'bg-muted/40 active:scale-100')}
             onClick={() => handleCropSelect(crop)}
           >
             <CropImage
               cropId={crop.id}
               cropName={name}
               fallbackIcon={crop.icon}
-              className="aspect-square w-full rounded-none text-3xl"
+              className={cn('aspect-square w-full rounded-none text-3xl', !ready && 'opacity-50')}
             />
             <span className="flex min-h-[2.75rem] flex-1 flex-col items-center justify-center px-1.5 py-1">
               <span className={cn('lf-lab w-full break-words', isSelected ? 'text-primary' : 'text-foreground')}>
                 {name}
               </span>
-              {crop.label !== name && (
+              {!ready ? (
+                <span className="w-full text-[12px] font-semibold leading-snug text-muted-foreground">{t('schedule.planting.soon')}</span>
+              ) : crop.label !== name && (
                 <span className="lf-cap w-full truncate text-muted-foreground">{crop.label}</span>
               )}
             </span>

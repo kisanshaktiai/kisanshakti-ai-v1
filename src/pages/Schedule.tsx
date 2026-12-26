@@ -14,6 +14,7 @@ import { landsApi, type CropBlockLand } from '@/services/landsApi';
 import { schedulesApi } from '@/services/schedulesApi';
 import LandSelector from '@/components/schedule/LandSelector';
 import LandShareStep from '@/components/schedule/LandShareStep';
+import { LandBusyGate } from '@/components/schedule/LandBusyGate';
 import { PageShell } from '@/components/layout/PageShell';
 import { EmptyState } from '@/components/layout/EmptyState';
 import CropDateInput from '@/components/schedule/CropDateInput';
@@ -51,6 +52,10 @@ interface Land {
   organic_carbon_percent?: number;
   /** Set on a crop block: the plot this land is a part of. */
   parent_land_id?: string | null;
+  previous_crop?: string | null;
+  previous_crop_id?: string | null;
+  last_crop?: string | null;
+  last_harvest_date?: string | null;
 }
 
 type FlowStep = 'land-selection' | 'crop-input' | 'schedule-view' | 'review-view';
@@ -132,6 +137,11 @@ export default function Schedule() {
         soil_ph: (land as any).soil_ph || undefined,
         organic_carbon_percent: (land as any).organic_carbon_percent || undefined,
         parent_land_id: land.parent_land_id ?? null,
+        // The crop before, read by the planting step for a crop that grows again from its last harvest.
+        previous_crop: land.previous_crop ?? null,
+        previous_crop_id: land.previous_crop_id ?? null,
+        last_crop: land.last_crop ?? null,
+        last_harvest_date: land.last_harvest_date ?? null,
       }));
       setLands(mappedLands);
     }
@@ -504,29 +514,9 @@ export default function Schedule() {
         });
       }
 
-      // Record the biological transplanting anchor (DAT) for transplanted crops.
-      if (transplantDate) {
-        try {
-          const { data: tpData, error: tpError } = await supabase.rpc('record_transplant', {
-            p_land_id: selectedLand.id,
-            p_transplant_date: format(transplantDate, 'yyyy-MM-dd'),
-          });
-          if (tpError) throw tpError;
-          console.log('🌱 [Schedule] record_transplant:', tpData);
-        } catch (tpErr: any) {
-          console.error('❌ [Schedule] record_transplant failed:', tpErr);
-          toast({
-            title: t('schedule.crop_input.transplant_date_label', 'Transplanting date'),
-            description:
-              tpErr?.message ||
-              t('schedule.crop_input.transplant_save_failed', 'Could not save the transplanting date.'),
-            variant: 'destructive',
-          });
-        }
-      }
+      // The transplanting day needs no second call: ai-smart-schedule saves it on the schedule and on the land with the
+      // schedule itself. (The app's own role may not run record_transplant; that call only ended in an error message.)
 
-
-      
       // Schedule notification for upcoming task (if schedule data contains tasks)
       if (data.schedule && data.schedule.length > 0) {
         const nextTask = data.schedule[0];
@@ -719,26 +709,26 @@ export default function Schedule() {
           </div>
         )}
 
-        {flowStep === 'crop-input' && selectedLand && !landShareAsked && (
-          <div className="animate-slide-in-right">
-            <LandShareStep
-              land={selectedLand}
-              onWholeLand={() => setLandShareAsked(true)}
-              onBlock={handleCropBlockChosen}
-            />
-          </div>
-        )}
-
-        {flowStep === 'crop-input' && selectedLand && landShareAsked && (
-          <div className="animate-slide-in-right">
-            <CropDateInput
-              land={selectedLand}
-              onSubmit={handleCropDateSubmit}
-              initialDraft={editingReviewDraft}
-              onBack={handleBack}
-              loading={generating}
-            />
-          </div>
+        {flowStep === 'crop-input' && selectedLand && (
+          <LandBusyGate land={selectedLand} onView={handleViewSchedule} onOther={handleBack}>
+            <div key={landShareAsked ? 'crop' : 'share'} className="animate-slide-in-right">
+              {!landShareAsked ? (
+                <LandShareStep
+                  land={selectedLand}
+                  onWholeLand={() => setLandShareAsked(true)}
+                  onBlock={handleCropBlockChosen}
+                />
+              ) : (
+                <CropDateInput
+                  land={selectedLand}
+                  onSubmit={handleCropDateSubmit}
+                  initialDraft={editingReviewDraft}
+                  onBack={handleBack}
+                  loading={generating}
+                />
+              )}
+            </div>
+          </LandBusyGate>
         )}
 
         {(flowStep === 'crop-input' || flowStep === 'review-view') && selectedLand && <>

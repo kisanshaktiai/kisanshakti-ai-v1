@@ -647,3 +647,13 @@ Two links corrected (2026-11-30):
 - The rule for how a crop was started (sown, planted, transplanted, ratoon) moved from `SeasonRoad.tsx` to `startedBy` in `skyVerdict.ts`; the diary and the season road share it.
 - `SidesTile` in `SkyCards.tsx` is split into `SidesDrawing` and `SidesTile`; `plantGlyph` in `FieldScene.tsx` is exported. Neither changes what the satellite page or the home page shows.
 - Translations: irrigation names in `lands.wizard.irrigation_types` corrected (mr: flood, furrow, manual, surface; hi: flood, manual). They also show on add land and edit land.
+
+## 2026-12-26 — Crop form, planting step: one picture question, one date, and a path for nursery crops
+
+- **One question for cycle and method.** `getPlantingChoices` (`src/lib/schedule/cultivationMethod.ts`) lists every method that has a full calendar, for every crop, from `crop_cultivation_methods`, `cultivation_method_master` and `crop_stage_master`. No crop is named in code. One choice: told, not asked. Up to three: pictures. More, with both kinds: first seedlings or seed, then the method. The picture comes from `propagation_material`. A management system (`method_class`) is not a way to plant and is not asked.
+- **The date question follows the method** (`field_clock_reference`): sowing, planting, transplanting, last harvest. Nothing is chosen for the farmer. A regrowth offers the land's `last_harvest_date` when the crop before was the same crop. Dates may lie back to the method's own last calendar day (at least 180 days).
+- **Nursery crops**: where the seedlings are, one date, seedling age. The age starts at the end of the crop's nursery stage; a method that borrows its parent's calendar starts empty. The inputs question is on its own page.
+- **Footer button** names the first open question and brings the farmer to it. **Back** goes one step at a time.
+- **Land with an active schedule** (`LandBusyGate.tsx`): said before the form opens; read fresh each time.
+- **Crop list**: crops without a method that has a full calendar are marked "schedule soon" and stand last (`useCropsWithCalendar`). The intercrop list is not marked.
+- **Fixed**: raw cycle codes on screen; "sown today" under a future date; the past-date note's cancel left two dates that contradict; the variety of the land's crop before was taken for the new crop; `record_transplant` was called with a role that may not run it (the schedule function already saves that day).

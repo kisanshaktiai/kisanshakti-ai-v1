@@ -341,6 +341,68 @@
       "update_status": "कार्य स्थिति अपडेट करें और नोट्स जोड़ें",
       "weather": "मौसम"
     },
+    "planting": {
+      "way_question": "{{crop}} कैसे लगाया है?",
+      "group_nursery": "रोपाई",
+      "group_nursery_note": "नर्सरी की पौध से",
+      "group_direct": "सीधी बुवाई",
+      "group_direct_note": "सीधे खेत में बीज",
+      "farming_question": "खाद-दवा कैसे देते हैं?",
+      "intercrop": "साथ में दूसरी फसल है? नहीं तो छोड़ दें।",
+      "place_question": "पौध अभी कहाँ है?",
+      "seed_was": "नर्सरी में बीज डाला: {{date}}",
+      "transplant_about": "रोपाई लगभग {{date}}",
+      "ready_hint": "पौध इस उम्र की हो गई है। लगा दी हो तो \"खेत में लगा दी\" चुनें।",
+      "place_field": "खेत में लगा दी",
+      "place_nursery": "अभी नर्सरी में",
+      "age_then": "तब पौध कितने दिन की थी?",
+      "age_planned": "कितने दिन बाद लगाएँगे?",
+      "age_keep": "पता न हो तो ऐसे ही रहने दें।",
+      "age_usual": "फसल कैलेंडर के आम दिन",
+      "days": "दिन",
+      "less": "एक दिन कम",
+      "more": "एक दिन ज़्यादा",
+      "days_done": "{{days}} दिन हुए",
+      "days_ahead": "अभी {{days}} दिन बाकी",
+      "from_land_record": "इस खेत के रिकॉर्ड से",
+      "answer_first": "पहले बताएँ: {{question}}",
+      "soon": "शेड्यूल जल्द",
+      "no_calendar": "{{crop}}: इस फसल का शेड्यूल अभी तैयार नहीं है। दूसरी फसल चुनें।",
+      "when": {
+        "sowing": "बुवाई कब की?",
+        "planting": "रोपण कब किया?",
+        "transplanting": "रोपाई कब की?",
+        "nursery_sowing": "नर्सरी में बीज कब डाला?",
+        "ratoon_initiation": "पिछली कटाई कब हुई?"
+      },
+      "way": {
+        "transplanted": "पौध की रोपाई",
+        "bud_chip_nursery": "आँख की पौध",
+        "sett_planted": "टुकड़े लगाकर"
+      },
+      "way_in_group": {
+        "transplanted": "हाथ से",
+        "transplanted_machine": "मशीन से",
+        "direct_seeded": "बुवाई",
+        "direct_seeded_dry": "सूखी बुवाई",
+        "direct_seeded_wet": "अंकुरित (लेही)"
+      },
+      "farming": {
+        "organic_only": "सिर्फ़ जैविक",
+        "organic_only_note": "कुछ रासायनिक नहीं",
+        "organic_fertilizer": "दोनों मिलाकर",
+        "organic_fertilizer_note": "रोग-कीट पर पहले जैविक",
+        "fertilizer_pesticide": "रासायनिक",
+        "fertilizer_pesticide_note": "खाद और दवा"
+      },
+      "busy": {
+        "title": "इस खेत में अभी {{crop}} है",
+        "since": "{{date}} से",
+        "how": "नई फसल लेनी हो तो पहले मौजूदा शेड्यूल को खेतों की सूची से हटाएँ।",
+        "view": "मौजूदा शेड्यूल देखें",
+        "other": "दूसरा खेत चुनें"
+      }
+    },
     "land_share": {
       "title": "इस ज़मीन के कितने हिस्से में यह फसल है?",
       "plot_area": "कुल ज़मीन: {{area}}",

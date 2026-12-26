@@ -1,6 +1,6 @@
 import { useVarietyMethodSuitability, type VarietyMethodConsent } from '@/hooks/useVarietyMethodSuitability';
 import { VarietyMethodConsentDialog } from '@/components/schedule/VarietyMethodConsentDialog';
-import { methodSuitabilityFor } from '@/lib/schedule/cultivationMethod';
+import { groupPlantingChoices, methodSuitabilityFor, type PlantingChoice } from '@/lib/schedule/cultivationMethod';
 import React, { useState, useMemo, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { Button } from '@/components/ui/button';
@@ -9,9 +9,11 @@ import { Label } from '@/components/ui/label';
 import { supabase } from '@/integrations/supabase/client';
 import { VarietySelector } from '@/components/crops/VarietySelector';
 import { useCropVarieties } from '@/hooks/useCropVarieties';
-import { useCropCultivationMethods } from '@/hooks/useCropCultivationMethods';
+import { useCropCultivationMethods, useCropsWithCalendar } from '@/hooks/useCropCultivationMethods';
+import { DayStepper, OnlyWay, PictureCards, Pills, Question, Result, type PictureOption } from './planting/PlantingParts';
+import { pictureOf } from './planting/PlantingPicture';
 import { DateField } from '@/living/DateField';
-import { CalendarIcon, ChevronLeft, Sparkles, AlertTriangle, Wheat, Sprout, Check } from 'lucide-react';
+import { ChevronLeft, Sparkles, AlertTriangle, Wheat, Sprout } from 'lucide-react';
 
 /** Localizes a raw land attribute value through the shared lands.wizard.* keys. */
 const localizeLandValue = (
@@ -32,9 +34,15 @@ import { CentralizedCropSelector } from '@/components/crops/CentralizedCropSelec
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { CropImage } from '@/components/crops/CropImage';
-import FarmingTypeDialog, { FarmingMode, FARMING_OPTIONS } from './FarmingTypeDialog';
+import { FarmingMode, FARMING_OPTIONS } from './FarmingTypeDialog';
 import BackdatedConsentDialog from './BackdatedConsentDialog';
 import MultiIntercropSelector, { IntercropData } from './MultiIntercropSelector';
+
+/** The three input policies as pictures. The words say only what the schedule does with each (baseline-generator, farming policy). */
+const FARMING_PICTURES: Record<FarmingMode, PictureOption['kind']> = { organic_only: 'organic', organic_fertilizer: 'both', fertilizer_pesticide: 'chemical' };
+/** Days back a date may lie at least; a crop with a longer calendar may lie further back (its own last day). */
+const MIN_DAYS_BACK = 180;
+const Q = { way: 'planting-way', place: 'planting-place', date: 'planting-date', age: 'planting-age', farming: 'planting-farming' } as const;
 
 interface CropDateInputProps {
   land: {
@@ -47,6 +55,8 @@ interface CropDateInputProps {
     state?: string;
     soil_type?: string;
     water_source?: string;
+    /** the crop before, for a crop that grows again from the last harvest */
+    previous_crop?: string | null; previous_crop_id?: string | null; last_crop?: string | null; last_harvest_date?: string | null;
   };
   onSubmit: (
     cropName: string, 
@@ -78,6 +88,7 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
   initialDraft = null,
 }) => {
   const { toast } = useToast();
+  const cropsWithCalendar = useCropsWithCalendar();
   const { t } = useTranslation();
   const { currentLanguage } = useLanguageStore();
   const appLang = currentLanguage || 'en';
@@ -85,67 +96,63 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
   const [cropName, setCropName] = useState('');
   const [localizedCropName, setLocalizedCropName] = useState('');
   const [cropVariety, setCropVariety] = useState('');
-  const [wizardStep, setWizardStep] = useState<'variety' | 'planting'>('variety');
+  const [wizardStep, setWizardStep] = useState<'variety' | 'planting' | 'inputs'>('variety');
   const [varietyId, setVarietyId] = useState<string | null>(null);
-  const [sowingDate, setSowingDate] = useState<Date | undefined>(new Date());
-  const [isReadyMadePlant, setIsReadyMadePlant] = useState(false);
+  const [landVarietyId, setLandVarietyId] = useState<string | null>(null);
+  // One question: how is this crop grown (a method inside a crop cycle), from the tables, for every crop.
+  const { choices, loading: cultivationLoading, error: cultivationError } = useCropCultivationMethods(cropId || null);
+  const [choiceKey, setChoiceKey] = useState<string | null>(null);
+  const [nurseryGroup, setNurseryGroup] = useState<boolean | null>(null);
+  const choice = choices.find(c => c.key === choiceKey) ?? null;
+  const groups = groupPlantingChoices(choices);
+  const isReadyMadePlant = choice?.requiresNursery === true;
+  // The farmer gives the one date he knows; the other is worked out.
+  //  - seedlings already in the field: transplanting day, and seedling age -> nursery sowing = transplanting - age
+  //  - seedlings still in the nursery: nursery sowing day, and planned age -> transplanting is still ahead
+  //  - every other method: the day it was sown, planted, or (regrowth) the last crop was cut
+  const [seedlingPlace, setSeedlingPlace] = useState<'field' | 'nursery' | null>(null);
+  const [anchorDate, setAnchorDate] = useState<Date | undefined>(undefined);
   const [nurseryDays, setNurseryDays] = useState<number>(0);
-  const [transplantDate, setTransplantDate] = useState<Date | undefined>(undefined);
-  // Nursery-raised crop: the farmer answers with what he knows.
-  //  - seedlings already in the field: transplanting date + seedling age -> nursery sowing date = transplanting date - age
-  //  - seedlings still in the nursery: nursery sowing date (+ planned age) -> transplanting is still ahead
-  const sowingFromTransplant = (transplant: Date, ageDays: number) =>
-    startOfDay(ageDays >= 1 ? subDays(transplant, ageDays) : transplant);
-  const [cropCycleOptions, setCropCycleOptions] = useState<string[]>([]);
-  const [cropCycle, setCropCycle] = useState<string>('');
-  const [cycleOptionsLoading, setCycleOptionsLoading] = useState(false);
-  const [cycleOptionsError, setCycleOptionsError] = useState(false);
-  const [selectedCultivationMethod, setSelectedCultivationMethod] = useState('');
-  const { options: cultivationOptions, loading: cultivationLoading, error: cultivationError } =
-    useCropCultivationMethods(cropId || null, cropCycle || null);
-  const selectedMethodInfo = cultivationOptions.find(option =>
-    option.code === selectedCultivationMethod && option.hasCompleteCalendar);
+  const seedlingsInField = isReadyMadePlant && seedlingPlace === 'field';
+  const transplantDate = seedlingsInField ? anchorDate : undefined;
+  const sowingDate = !anchorDate ? undefined
+    : seedlingsInField && nurseryDays >= 1 ? startOfDay(subDays(anchorDate, nurseryDays)) : anchorDate;
+  const plannedTransplant = isReadyMadePlant && seedlingPlace === 'nursery' && anchorDate && nurseryDays >= 1
+    ? addDays(anchorDate, nurseryDays) : null;
+  const clearPlanting = () => { setChoiceKey(null); setNurseryGroup(null); setSeedlingPlace(null); setAnchorDate(undefined); setNurseryDays(0); setMethodConsent(null); };
   // Variety × method suitability straight from the agronomy DB (no client-side agronomy).
   const suitabilityRows = useVarietyMethodSuitability(varietyId);
   const [methodConsent, setMethodConsent] = useState<VarietyMethodConsent | null>(null);
-  const [consentPrompt, setConsentPrompt] = useState<{ code: string; requiresNursery: boolean } | null>(null);
+  const [consentPrompt, setConsentPrompt] = useState<PlantingChoice | null>(null);
   const methodLabelOf = (o: { nameEn: string; nameHi: string | null; nameMr: string | null }) =>
     (appLang.startsWith('mr') ? o.nameMr : appLang.startsWith('hi') ? o.nameHi : null) || o.nameEn;
-  const recommendedLabels = cultivationOptions
-    .filter(o => o.hasCompleteCalendar && methodSuitabilityFor(o, suitabilityRows).state === 'recommended')
+  const recommendedLabels = choices
+    .filter(o => methodSuitabilityFor(o, suitabilityRows).state === 'recommended')
     .map(methodLabelOf);
-  const applyMethod = (code: string, requiresNursery: boolean) => {
-    setSelectedCultivationMethod(code);
-    setIsReadyMadePlant(requiresNursery);
-    setNurseryDays(0);
-    // A nursery method opens on "seedlings are in the field": the day already chosen is the transplanting day.
-    const today = startOfDay(new Date());
-    const day = sowingDate && startOfDay(sowingDate) <= today ? startOfDay(sowingDate) : today;
-    setTransplantDate(requiresNursery ? day : undefined);
-    if (requiresNursery) setSowingDate(day);
-    setNotTransplantedYet(false);
+  // Simple words where the table's own name is a technical one; every other method shows the table's name.
+  const wayLabel = (c: PlantingChoice) => t(`schedule.planting.way.${c.code}`, { defaultValue: methodLabelOf(c) });
+  const applyChoice = (c: PlantingChoice) => {
+    if (c.key !== choiceKey) { setSeedlingPlace(null); setAnchorDate(undefined); }
+    setChoiceKey(c.key);
+    setNurseryGroup(c.requiresNursery);
+    setNurseryDays(c.nurseryDays ?? 0);
     setMethodConsent(null);
   };
+  const pickChoice = (c: PlantingChoice) => {
+    if (methodSuitabilityFor(c, suitabilityRows).state === 'not_recommended') { setConsentPrompt(c); return; }
+    applyChoice(c);
+  };
   useEffect(() => { setMethodConsent(null); }, [varietyId]);
-  // When this crop and cycle leave exactly one planting method with a full calendar, there is nothing to choose,
-  // so it is selected as a tap would select it. Data-driven for every crop: nothing is selected when there are
-  // several or none, while the cycle is still open, for a method marked not recommended for the variety (that
-  // needs the farmer's own tap and consent), or in a saved draft (it keeps the method it was saved with).
-  const selectableMethods = cultivationOptions.filter(option => option.hasCompleteCalendar);
-  const onlyMethod = selectableMethods.length === 1 ? selectableMethods[0] : null;
-  const onlyMethodBlocked = !!onlyMethod && methodSuitabilityFor(onlyMethod, suitabilityRows).state === 'not_recommended';
+  // A crop grown in one way is not asked about it. Not when that way is marked not recommended for the variety (that
+  // needs the farmer's own tap and consent), and not over a saved draft (it keeps the method it was saved with).
+  const onlyChoice = choices.length === 1 ? choices[0] : null;
+  const onlyChoiceBlocked = !!onlyChoice && methodSuitabilityFor(onlyChoice, suitabilityRows).state === 'not_recommended';
   useEffect(() => {
-    if (initialDraft || !onlyMethod || onlyMethodBlocked || selectedCultivationMethod) return;
-    if (cultivationLoading || cultivationError || cycleOptionsLoading) return;
-    if (cropCycleOptions.length > 1 && !cropCycle) return;
-    applyMethod(onlyMethod.code, onlyMethod.requiresNursery);
-    // applyMethod is recreated each render; the inputs that decide the pick are listed.
+    if (initialDraft || !onlyChoice || onlyChoiceBlocked || choiceKey) return;
+    applyChoice(onlyChoice);
+    // applyChoice is recreated each render; the inputs that decide the pick are listed.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [onlyMethod?.code, onlyMethodBlocked, selectedCultivationMethod, cultivationLoading, cultivationError,
-    cycleOptionsLoading, cropCycleOptions.length, cropCycle, initialDraft]);
-  const cultivationReady = !cultivationLoading && !cultivationError && !!selectedMethodInfo;
-  const [notTransplantedYet, setNotTransplantedYet] = useState(false);
-  const [showFarmingTypeDialog, setShowFarmingTypeDialog] = useState(false);
+  }, [onlyChoice?.key, onlyChoiceBlocked, choiceKey, initialDraft]);
   const [selectedFarmingType, setSelectedFarmingType] = useState<FarmingMode | null>(null);
 
   const [intercrops, setIntercrops] = useState<IntercropData[]>([]);
@@ -173,16 +180,14 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
       setCropVariety(typeof values.cropVariety === 'string' ? values.cropVariety : '');
       const parseDay = (v: unknown) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)
         ? new Date(v + 'T00:00:00') : undefined;
-      const sow = parseDay(values.sowingDate);
-      if (sow && !Number.isNaN(sow.getTime())) setSowingDate(sow);
-      const transplant = parseDay(values.transplantDate);
-      setTransplantDate(transplant && !Number.isNaN(transplant.getTime()) ? transplant : undefined);
-      setIsReadyMadePlant(values.isReadyMadePlant === true);
+      const sow = parseDay(values.sowingDate), transplant = parseDay(values.transplantDate);
+      const valid = (d?: Date) => !!d && !Number.isNaN(d.getTime());
+      const raised = values.isReadyMadePlant === true;
+      setSeedlingPlace(!raised ? null : valid(transplant) ? 'field' : 'nursery');
+      setAnchorDate(raised && valid(transplant) ? transplant : valid(sow) ? sow : undefined);
       setNurseryDays(typeof values.nurseryDays === 'number' && Number.isFinite(values.nurseryDays) ? values.nurseryDays : 0);
-      setNotTransplantedYet(values.isReadyMadePlant === true && !(transplant && !Number.isNaN(transplant.getTime())));
       const mode = FARMING_OPTIONS.find(option => option.mode === values.farmingType)?.mode;
       setSelectedFarmingType(mode ?? null);
-      setSelectedCultivationMethod(typeof values.cultivationMethod === 'string' ? values.cultivationMethod : '');
       const restoredIntercrops = Array.isArray(values.intercrops)
         ? (values.intercrops as IntercropData[]).filter(ic => typeof ic.cropName === 'string' &&
             Number.isFinite(ic.areaPercent) && ic.areaPercent > 0 && ic.areaPercent <= 100).slice(0, 3)
@@ -192,6 +197,13 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
     })().catch(error => console.warn('[CropDateInput] Draft restore failed', error));
     return () => { cancelled = true; };
   }, [initialDraft?.id, land.id]);
+  // The saved method is found again among this crop's choices once they arrive; never replaced by another one.
+  useEffect(() => {
+    if (!initialDraft?.id || !choices.length) return;
+    const { cultivationMethod, cropCycle } = initialDraft.crop_inputs;
+    const saved = choices.find(c => c.code === cultivationMethod && (typeof cropCycle !== 'string' || !c.cycle || c.cycle === cropCycle));
+    if (saved) { setChoiceKey(saved.key); setNurseryGroup(saved.requiresNursery); }
+  }, [initialDraft?.id, choices]); // eslint-disable-line react-hooks/exhaustive-deps
 
 
   // Calculate total area for display
@@ -201,9 +213,8 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
 
   // Calculate if date is backdated
   const backdatedInfo = useMemo(() => {
-    // The day the farmer himself picked: the transplanting day when the seedlings are in the field
-    // (the nursery sowing day is then calculated, not chosen), otherwise the sowing day.
-    const picked = isReadyMadePlant && !notTransplantedYet && transplantDate ? transplantDate : sowingDate;
+    // the day the farmer himself gave
+    const picked = anchorDate;
     if (!picked) return { isBackdated: false, daysAgo: 0 };
     const today = startOfDay(new Date());
     const selectedDate = startOfDay(picked);
@@ -212,62 +223,39 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
       isBackdated: daysDiff > 0,
       daysAgo: daysDiff,
     };
-  }, [sowingDate, transplantDate, isReadyMadePlant, notTransplantedYet]);
+  }, [anchorDate]);
 
-  const seedlingsInField = isReadyMadePlant && !notTransplantedYet;
-  const anchorDate = seedlingsInField ? transplantDate : sowingDate;
-  const setAnchorDate = (date: Date) => {
-    const day = startOfDay(date);
-    if (seedlingsInField) { setTransplantDate(day); setSowingDate(sowingFromTransplant(day, nurseryDays)); }
-    else setSowingDate(day);
-  };
-  const chooseSeedlingPlace = (inNursery: boolean) => {
-    if (inNursery === notTransplantedYet) return;
-    const today = startOfDay(new Date());
-    setNotTransplantedYet(inNursery);
-    if (inNursery) { setTransplantDate(undefined); setSowingDate(today); }
-    else { setTransplantDate(today); setSowingDate(sowingFromTransplant(today, nurseryDays)); }
-  };
-  const plannedTransplant = isReadyMadePlant && notTransplantedYet && sowingDate && nurseryDays >= 1
-    ? addDays(startOfDay(sowingDate), nurseryDays) : null;
+  // What the date is counted from decides the question (cultivation_method_master.field_clock_reference).
+  const clock = !choice ? 'sowing' : isReadyMadePlant ? (seedlingPlace === 'nursery' ? 'nursery_sowing' : 'transplanting') : choice.clockReference;
+  const dateQuestion = t([`schedule.planting.when.${clock}`, 'schedule.planting.when.sowing']);
+  const wayQuestion = t('schedule.planting.way_question', { crop: localizedCropName || cropName });
+  const placeQuestion = t('schedule.planting.place_question');
+  const ageQuestion = t(seedlingPlace === 'nursery' ? 'schedule.planting.age_planned' : 'schedule.planting.age_then');
+  const farmingQuestion = t('schedule.planting.farming_question');
+  // A crop that grows again from the last harvest: that day is already on the land when it was this same crop.
+  const regrows = clock === 'ratoon_initiation';
+  const sameCropBefore = land.previous_crop_id ? land.previous_crop_id === cropId
+    : [land.previous_crop, land.last_crop].some(n => !!n && n.trim().toLowerCase() === cropName.trim().toLowerCase());
+  const lastHarvest = regrows && sameCropBefore && land.last_harvest_date && /^\d{4}-\d{2}-\d{2}/.test(land.last_harvest_date)
+    ? new Date(`${land.last_harvest_date.slice(0, 10)}T00:00:00`) : null;
+  const daysBack = Math.max(MIN_DAYS_BACK, choice?.lastDay ?? 0);
+  const dateOutside = (date: Date) => date < startOfDay(subDays(new Date(), daysBack))
+    || date > (seedlingsInField || regrows ? new Date() : addDays(new Date(), 365));
+  const dayPills = [
+    ...(lastHarvest && !dateOutside(lastHarvest) ? [{ key: 'harvest', date: lastHarvest, label: formatFarmerDate(lastHarvest, appLang).replace(/[\s,]*\d{4}.*$/, '') }] : []),
+    ...([['today', 0], ['yesterday', 1], ['week_ago', 7]] as const).map(([key, days]) => ({ key, date: startOfDay(subDays(new Date(), days)), label: t(`schedule.crop_input.quick_date.${key}`) })),
+  ].slice(0, 3);
+  const pickedPill = anchorDate ? dayPills.find(p => p.date.getTime() === startOfDay(anchorDate).getTime())?.key ?? null : null;
+  const daysFromToday = anchorDate ? differenceInDays(startOfDay(anchorDate), startOfDay(new Date())) : 0;
 
-  // Crop cycle options come from active crop-stage records, not a crop-name guess.
-  useEffect(() => {
-    let cancelled = false;
-    setCropCycleOptions([]);
-    setCropCycle('');
-    setCycleOptionsError(false);
-    if (!cropId) return;
-    setCycleOptionsLoading(true);
-    (async () => {
-      const { data: cropRow, error: cropError } = await supabase
-        .from('crops').select('value').eq('id', cropId).maybeSingle();
-      if (cropError || !cropRow?.value) throw new Error('Crop master lookup unavailable');
-      const { data: stages, error: stageError } = await supabase
-        .from('crop_stage_master')
-        .select('crop_cycle')
-        .eq('crop_code', String(cropRow.value)).eq('is_active', true);
-      if (stageError) throw stageError;
-      const distinct = [...new Set((stages || [])
-        .map((r) => String(r.crop_cycle || '').toLowerCase())
-        .filter((v) => v && v !== 'universal'))].sort();
-      if (!cancelled) {
-        setCropCycleOptions(distinct);
-        const requested = typeof initialDraft?.crop_inputs.cropCycle === 'string'
-          ? initialDraft.crop_inputs.cropCycle : '';
-        if (requested && (distinct.includes(requested) || (requested === 'universal' && !distinct.length)))
-          setCropCycle(requested);
-        else if (distinct.length === 1) setCropCycle(distinct[0]);
-      }
-    })().catch((err) => {
-      if (!cancelled) {
-        console.error('[CropDateInput] crop cycle selection unavailable:', err);
-        setCropCycleOptions([]);
-        setCycleOptionsError(true);
-      }
-    }).finally(() => { if (!cancelled) setCycleOptionsLoading(false); });
-    return () => { cancelled = true; };
-  }, [cropId, initialDraft?.id]);
+  // The first question that is still open, in the order they stand on the page. The footer button names it.
+  const openQuestion: { id: string; title: string } | null =
+    !choice ? { id: Q.way, title: wayQuestion }
+      : isReadyMadePlant && !seedlingPlace ? { id: Q.place, title: placeQuestion }
+        : !anchorDate ? { id: Q.date, title: dateQuestion }
+          : seedlingsInField && nurseryDays < 1 ? { id: Q.age, title: ageQuestion }
+            : wizardStep === 'planting' && isReadyMadePlant ? null
+              : !selectedFarmingType ? { id: Q.farming, title: farmingQuestion } : null;
 
   // ── Variety source: master_products is the variety SSOT (shared, cached hook) ──
   const { varieties, loading: varietiesLoading } = useCropVarieties(cropId || null);
@@ -293,11 +281,16 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
         .maybeSingle();
       if (cancelled) return;
       const currentId = landRow?.current_crop_variety_id ?? null;
-      if (currentId) setVarietyId(currentId);
+      setLandVarietyId(currentId);
     };
     load();
     return () => { cancelled = true; };
   }, [cropId, land.id, initialDraft?.id]);
+  // The land may still hold the variety of the crop before: it is taken only when it is a variety of this crop, and never
+  // over the farmer's own pick.
+  useEffect(() => {
+    if (landVarietyId && varieties.some(v => v.id === landVarietyId)) setVarietyId(current => current ?? landVarietyId);
+  }, [landVarietyId, varieties]);
 
   // Resolve the selected variety's name once the catalogue arrives
   // (keeps the existing onSubmit(cropVariety) contract).
@@ -316,96 +309,16 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
   }, [varieties, varietyId, cropVariety]);
 
   const handleSubmit = () => {
-    if (!cropName) {
-      toast({
-        title: t('schedule.crop_input.select_crop'),
-        description: t('schedule.crop_input.please_select_crop'),
-        variant: 'destructive',
-      });
+    if (openQuestion) {
+      document.getElementById(openQuestion.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       return;
     }
-    
-    if (!sowingDate) {
-      toast({
-        title: t('schedule.crop_input.select_date'),
-        description: t('schedule.crop_input.please_select_date'),
-        variant: 'destructive',
-      });
-      return;
-    }
-
-    // Seedlings in the field: the nursery sowing date is calculated from the transplanting date and the
-    // seedling age, so both are needed.
-    if (isReadyMadePlant && !notTransplantedYet && (!transplantDate || nurseryDays < 1)) {
-      toast({
-        title: t('schedule.crop_input.seedling_age_at_transplant_label', 'Seedling age on transplanting day (days)'),
-        description: t('schedule.crop_input.seedling_age_required', 'Enter the transplanting date and how many days old the seedlings were.'),
-        variant: 'destructive',
-      });
-      return;
-    }
-
-    // Transplanting lane: validate the captured transplant date (if any).
-    if (isReadyMadePlant && !notTransplantedYet && transplantDate) {
-      const today = startOfDay(new Date());
-      const tp = startOfDay(transplantDate);
-      if (tp > today) {
-        toast({
-          title: t('schedule.crop_input.transplant_date_label', 'Transplanting date'),
-          description: t(
-            'schedule.crop_input.transplant_future_error',
-            'Transplanting date cannot be in the future.'
-          ),
-          variant: 'destructive',
-        });
-        return;
-      }
-      if (tp < startOfDay(sowingDate)) {
-        toast({
-          title: t('schedule.crop_input.transplant_date_label', 'Transplanting date'),
-          description: t(
-            'schedule.crop_input.transplant_before_sowing_error',
-            'Transplanting date cannot be before the nursery sowing date.'
-          ),
-          variant: 'destructive',
-        });
-        return;
-      }
-    }
-
-    if (cycleOptionsLoading || cycleOptionsError || (cropCycleOptions.length > 1 && !cropCycle)) {
-      toast({
-        title: t('schedule.crop_input.crop_cycle_label', 'Crop cycle'),
-        description: t('schedule.crop_input.crop_cycle_required', 'Select the crop cycle to use the correct agronomy schedule.'),
-        variant: 'destructive',
-      });
-      return;
-    }
-
-    if (!cultivationReady || selectedMethodInfo?.requiresNursery !== isReadyMadePlant) {
-      toast({
-        title: t('schedule.crop_input.cultivation_method_title', 'Crop establishment method'),
-        description: t('schedule.crop_input.cultivation_method_required',
-          'Choose the correct planting method with a complete crop calendar before generating a schedule.'),
-        variant: 'destructive',
-      });
-      return;
-    }
-
-    // The farming method is chosen inline on this screen. The dialog only opens as a
-    // fallback when nothing has been picked yet.
-    if (selectedFarmingType) {
-      handleFarmingTypeSelect(selectedFarmingType);
-      return;
-    }
-    setShowFarmingTypeDialog(true);
+    if (selectedFarmingType) handleFarmingTypeSelect(selectedFarmingType);
   };
-
 
   const handleFarmingTypeSelect = (farmingType: FarmingMode) => {
     console.log('✅ [CropDateInput] Farming type selected:', farmingType);
     setSelectedFarmingType(farmingType);
-    setShowFarmingTypeDialog(false);
 
     // Check if backdated consent is needed
     if (backdatedInfo.isBackdated && backdatedInfo.daysAgo > 0) {
@@ -419,8 +332,7 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
 
   const proceedWithSubmit = (farmingType: FarmingMode, backdatedConsent: boolean) => {
     if (sowingDate) {
-      const effectiveTransplantDate =
-        isReadyMadePlant && !notTransplantedYet && transplantDate ? transplantDate : null;
+      const effectiveTransplantDate = transplantDate ?? null;
       console.log('🚀 [CropDateInput] Calling onSubmit with:', {
         cropName,
         farmingType,
@@ -440,8 +352,8 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
         intercrops,
         backdatedConsent,
         effectiveTransplantDate,
-        cropCycle || null,
-        selectedCultivationMethod || null,
+        choice?.cycle || null,
+        choice?.code || null,
         methodConsent
       );
 
@@ -459,8 +371,9 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
   const handleBackdatedConsentCancel = () => {
     setShowBackdatedConsent(false);
     setPendingSubmitData(null);
-    // Reset date to today
-    setSowingDate(new Date());
+    // The farmer goes back to give the date again; both dates come from that one answer.
+    setAnchorDate(undefined);
+    setWizardStep('planting');
   };
 
   const handleCropSelect = (id: string, name: string, localized: string, _english: string) => {
@@ -475,11 +388,8 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
     setVarietyId(null);
     setCropVariety('');
     setWizardStep('variety');
-    setSelectedCultivationMethod('');
-    setIsReadyMadePlant(false);
-    setNurseryDays(0);
-    setTransplantDate(undefined);
-    setNotTransplantedYet(false);
+    setLandVarietyId(null);
+    clearPlanting();
   };
 
   const handleChangeCrop = () => {
@@ -490,12 +400,41 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
     setCropVariety('');
     setIntercrops([]);
     setWizardStep('variety');
-    setSelectedCultivationMethod('');
-    setIsReadyMadePlant(false);
-    setNurseryDays(0);
-    setTransplantDate(undefined);
-    setNotTransplantedYet(false);
+    setLandVarietyId(null);
+    clearPlanting();
   };
+
+  const STEPS: Array<typeof wizardStep> = isReadyMadePlant ? ['variety', 'planting', 'inputs'] : ['variety', 'planting'];
+  // One back button: one step back each time, and out of the form only from the crop list.
+  const goBack = () => (wizardStep === 'inputs' ? setWizardStep('planting') : wizardStep === 'planting' ? setWizardStep('variety') : handleChangeCrop());
+  // the variety is stored as "<crop> <variety>"; the crop's own name stands above it
+  const varietyShort = cropName && cropVariety.toLowerCase().startsWith(`${cropName.toLowerCase()} `) ? cropVariety.slice(cropName.length + 1) : cropVariety;
+  const wayOption = (c: PlantingChoice): PictureOption => {
+    const state = methodSuitabilityFor(c, suitabilityRows).state;
+    return { key: c.key, kind: pictureOf(c), label: wayLabel(c), tone: state === 'recommended' ? 'good' : 'warn',
+      note: state === 'recommended' ? t('schedule.method_consent.badge_recommended') : state === 'not_recommended' ? t('schedule.method_consent.badge_not_recommended') : null };
+  };
+  const pickByKey = (key: string) => { const c = choices.find(x => x.key === key); if (c) pickChoice(c); };
+  const inGroup = groups && nurseryGroup !== null ? (nurseryGroup ? groups.nursery : groups.direct) : [];
+
+  const farmingAndIntercrops = (<>
+    <Question id={Q.farming} title={farmingQuestion}>
+      <PictureCards selected={selectedFarmingType} onSelect={(mode) => setSelectedFarmingType(mode as FarmingMode)}
+        options={FARMING_OPTIONS.map(({ mode }) => ({ key: mode, kind: FARMING_PICTURES[mode], label: t(`schedule.planting.farming.${mode}`), note: t(`schedule.planting.farming.${mode}_note`) }))} />
+    </Question>
+    {/* Intercrops: optional, last */}
+    <div className="space-y-2">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="lf-lab flex items-center gap-1.5 text-foreground"><Wheat className="h-4 w-4 text-primary" aria-hidden />{t('schedule.planting.intercrop')}</h3>
+        {intercrops.length > 0 && (
+          <span className="lf-cap font-semibold text-success bg-success/10 px-2 py-0.5 rounded-full">
+            {t('schedule.crop_input.intercrop_area_chip', { count: intercrops.length, max: 3, percent: totalIntercropArea })}
+          </span>
+        )}
+      </div>
+      <MultiIntercropSelector majorCropName={cropName} intercrops={intercrops} onIntercropsChange={setIntercrops} maxIntercrops={3} />
+    </div>
+  </>);
 
   return createPortal(
     <div
@@ -564,6 +503,7 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
                 showHeader={false}
                 variant="compact"
                 showSearch={true}
+                readyIds={cropsWithCalendar}
               />
             </motion.div>
           ) : (
@@ -579,7 +519,7 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
               {/* One compact selection strip — crop, chosen details and change action. */}
               <div className="px-[var(--lf-gut)] pt-1.5 pb-2 border-b border-border shrink-0">
                 <div className="flex items-center gap-2">
-                  <Button variant="ghost" size="icon" onClick={onBack} className="h-11 w-11 shrink-0 rounded-full border border-border bg-card">
+                  <Button variant="ghost" size="icon" aria-label={t('common.back')} onClick={goBack} className="h-11 w-11 shrink-0 rounded-full border border-border bg-card">
                     <ChevronLeft className="h-4 w-4" />
                   </Button>
                   <CropImage cropId={cropId} cropName={localizedCropName || cropName} className="h-11 w-11 rounded-xl border border-border text-xl" thumbOnly />
@@ -588,7 +528,7 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
                       {localizedCropName || cropName}
                     </p>
                     <p className="lf-cap text-muted-foreground truncate">
-                      {[land.name, cropVariety, anchorDate && wizardStep === 'planting' ? formatFarmerDate(anchorDate, appLang) : null].filter(Boolean).join(' • ')}
+                      {[land.name, varietyShort].filter(Boolean).join(' · ')}
                     </p>
                   </div>
                   <Button
@@ -600,10 +540,9 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
                     {t('common.change', 'Change')}
                   </Button>
                 </div>
-                {/* Two steps: variety, then planting details. */}
+                {/* Variety, planting, and for a nursery-raised crop the inputs on their own page. */}
                 <div className="mt-2 flex gap-1.5" aria-hidden>
-                  <span className="h-1 flex-1 rounded-full bg-primary" />
-                  <span className={cn('h-1 flex-1 rounded-full', wizardStep === 'planting' ? 'bg-primary' : 'bg-muted')} />
+                  {STEPS.map((step, i) => <span key={step} className={cn('h-1 flex-1 rounded-full', i <= STEPS.indexOf(wizardStep) ? 'bg-primary' : 'bg-muted')} />)}
                 </div>
               </div>
 
@@ -667,371 +606,63 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
 
                   )}
 
-                  {wizardStep === 'planting' && (
-                  <>
-                  {/* Explicit choice only when the stage graph defines several crop cycles. */}
-                  {cropCycleOptions.length > 1 && (
-                    <div className="space-y-2">
-                      <Label htmlFor="crop-cycle" className="lf-lab text-foreground">
-                        {t('schedule.crop_input.crop_cycle_label', 'Crop cycle')}
-                      </Label>
-                      <select id="crop-cycle" value={cropCycle}
-                        onChange={(e) => {
-                          setCropCycle(e.target.value);
-                          setSelectedCultivationMethod('');
-                          setIsReadyMadePlant(false);
-                          setNurseryDays(0);
-                          setTransplantDate(undefined);
-                          setNotTransplantedYet(false);
-                        }}
-                        className="h-12 w-full rounded-full border border-border bg-card px-4 text-base text-foreground" required>
-                        <option value="">{t('schedule.crop_input.crop_cycle_required', 'Choose crop cycle')}</option>
-                        {cropCycleOptions.map(code => <option key={code} value={code}>{code.replace(/_/g, ' ')}</option>)}
-                      </select>
-                    </div>
-                  )}
-                  {/* Crop establishment controls phenology; organic/chemical farming is separate. */}
-                  <div className="space-y-2">
-                    <Label className="lf-lab text-foreground">
-                      {t('schedule.crop_input.cultivation_method_title', 'How are you establishing this crop?')}
-                    </Label>
-                    {cultivationLoading || cycleOptionsLoading ? (
-                      <p className="lf-cap text-muted-foreground">
-                        {t('schedule.crop_input.cultivation_loading', 'Loading planting methods…')}
-                      </p>
-                    ) : cultivationError || cycleOptionsError ? (
-                      <div role="alert" className="rounded-xl border border-destructive/40 bg-destructive/5 p-3">
-                        <p className="lf-lab text-destructive">
-                          {t('schedule.crop_input.cultivation_load_failed',
-                            'Could not load crop planting methods. Please retry by reselecting the crop.')}
-                        </p>
-                      </div>
-                    ) : cropCycleOptions.length > 1 && !cropCycle ? (
-                      <p className="lf-cap text-muted-foreground">
-                        {t('schedule.crop_input.choose_cycle_first', 'Choose the crop cycle first.')}
-                      </p>
-                    ) : cultivationOptions.length ? (
-                      <div className="grid grid-cols-1 gap-2">
-                        {cultivationOptions.map(option => {
-                          const active = selectedCultivationMethod === option.code;
-                          const disabled = !option.hasCompleteCalendar;
-                          const suit = methodSuitabilityFor(option, suitabilityRows);
-                          const label = appLang.startsWith('mr') ? option.nameMr
-                            : appLang.startsWith('hi') ? option.nameHi : null;
-                          return (
-                            <button key={option.code} type="button" disabled={disabled}
-                              aria-pressed={active}
-                              onClick={() => {
-                                if (suit.state === 'not_recommended') {
-                                  setConsentPrompt({ code: option.code, requiresNursery: option.requiresNursery });
-                                  return;
-                                }
-                                applyMethod(option.code, option.requiresNursery);
-                              }}
-                              className={cn(
-                                'min-h-[58px] w-full rounded-[var(--lf-r)] border p-3 text-left transition-transform active:scale-[0.99] motion-reduce:transition-none',
-                                active ? 'border-primary bg-primary/10' : 'border-border bg-card',
-                                disabled && 'opacity-60 cursor-not-allowed'
-                              )}>
-                              <span className="flex items-center gap-2">
-                                <span className="lf-lab flex-1 text-foreground">{label || option.nameEn}</span>
-                                {active && <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground"><Check className="h-4 w-4" /></span>}
-                              </span>
-                              {label && <span className="lf-cap block text-muted-foreground">{option.nameEn}</span>}
-                              {suit.state === 'recommended' && <span className="mt-1 inline-block rounded-full bg-success/15 px-2 py-0.5 lf-cap font-medium text-success">
-                                {t('schedule.method_consent.badge_recommended', 'Recommended for this variety')}
-                              </span>}
-                              {suit.state === 'not_recommended' && <span className="mt-1 block lf-cap font-medium text-warning">
-                                {t('schedule.method_consent.badge_not_recommended', 'Not recommended for this variety')}
-                                {suit.unsuitable[0]?.limiting_factor && suit.unsuitable[0].limiting_factor !== 'none' ? ` — ${suit.unsuitable[0].limiting_factor}` : ''}
-                              </span>}
-                              {disabled && <span className="block lf-cap text-warning mt-1">
-                                {t('schedule.crop_input.calendar_unverified', 'Full-season crop calendar not verified for this method/cycle yet.')}
-                              </span>}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    ) : (
-                      <p className="lf-cap text-warning">
-                        {t('schedule.crop_input.no_planting_methods', 'No approved planting-method calendar is available for this crop.')}
-                      </p>
-                    )}
-                  </div>
-                  {/* Nursery-raised crop: where are the seedlings now? This decides which date the farmer knows. */}
-                  {isReadyMadePlant && selectedMethodInfo && (
-                    <div className="space-y-2">
-                      <span className="lf-lab text-foreground">
-                        {t('schedule.crop_input.seedling_place_question', 'Where are the seedlings now?')}
-                      </span>
-                      <div className="grid grid-cols-2 gap-2">
-                        {[
-                          { inNursery: false, title: t('schedule.crop_input.seedling_in_field', 'Planted in the field'), hint: t('schedule.crop_input.seedling_in_field_hint', 'Transplanted, or transplanting today') },
-                          { inNursery: true, title: t('schedule.crop_input.seedling_in_nursery', 'Still in the nursery'), hint: t('schedule.crop_input.seedling_in_nursery_hint', 'Seed is sown, transplanting is later') },
-                        ].map((opt) => {
-                          const active = notTransplantedYet === opt.inNursery;
-                          return (
-                            <button
-                              key={String(opt.inNursery)}
-                              type="button"
-                              aria-pressed={active}
-                              onClick={() => chooseSeedlingPlace(opt.inNursery)}
-                              className={cn(
-                                'min-h-[64px] rounded-[var(--lf-r)] border p-3 text-left transition-colors active:scale-[0.98]',
-                                active ? 'border-primary bg-primary/10' : 'border-border bg-card',
-                              )}
-                            >
-                              <span className="block lf-lab text-foreground">{opt.title}</span>
-                              <span className="mt-0.5 block lf-cap text-muted-foreground">{opt.hint}</span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Date Selection */}
-                  <div className="space-y-2">
-
-                    <div className="flex items-center gap-2">
-                      <CalendarIcon className="h-4 w-4 text-primary" />
-                      <span className="lf-lab text-foreground">
-                        {!isReadyMadePlant
-                          ? t('schedule.crop_input.sowing_date')
-                          : seedlingsInField
-                            ? t('schedule.crop_input.transplant_date_label', 'Transplanting date')
-                            : t('schedule.crop_input.nursery_sowing_date_label', 'Nursery seed sowing date')}
-                      </span>
-                      {backdatedInfo.isBackdated && (
-                        <span className="flex items-center gap-1 lf-cap px-2 py-0.5 rounded-full bg-warning/10 border border-warning/30 text-warning dark:text-warning">
-                          <AlertTriangle className="h-3 w-3" />
-                          {t('schedule.crop_input.quick_date.days_ago_note', { days: backdatedInfo.daysAgo })}
-                        </span>
-                      )}
-                    </div>
-
-                    {/* Quick-pick chips — the common cases without opening a calendar */}
-                    <div className="grid grid-cols-3 gap-2">
-                      {[
-                        { key: 'today', days: 0 },
-                        { key: 'yesterday', days: 1 },
-                        { key: 'week_ago', days: 7 },
-                        { key: 'fifteen_days_ago', days: 15 },
-                        { key: 'month_ago', days: 30 },
-                      ].map((opt) => {
-                        const chipDate = startOfDay(subDays(new Date(), opt.days));
-                        const active = anchorDate && startOfDay(anchorDate).getTime() === chipDate.getTime();
-                        return (
-                          <button
-                            key={opt.key}
-                            type="button"
-                            onClick={(e) => { e.stopPropagation(); setAnchorDate(chipDate); }}
-                            className={cn(
-                               'lf-cap min-h-[44px] rounded-full border px-2 font-semibold transition-colors active:scale-[0.98]',
-                              active
-                                ? 'bg-primary text-primary-foreground border-primary'
-                                : 'bg-card border-border text-foreground',
-                            )}
-                          >
-                            {t(`schedule.crop_input.quick_date.${opt.key}`)}
-                          </button>
-                        );
-                      })}
-                    </div>
-
-                    <DateField
-                      value={anchorDate}
-                      onChange={setAnchorDate}
-                      placeholder={t('schedule.crop_input.quick_date.choose_date')}
-                      title={!isReadyMadePlant
-                        ? t('schedule.crop_input.sowing_date')
-                        : seedlingsInField
-                          ? t('schedule.crop_input.transplant_date_label', 'Transplanting date')
-                          : t('schedule.crop_input.nursery_sowing_date_label', 'Nursery seed sowing date')}
-                      warn={backdatedInfo.isBackdated}
-                      // Allow past dates up to 180 days (6 months) for existing crops.
-                      // A transplanting that has happened cannot be in the future.
-                      disabled={(date) => {
-                        const today = new Date();
-                        const sixMonthsAgo = new Date();
-                        sixMonthsAgo.setMonth(today.getMonth() - 6);
-                        const oneYearFromNow = new Date();
-                        oneYearFromNow.setFullYear(today.getFullYear() + 1);
-                        return date < sixMonthsAgo || date > (seedlingsInField ? today : oneYearFromNow);
-                      }}
-                    />
-
-                    {sowingDate && !isReadyMadePlant && (
-                      <p className="lf-cap text-muted-foreground">
-                        {backdatedInfo.isBackdated
-                          ? t('schedule.crop_input.quick_date.days_ago_note', { days: backdatedInfo.daysAgo })
-                          : t('schedule.crop_input.quick_date.today_note')}
-                      </p>
+                  {wizardStep === 'planting' && (cultivationLoading ? (
+                    <p role="status" className="lf-cap py-6 text-center text-muted-foreground">{t('schedule.crop_input.cultivation_loading')}</p>
+                  ) : cultivationError ? (
+                    <p role="alert" className="lf-lab rounded-[var(--lf-r)] border border-destructive/40 bg-destructive/5 p-3 text-destructive">{t('schedule.crop_input.cultivation_load_failed')}</p>
+                  ) : !choices.length ? (
+                    <p className="lf-lab rounded-[var(--lf-r)] bg-warning/10 p-3 text-warning">{t('schedule.planting.no_calendar', { crop: localizedCropName || cropName })}</p>
+                  ) : (<>
+                    {onlyChoice && choice ? <OnlyWay>{wayLabel(onlyChoice)}</OnlyWay> : (
+                      <Question id={Q.way} title={wayQuestion}>
+                        {groups ? (<>
+                          <PictureCards selected={nurseryGroup === null ? null : nurseryGroup ? 'nursery' : 'direct'}
+                            options={[{ key: 'nursery', kind: 'field', label: t('schedule.planting.group_nursery'), note: t('schedule.planting.group_nursery_note') }, { key: 'direct', kind: 'seed', label: t('schedule.planting.group_direct'), note: t('schedule.planting.group_direct_note') }]}
+                            // the group's main method is taken at once (the table's primary, else its first); the pills below change it
+                            onSelect={(k) => { const own = k === 'nursery' ? groups.nursery : groups.direct; if (nurseryGroup !== (k === 'nursery') || !choice) { setNurseryGroup(k === 'nursery'); setChoiceKey(null); pickChoice(own[0]); } }} />
+                          {inGroup.length > 1 && <div className="mt-2"><Pills selected={choiceKey} onSelect={pickByKey}
+                            options={inGroup.map(c => ({ key: c.key, label: t(`schedule.planting.way_in_group.${c.code}`, { defaultValue: methodLabelOf(c) }) }))} /></div>}
+                        </>) : <PictureCards selected={choiceKey} onSelect={pickByKey} options={choices.map(wayOption)} />}
+                      </Question>
                     )}
 
-                    {/* Backdated Warning Hint */}
-                    {backdatedInfo.isBackdated && (
-                      <p className="lf-cap text-warning dark:text-warning flex items-center gap-1">
-                        <AlertTriangle className="h-3 w-3" />
-                        {t('schedule.crop_input.backdated_warning', 'Past date selected. You\'ll need to confirm consent for backdated schedule.')}
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="space-y-3">
-                    {/* Ready-made Plant Checkbox — only while no planting method decides it */}
-                    {!selectedMethodInfo && (
-                    <div className="flex items-start gap-3 p-3 bg-card rounded-[var(--lf-r)] border border-border">
-                      <input
-                        type="checkbox"
-                        id="ready-made-plant"
-                        checked={isReadyMadePlant}
-                        onChange={(e) => {
-                          setIsReadyMadePlant(e.target.checked);
-                          if (!e.target.checked) {
-                            setNurseryDays(0);
-                            setTransplantDate(undefined);
-                            setNotTransplantedYet(false);
-                          }
-                        }}
-
-                        className="mt-0.5 h-6 w-6 rounded border-border accent-primary"
-                      />
-                      <div className="flex-1">
-                        <Label htmlFor="ready-made-plant" className="lf-lab text-foreground cursor-pointer">
-                          {t('schedule.crop_input.ready_made_plant')}
-                        </Label>
-                        <p className="lf-cap text-muted-foreground mt-0.5">
-                          {t('schedule.crop_input.ready_made_description')}
-                        </p>
-                      </div>
-                    </div>
-                    )}
-
-                    {/* Seedling age: with the date above it gives the other date, so the farmer enters one date only */}
+                    {/* Raised in a nursery: where the seedlings are decides which date the farmer knows. */}
                     {isReadyMadePlant && (
-                      <div className="p-3 bg-card rounded-[var(--lf-r)] border border-primary/40 space-y-2">
-                        <Label htmlFor="nursery-days" className="lf-lab text-primary">
-                          {seedlingsInField
-                            ? t('schedule.crop_input.seedling_age_at_transplant_label', 'Seedling age on transplanting day (days)')
-                            : t('schedule.crop_input.planned_seedling_age_label', 'Transplant at what seedling age? (days)')}
-                        </Label>
-                        <Input
-                          id="nursery-days"
-                          type="number"
-                          inputMode="numeric"
-                          min={1}
-                          max={90}
-                          placeholder={t('schedule.crop_input.nursery_days_placeholder', 'e.g., 25, 30, 45 days')}
-                          value={nurseryDays || ''}
-                          onChange={(e) => {
-                            const v = Math.min(90, Math.max(0, parseInt(e.target.value) || 0));
-                            setNurseryDays(v);
-                            if (seedlingsInField && transplantDate) setSowingDate(sowingFromTransplant(transplantDate, v));
-                          }}
-                          className="h-12 bg-background border-border focus:border-primary rounded-full px-4 text-base"
-                        />
-                        {seedlingsInField && transplantDate && nurseryDays >= 1 && sowingDate && (
-                          <p className="flex items-start gap-2 rounded-[var(--lf-r)] border border-primary/30 bg-primary/5 p-3 lf-lab text-foreground" aria-live="polite">
-                            <Sprout className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                            <span>{t('schedule.crop_input.computed_nursery_sowing', 'Seed was sown in the nursery on {{date}}', { date: formatFarmerDate(sowingDate, appLang) })}</span>
-                          </p>
-                        )}
-                        {plannedTransplant && (
-                          <p className="flex items-start gap-2 rounded-[var(--lf-r)] border border-primary/30 bg-primary/5 p-3 lf-lab text-foreground" aria-live="polite">
-                            <CalendarIcon className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                            <span>{t('schedule.crop_input.computed_planned_transplant', 'Transplanting expected around {{date}}', { date: formatFarmerDate(plannedTransplant, appLang) })}</span>
-                          </p>
-                        )}
-                        {plannedTransplant && plannedTransplant <= startOfDay(new Date()) && (
-                          <p className="lf-cap text-warning flex items-start gap-1">
-                            <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
-                            {t('schedule.crop_input.seedlings_ready_hint', 'The seedlings have reached this age. If they are already transplanted, choose "Planted in the field".')}
-                          </p>
-                        )}
-                        <p className="lf-cap text-muted-foreground">
-                          {seedlingsInField
-                            ? t('schedule.crop_input.seedling_age_help_field', 'The nursery sowing date is calculated from the transplanting date and this age.')
-                            : t('schedule.crop_input.seedling_age_help_nursery', 'Optional. Without it, the usual nursery period of this crop is used.')}
-                        </p>
-                      </div>
+                      <Question id={Q.place} title={placeQuestion}>
+                        <PictureCards selected={seedlingPlace} onSelect={(k) => { if (k !== seedlingPlace) { setSeedlingPlace(k as 'field' | 'nursery'); setAnchorDate(undefined); } }}
+                          options={[{ key: 'field', kind: 'field', label: t('schedule.planting.place_field') }, { key: 'nursery', kind: 'nursery', label: t('schedule.planting.place_nursery') }]} />
+                      </Question>
                     )}
-                  </div>
 
-                  {/* Farming method — chosen inline (it decides which inputs the schedule uses) */}
-                  <div className="space-y-2">
-                    <Label className="lf-lab text-foreground flex items-center gap-1.5">
-                      <Sprout className="h-4 w-4 text-primary" />
-                      {t('schedule.method.title')}
-                    </Label>
-                    <p className="lf-cap text-muted-foreground -mt-1">
-                      {t('schedule.method.subtitle')}
-                    </p>
-                    <div className="space-y-2">
-                      {FARMING_OPTIONS.map((option) => {
-                        const active = selectedFarmingType === option.mode;
-                        return (
-                          <button
-                            key={option.mode}
-                            type="button"
-                            onClick={(e) => { e.stopPropagation(); setSelectedFarmingType(option.mode); }}
-                            className={cn(
-                              'w-full flex items-center gap-3 p-3 rounded-[var(--lf-r)] border text-left min-h-[64px] transition-colors active:scale-[0.99]',
-                              active ? option.borderColor : 'border-border',
-                              active ? option.bgColor : 'bg-card',
-                            )}
-                          >
-                            <span className={cn('shrink-0 w-10 h-10 rounded-xl flex items-center justify-center bg-card border', option.borderColor, option.color)}>
-                              {option.icon}
-                            </span>
-                            <span className="flex-1 min-w-0">
-                              <span className={cn('lf-lab block', active ? option.color : 'text-foreground')}>
-                                {t(`schedule.method.${option.mode}_title`)}
-                              </span>
-                              <span className="lf-cap block text-muted-foreground">
-                                {t(`schedule.method.${option.mode}_subtitle`)}
-                              </span>
-                              <span className="lf-cap block text-muted-foreground">
-                                {t(`schedule.method.${option.mode}_tradeoff`)}
-                              </span>
-                            </span>
-                            {active && <Check className={cn('h-4 w-4 shrink-0', option.color)} />}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
+                    {choice && (!isReadyMadePlant || seedlingPlace) && (
+                      <Question id={Q.date} title={dateQuestion}>
+                        <div className="space-y-2">
+                          <Pills options={dayPills} selected={pickedPill} onSelect={(k) => setAnchorDate(dayPills.find(p => p.key === k)?.date)} />
+                          <DateField value={anchorDate} onChange={(d) => setAnchorDate(startOfDay(d))} placeholder={t('schedule.crop_input.quick_date.choose_date')} title={dateQuestion} disabled={dateOutside} />
+                          {anchorDate && <p className="lf-cap px-1 text-muted-foreground">
+                            {daysFromToday === 0 || daysFromToday === -1 ? t(`schedule.crop_input.quick_date.${daysFromToday === 0 ? 'today' : 'yesterday'}`) : t(daysFromToday < 0 ? 'schedule.planting.days_done' : 'schedule.planting.days_ahead', { days: Math.abs(daysFromToday) })}
+                            {pickedPill === 'harvest' ? ` · ${t('schedule.planting.from_land_record')}` : ''}
+                          </p>}
+                        </div>
+                      </Question>
+                    )}
 
-                  {/* Multi-Intercrop Selector - optional, last */}
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between">
-                      <Label className="lf-lab text-foreground flex items-center gap-1.5">
-                        <Wheat className="h-4 w-4 text-primary" />
-                        {t('schedule.crop_input.intercrop_label', 'Intercrops (Optional)')}
-                      </Label>
-                      {intercrops.length > 0 && (
-                        <span className="lf-cap font-semibold text-success bg-success/10 px-2 py-0.5 rounded-full">
-                          {t('schedule.crop_input.intercrop_area_chip', { count: intercrops.length, max: 3, percent: totalIntercropArea })}
-                        </span>
-                      )}
-                    </div>
-                    <MultiIntercropSelector
-                      majorCropName={cropName}
-                      intercrops={intercrops}
-                      onIntercropsChange={setIntercrops}
-                      maxIntercrops={3}
-                    />
-                  </div>
+                    {isReadyMadePlant && seedlingPlace && anchorDate && (
+                      <Question id={Q.age} title={ageQuestion}>
+                        <DayStepper label={ageQuestion} value={nurseryDays} onChange={setNurseryDays} unit={t('schedule.planting.days')} lessLabel={t('schedule.planting.less')} moreLabel={t('schedule.planting.more')} />
+                        {choice?.nurseryDays != null && nurseryDays === choice.nurseryDays && <p className="lf-cap mt-1 text-center text-muted-foreground">{t(seedlingsInField ? 'schedule.planting.age_keep' : 'schedule.planting.age_usual')}</p>}
+                        {seedlingsInField && nurseryDays >= 1 && sowingDate && <Result>{t('schedule.planting.seed_was', { date: formatFarmerDate(sowingDate, appLang) })}</Result>}
+                        {plannedTransplant && <Result>{t('schedule.planting.transplant_about', { date: formatFarmerDate(plannedTransplant, appLang) })}</Result>}
+                        {plannedTransplant && plannedTransplant <= startOfDay(new Date()) && (
+                          <p className="lf-cap mt-2 flex items-start gap-1.5 text-warning"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />{t('schedule.planting.ready_hint')}</p>
+                        )}
+                      </Question>
+                    )}
 
-                  {/* Selected-variety confirmation strip (scroll anchor reassurance) */}
-                  {varietyId && cropVariety && (
-                    <div className="flex items-center gap-2 rounded-full bg-success/10 border border-success/25 px-4 py-2.5">
-                      <Check className="h-4 w-4 text-success shrink-0" />
-                      <p className="lf-cap font-semibold text-success truncate">{cropVariety}</p>
-                    </div>
-                  )}
-                  </>
-                  )}
+                    {!isReadyMadePlant && choice && farmingAndIntercrops}
+                  </>))}
+
+                  {wizardStep === 'inputs' && farmingAndIntercrops}
 
                 </div>
               </div>
@@ -1055,23 +686,18 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
                     )}
                   </div>
                 ) : (
-                  <div className="flex items-center gap-2">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => setWizardStep('variety')}
-                      className="h-14 w-14 rounded-full p-0 shrink-0"
-                    >
-                      <ChevronLeft className="h-5 w-5" />
-                    </Button>
-                    <Button
-                      onClick={handleSubmit}
-                      disabled={!cropName || !sowingDate || loading || cycleOptionsLoading || cycleOptionsError || (cropCycleOptions.length > 1 && !cropCycle) || !cultivationReady}
-                      className="flex-1 h-14 rounded-full text-base font-bold"
-                    >
-                      {loading ? <><Sparkles className="mr-2 h-5 w-5 animate-spin" />{t('schedule.crop_input.generating')}</> : <>{t('schedule.crop_input.generate_ai_schedule')}<Sparkles className="ml-2 h-5 w-5" /></>}
-                    </Button>
-                  </div>
+                  <Button
+                    type="button"
+                    variant={openQuestion ? 'outline' : 'default'}
+                    disabled={loading || cultivationLoading || !!cultivationError || !choices.length}
+                    onClick={!openQuestion && wizardStep === 'planting' && isReadyMadePlant ? () => setWizardStep('inputs') : handleSubmit}
+                    className={cn('h-auto min-h-14 w-full whitespace-normal rounded-full px-5 py-2 text-base font-bold leading-snug', openQuestion && 'border-2 border-dashed border-border bg-card text-foreground')}
+                  >
+                    {loading ? <><Sparkles className="mr-2 h-5 w-5 animate-spin" />{t('schedule.crop_input.generating')}</>
+                      : openQuestion && choices.length ? t('schedule.planting.answer_first', { question: openQuestion.title })
+                        : wizardStep === 'planting' && isReadyMadePlant ? t('schedule.crop_input.next')
+                          : <>{t('schedule.crop_input.generate_ai_schedule')}<Sparkles className="ml-2 h-5 w-5" /></>}
+                  </Button>
                 )}
 
               </div>
@@ -1081,25 +707,17 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
 
       </motion.div>
 
-      {/* Farming Type Dialog */}
-      <FarmingTypeDialog
-        open={showFarmingTypeDialog}
-        onOpenChange={setShowFarmingTypeDialog}
-        onSelect={handleFarmingTypeSelect}
-        cropName={localizedCropName || cropName}
-      />
-
       <VarietyMethodConsentDialog
         open={!!consentPrompt}
         varietyName={cropVariety}
-        methodLabel={(() => { const o = cultivationOptions.find(x => x.code === consentPrompt?.code); return o ? methodLabelOf(o) : ''; })()}
-        evidence={consentPrompt ? methodSuitabilityFor({ code: consentPrompt.code, stageClockMethod: cultivationOptions.find(o => o.code === consentPrompt.code)?.stageClockMethod ?? null }, suitabilityRows).unsuitable : []}
+        methodLabel={consentPrompt ? methodLabelOf(consentPrompt) : ''}
+        evidence={consentPrompt ? methodSuitabilityFor(consentPrompt, suitabilityRows).unsuitable : []}
         recommendedLabels={recommendedLabels}
         onCancel={() => setConsentPrompt(null)}
         onAccept={() => {
           if (!consentPrompt) return;
-          const rows = consentPrompt ? methodSuitabilityFor({ code: consentPrompt.code, stageClockMethod: cultivationOptions.find(o => o.code === consentPrompt.code)?.stageClockMethod ?? null }, suitabilityRows).unsuitable : [];
-          applyMethod(consentPrompt.code, consentPrompt.requiresNursery);
+          const rows = methodSuitabilityFor(consentPrompt, suitabilityRows).unsuitable;
+          applyChoice(consentPrompt);
           setMethodConsent({ accepted: true, evidenceIds: rows.map(r => r.id) });
           setConsentPrompt(null);
         }}

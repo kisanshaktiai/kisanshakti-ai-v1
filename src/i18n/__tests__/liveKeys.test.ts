@@ -51,6 +51,18 @@ const KEYS = [
   'lands.page.info.owner', 'lands.page.info.soil', 'lands.page.info.water_from', 'lands.page.info.water_how', 'lands.page.info.place',
   'lands.page.info.fill', 'living.day.mark_done', 'living.brief.all_clear', 'common.showLess', 'schedule.toast.sync_failed',
   'living.land.satellite',
+  // Planting step of the crop form, and a land that already has a crop (2026-12-26).
+  'schedule.planting.way_question', 'schedule.planting.group_nursery', 'schedule.planting.group_direct', 'schedule.planting.group_nursery_note', 'schedule.planting.group_direct_note', 'schedule.planting.farming_question',
+  'schedule.planting.intercrop', 'schedule.planting.place_question', 'schedule.planting.seed_was', 'schedule.planting.transplant_about', 'schedule.planting.ready_hint', 'schedule.planting.place_field', 'schedule.planting.place_nursery', 'schedule.planting.age_then',
+  'schedule.planting.age_planned', 'schedule.planting.age_keep', 'schedule.planting.age_usual', 'schedule.planting.days',
+  'schedule.planting.less', 'schedule.planting.more', 'schedule.planting.days_done', 'schedule.planting.days_ahead',
+  'schedule.planting.from_land_record', 'schedule.planting.answer_first', 'schedule.planting.soon', 'schedule.planting.no_calendar',
+  'schedule.planting.when.sowing', 'schedule.planting.when.planting', 'schedule.planting.when.transplanting', 'schedule.planting.when.nursery_sowing',
+  'schedule.planting.when.ratoon_initiation', 'schedule.planting.way.transplanted', 'schedule.planting.way.bud_chip_nursery', 'schedule.planting.way_in_group.transplanted',
+  'schedule.planting.way_in_group.transplanted_machine', 'schedule.planting.way_in_group.direct_seeded', 'schedule.planting.way_in_group.direct_seeded_dry', 'schedule.planting.way_in_group.direct_seeded_wet',
+  'schedule.planting.farming.organic_only', 'schedule.planting.farming.organic_only_note', 'schedule.planting.farming.organic_fertilizer', 'schedule.planting.farming.organic_fertilizer_note',
+  'schedule.planting.farming.fertilizer_pesticide', 'schedule.planting.farming.fertilizer_pesticide_note', 'schedule.planting.busy.title', 'schedule.planting.busy.since',
+  'schedule.planting.busy.how', 'schedule.planting.busy.view', 'schedule.planting.busy.other',
 ];
 
 describe('texts the screens ask for exist in every translated language', () => {

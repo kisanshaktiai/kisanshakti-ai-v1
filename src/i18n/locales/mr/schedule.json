@@ -341,6 +341,68 @@
       "update_status": "काम स्थिती अपडेट करा आणि नोट्स जोडा",
       "weather": "हवामान"
     },
+    "planting": {
+      "way_question": "{{crop}} लावण्याची पद्धत कोणती?",
+      "group_nursery": "रोप लावणी",
+      "group_nursery_note": "नर्सरीतलं रोप",
+      "group_direct": "बी पेरणी",
+      "group_direct_note": "थेट शेतात बी",
+      "farming_question": "खत-औषध कसं वापरता?",
+      "intercrop": "आंतरपीक आहे का? नसेल तर सोडा.",
+      "place_question": "रोपं आता कुठे आहेत?",
+      "seed_was": "नर्सरीत बी टाकलं: {{date}}",
+      "transplant_about": "लावणी अंदाजे {{date}}",
+      "ready_hint": "रोपं या वयाची झाली आहेत. लावली असतील तर \"शेतात लावली\" निवडा.",
+      "place_field": "शेतात लावली",
+      "place_nursery": "अजून नर्सरीत",
+      "age_then": "तेव्हा रोप किती दिवसांचं होतं?",
+      "age_planned": "किती दिवसांनी लावणार?",
+      "age_keep": "माहीत नसेल तर असंच ठेवा.",
+      "age_usual": "पीक कॅलेंडरमधले नेहमीचे दिवस",
+      "days": "दिवस",
+      "less": "एक दिवस कमी",
+      "more": "एक दिवस जास्त",
+      "days_done": "{{days}} दिवस झाले",
+      "days_ahead": "अजून {{days}} दिवस बाकी",
+      "from_land_record": "या शेताच्या नोंदीतून",
+      "answer_first": "आधी सांगा: {{question}}",
+      "soon": "वेळापत्रक लवकरच",
+      "no_calendar": "{{crop}}: या पिकाचं वेळापत्रक अजून तयार नाही. दुसरं पीक निवडा.",
+      "when": {
+        "sowing": "पेरणी कधी केली?",
+        "planting": "लागवड कधी केली?",
+        "transplanting": "लावणी कधी केली?",
+        "nursery_sowing": "नर्सरीत बी कधी टाकलं?",
+        "ratoon_initiation": "मागची तोडणी कधी झाली?"
+      },
+      "way": {
+        "transplanted": "रोप लावणी",
+        "bud_chip_nursery": "रोप लागण",
+        "sett_planted": "कांडी / टिपरी"
+      },
+      "way_in_group": {
+        "transplanted": "हाताने",
+        "transplanted_machine": "यंत्राने",
+        "direct_seeded": "पेरणी",
+        "direct_seeded_dry": "कोरडी पेरणी",
+        "direct_seeded_wet": "रहू (मोडाचं बी)"
+      },
+      "farming": {
+        "organic_only": "फक्त सेंद्रिय",
+        "organic_only_note": "रासायनिक काही नाही",
+        "organic_fertilizer": "दोन्ही मिळून",
+        "organic_fertilizer_note": "रोग-किडीला आधी सेंद्रिय",
+        "fertilizer_pesticide": "रासायनिक",
+        "fertilizer_pesticide_note": "खत आणि औषध"
+      },
+      "busy": {
+        "title": "या शेतात सध्या {{crop}} आहे",
+        "since": "{{date}} पासून",
+        "how": "नवीन पीक घ्यायचं असेल, तर आधी सध्याचं वेळापत्रक शेतांच्या यादीतून काढा.",
+        "view": "सध्याचं वेळापत्रक बघा",
+        "other": "दुसरं शेत निवडा"
+      }
+    },
     "land_share": {
       "title": "या जमिनीच्या किती क्षेत्रात हे पीक आहे?",
       "plot_area": "एकूण जमीन: {{area}}",

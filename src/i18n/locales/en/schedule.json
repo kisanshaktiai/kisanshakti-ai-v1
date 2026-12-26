@@ -136,6 +136,68 @@
       "schedule_view": "Step 3: AI Schedule",
       "of_total": "Step {{current}} of {{total}}"
     },
+    "planting": {
+      "way_question": "How do you grow {{crop}}?",
+      "group_nursery": "With seedlings",
+      "group_nursery_note": "Raised in a nursery",
+      "group_direct": "Direct sowing",
+      "group_direct_note": "Seed in the field",
+      "farming_question": "What do you feed and spray?",
+      "intercrop": "Another crop in between? Skip if none.",
+      "place_question": "Where are the seedlings now?",
+      "seed_was": "Seed sown in the nursery: {{date}}",
+      "transplant_about": "Transplanting around {{date}}",
+      "ready_hint": "The seedlings have reached this age. If they are planted, choose \"In the field\".",
+      "place_field": "In the field",
+      "place_nursery": "Still in nursery",
+      "age_then": "How old were the seedlings then?",
+      "age_planned": "Transplant after how many days?",
+      "age_keep": "If you do not know, leave it.",
+      "age_usual": "Usual days in the crop calendar",
+      "days": "days",
+      "less": "One day less",
+      "more": "One day more",
+      "days_done": "{{days}} days ago",
+      "days_ahead": "{{days}} days from now",
+      "from_land_record": "from this field's record",
+      "answer_first": "First tell us: {{question}}",
+      "soon": "Schedule soon",
+      "no_calendar": "{{crop}}: a schedule is not ready for this crop yet. Choose another crop.",
+      "when": {
+        "sowing": "When was it sown?",
+        "planting": "When was it planted?",
+        "transplanting": "When was it transplanted?",
+        "nursery_sowing": "When was seed sown in the nursery?",
+        "ratoon_initiation": "When was the last harvest?"
+      },
+      "way": {
+        "transplanted": "With seedlings",
+        "bud_chip_nursery": "Bud-chip seedlings",
+        "sett_planted": "Setts"
+      },
+      "way_in_group": {
+        "transplanted": "By hand",
+        "transplanted_machine": "By machine",
+        "direct_seeded": "Normal sowing",
+        "direct_seeded_dry": "In dry soil",
+        "direct_seeded_wet": "Sprouted, in mud"
+      },
+      "farming": {
+        "organic_only": "Only organic",
+        "organic_only_note": "Nothing chemical",
+        "organic_fertilizer": "Both together",
+        "organic_fertilizer_note": "Pests: organic first",
+        "fertilizer_pesticide": "Chemical",
+        "fertilizer_pesticide_note": "Fertilizer and spray"
+      },
+      "busy": {
+        "title": "{{crop}} is in this field now",
+        "since": "since {{date}}",
+        "how": "For a new crop, first remove the present schedule from the list of fields.",
+        "view": "See the present schedule",
+        "other": "Choose another field"
+      }
+    },
     "land_share": {
       "title": "How much of this land is under this crop?",
       "plot_area": "Total land: {{area}}",
