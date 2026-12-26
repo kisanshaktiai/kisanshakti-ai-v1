@@ -1,5 +1,58 @@
 // CHANGE LOG (newest first)
-// 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/agents__orchestrator.md
+// 2026-12-27 — (1) One "already asked" list per question: a new typed question starts with nothing asked (the stored list
+//   is emptied by index.ts only after the turn, so cards of an older question were held back). (2) A typed question is
+//   answered on its own signs: when the decision point says ALLOW, or ASK with no card left, the stated signs go to the
+//   confirmed-evidence path a card pick uses (before, every typed question ended in cards and the stated signs were lost).
+//   (3) The turn's confirmed signs are reset per request and set on the card-pick path.
+// 2026-12-26 (3) — Type contract only: the request options now declare `progressChannel`, the working-steps
+//   channel id the app sends (utils/working-steps.ts), so the sender construction type-checks. No behaviour change.
+// 2026-12-26 (2) — The follow-up question first says which signs were understood (clarification_ack_intro_<lang>); a "none of
+//   these" card turns the offered signs into absent signs and the turn is judged on the signs already given; when nothing more
+//   can be asked the farmer still gets the answer of the most likely cause, marked likely by the advisor card.
+// 2026-12-26 — Decision Brain, owner's nine-step design. SIGN UNDERSTANDING: the language model reads the farmer's own
+//   message and picks, by meaning, the crop's signs the farmer states, may mean or denies (agents/stated-sign-grounder.ts);
+//   word-list keys become suggestions once that step ran. DECISION POINT: decision/decision-policy.ts decides ALLOW or ASK
+//   from system_config `decision_policy` on both the typed turn and the card-pick turn; ASK returns cards that separate
+//   the remaining causes (unsure signs first) and keeps the stated signs with the conversation. DENIED SIGNS are kept
+//   with the session and passed to the cause graph.
+// 2026-12-26 — Evidence of the turn. (1) Typed question: the signs the farmer's message states are grounded on the
+//   crop's own sign nodes (agents/stated-sign-grounder.ts) and enter the turn's evidence as EXTRACTED /
+//   STATED_SIGN_GROUNDER before cards are considered. (2) Card pick: the signs already confirmed in this conversation
+//   (session ledger) are part of the pick's evidence, so the cause graph sees stated + picked signs together.
+//   (3) Card pick: the clarification round limit and the card builder read the question type saved with the session
+//   (session_ssot.intent_code); `last_intent` was never written, so the limit was always 1. (4) The hardcoded sign
+//   table used when the alias read failed is removed.
+// 2026-12-22 — Card-selection path, confirmed cause: (1) the winning cause's rules whose hypothesis_rule_mapping row is
+//   marked link_role = 'treatment' go to the rule evaluator (winning_hypothesis_treatment_rule_ids); such a rule is not
+//   re-checked against its own observation list. (2) When the cause is confirmed and no rule applies, the farmer gets
+//   the system_config confirmed_cause_no_advice_<lang> sentence naming the cause (decision/confirmed-cause-reply.ts)
+//   instead of being asked again what he sees. No sentence in the database → previous behaviour.
+//   Live 2026-12-22 trace_mxz0geof_u3aj7q (wheat, nitrogen deficiency confirmed, 0 of 6 linked rules matched).
+// 2026-12-21 — Emergence gate (decision/emergence-gate.ts): a plant-symptom question on a field sown fewer days ago
+//   than the crop's earliest published Indian emergence day (germination_gate_params.question_prompt_min_day), with
+//   emergence not recorded, gets the system_config emergence_pending_<lang> explanation instead of observation cards.
+//   Off unless system_config.emergence_gate.enabled is true. Live case: wheat sown 3 days earlier, trace_mxvwxapk_5hz3nt.
+// 2026-12-16 — Card-selection path passes only the land id to resolveHypothesesFromObservations, so the graph checks the
+//   land's own weather / soil for causes that have structured WEATHER / SOIL rows (decision brain item 3).
+// 2026-12-12 — Land context carries open_operations (public.resolve_open_operations_for_land) and binds them
+//   for the request; read only when system_config.stage_operation_policy.enabled is true.
+// 2026-12-11 — Land context carries the variety id (lands.current_crop_variety_id, crop_schedules.variety_id)
+//   and, before the frozen context is built, the weather reading already being loaded for the turn; the
+//   hypothesis evaluator's variety-resistance lookup and the frozen context / decision log now receive them.
+// 2026-12-11 09:30 UTC — Card-selection path: the winning hypothesis is marked farmer-confirmed (unique top
+//   candidate, no required sign missing) and its mapped rules are evaluated without re-checking their own
+//   observation list; the answer carries the winning hypothesis's confidence; a no-rule result keeps the
+//   farmer's confirmed signs so they are not asked again; the two graph-gap question texts come from
+//   system_config.clarification_intro_<lang> instead of text written in this file. Live trace_mxhu1hdk_ypx8vz.
+// 2026-12-04 13:40 UTC — Canonical state receives the weather loaded for the turn (temperature, humidity,
+//   rain probability, reading time); before, it read fusedIntelligence.weather_data, which is never set.
+// 2026-12-04 12:30 UTC — fetchWeatherDataUncached reads the land's weather cell through loadLandCellWeather
+//   (weather_observations / weather_forecasts / land_weather_state by lands.cell_key); the 2-decimal key and
+//   nearest-record search on the expiring weather_current cache are removed; unknown rain is null, not 0.
+// 2026-12-03 17:40 UTC — Land context carries the resolver's crop code as current_crop when the stored crop
+//   name is a display label that is not the code (intent scope / vocabulary / rules / crop names all key on
+//   the code); knowledge-plane exit returns the full data audit instead of the land block only.
+// Change-log entries before 2026-12-01 for this file are kept in docs/changelog/ai-agriculture-chat/agents__orchestrator.md (moved 2026-12-12 to keep the function under the deploy size limit; no code changed).
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { getLanguageName } from '../utils/language-utils.ts';
@@ -1607,6 +1660,10 @@ export class AIAgentOrchestrator {
     (this as any).__deniedSigns = [];
     (this as any).__brainDecision = null;
     (this as any)._lastDeniedObservationCodes = null;
+    // 2026-12-27 — the orchestrator object is reused between requests; the confirmed signs of one turn must
+    // never be read by a later turn (they were only ever set on typed turns and stayed until the next one).
+    (this as any)._lastConfirmedObservationCodes = null;
+    (this as any).__askedKeysThisQuestion = [];
     (this as any).__lockedStageCtx = null; // FIX-2 (P0-2): per-request stage lock
     (this as any)._evidenceFrozen = false;
     (this as any)._graphExecuted = false;
@@ -2788,6 +2845,9 @@ export class AIAgentOrchestrator {
           const optionEvidence = classifyEvidence(allObservations);
           if (Array.isArray(optionEvidence.real_codes) && optionEvidence.real_codes.length > 0) {
             (this as any)._lastRealObservations = [...optionEvidence.real_codes];
+            // 2026-12-27 — the same set is this turn's confirmed evidence (read by index.ts for the session
+            // ledger and by the advisor card, which must not list a sign the farmer already gave).
+            (this as any)._lastConfirmedObservationCodes = [...optionEvidence.real_codes];
           }
           const _sessionDeniedForPick: string[] = ((((options.sessionState as any)?.deniedObservationKeys ?? []) as unknown[]))
             .map((k) => String(k ?? '').trim().toLowerCase()).filter(Boolean);
@@ -5501,6 +5561,23 @@ export class AIAgentOrchestrator {
           : []
       ).map((k) => String(k ?? '').trim().toLowerCase()).filter(Boolean);
       let _signUnderstandingRan = false;
+      // 2026-12-27 — ONE "ALREADY ASKED" LIST PER QUESTION. A typed message continues the open problem only when
+      // cards are still pending, the pending clarification was not cleared as stale this turn, and the question
+      // type is unchanged. Otherwise it is a new question and starts with nothing asked. index.ts empties the
+      // stored list only after this turn, so before this the cards of an older question were still held back
+      // (live case 27 Dec, wheat: both nitrogen cards removed because they were offered two hours earlier).
+      const _continuesOpenProblemTurn =
+        ((((options.sessionState as any)?.pendingClarificationObservationKeys ?? []) as unknown[]).length > 0) &&
+        (this as any).__staleClarificationClearedThisTurn !== true &&
+        String((options.sessionState as any)?.session_ssot?.intent_code ?? '') === String(intentCode ?? '');
+      (this as any).__askedKeysThisQuestion = _continuesOpenProblemTurn
+        ? Array.from(new Set([
+            ...((((options.sessionState as any)?.pendingClarificationObservationKeys ?? []) as string[])),
+            ...((((options.sessionState as any)?.askedObservationKeys ?? []) as string[])),
+          ]))
+        : [];
+      // 2026-12-27 — set when the decision point can answer on the farmer's own signs (see below the block).
+      let _answerOnEvidence: { codes: string[]; reason: string } | null = null;
       if (requiresAgronomicReasoningIntent(intentCode) && (landContext as any)?.current_crop) {
         try {
           const { understandStatedSigns } = await import('./stated-sign-grounder.ts');
@@ -5543,10 +5620,7 @@ export class AIAgentOrchestrator {
           const _ledgerCodes: string[] = [];
           // A typed message continues the open problem only when cards are still pending, the pending
           // clarification was not cleared as stale this turn, and the question type is unchanged.
-          const _continuesOpenProblem =
-            ((((options.sessionState as any)?.pendingClarificationObservationKeys ?? []) as unknown[]).length > 0) &&
-            (this as any).__staleClarificationClearedThisTurn !== true &&
-            String((options.sessionState as any)?.session_ssot?.intent_code ?? '') === String(intentCode ?? '');
+          const _continuesOpenProblem = _continuesOpenProblemTurn;
           for (const k of (_continuesOpenProblem ? ((((options.sessionState as any)?.confirmedObservationKeys ?? []) as unknown[])) : [])) {
             const norm = acceptSymbol(String(k ?? ''));
             if (!norm || _acceptedLower.has(norm.toLowerCase())) continue;
@@ -5591,10 +5665,7 @@ export class AIAgentOrchestrator {
             console.log(`   ⚖️ [BRAIN_DECISION] trace=${traceId} turn=typed evidence=[${_turnEvidence.join(',')}] ${describeDecision(_typedDecision, _policy)}`);
             agentsUsed.push(`BRAIN_DECISION_${_typedDecision.outcome}`);
             if (_typedDecision.outcome === 'ASK') {
-              const _askedBefore = Array.from(new Set([
-                ...((((options.sessionState as any)?.pendingClarificationObservationKeys ?? []) as string[])),
-                ...((((options.sessionState as any)?.askedObservationKeys ?? []) as string[])),
-              ]));
+              const _askedBefore = [...(((this as any).__askedKeysThisQuestion ?? []) as string[])];
               const _lane =
                 (this as any)._aslPreloaded?.crop?.cultivation_method
                 ?? (this as any)._sessionSSOT?.cultivation_method
@@ -5673,6 +5744,13 @@ export class AIAgentOrchestrator {
               }
               console.log(`   ⚖️ [BRAIN_DECISION_ASK] trace=${traceId} no card separates the remaining causes → continuing with the evidence in hand`);
             }
+            // 2026-12-27 — A TYPED QUESTION IS ANSWERED ON ITS OWN SIGNS. Reached when the decision is ALLOW, or ASK
+            // with nothing left to ask. Before, the turn went on into the older flow, which shows cards for every
+            // typed question and did not carry the stated signs (live case 27 Dec: the farmer was offered the sign
+            // he had just typed). The stated signs now go to the same confirmed-evidence path a card pick uses.
+            if (_typedDecision.top_hypothesis_id && (options as any).__evidenceReentry !== true) {
+              _answerOnEvidence = { codes: [..._turnEvidence], reason: `${_typedDecision.outcome}_${_typedDecision.reason}` };
+            }
           }
           if (_understood.ran) {
             agentsUsed.push('SIGN_UNDERSTANDING');
@@ -5687,6 +5765,40 @@ export class AIAgentOrchestrator {
         }
       }
       (this as any)._lastDeniedObservationCodes = [...((this as any).__deniedSigns as string[])];
+      if (_answerOnEvidence && _answerOnEvidence.codes.length > 0) {
+        const _evCodes = Array.from(new Set(
+          _answerOnEvidence.codes.map((c) => canonicalObsCode(String(c ?? '').trim())).filter((c) => c && /^[a-z0-9_]+$/.test(c)),
+        ));
+        if (_evCodes.length > 0) {
+          const _evLang = options.language || 'en';
+          const _evLabel = (await _loadSignLabels(this.supabase, [_evCodes[0]], _evLang))[0] || _evCodes[0];
+          const _evSession: any = {
+            ...((options.sessionState ?? {}) as any),
+            pendingClarificationOptions: [_evLabel],
+            pendingClarificationObservationKeys: [..._evCodes],
+            pendingClarificationOptionsStructured: [{
+              label: _evLabel, value: _evCodes[0], observation_key: _evCodes[0], observation_code: _evCodes[0],
+              graph_version: 'hypothesis_graph_v1', source: 'hypothesis_graph',
+            }],
+            pendingClarificationScope: undefined,
+            confirmedObservationKeys: [..._evCodes],
+            askedObservationKeys: [...(((this as any).__askedKeysThisQuestion ?? []) as string[])],
+            deniedObservationKeys: [...(((this as any).__deniedSigns ?? []) as string[])],
+            // this turn's own context only (the object is reused between requests)
+            session_ssot: ((this as any)._sessionSSOT?.trace_id === traceId ? (this as any)._sessionSSOT : null)
+              ?? (options.sessionState as any)?.session_ssot ?? null,
+            last_intent: intentCode,
+          };
+          console.log(
+            `   ➡️ [ANSWER_ON_STATED_SIGNS] trace=${traceId} reason=${_answerOnEvidence.reason} signs=[${_evCodes.join(',')}] ` +
+            `action=confirmed_evidence_path`,
+          );
+          return await this._orchestrateImpl(
+            `${_evLabel} [obs_keys:${_evCodes.join(',')}]`, sessionId, farmerId, tenantId,
+            { ...(options as any), traceId, sessionState: _evSession, __evidenceReentry: true } as any,
+          );
+        }
+      }
 
       // Add from observation keys.
       // 2026-12-26 — WORD LISTS DO NOT DECIDE. When the understanding step above ran, a key that came from the
@@ -7392,11 +7504,8 @@ export class AIAgentOrchestrator {
                 // 2026-12-26 — signs the farmer may have meant are asked first; denied signs are not asked.
                 confirm_first_observations: ((this as any).__signsToConfirm ?? []) as string[],
                 denied_observations: ((this as any).__deniedSigns ?? []) as string[],
-                pending_obs_keys:
-                  Array.from(new Set([
-                  ...(((options.sessionState as any)?.pendingClarificationObservationKeys ?? []) as string[]),
-                  ...(((options.sessionState as any)?.askedObservationKeys ?? []) as string[]),
-                ])) as string[],
+                // 2026-12-27 — the per-question list (empty for a new question), same as the decision point above.
+                pending_obs_keys: [...((((this as any).__askedKeysThisQuestion ?? []) as string[]))],
                 // 2026-12-13 — the locked stage state, so its confidence reaches the graph (soft gate when low).
                 biological_state: (landContext as any)?.biological_state ?? null,
                 max: 5,
