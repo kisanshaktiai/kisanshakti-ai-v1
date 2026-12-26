@@ -1,5 +1,11 @@
 /**
  * CHANGE LOG (audit trail — newest first, keep entries short)
+ * 2026-12-26 UTC — (1) Denied signs: `denied_observation_codes` (signs the farmer said are not present). A cause all of
+ *   whose required signs are denied is eliminated REQUIRED_SIGN_DENIED. (2) The score weights 0.6 / 0.3 / 0.1 that
+ *   were typed in the formula are read from system_config `hypothesis_score_weights` (same values when the row is absent).
+ * 2026-12-26 UTC — REGION applicability rows are now checked: when a cause has a REGION row and the caller's context
+ *   carries no `region`, the land's region is read from v_land_region by the land id (decision/land-environment.ts
+ *   withLandRegion). No caller passed a region before, so the gate always skipped REGION. Unknown land or region: skipped.
  * 2026-12-16 UTC — Land weather and soil (decision brain item 3). A WEATHER / SOIL condition in the structured form
  *   of decision/land-environment.ts is checked against the land's own daily weather and soil (land id from
  *   canonical_context). role rule_out that fails with complete data eliminates the cause as ENV_RULED_OUT (an agronomic
@@ -78,9 +84,10 @@ import {
   hasStructuredEnvironmentRows,
   landIdFromContext,
   loadLandEnvironment,
+  withLandRegion,
   type HypothesisEnvironmentResult,
 } from './land-environment.ts';
-import { getConfigNumber } from '../utils/db-ssot/system-config-cache.ts';
+import { getConfigJson, getConfigNumber } from '../utils/db-ssot/system-config-cache.ts';
 
 export interface GraphHypothesisInput {
   crop_code: string | null;
@@ -88,6 +95,8 @@ export interface GraphHypothesisInput {
   growth_stage: string | null;
   das: number | null;
   observation_codes: string[];
+  // 2026-12-26 — signs the farmer said are NOT present (same code space as observation_codes).
+  denied_observation_codes?: string[];
   supabase: any;
   trace_id?: string | null;
   // v2.1.0 — optional frozen field-twin. Not evaluated by this module; stored
@@ -263,7 +272,8 @@ async function readBioStageHardGateThreshold(supabase: any): Promise<number> {
 export type HypothesisEliminationReason =
   | 'CONTRADICTORY_OBSERVATION' // exclusion condition observed
   | 'IMPOSSIBLE_CROP'           // hypothesis crop_group ≠ known crop_group
-  | 'NO_REQUIRED_MATCH';        // required conditions defined, zero observed
+  | 'NO_REQUIRED_MATCH'         // required conditions defined, zero observed
+  | 'REQUIRED_SIGN_DENIED';     // every required sign was denied by the farmer
 // NOTE: Stage/DAS mismatch is NEVER an elimination reason. Farmer-visible
 
 export interface ContextGap {
@@ -363,6 +373,8 @@ function graphMemoKey(input: GraphHypothesisInput): string {
     .join(',');
   // 2026-12-16 — land weather / soil checks read the land, so the land is part of the identity.
   const land = `land=${landIdFromContext(input.canonical_context) ?? ''}`;
+  // 2026-12-26 — denied signs change which causes are eliminated, so they are part of the identity.
+  const denied = `denied=${[...new Set((input.denied_observation_codes || []).map((c) => String(c).toLowerCase()))].sort().join('|')}`;
   return [
     String(input.crop_code ?? ''),
     String(input.crop_group ?? ''),
@@ -371,6 +383,7 @@ function graphMemoKey(input: GraphHypothesisInput): string {
     conf,
     applicability,
     land,
+    denied,
     obs,
   ].join('::').toLowerCase();
 }
@@ -451,6 +464,10 @@ async function evaluateHypothesisGraphUncached(
   const envNeeded = hasStructuredEnvironmentRows(Array.from(allConditions.values()).flat());
   const envLandId = landIdFromContext(input.canonical_context);
   const landEnv = envNeeded ? await loadLandEnvironment(input.supabase, envLandId) : null;
+  // 2026-12-26 — REGION rows are checked against this land's own region (read only when a REGION row exists).
+  const applicabilityContext = await withLandRegion(
+    input.supabase, input.canonical_context, Array.from(allConditions.values()).flat(), envLandId,
+  );
   const envRankWeight = getConfigNumber('hypothesis_environment_rank_weight', 0.05);
   const envRankCap = getConfigNumber('hypothesis_environment_rank_cap', 0.15);
   if (envNeeded) {
@@ -461,6 +478,23 @@ async function evaluateHypothesisGraphUncached(
   // v5-P8 — biological stage-authority threshold (graph math, not agronomy).
   const bioStageThreshold = await readBioStageHardGateThreshold(input.supabase);
   const noRequiredSignShare = await readNoRequiredSignShare(input.supabase);
+  // 2026-12-26 — score weights from system_config `hypothesis_score_weights`; the fallbacks are the values that
+  // were typed in the formula before (required 0.6, supporting 0.3, negative 0.1).
+  const _scoreWeightsRow = getConfigJson<Record<string, unknown>>('hypothesis_score_weights', {});
+  const _weightOf = (k: string, fallback: number): number => {
+    const n = Number((_scoreWeightsRow as any)[k]);
+    return Number.isFinite(n) && n >= 0 ? n : fallback;
+  };
+  const scoreWeightRequired = _weightOf('required', 0.6);
+  const scoreWeightSupporting = _weightOf('supporting', 0.3);
+  const scoreWeightNegative = _weightOf('negative', 0.1);
+  // 2026-12-26 — signs the farmer said are not present, in the same normal form as the observed set.
+  const deniedSet = (input.denied_observation_codes && input.denied_observation_codes.length > 0)
+    ? await normalizeObservationSet(input.denied_observation_codes, input.supabase)
+    : null;
+  if (deniedSet && deniedSet.keys.size > 0) {
+    console.log(`[HYP_DENIED_SIGNS] trace=${trace} denied=[${deniedSet.observations.join(',')}]`);
+  }
   const predictedStageConfidence =
     typeof input.predicted_stage_confidence === 'number'
       ? input.predicted_stage_confidence
@@ -532,7 +566,7 @@ async function evaluateHypothesisGraphUncached(
       : stagePassRaw;
 
     // ── S2 — APPLICABILITY GATE (2026-07-28) ──────────────────────────────
-    const _applicabilityGate = checkApplicabilityConditions(conds, input.canonical_context);
+    const _applicabilityGate = checkApplicabilityConditions(conds, applicabilityContext);
     if (_applicabilityGate.eliminated) {
       const _reason =
         `APPLICABILITY_MISMATCH(${_applicabilityGate.dimension}:` +
@@ -737,7 +771,8 @@ async function evaluateHypothesisGraphUncached(
       1,
       (buckets.negative_matches.length + buckets.blocking_conditions.length * 0.5) / 4,
     );
-    let confidence = 0.6 * requiredPct + 0.3 * supportingScore - 0.1 * negativePenalty - contextPenalty - softPenalty;
+    let confidence = scoreWeightRequired * requiredPct + scoreWeightSupporting * supportingScore
+      - scoreWeightNegative * negativePenalty - contextPenalty - softPenalty;
     // 2026-12-16 — favourable / unfavourable land weather or soil moves the cause up or down (never removes it).
     if (envResult && (envResult.passed > 0 || envResult.failed > 0)) {
       const envShift = Math.max(-envRankCap, Math.min(envRankCap, envRankWeight * (envResult.passed - envResult.failed)));
@@ -795,6 +830,13 @@ async function evaluateHypothesisGraphUncached(
     } else if (requiredTotal > 0 && requiredMatched === 0) {
       candidate.eliminated = true;
       candidate.eliminated_reason = 'NO_REQUIRED_MATCH';
+    } else if (
+      deniedSet && requiredTotal > 0 &&
+      [...buckets.requiredCodes].every((k) => deniedSet.keys.has(k))
+    ) {
+      // 2026-12-26 — the farmer said every sign this cause requires is not there.
+      candidate.eliminated = true;
+      candidate.eliminated_reason = 'REQUIRED_SIGN_DENIED';
     }
 
     if (candidate.eliminated) eliminated.push(candidate);

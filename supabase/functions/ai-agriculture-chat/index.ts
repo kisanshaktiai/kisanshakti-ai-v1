@@ -1,4 +1,8 @@
 // CHANGE LOG (newest first)
+// 2026-12-26 — Denied signs (signs the farmer said are not present) are kept with the session beside the confirmed
+//   signs, passed to the brain, and cleared with them when a new question starts.
+// 2026-12-26 — Evidence ledger age: signs remembered in a session are dropped when the farmer returns after more
+//   than system_config.evidence_ledger_reconfirm_days days (3 when absent); the brain then asks again.
 // 2026-12-22 — The young-crop monitoring text is no longer used: the young-crop gate and its hardcoded day table
 //   are removed (decision/unified-decision-gate.ts). Non-treatment gate modes use the observation response.
 // 2026-12-22 — Safety-net audit insert writes crop_code and growth_stage from the turn's canonical context
@@ -739,6 +743,36 @@ serve(async (req) => {
       // P0-A ENFORCEMENT: Session is ALREADY validated to match this land
       if (existingSession?.metadata?.decision_tracking) {
         sessionState = existingSession.metadata.decision_tracking;
+
+        // 2026-12-26 — EVIDENCE LEDGER AGE. Signs the farmer confirmed are remembered for one problem on one
+        // land in one chat. When the farmer comes back to that chat after more than
+        // system_config.evidence_ledger_reconfirm_days days (3 when the row is absent), the crop may have
+        // changed, so the remembered signs and the "already asked" list are dropped and the brain asks again.
+        try {
+          const _led: any = sessionState as any;
+          const _ledgerAt = Date.parse(String(_led?.timestamp ?? ''));
+          const _ledgerSize =
+            (Array.isArray(_led?.confirmed_observation_keys) ? _led.confirmed_observation_keys.length : 0) +
+            (Array.isArray(_led?.asked_observation_keys) ? _led.asked_observation_keys.length : 0);
+          if (_ledgerSize > 0 && Number.isFinite(_ledgerAt)) {
+            const { preloadSystemConfig, getConfigNumber } = await import('./utils/db-ssot/system-config-cache.ts');
+            await preloadSystemConfig(supabase);
+            const _reconfirmDays = getConfigNumber('evidence_ledger_reconfirm_days', 3);
+            const _ageDays = (Date.now() - _ledgerAt) / 86_400_000;
+            if (_reconfirmDays > 0 && _ageDays > _reconfirmDays) {
+              console.log(
+                `[EVIDENCE_LEDGER_AGED] session=${currentSessionId} age_days=${_ageDays.toFixed(1)} ` +
+                `limit_days=${_reconfirmDays} dropped=${_ledgerSize}`,
+              );
+              _led.confirmed_observation_keys = [];
+              _led.asked_observation_keys = [];
+              _led.denied_observation_keys = [];
+              _led.clarification_round_counter = 0;
+            }
+          }
+        } catch (_ledErr) {
+          console.warn(`[EVIDENCE_LEDGER_AGED] check skipped: ${(_ledErr as Error).message}`);
+        }
         
         // CRITICAL FIX: Session Isolation - Clear pending options for GENERAL queries
         const isGeneralSession = !requestedLandId;
@@ -1236,6 +1270,8 @@ serve(async (req) => {
           // prior farmer selections are never re-offered / re-asked.
           confirmedObservationKeys: (sessionState as any).confirmed_observation_keys || [],
           askedObservationKeys: (sessionState as any).asked_observation_keys || [],
+          // 2026-12-26 — signs the farmer said are not present, kept with the same problem.
+          deniedObservationKeys: (sessionState as any).denied_observation_keys || [],
           clarificationRoundCounter: (sessionState as any).clarification_round_counter || 0,
           // P1-BUG FIX: Pass lockedCropContext for OPTION_SELECTED context preservation
           lockedCropContext: sessionState.lockedCropContext,
@@ -1342,6 +1378,10 @@ serve(async (req) => {
       : [];
     // 2026-12-04: confirmed-observation ledger loaded the same way, so the fresh-question
     // reset below can bound it to the current question (see CONFIRMED_LEDGER_RESET).
+    // 2026-12-26 — signs the farmer said are not present; same life as the confirmed ledger.
+    let _priorDeniedObservationKeys: string[] = Array.isArray((sessionState as any)?.denied_observation_keys)
+      ? ((sessionState as any).denied_observation_keys as unknown[]).map((k) => String(k ?? '').trim().toLowerCase()).filter(Boolean)
+      : [];
     let _priorConfirmedObservationKeys: string[] = Array.isArray((sessionState as any)?.confirmed_observation_keys)
       ? ((sessionState as any).confirmed_observation_keys as string[]).map((k) => String(k).trim().toLowerCase()).filter(Boolean)
       : [];
@@ -1397,6 +1437,7 @@ serve(async (req) => {
         );
         _priorConfirmedObservationKeys = [];
       }
+      if (_isFreshDiagnosticQuery) _priorDeniedObservationKeys = [];
     }
     try {
 
@@ -3398,6 +3439,14 @@ serve(async (req) => {
       ..._priorConfirmedObservationKeys,
       ..._turnConfirmedKeys,
     ])).filter(Boolean);
+    const _turnDeniedKeys: string[] = Array.isArray((orch as any)?._lastDeniedObservationCodes)
+      ? ((orch as any)._lastDeniedObservationCodes as unknown[]).map((o) => String(o ?? '').trim().toLowerCase()).filter(Boolean)
+      : [];
+    const _confirmedForDenied = new Set(cumulativeConfirmedObservationKeys);
+    const cumulativeDeniedObservationKeys = Array.from(new Set([
+      ..._priorDeniedObservationKeys,
+      ..._turnDeniedKeys,
+    ])).filter((k) => k && !_confirmedForDenied.has(k));
     const cumulativeAskedObservationKeys = Array.from(new Set([
       ..._priorAskedObservationKeys,
       ...clarificationObservationKeys.map((k) => String(k).trim().toLowerCase()),
@@ -3433,6 +3482,7 @@ serve(async (req) => {
       session_ssot: _ssotForSession,
       confirmed_observation_keys: cumulativeConfirmedObservationKeys,
       asked_observation_keys: cumulativeAskedObservationKeys,
+      denied_observation_keys: cumulativeDeniedObservationKeys,
       clarification_round_counter: _clarificationRoundCounter,
       decision_state: computedDecisionState,
       last_pest: lastPest,

@@ -1,6 +1,7 @@
 /**
  * ═══════════════════════════════════════════════════════════════════════════
  * CHANGE LOG (newest first)
+ * 2026-12-26 UTC — optional denied_observations (signs the farmer said are not present) is passed to the graph evaluator.
  * 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/decision__observation-hypothesis-resolver.md; no code changed.
  * 2026-12-16 UTC — optional canonical_context is passed to the graph evaluator unchanged, so the evaluator can
  *   check a cause's structured WEATHER / SOIL rows against that land (decision brain item 3). Callers that do not
@@ -41,6 +42,8 @@ export interface ObservationHypothesisResolverInput {
   trace_id?: string | null;
   /** 2026-12-16 — field context for the graph (callers pass only { land_id } for the weather / soil check). */
   canonical_context?: any;
+  /** 2026-12-26 — signs the farmer said are not present; a cause whose required signs are all denied is removed. */
+  denied_observations?: ReadonlyArray<unknown>;
 }
 
 export interface ObservationHypothesisResolution {
@@ -137,6 +140,9 @@ export async function resolveHypothesesFromObservations(
       ...(typeof input.predicted_stage_confidence === 'number'
         ? { predicted_stage_confidence: input.predicted_stage_confidence } : {}),
       ...(input.canonical_context ? { canonical_context: input.canonical_context } : {}),
+      // 2026-12-26 — signs the farmer said are not present.
+      ...(Array.isArray(input.denied_observations) && input.denied_observations.length > 0
+        ? { denied_observation_codes: input.denied_observations.map((o) => String(o ?? '')).filter(Boolean) } : {}),
     });
 
   let seedExpansionTier: SeedExpansionTier = 'CANONICAL';

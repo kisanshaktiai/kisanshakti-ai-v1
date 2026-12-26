@@ -1,10 +1,15 @@
 /**
  * ═══════════════════════════════════════════════════════════════════════════
  * CHANGE LOG (audit trail — newest first, keep entries short)
+ * 2026-12-26 UTC — the switch is read from system_config `decision_graph_navigator` first
+ *   ({"active": bool, "shadow": bool, "tenants_off": [..], "tenants_on": [..]}); each field that the row does not
+ *   carry falls back to the environment variable used before, so behaviour is unchanged until the row is written.
  * 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/runtime__navigator-flag.md; no code changed.
  * ───────────────────────────────────────────────────────────────────────────
  * ═══════════════════════════════════════════════════════════════════════════
  */
+
+import { getConfigJson } from '../utils/db-ssot/system-config-cache.ts';
 
 const TRUTHY = new Set(['on', 'true', '1', 'yes', 'enabled']);
 const FALSY  = new Set(['off', 'false', '0', 'no', 'disabled']);
@@ -44,23 +49,29 @@ export interface NavigatorFlagState {
 }
 
 export function resolveNavigatorFlag(input: NavigatorFlagInput = {}): NavigatorFlagState {
-  const shadow = envFlag('NAVIGATOR_SHADOW') !== false; // default ON
+  const cfg = getConfigJson<Record<string, unknown>>('decision_graph_navigator', {});
+  const cfgList = (v: unknown): Set<string> | null =>
+    Array.isArray(v) ? new Set(v.map((x) => String(x ?? '').trim().toLowerCase()).filter(Boolean)) : null;
+  const shadow = typeof cfg.shadow === 'boolean' ? cfg.shadow : envFlag('NAVIGATOR_SHADOW') !== false; // default ON
 
   const tenant = String(input.tenant_id || '').trim().toLowerCase();
 
   // (1) Tenant blocklist — surgical rollback for a specific tenant
-  const block = envList('DECISION_GRAPH_NAVIGATOR_TENANTS_OFF');
+  const block = cfgList(cfg.tenants_off) ?? envList('DECISION_GRAPH_NAVIGATOR_TENANTS_OFF');
   if (tenant && block.has(tenant)) {
     return Object.freeze({ active: false, shadow, reason: 'tenant_blocklisted' });
   }
 
   // (2) Tenant allowlist (legacy staged rollout — no-op when empty)
-  const allow = envList('DECISION_GRAPH_NAVIGATOR_TENANTS');
+  const allow = cfgList(cfg.tenants_on) ?? envList('DECISION_GRAPH_NAVIGATOR_TENANTS');
   if (tenant && allow.size > 0 && allow.has(tenant)) {
     return Object.freeze({ active: true, shadow, reason: 'tenant_allowlisted' });
   }
 
-  // (3) Global env override
+  // (3) Global switch: the system_config row first, then the environment variable
+  if (typeof cfg.active === 'boolean') {
+    return Object.freeze({ active: cfg.active, shadow, reason: cfg.active ? 'system_config_on' : 'system_config_off' });
+  }
   const global = envFlag('DECISION_GRAPH_NAVIGATOR');
   if (global === true)  return Object.freeze({ active: true,  shadow, reason: 'global_env_on' });
   if (global === false) return Object.freeze({ active: false, shadow, reason: 'global_env_off' });

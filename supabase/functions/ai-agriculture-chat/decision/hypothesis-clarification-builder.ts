@@ -1,6 +1,9 @@
 /**
  * ═══════════════════════════════════════════════════════════════════════════
  * CHANGE LOG (newest first)
+ * 2026-12-26 UTC — confirm_first_observations (signs to confirm are offered first) and denied_observations (never offered
+ *   again, passed to the graph).
+ * 2026-12-26 UTC — the applicability gate at the card surface reads the land's region for REGION rows (withLandRegion).
  * 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/decision__hypothesis-clarification-builder.md; no code changed.
  * ───────────────────────────────────────────────────────────────────────────
  * 2026-12-22 UTC — Plant-part gate (decision/plant-part-gate.ts): when system_config.plant_part_gate.enabled
@@ -37,7 +40,7 @@ import { stagesEquivalent, isKnownStage } from '../runtime/stage-family-shim.ts'
 import { loadPlantPartGate, cardPassesPlantPartGate } from './plant-part-gate.ts';
 import { classifyEvidence } from '../runtime/evidence-classifier.ts';
 import type { SessionSSOT } from '../runtime/session-ssot.ts';
-import { evaluateHypothesisEnvironment, hasStructuredEnvironmentRows, landIdFromContext, loadLandEnvironment } from './land-environment.ts';
+import { evaluateHypothesisEnvironment, hasStructuredEnvironmentRows, landIdFromContext, loadLandEnvironment, withLandRegion } from './land-environment.ts';
 import { getConfigNumber } from '../utils/db-ssot/system-config-cache.ts';
 
 
@@ -64,6 +67,10 @@ export interface HypothesisClarificationInput {
   canonical_context?: any;
   /** Locked BiologicalState (fallback lane source when SSOT is null). */
   biological_state?: any;
+  /** 2026-12-26 — signs the understanding step was not sure the farmer meant; when they are valid cards they are offered first. */
+  confirm_first_observations?: ReadonlyArray<string>;
+  /** 2026-12-26 — signs the farmer said are not present; never offered again and passed to the graph. */
+  denied_observations?: ReadonlyArray<string>;
 }
 
 
@@ -269,6 +276,8 @@ export async function buildHypothesisClarificationOptions(
     predicted_stage_confidence: predictedStageConfidence,
     trace_id: trace,
     ...(envGraphContext ? { canonical_context: envGraphContext } : {}),
+    ...(Array.isArray(input.denied_observations) && input.denied_observations.length > 0
+      ? { denied_observations: input.denied_observations } : {}),
   });
 
   // Patch C — union matched + nearest hypotheses so competing lineage survives.
@@ -381,11 +390,13 @@ export async function buildHypothesisClarificationOptions(
     const arr = condsByHyp.get(k);
     if (arr) arr.push(c); else condsByHyp.set(k, [c]);
   }
+  // 2026-12-26 — the land's region for REGION rows, so a card is not built for a cause outside its region.
+  const _gateContextWithRegion = await withLandRegion(input.supabase, _gateContext, conditionsAll as any, envLandId);
   const _hypIdsBeforeGate = hypothesisIds.slice();
   const survivingHypothesisIds: string[] = [];
   for (const hypId of hypothesisIds) {
     const hypConditions = condsByHyp.get(hypId) ?? [];
-    const _appGate = checkApplicabilityConditions(hypConditions as any, _gateContext);
+    const _appGate = checkApplicabilityConditions(hypConditions as any, _gateContextWithRegion);
     if (_appGate.eliminated) {
       console.warn(
         `[HYP_CLARIFICATION_APPLICABILITY_ELIMINATED] hypothesis=${hypId} ` +
@@ -518,8 +529,14 @@ export async function buildHypothesisClarificationOptions(
   const edgesPostDedup = buckets.size;
 
   // Global rank by aggregate score, then cap the collect window.
+  // 2026-12-26 — a sign the farmer may have meant (understanding step not sure) is the first thing to ask;
+  // a sign the farmer already denied is not asked again.
+  const _confirmFirst = new Set((input.confirm_first_observations ?? []).map((c) => String(c ?? '').trim().toLowerCase()).filter(Boolean));
+  const _deniedCards = new Set((input.denied_observations ?? []).map((c) => String(c ?? '').trim().toLowerCase()).filter(Boolean));
+  const _confirmRank = (b: CodeBucket): number => (_confirmFirst.has(b.code.toLowerCase()) ? 0 : 1);
   const rankedBuckets = Array.from(buckets.values())
-    .sort((a, b) => b.aggregate_score - a.aggregate_score)
+    .filter((b) => !_deniedCards.has(b.code.toLowerCase()))
+    .sort((a, b) => (_confirmRank(a) - _confirmRank(b)) || (b.aggregate_score - a.aggregate_score))
     .slice(0, collectMax);
 
   const masterRows = await loadObservationMaster(input.supabase, rankedBuckets.map((b) => b.code));
@@ -572,7 +589,7 @@ export async function buildHypothesisClarificationOptions(
       }
       return best;
     };
-    remaining.sort((a, b) => (rankFor(a) - rankFor(b)) || (b.aggregate_score - a.aggregate_score));
+    remaining.sort((a, b) => (_confirmRank(a) - _confirmRank(b)) || (rankFor(a) - rankFor(b)) || (b.aggregate_score - a.aggregate_score));
   }
   const emittedHypotheses = new Set<string>();
   const options: HypothesisClarificationOption[] = [];

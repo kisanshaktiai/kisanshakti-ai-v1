@@ -1,5 +1,6 @@
 /**
  * CHANGE LOG (newest first)
+ * 2026-12-26 — numbersBacked: numbers that stand in the database fact text itself are backed.
  * 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/agents__explainer.md; no code changed.
  */
 
@@ -53,6 +54,12 @@ export function numbersBacked(text: string, frame: FactFrame): { ok: boolean; of
   }
   if (Number.isFinite(Number(frame.das))) allowed.push(Number(frame.das));
   if (Number.isFinite(Number(frame.area_acres))) allowed.push(Number(frame.area_acres));
+  // 2026-12-26 — a number written inside the database's own fact text (a variety name, a product strength,
+  // a day window) is a fact, not an invention. Live case 25 Dec: a variety code in the rule text was read
+  // as an "unbacked number" and the whole farmer-language explanation was thrown away.
+  for (const f of frame.facts) {
+    for (const m of toAsciiDigits(String(f.gloss ?? '')).matchAll(/\d+(?:[.,]\d+)?/g)) allowed.push(parseFloat(m[0].replace(',', '.')));
+  }
   const offending: string[] = [];
   for (const q of quantitiesOf(text)) {
     if (!allowed.some(a => Math.abs(a - q.value) < 1e-9)) offending.push(`${q.value}${q.unit}`);

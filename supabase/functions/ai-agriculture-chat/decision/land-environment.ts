@@ -4,6 +4,9 @@
  * and the check of a cause's WEATHER / SOIL condition against it.
  * ───────────────────────────────────────────────────────────────────────────
  * CHANGE LOG (newest first)
+ *   2026-12-26 UTC — loadLandRegion / withLandRegion: the land's own region (v_land_region.region_code) is
+ *     given to the applicability gate when a cause carries a REGION row and the caller's context has no
+ *     `region`. Before, no caller passed a region, so REGION rows were never checked.
  *   2026-12-16 UTC — Initial (decision brain item 3, approved by the owner 2026-12-16).
  *     A hypothesis_conditions row of type WEATHER or SOIL is checked ONLY when its value_json
  *     carries the structured form below; every other row is ignored, exactly as before (the
@@ -188,6 +191,50 @@ export function landIdFromContext(...ctxs: unknown[]): string | null {
 
 // One read per land per 10 minutes (edge instance memory), like the system_config cache.
 const ENV_TTL_MS = 10 * 60 * 1000;
+
+// 2026-12-26 — the land's region, for REGION rows of hypothesis_conditions (allow-list of regions where a
+// cause occurs). Same source the rule lane already uses for decision_rules.region_code: v_land_region.
+const regionMemo = new Map<string, { at: number; value: Promise<string | null> }>();
+
+export function loadLandRegion(supabase: any, landId: string | null): Promise<string | null> {
+  if (!supabase || !landId) return Promise.resolve(null);
+  const now = Date.now();
+  for (const [k, v] of regionMemo) if (now - v.at > ENV_TTL_MS) regionMemo.delete(k);
+  const hit = regionMemo.get(landId);
+  if (hit) return hit.value;
+  const value: Promise<string | null> = (async () => {
+    const { data, error } = await supabase
+      .from('v_land_region').select('region_code').eq('land_id', landId).maybeSingle();
+    if (error) throw new Error(error.message);
+    return str((data as any)?.region_code)?.toLowerCase() ?? null;
+  })().catch((e) => {
+    regionMemo.delete(landId);
+    console.warn(`[LAND_REGION_READ_FAILED] land=${landId} err=${(e as Error).message}`);
+    return null;
+  });
+  regionMemo.set(landId, { at: now, value });
+  return value;
+}
+
+/**
+ * The context the applicability gate reads, with the land's region filled in when it is needed and missing.
+ * Returns the caller's context unchanged when no REGION row exists, when it already carries `region`, or when
+ * the land or its region is unknown (the gate then skips the REGION check, as before).
+ */
+export async function withLandRegion(
+  supabase: any,
+  context: unknown,
+  conds: ReadonlyArray<{ condition_type?: string | null }>,
+  landId: string | null,
+): Promise<unknown> {
+  if (!conds.some((c) => String(c?.condition_type ?? '').toUpperCase() === 'REGION')) return context;
+  const base = (context && typeof context === 'object') ? (context as Record<string, unknown>) : {};
+  if (str(base.region)) return context;
+  const region = await loadLandRegion(supabase, landId);
+  if (!region) return context;
+  return { ...base, region };
+}
+
 const envMemo = new Map<string, { at: number; value: Promise<LandEnvironment | null> }>();
 
 export function loadLandEnvironment(

@@ -1,4 +1,17 @@
 // CHANGE LOG (newest first)
+// 2026-12-26 — Decision Brain, owner's nine-step design. SIGN UNDERSTANDING: the language model reads the farmer's own
+//   message and picks, by meaning, the crop's signs the farmer states, may mean or denies (agents/stated-sign-grounder.ts);
+//   word-list keys become suggestions once that step ran. DECISION POINT: decision/decision-policy.ts decides ALLOW or ASK
+//   from system_config `decision_policy` on both the typed turn and the card-pick turn; ASK returns cards that separate
+//   the remaining causes (unsure signs first) and keeps the stated signs with the conversation. DENIED SIGNS are kept
+//   with the session and passed to the cause graph.
+// 2026-12-26 — Evidence of the turn. (1) Typed question: the signs the farmer's message states are grounded on the
+//   crop's own sign nodes (agents/stated-sign-grounder.ts) and enter the turn's evidence as EXTRACTED /
+//   STATED_SIGN_GROUNDER before cards are considered. (2) Card pick: the signs already confirmed in this conversation
+//   (session ledger) are part of the pick's evidence, so the cause graph sees stated + picked signs together.
+//   (3) Card pick: the clarification round limit and the card builder read the question type saved with the session
+//   (session_ssot.intent_code); `last_intent` was never written, so the limit was always 1. (4) The hardcoded sign
+//   table used when the alias read failed is removed.
 // 2026-12-22 — Card-selection path, confirmed cause: (1) the winning cause's rules whose hypothesis_rule_mapping row is
 //   marked link_role = 'treatment' go to the rule evaluator (winning_hypothesis_treatment_rule_ids); such a rule is not
 //   re-checked against its own observation list. (2) When the cause is confirmed and no rule applies, the farmer gets
@@ -1599,6 +1612,11 @@ export class AIAgentOrchestrator {
     const traceId = options.traceId || `trace_${Date.now().toString(36)}`;
     (this as any).__decisionGraphSequence = 0;
     (this as any).__canonicalContextForExit = null;
+    // 2026-12-26 — per-turn fields of the sign understanding step and the decision point.
+    (this as any).__signsToConfirm = [];
+    (this as any).__deniedSigns = [];
+    (this as any).__brainDecision = null;
+    (this as any)._lastDeniedObservationCodes = null;
     (this as any).__lockedStageCtx = null; // FIX-2 (P0-2): per-request stage lock
     (this as any)._evidenceFrozen = false;
     (this as any)._graphExecuted = false;
@@ -2732,21 +2750,23 @@ export class AIAgentOrchestrator {
               }
             }
           } catch (e) {
-            console.warn(`   ⚠️ [ObservationExpansion] DB alias expansion failed, using static fallback: ${e}`);
-            // Minimal static fallback for critical paths only
-            const criticalFallback: Record<string, string[]> = {
-              'DEAD_HEART': ['DEAD_HEART_PRESENT', 'BORER_DAMAGE', 'SHOOT_BORER_DAMAGE'],
-              'DEAD_HEART_PRESENT': ['DEAD_HEART', 'BORER_DAMAGE'],
-              'BORER_DAMAGE': ['DEAD_HEART', 'TUNNELS_IN_STEM', 'BORER_HOLES'],
-              'INSECTS_VISIBLE': ['PEST_DAMAGE', 'INSECT_PRESENCE_CONFIRMED'],
-              'PEST_CHECK': ['PEST_DAMAGE', 'INSECT_PRESENT', 'BORER_DAMAGE'],
-              'NUTRIENT_CHECK': ['NUTRIENT_DEFICIENCY', 'LEAF_YELLOWING', 'CHLOROSIS'],
-              'WATER_STRESS_CHECK': ['WATER_STRESS', 'WILTING', 'LEAF_CURLING'],
-            };
-            if (mappedObservationKey && criticalFallback[mappedObservationKey]) {
-              const fallbackCodes = criticalFallback[mappedObservationKey].filter(c => !allObservations.includes(c));
-              allObservations.push(...fallbackCodes);
-              console.log(`   🔍 [ObservationExpansion] Static fallback: +${fallbackCodes.length} codes`);
+            // 2026-12-26 — the hardcoded sign table that stood here was removed: signs and their links come
+            // from the database only. When the alias read fails, the turn continues with the signs it has.
+            console.warn(`   ⚠️ [ObservationExpansion] DB alias expansion failed, continuing without expansion: ${e}`);
+          }
+          // 2026-12-26 — ONE EVIDENCE SET FOR THE TURN. The signs the farmer already confirmed in this
+          // conversation (the session ledger: stated in the question or picked on an earlier card) are part
+          // of the evidence of this pick. Before, the cause graph below saw only the card picked now, so a
+          // cause whose required sign the farmer had already given was eliminated (live case 23 Dec, wheat:
+          // nitrogen deficiency eliminated NO_REQUIRED_MATCH after the farmer had written the required sign).
+          {
+            const _have = new Set(allObservations.map((o) => String(o).trim().toLowerCase()));
+            const _carried = ((((options.sessionState as any)?.confirmedObservationKeys ?? []) as unknown[]))
+              .map((k) => String(k ?? '').trim())
+              .filter((k) => k && !_have.has(k.toLowerCase()));
+            if (_carried.length > 0) {
+              allObservations.push(..._carried);
+              console.log(`   🧾 [SESSION_EVIDENCE] trace=${traceId} carried_from_conversation=[${_carried.join(', ')}]`);
             }
           }
           console.log(`   🔍 [ObservationExpansion] Final observations for rule matching: [${allObservations.join(', ')}]`);
@@ -2756,6 +2776,9 @@ export class AIAgentOrchestrator {
           if (Array.isArray(optionEvidence.real_codes) && optionEvidence.real_codes.length > 0) {
             (this as any)._lastRealObservations = [...optionEvidence.real_codes];
           }
+          const _sessionDeniedForPick: string[] = ((((options.sessionState as any)?.deniedObservationKeys ?? []) as unknown[]))
+            .map((k) => String(k ?? '').trim().toLowerCase()).filter(Boolean);
+          (this as any)._lastDeniedObservationCodes = [..._sessionDeniedForPick];
           const optionGraphResolution = await resolveHypothesesFromObservations({
             supabase: this.supabase,
             observations: optionEvidence.real_codes,
@@ -2772,7 +2795,25 @@ export class AIAgentOrchestrator {
             // 2026-12-16 — only the land id, so the graph checks this land's weather / soil (structured rows only).
             ...((landContextForOptionSelection as any)?.land_id
               ? { canonical_context: { land_id: (landContextForOptionSelection as any).land_id } } : {}),
+            // 2026-12-26 — signs the farmer said are not present, kept with this conversation.
+            denied_observations: _sessionDeniedForPick,
           });
+          // 2026-12-26 — THE DECISION POINT (owner's design, steps 4 and 7): the same function and the same
+          // database settings as the typed-question turn decide whether the brain may answer or must ask.
+          const { decideOutcome: _decideOutcome, describeDecision: _describeDecision, loadDecisionPolicy: _loadDecisionPolicy } =
+            await import('../decision/decision-policy.ts');
+          const _pickPolicy = _loadDecisionPolicy();
+          const _pickDecision = _decideOutcome(
+            optionGraphResolution.hypotheses.map((h) => ({
+              hypothesis_id: h.hypothesis_id,
+              confidence: Number(h.confidence_score) || 0,
+              matched_signs: Array.isArray(h.matched_conditions) ? h.matched_conditions.length : 0,
+            })),
+            _pickPolicy,
+          );
+          (this as any).__brainDecision = _pickDecision;
+          console.log(`   ⚖️ [BRAIN_DECISION] trace=${traceId} turn=card_pick evidence=[${optionEvidence.real_codes.join(',')}] ${_describeDecision(_pickDecision, _pickPolicy)}`);
+          agentsUsed.push(`BRAIN_DECISION_${_pickDecision.outcome}`);
           const optionGraphRuleIds = Array.from(new Set(
             optionGraphResolution.hypotheses.flatMap((h) => h.candidate_rule_ids || []).filter(Boolean),
           ));
@@ -2785,7 +2826,11 @@ export class AIAgentOrchestrator {
           );
 
           // Phase A — EVIDENCE ROUND FREEZE + OBSERVATION-LOOP GATE
+          // 2026-12-26 — the question type of the conversation is the one saved with the session
+          // (session_ssot.intent_code, restored above on a card pick). `last_intent` is never written, so the
+          // limit was always read for 'CLARIFICATION_REPLY', which has no row, and became 1 round.
           const _intentCodeForRound =
+            (this as any)._sessionSSOT?.intent_code ||
             (options.sessionState as any)?.last_intent || 'CLARIFICATION_REPLY';
           let _maxRoundsFromDb = 1;
           try {
@@ -2837,10 +2882,12 @@ export class AIAgentOrchestrator {
             );
           }
 
+          // 2026-12-26 — ask again not only when no cause survives, but whenever the decision point says the
+          // evidence is not yet enough (top cause below the confidence setting, or a second cause too close).
           if (
             !_roundBudgetExhausted &&
             optionEvidence.real_symptom_count > 0 &&
-            optionGraphResolution.hypotheses.length === 0
+            (optionGraphResolution.hypotheses.length === 0 || _pickDecision.outcome === 'ASK')
           ) {
             const graphClarification = await buildHypothesisClarificationOptions({
               // 2026-08-01: explicit lane precedence (ASL → SSOT → bio-state → land)
@@ -2863,7 +2910,7 @@ export class AIAgentOrchestrator {
               ),
               },
               supabase: this.supabase,
-              intent_code: (options.sessionState as any)?.last_intent || 'CLARIFICATION_REPLY',
+              intent_code: _intentCodeForRound,
               crop_code: cropName,
               crop_stage: growthStage,
               DAS: landContextForOptionSelection?.days_since_sowing ?? null,
@@ -2881,6 +2928,7 @@ export class AIAgentOrchestrator {
               trace_id: traceId,
               // 2026-12-13 — the locked stage state, so its confidence reaches the graph (soft gate when low).
               biological_state: (landContextForOptionSelection as any)?.biological_state ?? null,
+              denied_observations: _sessionDeniedForPick,
               max: 5,
             });
 
@@ -2969,7 +3017,7 @@ export class AIAgentOrchestrator {
               ),
               },
               supabase: this.supabase,
-              intent_code: (options.sessionState as any)?.last_intent || 'CLARIFICATION_REPLY',
+              intent_code: _intentCodeForRound,
               crop_code: cropName,
               crop_stage: growthStage,
               DAS: landContextForOptionSelection?.days_since_sowing ?? null,
@@ -2986,6 +3034,7 @@ export class AIAgentOrchestrator {
               trace_id: traceId,
               // 2026-12-13 — the locked stage state, so its confidence reaches the graph (soft gate when low).
               biological_state: (landContextForOptionSelection as any)?.biological_state ?? null,
+              denied_observations: _sessionDeniedForPick,
               max: 5,
             });
             const clarificationOptions = _dropRepeatOptions(graphClarification.options.map((o) => ({
@@ -3078,6 +3127,14 @@ export class AIAgentOrchestrator {
             console.warn(
               `[OPTION_NO_SURVIVING_CAUSE] trace=${traceId} observations=[${optionEvidence.real_codes.join(',')}] ` +
               `gap=${optionGraphResolution.structured_gap_reason ?? 'none'} → no rule evaluated`,
+            );
+            allRulesForOption = [];
+          } else if (_pickDecision.outcome === 'ASK' && !_pickDecision.top_meets_confidence && optionEvidence.real_symptom_count > 0) {
+            // 2026-12-26 — nothing more could be asked and the top cause is still below the confidence
+            // setting: a reliable recommendation cannot be made yet, so no rule is evaluated (design step 4).
+            console.warn(
+              `[DECISION_NOT_ALLOWED] trace=${traceId} top=${_pickDecision.top_hypothesis_id} ` +
+              `confidence=${_pickDecision.top_confidence.toFixed(2)} below=${_pickPolicy.allow_min_confidence} → no rule evaluated`,
             );
             allRulesForOption = [];
           }
@@ -5414,14 +5471,226 @@ export class AIAgentOrchestrator {
       }
       
       let filteredOutCount = 0;
-      
-      // Add from observation keys - tagged as EXTRACTED (pattern-matched from farmer text)
+
+      // 2026-12-26 — SIGN UNDERSTANDING (owner's design, step 2). Before any card is considered, the language
+      // model reads the farmer's own message and says, by meaning, which of the crop's signs the farmer states,
+      // may mean, or denies (agents/stated-sign-grounder.ts). Only codes from the crop's own sign list in the
+      // database are accepted. The Decision Brain's policy (system_config `decision_policy`) turns each into
+      // evidence, a confirm question, or nothing. Live case (wheat, 23 and 25 Dec): the farmer wrote the signs,
+      // zero were counted, and cards for unrelated causes were shown.
+      (this as any).__signsToConfirm = [];
+      (this as any).__deniedSigns = (
+        (((((options.sessionState as any)?.pendingClarificationObservationKeys ?? []) as unknown[]).length > 0) &&
+          (this as any).__staleClarificationClearedThisTurn !== true)
+          ? ((((options.sessionState as any)?.deniedObservationKeys ?? []) as unknown[]))
+          : []
+      ).map((k) => String(k ?? '').trim().toLowerCase()).filter(Boolean);
+      let _signUnderstandingRan = false;
+      if (requiresAgronomicReasoningIntent(intentCode) && (landContext as any)?.current_crop) {
+        try {
+          const { understandStatedSigns } = await import('./stated-sign-grounder.ts');
+          const { loadDecisionPolicy } = await import('../decision/decision-policy.ts');
+          const _cropRaw = String((landContext as any).current_crop);
+          const _understood = await understandStatedSigns({
+            supabase: this.supabase,
+            // the farmer's own words, before any normalising or translation
+            farmerMessage,
+            // the same crop spellings the cause graph resolves below, so the sign list is that graph's own
+            cropCodes: [
+              canonicalCropCode(((landContext as any)?.biological_state as any)?.crop_code),
+              canonicalCropCode((canonicalContext as any)?.crop_code),
+              canonicalCropCode(_cropRaw),
+              unifiedNormalizeCropCode(_cropRaw),
+            ].map((c) => String(c ?? '')),
+            language: String((options as any)?.language || 'en').toLowerCase().split('-')[0],
+            policy: loadDecisionPolicy(),
+            traceId,
+          });
+          _signUnderstandingRan = _understood.ran;
+          const _acceptedCodes: string[] = [];
+          for (const st of _understood.accepted) {
+            const norm = acceptSymbol(st.code);
+            if (!norm) continue;
+            allObservationsForPreAuth.add(norm);
+            authoredObservations.add(norm, ObservationAuthority.EXTRACTED, 'STATED_SIGN_GROUNDER');
+            _acceptedCodes.push(norm);
+          }
+          const _acceptedLower = new Set(_acceptedCodes.map((c) => c.toLowerCase()));
+          (this as any).__signsToConfirm = _understood.to_confirm
+            .map((u) => u.code).filter((c) => !_acceptedLower.has(c));
+          (this as any).__deniedSigns = Array.from(new Set([
+            ...((this as any).__deniedSigns as string[]),
+            ..._understood.denied.map((d) => d.code),
+          ])).filter((c) => !_acceptedLower.has(c));
+
+          // ONE EVIDENCE SET: the signs stated now plus the signs already confirmed earlier in this
+          // conversation (the session ledger; index.ts empties it when a new question starts).
+          const _ledgerCodes: string[] = [];
+          // A typed message continues the open problem only when cards are still pending, the pending
+          // clarification was not cleared as stale this turn, and the question type is unchanged.
+          const _continuesOpenProblem =
+            ((((options.sessionState as any)?.pendingClarificationObservationKeys ?? []) as unknown[]).length > 0) &&
+            (this as any).__staleClarificationClearedThisTurn !== true &&
+            String((options.sessionState as any)?.session_ssot?.intent_code ?? '') === String(intentCode ?? '');
+          for (const k of (_continuesOpenProblem ? ((((options.sessionState as any)?.confirmedObservationKeys ?? []) as unknown[])) : [])) {
+            const norm = acceptSymbol(String(k ?? ''));
+            if (!norm || _acceptedLower.has(norm.toLowerCase())) continue;
+            if (((this as any).__deniedSigns as string[]).includes(norm.toLowerCase())) continue;
+            allObservationsForPreAuth.add(norm);
+            authoredObservations.add(norm, ObservationAuthority.CONFIRMED, 'SESSION_LEDGER');
+            _ledgerCodes.push(norm);
+          }
+          const _turnEvidence = Array.from(new Set([..._acceptedCodes, ..._ledgerCodes]));
+
+          // THE DECISION POINT (owner's design, steps 4 and 7), same function as the card-pick turn:
+          // enough evidence → go on to the validated recommendation; not enough → ask the farmer for the
+          // sign that separates the remaining causes, the unsure signs first.
+          if (_understood.ran && _turnEvidence.length > 0) {
+            const { decideOutcome, describeDecision } = await import('../decision/decision-policy.ts');
+            const _policy = loadDecisionPolicy();
+            const _bio = (landContext as any)?.biological_state as any;
+            const _stageNow = _bio?.growth_stage || (canonicalContext as any)?.growth_stage || (landContext as any)?.growth_stage || null;
+            const _dasNow = (canonicalContext as any)?.days_since_sowing ?? (landContext as any)?.days_since_sowing ?? null;
+            const _cropNow =
+              canonicalCropCode(_bio?.crop_code) || canonicalCropCode((canonicalContext as any)?.crop_code) ||
+              canonicalCropCode(_cropRaw) || null;
+            const _typedResolution = await resolveHypothesesFromObservations({
+              supabase: this.supabase,
+              observations: _turnEvidence,
+              denied_observations: (this as any).__deniedSigns as string[],
+              crop_context: { crop_code: _cropNow, crop_group: _cropNow, growth_stage: _stageNow, das: typeof _dasNow === 'number' ? _dasNow : null },
+              predicted_stage_confidence: (typeof _bio?.predicted_stage_confidence === 'number' ? _bio.predicted_stage_confidence : null),
+              trace_id: traceId,
+              ...(canonicalContext ? { canonical_context: canonicalContext } : {}),
+            });
+            const _typedDecision = decideOutcome(
+              _typedResolution.hypotheses.map((h) => ({
+                hypothesis_id: h.hypothesis_id,
+                confidence: Number(h.confidence_score) || 0,
+                matched_signs: Array.isArray(h.matched_conditions) ? h.matched_conditions.length : 0,
+              })),
+              _policy,
+            );
+            (this as any).__brainDecision = _typedDecision;
+            console.log(`   ⚖️ [BRAIN_DECISION] trace=${traceId} turn=typed evidence=[${_turnEvidence.join(',')}] ${describeDecision(_typedDecision, _policy)}`);
+            agentsUsed.push(`BRAIN_DECISION_${_typedDecision.outcome}`);
+            if (_typedDecision.outcome === 'ASK') {
+              const _askedBefore = Array.from(new Set([
+                ...((((options.sessionState as any)?.pendingClarificationObservationKeys ?? []) as string[])),
+                ...((((options.sessionState as any)?.askedObservationKeys ?? []) as string[])),
+              ]));
+              const _lane =
+                (this as any)._aslPreloaded?.crop?.cultivation_method
+                ?? (this as any)._sessionSSOT?.cultivation_method
+                ?? _bio?.cultivation_method
+                ?? (landContext as any)?.cultivation_method
+                ?? null;
+              const _askCards = await buildHypothesisClarificationOptions({
+                cultivation_method: _lane,
+                canonical_context: { crop_code: _cropNow, growth_stage: _stageNow, cultivation_method: _lane },
+                supabase: this.supabase,
+                intent_code: intentCode,
+                crop_code: _cropNow,
+                crop_stage: _stageNow,
+                DAS: typeof _dasNow === 'number' ? _dasNow : null,
+                language: options.language || 'mr',
+                confirmed_observations: _turnEvidence,
+                confirm_first_observations: (this as any).__signsToConfirm as string[],
+                denied_observations: (this as any).__deniedSigns as string[],
+                pending_obs_keys: _askedBefore,
+                trace_id: traceId,
+                biological_state: _bio ?? null,
+                max: 5,
+              });
+              const _evidenceLower = new Set(_turnEvidence.map((c) => c.toLowerCase()));
+              const _askOptions = _askCards.options
+                .filter((o) => !_evidenceLower.has(String(o.observation_code ?? '').toLowerCase()))
+                .map((o) => ({
+                  label: o.label,
+                  value: o.value,
+                  observation_key: o.observation_key,
+                  observation_id: o.observation_id,
+                  observation_code: o.observation_code,
+                  hypothesis_id: o.hypothesis_id,
+                  hypothesis_condition_id: o.hypothesis_condition_id,
+                  graph_version: 'hypothesis_graph_v1',
+                  source: 'hypothesis_graph',
+                }));
+              if (_askOptions.length > 0) {
+                console.log(
+                  `   ❓ [BRAIN_DECISION_ASK] trace=${traceId} cards=[${_askOptions.map((o) => o.observation_code).join(',')}] ` +
+                  `kept_evidence=[${_turnEvidence.join(',')}]`,
+                );
+                // The stated signs stay with the conversation, so the card pick is judged together with them.
+                (this as any)._lastConfirmedObservationCodes = [..._turnEvidence];
+                (this as any)._lastRealObservations = [..._turnEvidence];
+                try { ((this as any).__graphRuntimeState as GraphRuntimeState | undefined)?.setLastRealObservations([..._turnEvidence]); } catch {}
+                const _askLang = String(options.language || 'en').toLowerCase().split('-')[0];
+                return {
+                  type: 'CLARIFICATION_QUESTION',
+                  session_id: sessionId,
+                  question: {
+                    question_id: `brain_ask_${Date.now()}`,
+                    text_en: this.generateDefaultClarification('en', farmerMessage, _cropRaw),
+                    [`text_${_askLang}`]: this.generateDefaultClarification(options.language || 'en', farmerMessage, _cropRaw),
+                    options: _askOptions,
+                    scope: 'GRAPH_KNOWLEDGE_GAP',
+                    source: 'hypothesis_graph',
+                  },
+                  communication: { options: _askOptions },
+                  metadata: {
+                    orchestrator_type: 'CLARIFICATION_QUESTION',
+                    observation_source: 'hypothesis_graph',
+                    graph_reason: `DECISION_POLICY_${_typedDecision.reason}`,
+                    real_observations: _turnEvidence,
+                    trace_id: traceId,
+                    agents_used: agentsUsed,
+                    selectionType: 'SINGLE_CHOICE',
+                    session_state_update: {
+                      decision_state: 'awaiting_clarification',
+                      pending_options: _askOptions.length,
+                      pending_action: false,
+                      session_ssot: (this as any)._sessionSSOT ?? null,
+                    },
+                  },
+                } as any;
+              }
+              console.log(`   ⚖️ [BRAIN_DECISION_ASK] trace=${traceId} no card separates the remaining causes → continuing with the evidence in hand`);
+            }
+          }
+          if (_understood.ran) {
+            agentsUsed.push('SIGN_UNDERSTANDING');
+            console.log(
+              `   🗣️ [SIGN_UNDERSTANDING] trace=${traceId} evidence=[${_acceptedCodes.join(',')}] ` +
+              `to_confirm=[${((this as any).__signsToConfirm as string[]).join(',')}] ` +
+              `denied=[${((this as any).__deniedSigns as string[]).join(',')}]`,
+            );
+          }
+        } catch (statedErr) {
+          console.warn(`   ⚠️ [SIGN_UNDERSTANDING] skipped: ${statedErr instanceof Error ? statedErr.message : String(statedErr)}`);
+        }
+      }
+      (this as any)._lastDeniedObservationCodes = [...((this as any).__deniedSigns as string[])];
+
+      // Add from observation keys.
+      // 2026-12-26 — WORD LISTS DO NOT DECIDE. When the understanding step above ran, a key that came from the
+      // word lists in code is only a suggestion (CANDIDATE: it may become a card, never evidence). A key the
+      // farmer tapped arrives in the app's own `[obs_keys:…]` marker and stays evidence. When the understanding
+      // step could not run, the earlier behaviour is kept for that turn.
+      const _tappedKeys = new Set<string>();
+      for (const m of String(farmerMessage ?? '').matchAll(/\[obs_keys:([^\]]+)\]/gi)) {
+        for (const k of m[1].split(',')) { const t = k.trim().toLowerCase(); if (t) _tappedKeys.add(t); }
+      }
       if (observationKeys) {
         observationKeys.forEach(key => {
           const norm = acceptSymbol(key);
           if (norm) {
             allObservationsForPreAuth.add(norm);
-            authoredObservations.add(norm, ObservationAuthority.EXTRACTED, 'OBSERVATION_KEYS_INDUCTION');
+            if (_signUnderstandingRan && !_tappedKeys.has(String(norm).toLowerCase())) {
+              authoredObservations.add(norm, ObservationAuthority.CANDIDATE, 'WORD_LIST_SUGGESTION');
+            } else {
+              authoredObservations.add(norm, ObservationAuthority.EXTRACTED, 'OBSERVATION_KEYS_INDUCTION');
+            }
           } else {
             filteredOutCount++;
             console.log(`   🔇 [SYMBOL_CONTRACT] Rejected empty/invalid observation key: "${String(key).substring(0, 30)}"`);
@@ -5456,10 +5725,14 @@ export class AIAgentOrchestrator {
           if (norm) {
             allObservationsForPreAuth.add(norm);
             // Tag based on induction source
+            // 2026-12-26 — a pattern match from the word lists is a suggestion once the understanding step ran.
             const inductionAuthority = s.source === 'LLM_SEMANTIC_EXTRACTOR' 
               ? ObservationAuthority.INFERRED 
-              : ObservationAuthority.EXTRACTED; // LANGUAGE_INDUCTION = pattern match
-            authoredObservations.add(norm, inductionAuthority, s.source || 'LANGUAGE_INDUCTION');
+              : (_signUnderstandingRan ? ObservationAuthority.CANDIDATE : ObservationAuthority.EXTRACTED);
+            authoredObservations.add(
+              norm, inductionAuthority,
+              (_signUnderstandingRan && s.source !== 'LLM_SEMANTIC_EXTRACTOR') ? 'WORD_LIST_SUGGESTION' : (s.source || 'LANGUAGE_INDUCTION'),
+            );
           } else if (s.symbol) {
             filteredOutCount++;
             console.log(`   🔇 [SYMBOL_CONTRACT] Rejected empty/invalid symptom: "${String(s.symbol).substring(0, 30)}"`);
@@ -6609,6 +6882,8 @@ export class AIAgentOrchestrator {
               growth_stage: _graphStage,
               das: _graphDas,
               observation_codes: _graphObservations,
+              // 2026-12-26 — signs the farmer said are not present.
+              denied_observation_codes: ((this as any).__deniedSigns ?? []) as string[],
               supabase: this.supabase,
               trace_id: traceId,
               canonical_context: canonicalContext,
@@ -7098,6 +7373,9 @@ export class AIAgentOrchestrator {
                 perceived_observations: Array.isArray((this as any)._lastRealObservations)
                   ? (this as any)._lastRealObservations
                   : [],
+                // 2026-12-26 — signs the farmer may have meant are asked first; denied signs are not asked.
+                confirm_first_observations: ((this as any).__signsToConfirm ?? []) as string[],
+                denied_observations: ((this as any).__deniedSigns ?? []) as string[],
                 pending_obs_keys:
                   Array.from(new Set([
                   ...(((options.sessionState as any)?.pendingClarificationObservationKeys ?? []) as string[]),

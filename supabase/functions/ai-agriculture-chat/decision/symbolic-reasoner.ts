@@ -78,7 +78,10 @@ const ENGINE_POLICY_DEFAULTS: Readonly<EnginePolicy> = Object.freeze({
   hypothesis_tie_delta: 0.1,
   // Deterministic farmer-text extractors only (see orchestrator authority tags).
   // LLM_SEMANTIC_EXTRACTOR / EVIDENCE_LOSS_RECOVERY / IOM_* are intentionally absent.
-  trusted_perceived_sources: ['OBSERVATION_KEYS_INDUCTION', 'LANGUAGE_INDUCTION'],
+  // 2026-12-26 — STATED_SIGN_GROUNDER added: a sign the farmer's own message states. The model only
+  // proposes it; agents/stated-sign-grounder.ts accepts it only when the code is one of the crop's own
+  // sign nodes in the database and the quoted words are really in the farmer's message.
+  trusted_perceived_sources: ['OBSERVATION_KEYS_INDUCTION', 'LANGUAGE_INDUCTION', 'STATED_SIGN_GROUNDER'],
 });
 
 export function getEnginePolicy(): EnginePolicy {
