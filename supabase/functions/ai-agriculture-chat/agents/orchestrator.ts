@@ -1,4 +1,6 @@
 // CHANGE LOG (newest first)
+// 2026-12-26 (3) — Type contract only: the request options now declare `progressChannel`, the working-steps
+//   channel id the app sends (utils/working-steps.ts), so the sender construction type-checks. No behaviour change.
 // 2026-12-26 (2) — The follow-up question first says which signs were understood (clarification_ack_intro_<lang>); a "none of
 //   these" card turns the offered signs into absent signs and the turn is judged on the signs already given; when nothing more
 //   can be asked the farmer still gets the answer of the most likely cause, marked likely by the advisor card.
@@ -1609,6 +1611,9 @@ export class AIAgentOrchestrator {
       language?: string;
       landId?: string;
       traceId?: string;  // PHASE A: Accept trace_id for observability
+      // 2026-12-26 — working-steps channel id the app sends per question (utils/working-steps.ts);
+      // absent or malformed ⇒ the sender is a no-op and no step messages are broadcast.
+      progressChannel?: string;
       // PHASE 8: Session context for follow-up awareness
       conversationHistory?: Array<{ role: string; content: string }>;
       sessionState?: {

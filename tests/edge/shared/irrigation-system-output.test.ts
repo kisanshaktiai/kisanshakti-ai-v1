@@ -2,7 +2,7 @@ import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import {
   litresForDepth, REASON_EMITTER_COUNT_UNKNOWN, REASON_NO_EQUIPMENT, REASON_PUMP_BELOW_SYSTEM,
   REASON_PUMP_ESTIMATE_NOT_AVAILABLE, runTime, systemOutput,
-} from "./irrigation-system-output.ts";
+} from "../../../supabase/functions/_shared/irrigation-system-output.ts";
 
 Deno.test("no equipment entered -> no flow, no run time, reason given", () => {
   const o = systemOutput({}, 1);

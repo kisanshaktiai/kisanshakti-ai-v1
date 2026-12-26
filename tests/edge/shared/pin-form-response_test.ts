@@ -1,5 +1,5 @@
 import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
-import { pinFormResponse } from "./pin-form-response.ts";
+import { pinFormResponse } from "../../../supabase/functions/_shared/pin-form-response.ts";
 
 const form = { action: "verifyPin", responseMode: "form" };
 const reply = (error: string, status: number, extra = {}) => new Response(

@@ -1,4 +1,6 @@
 // CHANGE LOG (newest first)
+// 2026-12-26 (2) — Type contract only: the AI registry client is read once and checked before the model call, so a
+//   missing credential returns the same ran=false empty result the step already returns when it cannot run.
 // 2026-12-26 — New. Sign understanding for the neuro-symbolic decision brain graph (owner's design, step 2).
 //   The language model reads the farmer's own message, in the farmer's own language, and says which of the
 //   crop's signs the farmer is describing. It understands by MEANING: there is no word list, no translation
@@ -212,9 +214,14 @@ export async function understandStatedSigns(input: UnderstandSignsInput): Promis
       console.log(`[SIGN_UNDERSTANDING] trace=${input.traceId} sign_list=0 crops=[${input.cropCodes.join(',')}] → skipped`);
       return EMPTY;
     }
+    const db = aiRegistryClient();
+    if (!db) {
+      console.warn(`[SIGN_UNDERSTANDING] trace=${input.traceId} no AI registry credentials → skipped`);
+      return EMPTY;
+    }
     const list = candidates.map((c) => `${c.code}: ${c.text}`).join('\n');
     const r = await callAITask({
-      db: aiRegistryClient(),
+      db,
       task: 'brain.nlu',
       functionName: 'ai-agriculture-chat',
       messages: [

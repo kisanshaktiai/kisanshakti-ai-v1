@@ -8,13 +8,13 @@
 //
 //   Run from the repo root before a push:
 //     SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... \
-//       deno run --allow-env --allow-net supabase/functions/ai-agriculture-chat/harness/offline-brain-cases.ts
+//       deno run --allow-env --allow-net tests/edge/ai-agriculture-chat/harness/offline-brain-cases.ts
 //   Exit code 0 = every case passed; 1 = at least one failed.
 //   This file is not imported by the edge function, so it is not part of the deployed bundle.
 
-import { resolveHypothesesFromObservations } from '../decision/observation-hypothesis-resolver.ts';
-import { decideOutcome, describeDecision, loadDecisionPolicy } from '../decision/decision-policy.ts';
-import { preloadSystemConfig } from '../utils/db-ssot/system-config-cache.ts';
+import { resolveHypothesesFromObservations } from '../../../../supabase/functions/ai-agriculture-chat/decision/observation-hypothesis-resolver.ts';
+import { decideOutcome, describeDecision, loadDecisionPolicy } from '../../../../supabase/functions/ai-agriculture-chat/decision/decision-policy.ts';
+import { preloadSystemConfig } from '../../../../supabase/functions/ai-agriculture-chat/utils/db-ssot/system-config-cache.ts';
 
 export interface BrainTestCase {
   case_id: string;

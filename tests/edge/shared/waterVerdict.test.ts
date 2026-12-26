@@ -1,5 +1,5 @@
 import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
-import { waterVerdict, type WaterVerdictInput } from "./waterVerdict.ts";
+import { waterVerdict, type WaterVerdictInput } from "../../../supabase/functions/_shared/waterVerdict.ts";
 
 // Kodoli Mala, 24 Dec 2026 (wheat): depletion 85.69 of RAW 56.18 mm, account unverified.
 const dry: WaterVerdictInput = {
