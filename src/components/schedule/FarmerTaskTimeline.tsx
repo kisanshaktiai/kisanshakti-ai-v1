@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { AlertCircle, BookOpen, Bug, Camera, Check, ChevronDown, Clock, Droplets, Leaf, Loader2, Package, Pencil, Scissors, ShieldAlert, Volume2, VolumeX, Zap } from 'lucide-react';
+import { AlertCircle, BookOpen, Bug, Camera, Check, ChevronDown, ChevronsDown, ChevronsUp, Clock, Droplets, Leaf, Loader2, Package, Pencil, Scissors, ShieldAlert, Volume2, VolumeX, Zap } from 'lucide-react';
 import { differenceInDays, format, isPast, isToday, isTomorrow } from 'date-fns';
 import { useReducedMotion } from 'framer-motion';
 import { TaskCompletionSection } from './TaskCompletionSection';
@@ -80,6 +80,9 @@ export default function FarmerTaskTimeline({ tasks, onTaskComplete, onTaskUpdate
   const { currentLanguage } = useLanguageStore();
   const reduceMotion = useReducedMotion();
   const [expandedTaskId, setExpandedTaskId] = useState<string | null>(() => layout === 'stage' ? tasks[0]?.id ?? null : null);
+  // null keeps the existing one-card behavior; bulk expansion tracks only the displayed task IDs.
+  const [bulkExpandedIds, setBulkExpandedIds] = useState<Set<string> | null>(null);
+  const allExpanded = tasks.length > 0 && tasks.every((task) => bulkExpandedIds ? bulkExpandedIds.has(task.id) : expandedTaskId === task.id);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [speakingTaskId, setSpeakingTaskId] = useState<string | null>(null);
   // Optional farmer MEASUREMENT; never default to the scheduled water volume.
@@ -104,6 +107,7 @@ export default function FarmerTaskTimeline({ tasks, onTaskComplete, onTaskUpdate
   useEffect(() => {
     if (!focusTaskId || focusDoneRef.current === focusTaskId || !tasks.some((task) => task.id === focusTaskId)) return;
     focusDoneRef.current = focusTaskId;
+    setBulkExpandedIds(null);
     setExpandedTaskId(focusTaskId);
     fitCard(focusTaskId);
   }, [focusTaskId, tasks, fitCard]);
@@ -141,6 +145,7 @@ export default function FarmerTaskTimeline({ tasks, onTaskComplete, onTaskUpdate
   // A past card the farmer has not confirmed: tapping the tick opens the card at the
   // "date you did this work" question instead of recording today's date for old work.
   const openForConfirmation = (taskId: string) => {
+    setBulkExpandedIds((ids) => ids ? new Set([...ids, taskId]) : null);
     setExpandedTaskId(taskId);
     fitCard(taskId);
     requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => {
@@ -198,6 +203,20 @@ export default function FarmerTaskTimeline({ tasks, onTaskComplete, onTaskUpdate
 
   return (
     <section className="space-y-3" aria-label={t('schedule.timeline.current_work')}>
+      {tasks.length > 1 && (
+        <div className="flex justify-end">
+          <Button type="button" variant="outline" className="min-h-11 gap-2 rounded-full px-4"
+            aria-expanded={allExpanded}
+            onClick={(event) => {
+              event.stopPropagation();
+              setBulkExpandedIds(allExpanded ? null : new Set(tasks.map((task) => task.id)));
+              setExpandedTaskId(null);
+            }}>
+            {allExpanded ? <ChevronsUp className="size-4" aria-hidden /> : <ChevronsDown className="size-4" aria-hidden />}
+            {t(allExpanded ? 'schedule.timeline.collapse_all' : 'schedule.timeline.expand_all')}
+          </Button>
+        </div>
+      )}
       <div className={cn('relative space-y-4', layout === 'basic' && 'pl-8')}>
         {layout === 'basic' && <div className="absolute bottom-2 left-[13px] top-2 w-0.5 rounded-full bg-border" aria-hidden="true" />}
         {Object.entries(groupedTasks).map(([date, dateTasks]) => {
@@ -229,7 +248,7 @@ export default function FarmerTaskTimeline({ tasks, onTaskComplete, onTaskUpdate
                   const expired = task.resources?.timeline?.state === 'HISTORICAL_UNCONFIRMED' && !completed;
                   const overdue = past && task.status === 'pending';
                   const notDue = !completed && String(task.task_date).slice(0, 10) > localToday;
-                  const expanded = expandedTaskId === task.id;
+                  const expanded = bulkExpandedIds ? bulkExpandedIds.has(task.id) : expandedTaskId === task.id;
                   const precautions = (Array.isArray(task.precautions) ? task.precautions : Array.isArray(task.resources?.precautions) ? task.resources.precautions : []).filter(Boolean);
                   const tone = completed ? 'bg-success/15 text-success' : expired ? 'bg-muted text-muted-foreground' : overdue ? 'bg-destructive/10 text-destructive' : 'bg-primary/10 text-primary';
                   const statusChip = completed ? 'border-success/40 bg-success/10 text-success'
@@ -238,7 +257,16 @@ export default function FarmerTaskTimeline({ tasks, onTaskComplete, onTaskUpdate
                     : ['high', 'critical'].includes(task.priority) ? 'border-warning/50 bg-warning/15 text-foreground'
                     : 'border-border bg-muted text-muted-foreground';
                   return (
-                    <Collapsible key={task.id} open={expanded} onOpenChange={(open) => { setExpandedTaskId(open ? task.id : null); if (open) fitCard(task.id); }}>
+                    <Collapsible key={task.id} open={expanded} onOpenChange={(open) => {
+                      if (bulkExpandedIds) {
+                        setBulkExpandedIds((ids) => {
+                          const next = new Set(ids);
+                          if (open) next.add(task.id); else next.delete(task.id);
+                          return next;
+                        });
+                      } else setExpandedTaskId(open ? task.id : null);
+                      if (open) fitCard(task.id);
+                    }}>
                       <article id={`task-card-${task.id}`}
                         className={cn('relative overflow-hidden rounded-[var(--lf-r)] border bg-card text-card-foreground',
                           completed ? 'border-success/50' : expired ? 'border-dashed border-border' : overdue ? 'border-destructive/50' : expanded ? 'border-primary/60' : 'border-border')}>

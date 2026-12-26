@@ -310,7 +310,9 @@
       "tomorrow": "उद्या",
       "current_work": "शेतातील सध्याचे काम",
       "expand": "सूचना पहा",
-      "collapse": "सूचना लपवा"
+      "collapse": "सूचना लपवा",
+      "expand_all": "सर्व उघडा",
+      "collapse_all": "सर्व बंद करा"
     },
     "dialog": {
       "description": "तपशील",

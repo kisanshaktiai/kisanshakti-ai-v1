@@ -4034,6 +4034,58 @@ export type Database = {
           },
         ]
       }
+      brain_test_cases: {
+        Row: {
+          case_id: string
+          created_at: string
+          crop_code: string
+          das: number | null
+          denied_signs: string[]
+          expect_absent_causes: string[]
+          expect_outcome: string
+          expect_top_cause: string | null
+          growth_stage: string | null
+          is_active: boolean
+          land_id: string | null
+          note: string | null
+          stage_confidence: number | null
+          stated_signs: string[]
+        }
+        ComputedFields: never
+        Insert: {
+          case_id: string
+          created_at?: string
+          crop_code: string
+          das?: number | null
+          denied_signs?: string[]
+          expect_absent_causes?: string[]
+          expect_outcome: string
+          expect_top_cause?: string | null
+          growth_stage?: string | null
+          is_active?: boolean
+          land_id?: string | null
+          note?: string | null
+          stage_confidence?: number | null
+          stated_signs?: string[]
+        }
+        Update: {
+          case_id?: string
+          created_at?: string
+          crop_code?: string
+          das?: number | null
+          denied_signs?: string[]
+          expect_absent_causes?: string[]
+          expect_outcome?: string
+          expect_top_cause?: string | null
+          growth_stage?: string | null
+          is_active?: boolean
+          land_id?: string | null
+          note?: string | null
+          stage_confidence?: number | null
+          stated_signs?: string[]
+        }
+        Relationships: []
+      }
       bulk_operations: {
         Row: {
           completed_at: string | null
