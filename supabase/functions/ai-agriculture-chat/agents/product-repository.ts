@@ -1,8 +1,5 @@
 // CHANGE LOG (newest first)
-// 2026-09-26 20:00 UTC — Added optional sku field to ProductRecommendation for DB-populated SKU codes (type-only).
-
-// ============= PRODUCT REPOSITORY (SSOT) =============
-
+// 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/agents__product-repository.md
 import { SupabaseClient } from 'npm:@supabase/supabase-js@2.57.2';
 
 export interface ProductRecommendation {

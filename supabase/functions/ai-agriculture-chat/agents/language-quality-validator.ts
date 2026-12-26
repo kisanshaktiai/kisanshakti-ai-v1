@@ -1,12 +1,5 @@
 // CHANGE LOG (newest first)
-// 2026-09-26 20:00 UTC — Cast language index lookups (GIBBERISH_PATTERNS/CONTRADICTORY_PATTERNS) to keyof typeof — type-only.
-
-// LANGUAGE QUALITY VALIDATOR - Post-LLM Response Validation
-
-// TECHNICAL TERM TRANSLATIONS - REMOVED (Dead code: zero callers)
-
-// GIBBERISH DETECTION PATTERNS
-
+// 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/agents__language-quality-validator.md
 const GIBBERISH_PATTERNS = {
   // Impossible word combinations in Marathi
   mr: [

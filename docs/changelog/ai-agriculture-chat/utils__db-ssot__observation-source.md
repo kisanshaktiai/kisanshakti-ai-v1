@@ -23,3 +23,14 @@ Moved out of the source file on 2026-12-23 08:15, word for word, so the deployed
  *   - On error the arrays stay empty and `partial` is true; every consumer
  *     degrades exactly as it did when its own query failed.
 ```
+
+
+## Entries before 2026-12-27
+
+Archived 2026-12-26; no code changed.
+
+```text
+ * 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/utils__db-ssot__observation-source.md; no code changed.
+ * ───────────────────────────────────────────────────────────────────────────
+ * ═══════════════════════════════════════════════════════════════════════════
+```

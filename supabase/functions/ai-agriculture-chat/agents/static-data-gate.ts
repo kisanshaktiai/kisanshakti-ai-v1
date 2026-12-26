@@ -1,8 +1,6 @@
 // STATIC DATA GATE - Zero-AI Cost Response for Land Attribute Queries
 // CHANGE LOG (newest first)
-// 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/agents__static-data-gate.md; no code changed.
-
-
+// 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/agents__static-data-gate.md
 export interface LandContext {
   land_id: string;
   land_name?: string;

@@ -1,8 +1,7 @@
 // CANONICAL FARMER ADVISORY SCHEMA v1.0
 //
 // CHANGE LOG (newest first)
-// 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/agents__canonical-advisory-schema.md; no code changed.
-
+// 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/agents__canonical-advisory-schema.md
 import type { RichRuleData, StructuredFarmerResponse } from './deterministic-response-builder.ts';
 
 // CANONICAL ADVISORY INTERFACE

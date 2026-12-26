@@ -12,3 +12,13 @@ Moved out of the source file on 2026-12-23 08:15, word for word, so the deployed
 //     English sentence; English retained as last-resort fallback only.
 // DIAGNOSIS-FIRST RESPONSE GENERATOR (v1.0.0)
 ```
+
+
+## Entries before 2026-12-27
+
+Archived 2026-12-26; no code changed.
+
+```text
+// 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/decision__diagnosis-first-generator.md; no code changed.
+
+```

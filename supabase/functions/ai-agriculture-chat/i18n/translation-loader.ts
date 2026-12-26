@@ -1,8 +1,7 @@
 // PHASE 4: CENTRALIZED I18N TRANSLATION LOADER
 //
 // CHANGE LOG (newest first)
-// 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/i18n__translation-loader.md; no code changed.
-
+// 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/i18n__translation-loader.md
 export const I18N_LOADER_VERSION = '2.1.0';
 
 // TYPE DEFINITIONS

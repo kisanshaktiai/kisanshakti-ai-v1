@@ -3,10 +3,7 @@
  * Lane B — CONTEXT rule selector (zero-observation advisory)
  * ───────────────────────────────────────────────────────────────────────────
  * CHANGE LOG (newest first)
- * 2026-12-25 UTC — the two rule-serving filters come from data/rule-repository.ts (SERVABILITY_OR, phiInvariantOr); the copies of
- *   both filter strings kept in this file are removed. phiInvariantOr reads the system_config row `phi_warning_gate`; no row keeps
- *   the gate exactly as before.
- * Change-log entries before 2026-12-01 for this file are kept in docs/changelog/ai-agriculture-chat/decision__context-rule-selector.md (moved 2026-12-12 to keep the function under the deploy size limit; no code changed).
+ * 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/decision__context-rule-selector.md
  */
 import { SERVABILITY_OR, phiInvariantOr } from '../data/rule-repository.ts';
 import { preloadSystemConfig } from '../utils/db-ssot/system-config-cache.ts';

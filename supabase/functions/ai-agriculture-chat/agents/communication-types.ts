@@ -1,11 +1,7 @@
 // FARMER COMMUNICATION GENERATOR - TYPE DEFINITIONS v3.0
 
 // CHANGE LOG (newest first)
-// 2026-09-26 20:00 UTC — Made ConversationContext.is_repeat_issue optional to accept callers that omit it (type-only).
-//   2026-09-26 15:40 UTC — Made TrilingualText.mr/hi optional (en required) to match runtime usage (English-only templates translated by LLM at runtime); added optional sections_count to FarmerCommunication.metadata for richer analytics payloads.
-
-// INPUT TYPES
-
+// 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/agents__communication-types.md
 export type SupportedLanguage = string;
 export type LiteracyLevel = 'LOW' | 'MODERATE' | 'HIGH';
 export type TechnicalKnowledge = 'BASIC' | 'MODERATE' | 'ADVANCED';

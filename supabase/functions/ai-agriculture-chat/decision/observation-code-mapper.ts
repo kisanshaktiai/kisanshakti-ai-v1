@@ -1,8 +1,7 @@
 // OBSERVATION CODE MAPPER v2.0.0 (100% Deterministic, Crash-Proof)
 
 // CHANGE LOG (newest first)
-// 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/decision__observation-code-mapper.md; no code changed.
-
+// 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/decision__observation-code-mapper.md
 import { ObservationKey } from './observation-ontology.ts';
 import type { SemanticExtraction } from '../agents/semantic-extractor.ts';
 import { createClient } from 'npm:@supabase/supabase-js@2.57.2';

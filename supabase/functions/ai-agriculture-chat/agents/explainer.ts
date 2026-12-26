@@ -1,7 +1,6 @@
 /**
  * CHANGE LOG (newest first)
- * 2026-12-26 — numbersBacked: numbers that stand in the database fact text itself are backed.
- * 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/agents__explainer.md; no code changed.
+ * 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/agents__explainer.md
  */
 
 export type FactRole = 'situation' | 'cause' | 'action' | 'input' | 'method' | 'safety' | 'check' | 'note';

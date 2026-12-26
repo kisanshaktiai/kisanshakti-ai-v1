@@ -1,8 +1,7 @@
 // NARRATION VOICE — single, language-agnostic tone contract for every farmer-facing LLM call.
 //
 // CHANGE LOG (newest first)
-// 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/utils__narration-voice.md; no code changed.
-
+// 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/utils__narration-voice.md
 export const NARRATION_VOICE_RULES = `
 VOICE (applies to every language):
 - Write in clear, simple, respectful everyday language that any farmer understands. Not textbook, not heavy dialect.

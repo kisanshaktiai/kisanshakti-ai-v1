@@ -1,8 +1,7 @@
 // FACT EXTRACTOR - OBSERVATION TO SYMBOLIC FACT CONVERSION
 //
 // CHANGE LOG (newest first)
-// 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/decision__fact-extractor.md; no code changed.
-
+// 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/decision__fact-extractor.md
 import type { AuthoritativeLandState } from './authoritative-state-loader.ts';
 import type { CanonicalState } from '../agents/canonical-state-builder.ts';
 import type { SymbolicFact } from './symbolic-reasoner.ts';

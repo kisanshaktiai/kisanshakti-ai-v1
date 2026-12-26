@@ -1,10 +1,7 @@
 // RULE MODULE MAPPING TYPES - INTEGRATION WITH DECISION GRAPH
 
 // CHANGE LOG (newest first)
-//   2026-09-26 15:51 UTC — Added optional reason_en alias to BlockingRuleInfo for consumers reading a language-suffixed field name.
-
-// PRIORITY LEVELS (Matching decision-graph/types.ts)
-
+// 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/agents__rule-module-types.md
 export type RulePriority = 
   | 'P0_EMERGENCY'      // Emergency Override - Banned chemicals, Poisoning risk
   | 'P1_REGULATORY'     // Regulatory Compliance - MRL violations, Legal restrictions

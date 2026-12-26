@@ -1,10 +1,5 @@
 // CHANGE LOG (newest first)
-// 2026-09-26 20:00 UTC — Typed seasonInfo as any to avoid 'never' narrowing from vocabulary.seasons index lookup — type-only.
-
-// AGRICULTURAL NLP VALIDATOR - MARATHI/HINDI LANGUAGE PROCESSING
-
-// TYPES
-
+// 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/agents__nlp-agriculture-validator.md
 export interface NLPValidationResult {
   is_valid: boolean;
   confidence: number;

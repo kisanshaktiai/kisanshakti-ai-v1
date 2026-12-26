@@ -1,9 +1,5 @@
 // CHANGE LOG (newest first)
-// 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/runtime__runtime-trace-collector.md; no code changed.
-//   2026-12-04 14:10 UTC — Request-scoped collector: held in the request's async context
-//     (AsyncLocalStorage) instead of one module variable, so concurrent requests in one
-//     worker cannot read each other's trace. No change to what is collected or persisted.
-
+// 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/runtime__runtime-trace-collector.md
 import { AsyncLocalStorage } from 'node:async_hooks';
 
 export const RUNTIME_VERSION  = '1.0.0';

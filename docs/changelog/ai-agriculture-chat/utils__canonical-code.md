@@ -28,3 +28,13 @@ Moved out of the source file on 2026-12-23 08:15, word for word, so the deployed
  *
  * This file contains ZERO agronomy. It is pure string framework.
 ```
+
+
+## Entries before 2026-12-27
+
+Archived 2026-12-26; no code changed.
+
+```text
+ * 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/utils__canonical-code.md; no code changed.
+ * ═══════════════════════════════════════════════════════════════════════════
+```

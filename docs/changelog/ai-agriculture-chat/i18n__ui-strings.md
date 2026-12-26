@@ -25,3 +25,13 @@ Moved out of the source file on 2026-12-23 08:15, word for word, so the deployed
 //       3. spec-provided seed copy below
 //     No agronomic content lives here — chrome/UI copy only.
 ```
+
+
+## Entries before 2026-12-27
+
+Archived 2026-12-26; no code changed.
+
+```text
+// 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/i18n__ui-strings.md; no code changed.
+
+```

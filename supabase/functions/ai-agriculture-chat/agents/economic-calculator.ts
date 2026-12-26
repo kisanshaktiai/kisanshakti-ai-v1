@@ -1,8 +1,5 @@
 // CHANGE LOG (newest first)
-// 2026-09-26 20:00 UTC — Non-null assertion on affected_area_percent (upstream RuleExecutionInput marks it optional but callers always populate it) — type-only, no runtime change.
-
-// ECONOMIC CALCULATOR - Treatment Viability Assessment
-
+// 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/agents__economic-calculator.md
 import type {
   RuleExecutionInput,
   EconomicAssessment,

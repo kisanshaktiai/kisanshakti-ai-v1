@@ -1,10 +1,6 @@
 /**
  * CHANGE LOG (newest first)
- * 2026-12-25 UTC — ONE rule-serving gate. The two filters and the warning gate are defined in ../../_shared/ruleServingGate.ts and
- *   used by every lane: the snapshot here, decision/context-rule-selector.ts, decision/symbolic-reasoner.ts (which had no
- *   waiting-period filter) and the ai-smart-schedule function. phiInvariantOr() adds the statuses of the system_config row
- *   `phi_warning_gate`; no row keeps the filter exactly as before. The snapshot preloads system_config before it builds the filter.
- * ═══════════════════════════════════════════════════════════════════════════
+ * 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/data__rule-repository.md
  */
 
 import { createClient } from 'npm:@supabase/supabase-js@2.57.2';

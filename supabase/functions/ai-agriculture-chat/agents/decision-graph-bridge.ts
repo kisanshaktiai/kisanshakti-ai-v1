@@ -1,8 +1,5 @@
 // CHANGE LOG (newest first)
-// 2026-09-26 20:00 UTC — Type-only fixes: cast P3_ADVISORY to RulePriority, guard product.sku with id fallback, add cause/reason to RuleResult mapping.
-
-// DECISION GRAPH BRIDGE - Connect 2000+ ICAR Rules to Edge Function
-
+// 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/agents__decision-graph-bridge.md
 import type {
   RuleEvaluationContext,
   RuleEvaluationResult,

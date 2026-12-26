@@ -20,18 +20,18 @@ Moved out of the source file on 2026-12-23 08:15, word for word, so the deployed
  * ═══════════════════════════════════════════════════════════════════════════
  * HYPOTHESIS-FIRST CLARIFICATION STRATEGY (v4.0.0)
  * ═══════════════════════════════════════════════════════════════════════════
- * 
+ *
  * PURPOSE:
  * Source clarification options strictly from stage-scoped symbolic rule
  * hypotheses instead of generic symptom buckets.
- * 
+ *
  * ARCHITECTURE:
  * 1. HYPOTHESIS-FIRST: Pre-evaluate rules to build candidate hypothesis set
  * 2. RULE-DRIVEN: Options sourced ONLY from candidate rules' observable_characteristics
  * 3. DIFFERENTIATION: Rank by power to distinguish between hypotheses
  * 4. STAGE-LOCKED: Enforce stage compatibility on all options
  * 5. NON-GENERIC: Block generic output when crop/stage/candidates exist
- * 
+ *
  * RULES:
  * 1. Stage-Locked: Once crop stage is derived, lock it for entire turn
  * 2. Trigger Rule: If crop+stage known but symptoms partial → clarify BEFORE rules
@@ -42,11 +42,22 @@ Moved out of the source file on 2026-12-23 08:15, word for word, so the deployed
  * 7. Decision Gate: Clarification + rule match → MUST return recommendation
  * 8. STAGE COMPATIBLE: All options must be valid for locked growth stage
  * 9. NON-GENERIC: Never show generic symptom options when candidates exist
- * 
+ *
  * FAILURE CLASSES:
  * - ESTABLISHMENT_FAILURE: Plant death, gaps, poor emergence (NO leaf options)
  * - VEGETATIVE_STRESS: Growth issues during vegetative stage
  * - PEST_DAMAGE: Visible insect/pest activity
  * - DISEASE_SYMPTOM: Fungal, bacterial, viral symptoms
  * - NUTRIENT_DEFICIENCY: Nutrient-related visual symptoms
+```
+
+
+## Entries before 2026-12-27
+
+Archived 2026-12-26; no code changed.
+
+```text
+ * 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/agents__clarification-strategy.md; no code changed.
+ *
+ * ═══════════════════════════════════════════════════════════════════════════
 ```

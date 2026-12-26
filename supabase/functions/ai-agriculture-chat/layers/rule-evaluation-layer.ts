@@ -1,7 +1,5 @@
 // CHANGE LOG (newest first)
-// 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/layers__rule-evaluation-layer.md; no code changed.
-//   2026-12-04 12:30 UTC — Legacy fact builder: missing 24-hour rain gives recent_rain=false and soil_moisture_estimated='UNKNOWN' instead of treating it as 0 mm ('DRY').
-
+// 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/layers__rule-evaluation-layer.md
 import { SymbolicReasoner, type SymbolicFact, type InferenceResult } from '../decision/symbolic-reasoner.ts';
 import { FactExtractor } from '../decision/fact-extractor.ts';
 import type { AuthoritativeLandState } from '../decision/authoritative-state-loader.ts';

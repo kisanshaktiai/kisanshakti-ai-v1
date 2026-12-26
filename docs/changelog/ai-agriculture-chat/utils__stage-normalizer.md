@@ -10,16 +10,34 @@ Moved out of the source file on 2026-12-23 08:15, word for word, so the deployed
 
  * CENTRALIZED STAGE NORMALIZER (v2.0.0 — DB stage graph is the only authority)
  * ═══════════════════════════════════════════════════════════════════════════
- * 
+ *
  * SINGLE SOURCE OF TRUTH for growth stage normalization across:
  * - orchestrator.ts
  * - hypothesis-evaluator.ts
  * - canonical-state-builder.ts
  * - diagnosis-first-generator.ts
- * 
+ *
  * INVARIANTS:
  * - All stage normalization MUST go through this module
  * - DB stage format: lowercase with underscores (e.g., 'germination', 'grand_growth')
  * - Stage category / adjacency / compatibility come ONLY from
  *   crop_stage_master + crop_stage_graph (cultivation_method aware)
+```
+
+
+## Entries before 2026-12-27
+
+Archived 2026-12-26; no code changed.
+
+```text
+ * 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/utils__stage-normalizer.md; no code changed.
+ * 2026-12-14 UTC — normalizeStageForDB(stage, crop?, cultivationMethod?): with a crop, a stage keeps the name the
+ *   crop's own chain gives it (crop_stage_master via stage-knowledge-cache.resolveCropStageName: alias rows follow
+ *   canonical_stage_id, other rows keep their name). STAGE_DB_MAP is used only when the crop has no row of that
+ *   name. Live 14 Dec: a wheat field at seedling (its own stage, day 10-17) was read as germination, so
+ *   germination-only rules (seed treatment, sowing rate) were offered on day 14; cotton/brinjal/tomato/onion/potato
+ *   'vegetative', cotton 'boll_development', rice 'seedling', maize/soybean 'emergence' were renamed to stages
+ *   those chains do not have. The crop is now passed by every caller that has it.
+ *
+ * ═══════════════════════════════════════════════════════════════════════════
 ```

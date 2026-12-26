@@ -1,11 +1,7 @@
 // MULTI-MODAL FUSION ENGINE - Type Definitions
 
 // CHANGE LOG (newest first)
-//   2026-09-26 16:20 UTC — Added optional legacy aliases 'humidity', 'wind_speed', 'precipitation' (WeatherData.current); 'precipitation_probability', 'wind_speed_max' (WeatherData.forecast_24h); optional legacy 'forecast' array (WeatherData) for pre-refactor consumer shapes. Added optional 'name' and 'growth_stage' to UnifiedCropContext to accommodate historical_data-derived crop naming/stage fields used by multimodal-fusion.ts.
-//   2026-09-26 15:47 UTC — Added optional legacy aliases 'temperature' (WeatherData.current) and 'temperature_max' (WeatherData.forecast_24h) for consumer back-compat with pre-refactor field names.
-
-// INPUT SOURCES
-
+// 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/agents__multimodal-fusion-types.md
 export interface MultiModalInput {
   session_id: string;
   timestamp: string;

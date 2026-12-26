@@ -1,7 +1,6 @@
 // RURAL LANGUAGE DICTIONARY v3.0 — LANGUAGE-NEUTRAL
 // CHANGE LOG (newest first)
-// 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/rural-language-dictionary.md; no code changed.
-
+// 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/rural-language-dictionary.md
 import { NARRATION_VOICE_RULES } from './utils/narration-voice.ts';
 
 export interface TermMapping {

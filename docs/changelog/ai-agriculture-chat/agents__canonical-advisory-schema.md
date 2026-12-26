@@ -8,3 +8,13 @@ Moved out of the source file on 2026-12-23 08:15, word for word, so the deployed
 //     Cross-rule contamination is prevented by never merging blocks, not by
 //     blanking the secondary's own DB text.
 ```
+
+
+## Entries before 2026-12-27
+
+Archived 2026-12-26; no code changed.
+
+```text
+// 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/agents__canonical-advisory-schema.md; no code changed.
+
+```

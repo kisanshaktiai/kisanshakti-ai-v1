@@ -11,3 +11,13 @@ Moved out of the source file on 2026-12-23 08:15, word for word, so the deployed
 //   2026-09-26 15:35 UTC — Fixed TS2484 duplicate export conflict: SymbolicNarrationInput and NarrationOutput are already exported at their interface declarations, so removed them from the redundant `export type {...}` re-export line (kept ValidationResult since it's not exported elsewhere).
 // LLM RESPONSE GENERATOR v2.0.0 - NARRATION-ONLY LAYER
 ```
+
+
+## Entries before 2026-12-27
+
+Archived 2026-12-26; no code changed.
+
+```text
+// 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/agents__llm-response-generator.md; no code changed.
+
+```

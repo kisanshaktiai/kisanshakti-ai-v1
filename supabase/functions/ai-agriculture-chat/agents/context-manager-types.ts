@@ -1,10 +1,7 @@
 // AGENT 2A: CONTEXT-AWARE CONVERSATION MANAGER - TYPE DEFINITIONS
 
 // CHANGE LOG (newest first)
-//   2026-09-26 15:49 UTC — Widened ConversationFlow.photo_received to allow undefined (populated from optional upstream photo-state checks).
-
-// SESSION STATE MACHINE
-
+// 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/agents__context-manager-types.md
 export type SessionState = 
   | 'NEW_CONVERSATION'
   | 'INFORMATION_GATHERING'

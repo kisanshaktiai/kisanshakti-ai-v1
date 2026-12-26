@@ -1,8 +1,7 @@
 // FARMER TEXT FILTER — brain-only text must never reach the farmer message.
 //
 // CHANGE LOG
-// 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/utils__farmer-text-filter.md; no code changed.
-
+// 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/utils__farmer-text-filter.md
 /** True when a rule (or matched response) is a brain-only DIAGNOSIS rule. */
 export function isDiagnosisRule(ruleLike: any): boolean {
   if (!ruleLike) return false;

@@ -1,7 +1,6 @@
 /**
  * CHANGE LOG
- * 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/runtime__contradiction-engine.md; no code changed.
- * ═══════════════════════════════════════════════════════════════════════════
+ * 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/runtime__contradiction-engine.md
  */
 
 export type ContradictionKind =

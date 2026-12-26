@@ -1,12 +1,7 @@
 /**
  * ═══════════════════════════════════════════════════════════════════════════
  * CHANGE LOG (audit trail — newest first, keep entries short)
- * 2026-12-26 UTC — the switch is read from system_config `decision_graph_navigator` first
- *   ({"active": bool, "shadow": bool, "tenants_off": [..], "tenants_on": [..]}); each field that the row does not
- *   carry falls back to the environment variable used before, so behaviour is unchanged until the row is written.
- * 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/runtime__navigator-flag.md; no code changed.
- * ───────────────────────────────────────────────────────────────────────────
- * ═══════════════════════════════════════════════════════════════════════════
+ * 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/runtime__navigator-flag.md
  */
 
 import { getConfigJson } from '../utils/db-ssot/system-config-cache.ts';

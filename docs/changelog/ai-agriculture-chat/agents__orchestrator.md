@@ -173,3 +173,60 @@ Moved out of the source file on 2026-12-12, word for word, so the deployed funct
  */
 // FILE:      supabase/functions/ai-agriculture-chat/agents/orchestrator.ts
 ```
+
+
+## Entries before 2026-12-27
+
+Archived 2026-12-26; no code changed.
+
+```text
+// 2026-12-26 (3) — Type contract only: the request options now declare `progressChannel`, the working-steps
+//   channel id the app sends (utils/working-steps.ts), so the sender construction type-checks. No behaviour change.
+// 2026-12-26 (2) — The follow-up question first says which signs were understood (clarification_ack_intro_<lang>); a "none of
+//   these" card turns the offered signs into absent signs and the turn is judged on the signs already given; when nothing more
+//   can be asked the farmer still gets the answer of the most likely cause, marked likely by the advisor card.
+// 2026-12-26 — Decision Brain, owner's nine-step design. SIGN UNDERSTANDING: the language model reads the farmer's own
+//   message and picks, by meaning, the crop's signs the farmer states, may mean or denies (agents/stated-sign-grounder.ts);
+//   word-list keys become suggestions once that step ran. DECISION POINT: decision/decision-policy.ts decides ALLOW or ASK
+//   from system_config `decision_policy` on both the typed turn and the card-pick turn; ASK returns cards that separate
+//   the remaining causes (unsure signs first) and keeps the stated signs with the conversation. DENIED SIGNS are kept
+//   with the session and passed to the cause graph.
+// 2026-12-26 — Evidence of the turn. (1) Typed question: the signs the farmer's message states are grounded on the
+//   crop's own sign nodes (agents/stated-sign-grounder.ts) and enter the turn's evidence as EXTRACTED /
+//   STATED_SIGN_GROUNDER before cards are considered. (2) Card pick: the signs already confirmed in this conversation
+//   (session ledger) are part of the pick's evidence, so the cause graph sees stated + picked signs together.
+//   (3) Card pick: the clarification round limit and the card builder read the question type saved with the session
+//   (session_ssot.intent_code); `last_intent` was never written, so the limit was always 1. (4) The hardcoded sign
+//   table used when the alias read failed is removed.
+// 2026-12-22 — Card-selection path, confirmed cause: (1) the winning cause's rules whose hypothesis_rule_mapping row is
+//   marked link_role = 'treatment' go to the rule evaluator (winning_hypothesis_treatment_rule_ids); such a rule is not
+//   re-checked against its own observation list. (2) When the cause is confirmed and no rule applies, the farmer gets
+//   the system_config confirmed_cause_no_advice_<lang> sentence naming the cause (decision/confirmed-cause-reply.ts)
+//   instead of being asked again what he sees. No sentence in the database → previous behaviour.
+//   Live 2026-12-22 trace_mxz0geof_u3aj7q (wheat, nitrogen deficiency confirmed, 0 of 6 linked rules matched).
+// 2026-12-21 — Emergence gate (decision/emergence-gate.ts): a plant-symptom question on a field sown fewer days ago
+//   than the crop's earliest published Indian emergence day (germination_gate_params.question_prompt_min_day), with
+//   emergence not recorded, gets the system_config emergence_pending_<lang> explanation instead of observation cards.
+//   Off unless system_config.emergence_gate.enabled is true. Live case: wheat sown 3 days earlier, trace_mxvwxapk_5hz3nt.
+// 2026-12-16 — Card-selection path passes only the land id to resolveHypothesesFromObservations, so the graph checks the
+//   land's own weather / soil for causes that have structured WEATHER / SOIL rows (decision brain item 3).
+// 2026-12-12 — Land context carries open_operations (public.resolve_open_operations_for_land) and binds them
+//   for the request; read only when system_config.stage_operation_policy.enabled is true.
+// 2026-12-11 — Land context carries the variety id (lands.current_crop_variety_id, crop_schedules.variety_id)
+//   and, before the frozen context is built, the weather reading already being loaded for the turn; the
+//   hypothesis evaluator's variety-resistance lookup and the frozen context / decision log now receive them.
+// 2026-12-11 09:30 UTC — Card-selection path: the winning hypothesis is marked farmer-confirmed (unique top
+//   candidate, no required sign missing) and its mapped rules are evaluated without re-checking their own
+//   observation list; the answer carries the winning hypothesis's confidence; a no-rule result keeps the
+//   farmer's confirmed signs so they are not asked again; the two graph-gap question texts come from
+//   system_config.clarification_intro_<lang> instead of text written in this file. Live trace_mxhu1hdk_ypx8vz.
+// 2026-12-04 13:40 UTC — Canonical state receives the weather loaded for the turn (temperature, humidity,
+//   rain probability, reading time); before, it read fusedIntelligence.weather_data, which is never set.
+// 2026-12-04 12:30 UTC — fetchWeatherDataUncached reads the land's weather cell through loadLandCellWeather
+//   (weather_observations / weather_forecasts / land_weather_state by lands.cell_key); the 2-decimal key and
+//   nearest-record search on the expiring weather_current cache are removed; unknown rain is null, not 0.
+// 2026-12-03 17:40 UTC — Land context carries the resolver's crop code as current_crop when the stored crop
+//   name is a display label that is not the code (intent scope / vocabulary / rules / crop names all key on
+//   the code); knowledge-plane exit returns the full data audit instead of the land block only.
+// Change-log entries before 2026-12-01 for this file are kept in docs/changelog/ai-agriculture-chat/agents__orchestrator.md (moved 2026-12-12 to keep the function under the deploy size limit; no code changed).
+```

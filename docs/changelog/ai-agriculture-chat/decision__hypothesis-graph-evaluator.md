@@ -1,0 +1,90 @@
+# Archived change log — `supabase/functions/ai-agriculture-chat/decision/hypothesis-graph-evaluator.ts`
+
+Entries moved from the source header on 2026-12-26; no code changed.
+
+## Entries before 2026-12-27
+
+```text
+ * 2026-12-26 UTC (3) — each cause reports decisive_matches: its matched signs whose condition row is marked is_discriminator.
+ * 2026-12-26 UTC — (1) Denied signs: `denied_observation_codes` (signs the farmer said are not present). A cause all of
+ *   whose required signs are denied is eliminated REQUIRED_SIGN_DENIED. (2) The score weights 0.6 / 0.3 / 0.1 that
+ *   were typed in the formula are read from system_config `hypothesis_score_weights` (same values when the row is absent).
+ * 2026-12-26 UTC — REGION applicability rows are now checked: when a cause has a REGION row and the caller's context
+ *   carries no `region`, the land's region is read from v_land_region by the land id (decision/land-environment.ts
+ *   withLandRegion). No caller passed a region before, so the gate always skipped REGION. Unknown land or region: skipped.
+ * 2026-12-16 UTC — Land weather and soil (decision brain item 3). A WEATHER / SOIL condition in the structured form
+ *   of decision/land-environment.ts is checked against the land's own daily weather and soil (land id from
+ *   canonical_context). role rule_out that fails with complete data eliminates the cause as ENV_RULED_OUT (an agronomic
+ *   contradiction, like the stage gate); role rank moves confidence by system_config hypothesis_environment_rank_weight
+ *   (default 0.05) per row, capped at hypothesis_environment_rank_cap (default 0.15) — graph math, not agronomy. Rows in
+ *   any other form are ignored as before; missing data is skipped. The land id is part of the memo key. Each candidate
+ *   carries `environment` (checks, no_data fields) for the answer's missing-data note.
+ * 2026-12-22 UTC — each candidate carries candidate_treatment_rule_ids: the rules its hypothesis_rule_mapping rows
+ *   mark link_role = 'treatment' (the rule is the corrective action for this cause). Read by the rule evaluator
+ *   for a farmer-confirmed cause. A missing column or no marked row gives an empty list (previous behaviour).
+ * 2026-12-12 07:30 UTC — each candidate carries candidate_rule_link_priority (rule_id → hypothesis_rule_mapping.priority) when system_config.hypothesis_rule_link_order is 1; with no row it stays empty (previous behaviour). Live trace 2026-12-12 01:53 UTC (brinjal weed).
+ * 2026-12-11 09:30 UTC — The required-evidence share of a hypothesis that has NO required sign is read from system_config.hypothesis_no_required_sign_share (0..1); with no row it stays 1, the value this file used before. Graph math, not agronomy.
+ * 2026-10-05 10:30 UTC — LATENCY: condition codes for ALL anchor hypotheses resolved in ONE buildCanonicalCodeMap call before the loop (was one DB round-trip per hypothesis).
+ * 2026-09-26 21:25 UTC — Type-only fix: cast the deduped hypothesis_id array to string[] (Set<unknown> spread otherwise widens to unknown[]); no runtime change.
+ * 2026-09-26 00:00 UTC — Type fix: cropHypIds narrowing via resolvedCropHypIds local (fixes possibly-null TS18047); Set unpack typed as string[] (no runtime change)
+ * 2026-09-03 — S1 biological stage gate now eliminates ONLY when the failing
+ *   STAGE condition has is_required=true (stagePassRaw.required_fail); a
+ *   non-required STAGE mismatch is logged [HYP_STAGE_SOFT] and flows to the
+ *   existing soft-penalty path. Honours hypothesis_conditions.is_required.
+ * 2026-08-19 09:10 UTC — FIX 3: queryAnchorHypotheses() is crop-scoped at the
+ *   source (hypothesis_master.crop_code IN crop/all/universal) — stops wheat &
+ *   sugarcane hypotheses anchoring on a rice field via generic keys.
+ * 2026-07-29 10:30 UTC — LATENCY L2: evaluateHypothesisGraph memoized (20s TTL)
+ *   on (crop, group, stage, das, obs-set, stage-conf). One traversal per turn
+ *   shared by orchestrator / clarification builder / seed expander. Callers get
+ *   a cloned envelope; rejections are never cached.
+```
+
+
+## Additional older header block
+
+Archived 2026-12-26; no code changed.
+
+```text
+/**
+ * ═══════════════════════════════════════════════════════════════════════════
+ * CHANGE LOG (audit trail — newest first, keep entries short)
+ * ───────────────────────────────────────────────────────────────────────────
+ * 2026-07-28 UTC — S2 (Step 3): generic applicability gate. Reads
+ *   hypothesis_conditions rows of types CULTIVATION_METHOD, SEASON,
+ *   CLIMATE_ZONE, WATER_REGIME, SOIL_TEXTURE, REGION, VARIETY_TYPE
+ *   from the DB (governed by hypothesis_master.applicability jsonb via
+ *   the sync_hypothesis_applicability trigger). Eliminates hypotheses
+ *   whose applicability contradicts the current biological context.
+ *   Crop-agnostic, dimension-extensible, safe on unknown context.
+ *   Emits [HYP_APPLICABILITY_GATE] for observability.
+ * 2026-07-27 UTC — Loop fix: (a) is_required=true STAGE conditions now demand
+ *   an EXACT stage match; `crop_stage_graph` adjacency no longer satisfies
+ *   them (transplanting-only hypotheses were surviving at tillering).
+ *   (b) New rule/stage coherence invariant `[HYP_RULE_STAGE_INCOHERENT]`
+ *   drops survivors whose every mapped rule is scoped out of the current
+ *   stage / crop-age, via DB-only `queryRuleStageScope`.
+ * 2026-07-25 UTC — Batch A / P2: added `structured_gap_reason` to
+ *   GraphHypothesisResult (NO_OBSERVATION_EVIDENCE | NO_DISCOVERY_SEEDS |
+ *   NO_STAGE_VALID_HYPOTHESES | PARTIAL_MATCH_ONLY | ALL_ELIMINATED) plus a
+ *   `[GRAPH_STRUCTURED_GAP]` trace. Additive only — no scoring or
+ *   elimination behaviour changed.
+ * 2026-07-11 UTC — v5-P8: STAGE hard-gate is now confidence-aware.
+ *   `GraphHypothesisInput.predicted_stage_confidence` (0..1) is compared to
+ *   a runtime graph threshold (`system_config.bio_stage_hard_gate_threshold`
+ *   with fallback constant DEFAULT_BIO_STAGE_HARD_GATE_THRESHOLD = 0.6).
+ *   When confidence >= threshold the DB SSOT is honored (HARD elimination
+ *   on `is_required=true` STAGE mismatch). When confidence < threshold the
+ *   stage gate downgrades to a SOFT penalty (STAGE_CONTEXT_CONFLICT warning)
+ *   so hypotheses can survive when the field twin contradicts the calendar.
+ *   Threshold is graph math, not agronomy.
+ * 2026-07-11 UTC — Additive: GraphHypothesisInput accepts optional
+ *   `canonical_context`. Stored on the evaluation context so DB rule
+ *   predicates that reference field-twin fields can resolve. No logic change.
+ * 2026-07-09 02:07 UTC — Expose `rule_edges` (Map<hypothesis_id, rule_id[]>)
+ *   on evaluator return value so the orchestrator can invert it into
+ *   `edges.ruleToHypothesis` for the pure graph-snapshot builder. No logic
+ *   change; additive field only.
+ * ═══════════════════════════════════════════════════════════════════════════
+ */
+```

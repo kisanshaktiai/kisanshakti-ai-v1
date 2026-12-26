@@ -1,8 +1,6 @@
 /**
  * CHANGE LOG (audit trail — newest first, keep entries short)
- * 2026-07-27 — Track A: removed `loadFallbackQuestions` +
- *   `clarification_fallback_questions` reads. Single farmer-label schema is
- *   observation_master × observation_translations.
+ * 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/runtime__clarification-contract.md
  */
 
 // CLARIFICATION CONTRACT — Single enforcement point for farmer-observation

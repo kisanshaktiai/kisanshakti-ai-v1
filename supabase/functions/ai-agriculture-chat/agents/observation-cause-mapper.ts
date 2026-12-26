@@ -1,8 +1,5 @@
 // CHANGE LOG (newest first)
-// 2026-09-26 20:00 UTC — Cast language index lookup on local 'questions' record to keyof typeof — type-only.
-
-// OBSERVATION-TO-CAUSE MAPPER - Symbolic (No AI) Cause Inference
-
+// 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/agents__observation-cause-mapper.md
 import { getUiString } from '../i18n/ui-strings.ts';
 
 export const OBSERVATION_MAPPER_VERSION = '1.0.0';

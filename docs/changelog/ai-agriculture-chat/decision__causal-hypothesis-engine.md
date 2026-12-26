@@ -5,3 +5,13 @@ Moved out of the source file on 2026-12-23 08:15, word for word, so the deployed
 ```
 // 2026-09-26 00:00 UTC — Type fix: widened decision_path/clarification_reason unions to include ORPHAN_HYPOTHESIS_FALLBACK and dynamic reason strings (no runtime change)
 ```
+
+
+## Entries before 2026-12-27
+
+Archived 2026-12-26; no code changed.
+
+```text
+// 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/decision__causal-hypothesis-engine.md; no code changed.
+
+```

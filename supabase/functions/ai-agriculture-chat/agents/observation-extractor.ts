@@ -1,8 +1,5 @@
 // CHANGE LOG (newest first)
-// 2026-09-26 20:00 UTC — Added optional color_mentioned field to ObservationExtraction (consumed by understanding-completeness-checker.ts) — type-only.
-
-// STAGE 2: OBSERVATION EXTRACTOR (LLM, STRICT)
-
+// 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/agents__observation-extractor.md
 export const OBSERVATION_EXTRACTOR_VERSION = '1.0.0';
 
 // TYPE DEFINITIONS - STRICT SCHEMA

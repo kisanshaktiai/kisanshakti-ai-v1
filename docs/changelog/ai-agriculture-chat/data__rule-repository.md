@@ -22,3 +22,16 @@ Moved out of the source file on 2026-12-23 08:15, word for word, so the deployed
  *       Raw rows are served verbatim so no consumer loses a column and no
  *       consumer receives different normalization than before.
 ```
+
+
+## Entries before 2026-12-27
+
+Archived 2026-12-26; no code changed.
+
+```text
+ * 2026-12-25 UTC — ONE rule-serving gate. The two filters and the warning gate are defined in ../../_shared/ruleServingGate.ts and
+ *   used by every lane: the snapshot here, decision/context-rule-selector.ts, decision/symbolic-reasoner.ts (which had no
+ *   waiting-period filter) and the ai-smart-schedule function. phiInvariantOr() adds the statuses of the system_config row
+ *   `phi_warning_gate`; no row keeps the filter exactly as before. The snapshot preloads system_config before it builds the filter.
+ * ═══════════════════════════════════════════════════════════════════════════
+```

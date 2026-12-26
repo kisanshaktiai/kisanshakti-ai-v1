@@ -1,11 +1,5 @@
 // CHANGE LOG
-// 2026-12-14 UTC — fix 3: the private STAGE_NORMALIZATION_MAP is removed; the shared crop-aware
-//   normalizeStageForDB (utils/stage-normalizer.ts) names the stage from the crop's own chain.
-// 2026-07-29 10:55 UTC — FIX C1-b: expandStageSynonyms forwards cultivationMethod
-
-// INSECTS/YELLOW/WILT/SPOTS static list was firing as a universal
-// CANONICAL OBSERVATION KEYS LOADER v3.0
- 
+// 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/agents__canonical-observation-loader.md
 import { createClient } from 'npm:@supabase/supabase-js@2.57.2';
 import { ObservationKey } from '../decision/observation-ontology.ts';
 import { loadObservationLabels } from '../i18n/observation-label-loader.ts';

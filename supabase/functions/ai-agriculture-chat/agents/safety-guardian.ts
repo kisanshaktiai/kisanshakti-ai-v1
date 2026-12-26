@@ -4,11 +4,7 @@
  * Final safety checkpoint before agricultural advice reaches farmers.
  * ───────────────────────────────────────────────────────────────────────────
  * CHANGE LOG (newest first)
- * 2026-12-25 UTC — the waiting period compared with the harvest date comes only from the fired rule (decision_rules.phi_days). The fixed
- *   product table PHI_DATABASE that was read when the rule carried none is removed: its day counts were not crop-specific label data.
- *   The fixed list BANNED_SUBSTANCES_INDIA was imported and never read (the banned check reads chemical_regulatory_status); it is removed too.
- * 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/agents__safety-guardian.md; no code changed.
- * ═══════════════════════════════════════════════════════════════════════════
+ * 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/agents__safety-guardian.md
  */
 
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";

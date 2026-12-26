@@ -1,6 +1,5 @@
 // CHANGE LOG (newest first)
-// 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/agents__understanding-completeness-checker.md; no code changed.
-
+// 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/agents__understanding-completeness-checker.md
 import type { ObservationExtraction } from './observation-extractor.ts';
 
 // Legacy/canonical fields populated at runtime by the Language Induction Layer

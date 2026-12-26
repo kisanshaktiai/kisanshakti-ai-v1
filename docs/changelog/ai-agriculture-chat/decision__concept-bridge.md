@@ -25,3 +25,13 @@ Moved out of the source file on 2026-12-23 08:15, word for word, so the deployed
  * codes using the `public.observation_aliases` table as the ONLY source
  * of truth. NO hardcoded crop/stage/symptom/pest/disease mappings.
 ```
+
+
+## Entries before 2026-12-27
+
+Archived 2026-12-26; no code changed.
+
+```text
+ * 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/decision__concept-bridge.md; no code changed.
+ * ═══════════════════════════════════════════════════════════════════════════
+```

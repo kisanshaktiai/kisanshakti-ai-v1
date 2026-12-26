@@ -25,3 +25,28 @@ Moved out of the source file on 2026-12-23 08:15, word for word, so the deployed
  * NO hardcoded agronomy. Every expansion tier is a pure identity/adjacency
  * lookup against curated tables.
 ```
+
+
+## Entries before 2026-12-27
+
+Archived 2026-12-26; no code changed.
+
+```text
+ * 2026-12-26 UTC (2) — each resolution carries decisive_matches (matched signs marked is_discriminator) from the evaluator.
+ * 2026-12-26 UTC — optional denied_observations (signs the farmer said are not present) is passed to the graph evaluator.
+ * 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/decision__observation-hypothesis-resolver.md; no code changed.
+ * 2026-12-16 UTC — optional canonical_context is passed to the graph evaluator unchanged, so the evaluator can
+ *   check a cause's structured WEATHER / SOIL rows against that land (decision brain item 3). Callers that do not
+ *   pass it behave exactly as before.
+ * 2026-12-14 UTC — Tier 2 (intent_observation_mapping peers) removed. When the farmer's own signs left no
+ *   surviving cause, it added every sign that any related question type maps to (40 on wheat) and ran the
+ *   graph again as if the farmer had reported them; a cause whose required sign the farmer did not report
+ *   then won as "confirmed" (live trace_mxn331us_30cjky: premature leaf drying → waterlogging → "drain the
+ *   field"). Only the farmer's signs and their aliases (Tier 1, same sign) reach the graph now.
+ * 2026-12-13 UTC — predicted_stage_confidence is passed to the graph evaluator (it defaulted to 1.0, so an
+ *   estimated stage was treated as certain and the stage gate was hard). Audit 12 Dec, cause 9.
+ * 2026-12-22 UTC — toResolution carries candidate_treatment_rule_ids (links marked link_role = 'treatment').
+ * 2026-12-12 07:30 UTC — toResolution carries candidate_rule_link_priority (rule_id →
+ *   hypothesis_rule_mapping.priority) from the graph evaluator to the orchestrator.
+ * ───────────────────────────────────────────────────────────────────────────
+```

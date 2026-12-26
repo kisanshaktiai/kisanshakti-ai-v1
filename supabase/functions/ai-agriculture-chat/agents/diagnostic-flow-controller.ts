@@ -1,13 +1,7 @@
 /**
  * ═══════════════════════════════════════════════════════════════════════════
  * CHANGE LOG (newest first):
- *   2026-09-26 15:35 UTC — Narrow casts for NLU output fields not on
- *     NLUOutputWithRuleMapping (overall_confidence, symptom_extraction) and
- *     RuleEvaluationContext fields (observationExtraction, observations);
- *     widened literal comparisons to string for intent/priority checks.
- *   2026-07-09 09:30 UTC — Diagnostic graph gate uses explicit
- *     confirmed_observation_codes; injected symptom_codes are candidates only.
- * ═══════════════════════════════════════════════════════════════════════════
+ * 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/agents__diagnostic-flow-controller.md
  */
 // DIAGNOSTIC FLOW CONTROLLER
 

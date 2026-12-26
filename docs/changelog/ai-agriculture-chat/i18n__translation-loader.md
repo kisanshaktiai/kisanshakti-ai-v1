@@ -20,3 +20,13 @@ Moved out of the source file on 2026-12-23 08:15, word for word, so the deployed
 //     (observation_code, language_code); decision_rules pages by id.
 //   (prior) v2.0.0 — key-first resolution, English-only rule storage.
 ```
+
+
+## Entries before 2026-12-27
+
+Archived 2026-12-26; no code changed.
+
+```text
+// 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/i18n__translation-loader.md; no code changed.
+
+```

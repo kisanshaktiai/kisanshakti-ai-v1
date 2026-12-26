@@ -2,18 +2,7 @@
  * ═══════════════════════════════════════════════════════════════════════════
  * CHANGE LOG (audit trail — newest first, keep entries short)
  * ───────────────────────────────────────────────────────────────────────────
- * 2026-09-26 15:44 UTC — Type-only fixes: cast ndviData.trend access; coerce
- *   days_after_sowing_exact null to undefined to match CanonicalState type.
- *   No behavior changed.
- * ───────────────────────────────────────────────────────────────────────────
- * 2026-07-09 03:15 UTC — FIX 1 (STATE_SYNC). Added
- *   `syncCanonicalStateFromSnapshot(state, snapshot, opts)` — the ONLY
- *   writer of `candidate_hypothesis_count` / `matched_rules_count` /
- *   `hypothesis_ids` / `rule_ids` / `orphan_rule_ids` on CanonicalState.
- *   Emits `[STATE_SYNC] source=GRAPH_RUNTIME` exactly once per turn.
- *   Idempotent; second call with same snapshot is a no-op; mismatch logs
- *   `GRAPH_CONTRACT_VIOLATION` and rewrites (fail-loud, no silent drift).
- * ═══════════════════════════════════════════════════════════════════════════
+ * 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/agents__canonical-state-builder.md
  */
 // ============= CANONICAL STATE BUILDER =============
 

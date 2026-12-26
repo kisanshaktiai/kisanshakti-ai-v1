@@ -23,3 +23,16 @@ Moved out of the source file on 2026-12-23 08:15, word for word, so the deployed
  *       agronomist columns before cutover. Retained via type-file import only.
  *   1.0.0 — Initial 5-gate safety architecture.
 ```
+
+
+## Entries before 2026-12-27
+
+Archived 2026-12-26; no code changed.
+
+```text
+ * 2026-12-25 UTC — the waiting period compared with the harvest date comes only from the fired rule (decision_rules.phi_days). The fixed
+ *   product table PHI_DATABASE that was read when the rule carried none is removed: its day counts were not crop-specific label data.
+ *   The fixed list BANNED_SUBSTANCES_INDIA was imported and never read (the banned check reads chemical_regulatory_status); it is removed too.
+ * 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/agents__safety-guardian.md; no code changed.
+ * ═══════════════════════════════════════════════════════════════════════════
+```

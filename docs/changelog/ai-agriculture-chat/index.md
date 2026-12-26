@@ -74,3 +74,30 @@ Moved out of the source file on 2026-12-12, word for word, so the deployed funct
 // BUILD_TAG bumps force the edge runtime to pick up dependent module changes
 // (e.g. intent-classifier v4 canonical-intent whitelist). Visible in cold-start logs.
 ```
+
+
+## Entries before 2026-12-27
+
+Archived 2026-12-26; no code changed.
+
+```text
+// 2026-12-26 (2) — The advisor card receives the decision point's evidence level (likely-only answers say so and hold back a
+//   chemical product); the "none of these" card key is never stored as an asked or seen sign.
+// 2026-12-26 — Denied signs (signs the farmer said are not present) are kept with the session beside the confirmed
+//   signs, passed to the brain, and cleared with them when a new question starts.
+// 2026-12-26 — Evidence ledger age: signs remembered in a session are dropped when the farmer returns after more
+//   than system_config.evidence_ledger_reconfirm_days days (3 when absent); the brain then asks again.
+// 2026-12-22 — The young-crop monitoring text is no longer used: the young-crop gate and its hardcoded day table
+//   are removed (decision/unified-decision-gate.ts). Non-treatment gate modes use the observation response.
+// 2026-12-22 — Safety-net audit insert writes crop_code and growth_stage from the turn's canonical context
+//   (42 of 71 audit rows in the last 30 days had no crop although ai_decision_log had it); no decision changes.
+// 2026-12-07 — Field water check: a water question (intent scoped to `irrigation`) now carries the land's
+//   own water records (decision/field-water-check.ts: rain, the live irrigation alert's verdict and
+//   satellite check, the last recorded watering) after the field facts or after the reply / advisor card.
+//   translateBlockChecked() is the one block translator with the whole-token number check. The
+//   "understood, no rule" first line now speaks for schedule rules only. A classified question with no
+//   direct-lane scope also gets the "understood, no rule" reply (not the "not understood" text).
+// 2026-12-04 12:45 UTC — Safety-net audit insert maps response_source to the four values the
+//   ai_chat_audit_logs check constraint accepts (same mapping as agents/audit-logger.ts); no decision changes.
+// Change-log entries before 2026-12-01 for this file are kept in docs/changelog/ai-agriculture-chat/index.md (moved 2026-12-12 to keep the function under the deploy size limit; no code changed).
+```

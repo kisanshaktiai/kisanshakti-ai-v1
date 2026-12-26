@@ -26,3 +26,13 @@ Moved out of the source file on 2026-12-23 08:15, word for word, so the deployed
 // 2026-07-26 17:10 UTC — RC-2/RC-3: label map keyed by canonicalObsCode.
 // OBSERVATION LABEL LOADER - SSOT-COMPLIANT
 ```
+
+
+## Entries before 2026-12-27
+
+Archived 2026-12-26; no code changed.
+
+```text
+// 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/i18n__observation-label-loader.md; no code changed.
+
+```

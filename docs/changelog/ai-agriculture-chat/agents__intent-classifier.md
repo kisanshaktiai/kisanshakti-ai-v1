@@ -36,3 +36,15 @@ Moved out of the source file on 2026-12-23 08:15, word for word, so the deployed
  * - Emergency keyword fallback is retained for total LLM outage, but every
  *   emitted code is gated through the same canonical Set before return.
 ```
+
+
+## Entries before 2026-12-27
+
+Archived 2026-12-26; no code changed.
+
+```text
+ * 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/agents__intent-classifier.md; no code changed.
+ * ───────────────────────────────────────────────────────────────────────────
+ * 2026-12-14 UTC — crop scope read from observation_intent_master.applicable_crops, not from the card
+ *   table (audit 13 Dec, B1).
+```

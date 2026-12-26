@@ -3,8 +3,7 @@
  * OBSERVATION MAPPING CACHE — DB-backed SSOT for intent → observations
  * ═══════════════════════════════════════════════════════════════════════════
  * CHANGE LOG
- * 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/utils__observation-mapping-cache.md; no code changed.
- * ═══════════════════════════════════════════════════════════════════════════
+ * 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/utils__observation-mapping-cache.md
  */
 
 import { normalizeStageForDB } from './stage-normalizer.ts';

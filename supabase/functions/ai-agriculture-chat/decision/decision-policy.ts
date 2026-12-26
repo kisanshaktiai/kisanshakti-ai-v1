@@ -1,14 +1,5 @@
 // CHANGE LOG (newest first)
-// 2026-12-26 (2) — A decisive sign: when the top cause is matched on a sign that the graph marks as identifying it alone
-//   (hypothesis_conditions.is_discriminator), one sign is enough (setting allow_on_decisive_sign, on when absent).
-// 2026-12-26 — New. The single place that says when the Decision Brain may answer and when it must ask.
-//   Owner's design, steps 4 and 7: with enough evidence the brain goes on to the validated recommendation
-//   (ALLOW); without it the brain asks the farmer for the sign that separates the remaining causes (ASK).
-//   BLOCK stays with the safety, regulatory and rule gates that already exist.
-//   Every number is a setting in system_config (key `decision_policy`); the values below are only what the
-//   code uses when that row is absent. Nothing here names a crop, a sign, a cause or a language.
-//   Pure functions: no database, no model, no clock.
-
+// 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/decision__decision-policy.md
 import { getConfigJson } from '../utils/db-ssot/system-config-cache.ts';
 
 export interface DecisionPolicy {

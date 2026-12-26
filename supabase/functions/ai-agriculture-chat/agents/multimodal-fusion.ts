@@ -1,8 +1,6 @@
 // MULTI-MODAL FUSION ENGINE - KisanShakti AI
 // CHANGE LOG (newest first)
-// 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/agents__multimodal-fusion.md; no code changed.
-//   2026-12-04 12:30 UTC — estimateSoilMoisture returns null when 24-hour rain (or, for low rain, temperature) is not known; summarizeWeatherConditions no longer turns missing rain into 0.
-
+// 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/agents__multimodal-fusion.md
 import type {
   MultiModalInput,
   FusedIntelligence,

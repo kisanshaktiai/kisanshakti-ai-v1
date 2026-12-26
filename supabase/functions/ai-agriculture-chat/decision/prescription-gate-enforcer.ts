@@ -1,11 +1,7 @@
 // PRESCRIPTION GATE ENFORCER - Symbolic-Only Output Control
 //
 // CHANGE LOG (newest first)
-// 2026-12-22 UTC — Young-crop gate removed (was Gate 4), with its stage-name list, its table of day limits for
-//   12 crops and generateYoungCropMonitoringResponse. Same reason as decision/unified-decision-gate.ts: the values
-//   had no source and the gate discarded decisions the brain had reached. Stage and crop-age protection is each
-//   rule's own decision_rules.stage_applicable and crop_age_days window.
-
+// 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/decision__prescription-gate-enforcer.md
 export const PRESCRIPTION_GATE_VERSION = '1.3.0';
 
 // P1-1 FIX: Import canonical types from authority-types.ts

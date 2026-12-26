@@ -38,3 +38,21 @@ Moved out of the source file on 2026-12-23 08:15, word for word, so the deployed
  * utils/stage-normalizer.ts. Those lists now act as a last-resort fallback
  * only when the DB rows are missing for a given crop.
 ```
+
+
+## Entries before 2026-12-27
+
+Archived 2026-12-26; no code changed.
+
+```text
+ * 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/utils__stage-knowledge-cache.md; no code changed.
+ * 2026-12-14 — resolveCropStageName(): the crop's own name for a stage (an 'alias' row → the stage its
+ *   canonical_stage_id points to; any other row → its own name; no row → null). Read by
+ *   stage-normalizer.normalizeStageForDB so a stage is no longer renamed by one fixed map for every crop.
+ * 2026-12-12 — OPEN OPERATIONS + STAGE POINTERS (active only when system_config.stage_operation_policy.enabled
+ *   is true; a missing row keeps the previous behaviour): (1) request-scoped open operations
+ *   (enterOpenOperations / currentOpenOperations) so a rule that names an operation (sowing, harvest ...)
+ *   can match while that operation's window is open; (2) an 'alias' row is equivalent to the stage its
+ *   crop_stage_master.canonical_stage_id points to, without needing a crop_stage_graph edge.
+ * ═══════════════════════════════════════════════════════════════════════════
+```

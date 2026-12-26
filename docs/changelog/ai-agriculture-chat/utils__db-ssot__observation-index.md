@@ -32,3 +32,14 @@ Moved out of the source file on 2026-12-23 08:15, word for word, so the deployed
  * INVARIANT: DB is brain. This file never encodes agronomic classification.
  * It only mirrors DB rows verbatim (with case-normalised lookup keys).
 ```
+
+
+## Entries before 2026-12-27
+
+Archived 2026-12-26; no code changed.
+
+```text
+ * 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/utils__db-ssot__observation-index.md; no code changed.
+ * ───────────────────────────────────────────────────────────────────────────
+ * ═══════════════════════════════════════════════════════════════════════════
+```

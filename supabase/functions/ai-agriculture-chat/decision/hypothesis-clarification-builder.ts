@@ -1,35 +1,7 @@
 /**
  * ═══════════════════════════════════════════════════════════════════════════
  * CHANGE LOG (newest first)
- * 2026-12-26 UTC (2) — a "none of these" card (system_config clarification_none_option_<lang>) is added before the photo card when
- *   the farmer has already given at least one sign; loadSignLabels returns the database wording of given signs.
- * 2026-12-26 UTC — confirm_first_observations (signs to confirm are offered first) and denied_observations (never offered
- *   again, passed to the graph).
- * 2026-12-26 UTC — the applicability gate at the card surface reads the land's region for REGION rows (withLandRegion).
- * 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/decision__hypothesis-clarification-builder.md; no code changed.
- * ───────────────────────────────────────────────────────────────────────────
- * 2026-12-22 UTC — Plant-part gate (decision/plant-part-gate.ts): when system_config.plant_part_gate.enabled
- *   is true, a card whose observation_master.visible_plant_part does not exist on the crop at the current
- *   stage (crop_stage_plant_part) is not offered, logged [OBS_PLANT_PART_DROPPED] site=graph. Switch off,
- *   no part on the sign or an unclassified stage: unchanged.
- * 2026-12-20 UTC — The stage-scope test of a card is one exported function (observationStageScopeDrop) and
- *   readTunables is exported, so the observation-selector fallbacks apply the same test under the same
- *   system_config switch. No behaviour change here.
- * 2026-12-16 UTC — Land weather and soil (decision brain item 3): after the applicability gate, each cause's
- *   structured WEATHER / SOIL rows (decision/land-environment.ts) are checked against the land's own weather
- *   and soil. A rule_out row that fails with complete data drops the cause ([HYP_CLARIFICATION_ENV_RULED_OUT]);
- *   rank rows move a card's aggregate_score by the best shift among its causes (system_config
- *   hypothesis_environment_rank_weight / _cap, defaults 0.05 / 0.15). The land id (and only the land id) is
- *   passed to the resolver and the seed graph so they apply the same check. Rows in any other form are ignored,
- *   so nothing changes until sourced rows exist. ENV_RULED_OUT joins CONTRADICTION_PREFIXES.
- * 2026-12-16 UTC — extractObservationCodes is exported so the observation-selector fallbacks read a
- *   cause's sign codes exactly as this builder does. No behaviour change here.
- * 2026-12-11 09:30 UTC — STAGE SCOPE (off unless system_config.clarification_stage_scope
- *   is 1): a card whose observation_master.applies_to_stages names stages of this crop
- *   (crop_stage_master) and does not include the current stage is not offered; logs
- *   [OBS_STAGE_SCOPE_DROPPED]. Unknown stage, unknown crop or a scope that names no
- *   stage of this crop never drops a card. Kept off by default because the stage scope
- *   stored today is not yet checked against published sources.
+ * 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/decision__hypothesis-clarification-builder.md
  */
 
 import { loadIOMAllowed } from './iom-gate.ts';
