@@ -219,46 +219,18 @@ export async function buildHypothesisClarificationOptions(
     iomSeedCount = iomCodes.length;
   }
 
-  const seedCodes = Array.from(new Set([...groundedCodes, ...iomCodes]));
+  // 2026-12-27 — CARDS START FROM WHAT THE FARMER SAID. The seeds are the farmer's own signs. The intent's
+  // sign list (intent_observation_mapping) is used as seeds only when the farmer gave no sign, or when his
+  // signs lead to no cause at all. Before, both were always joined and the graph was read as if the farmer
+  // had seen every sign of the intent (live case 27 Dec, wheat: one stated sign, 39 seeds, 9 unrelated cards).
+  const unionSeedCodes = Array.from(new Set([...groundedCodes, ...iomCodes]));
+  let seedCodes = groundedCodes.length > 0 ? [...groundedCodes] : unionSeedCodes;
 
   console.log(
     `[IOM_WEIGHT] trace=${trace} grounded=${groundedCodes.length} iom=${iomSeedCount} ` +
-      `union=${seedCodes.length} dropped=0`,
+      `union=${unionSeedCodes.length} seeds=${seedCodes.length} dropped=0`,
   );
-  if (seedCodes.length < groundedCodes.length) {
-    console.error(
-      `[IOM_OBS_SUPPRESSION] trace=${trace} grounded=${groundedCodes.length} ` +
-        `post_gate=${seedCodes.length} — grounded observations must never be removed`,
-    );
-  }
 
-
-  const seedResolved = await resolveObservationSymbols(input.supabase, seedCodes);
-  const graphSeeds = seedResolved
-    .map((r) => r.canonical_observation_code)
-    .filter((x): x is string => !!x);
-
-  if (graphSeeds.length === 0) {
-    console.warn(`[HYP_CLARIFICATION] trace=${trace} graph_gap=NO_DISCOVERY_SEEDS intent=${input.intent_code ?? '?'} crop=${crop || '?'}`);
-    return { options: [], source: 'hypothesis_graph', graph_gap: 'NO_DISCOVERY_SEEDS', candidate_hypotheses: 0 };
-  }
-
-  const resolver = await resolveHypothesesFromObservations({
-    supabase: input.supabase,
-    observations: graphSeeds,
-    crop_context: { crop_code: crop || null, crop_group: crop || null, growth_stage: stage, das: typeof das === 'number' ? das : null },
-    predicted_stage_confidence: predictedStageConfidence,
-    trace_id: trace,
-    ...(envGraphContext ? { canonical_context: envGraphContext } : {}),
-    ...(Array.isArray(input.denied_observations) && input.denied_observations.length > 0
-      ? { denied_observations: input.denied_observations } : {}),
-  });
-
-  // Patch C — union matched + nearest hypotheses so competing lineage survives.
-  const matchedIds = resolver.hypotheses.map((h) => h.hypothesis_id);
-  // DEFECT C (2026-08-01) — the "nearest" pool exists to recover hypotheses
-  // eliminated for INCOMPLETE EVIDENCE only. Candidates eliminated by a
-  // DB-backed contradiction must never be resurrected into farmer cards.
   const CONTRADICTION_PREFIXES = [
     'APPLICABILITY_MISMATCH',
     'IMPOSSIBLE_CROP',
@@ -267,19 +239,57 @@ export async function buildHypothesisClarificationOptions(
     'RULE_SCOPE_INCOHERENT',
     'ENV_RULED_OUT',
   ];
-  const _nearestAll = resolver.nearest_hypotheses;
-  const _nearestKept = _nearestAll.filter((h) => {
-    const reason = String((h as any).eliminated_reason ?? '').toUpperCase();
-    if (!reason) return true;
-    return !CONTRADICTION_PREFIXES.some((p) => reason.startsWith(p));
-  });
+  const discoverCauses = async (codes: string[]) => {
+    const resolved = await resolveObservationSymbols(input.supabase, codes);
+    const seeds = resolved
+      .map((r) => r.canonical_observation_code)
+      .filter((x): x is string => !!x);
+    if (seeds.length === 0) return { seeds, matchedIds: [] as string[], nearestIds: [] as string[], nearestIn: 0, nearestOut: 0 };
+    const res = await resolveHypothesesFromObservations({
+      supabase: input.supabase,
+      observations: seeds,
+      crop_context: { crop_code: crop || null, crop_group: crop || null, growth_stage: stage, das: typeof das === 'number' ? das : null },
+      predicted_stage_confidence: predictedStageConfidence,
+      trace_id: trace,
+      ...(envGraphContext ? { canonical_context: envGraphContext } : {}),
+      ...(Array.isArray(input.denied_observations) && input.denied_observations.length > 0
+        ? { denied_observations: input.denied_observations } : {}),
+    });
+    const nearestAll = res.nearest_hypotheses;
+    const nearestKept = nearestAll.filter((h) => {
+      const reason = String((h as any).eliminated_reason ?? '').toUpperCase();
+      if (!reason) return true;
+      return !CONTRADICTION_PREFIXES.some((p) => reason.startsWith(p));
+    });
+    return {
+      seeds,
+      matchedIds: res.hypotheses.map((h) => h.hypothesis_id),
+      nearestIds: nearestKept.map((h) => h.hypothesis_id).slice(0, tun.nearest_expansion),
+      nearestIn: nearestAll.length, nearestOut: nearestKept.length,
+    };
+  };
+  let found = await discoverCauses(seedCodes);
+  if (found.matchedIds.length + found.nearestIds.length === 0 && seedCodes.length < unionSeedCodes.length) {
+    console.log(
+      `[HYP_CLARIFICATION_SEEDS] trace=${trace} stated_signs=${groundedCodes.length} lead_to_no_cause ` +
+      `→ intent sign list used as seeds (${unionSeedCodes.length})`,
+    );
+    seedCodes = unionSeedCodes;
+    found = await discoverCauses(seedCodes);
+  }
+  const graphSeeds = found.seeds;
+
+  if (graphSeeds.length === 0) {
+    console.warn(`[HYP_CLARIFICATION] trace=${trace} graph_gap=NO_DISCOVERY_SEEDS intent=${input.intent_code ?? '?'} crop=${crop || '?'}`);
+    return { options: [], source: 'hypothesis_graph', graph_gap: 'NO_DISCOVERY_SEEDS', candidate_hypotheses: 0 };
+  }
+
+  const matchedIds = found.matchedIds;
   console.log(
-    `[HYP_CLARIFICATION_NEAREST_FILTER] trace=${trace} nearest_in=${_nearestAll.length} ` +
-    `nearest_out=${_nearestKept.length} dropped_contradictions=${_nearestAll.length - _nearestKept.length}`,
+    `[HYP_CLARIFICATION_NEAREST_FILTER] trace=${trace} nearest_in=${found.nearestIn} ` +
+    `nearest_out=${found.nearestOut} dropped_contradictions=${found.nearestIn - found.nearestOut}`,
   );
-  const nearestIds = _nearestKept
-    .map((h) => h.hypothesis_id)
-    .slice(0, tun.nearest_expansion);
+  const nearestIds = found.nearestIds;
   let hypothesisIds = Array.from(new Set([...matchedIds, ...nearestIds]));
 
   // When confirmed evidence is absent AND the observation→hypothesis resolver

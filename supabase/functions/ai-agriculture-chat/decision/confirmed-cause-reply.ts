@@ -1,5 +1,8 @@
 /**
  * CHANGE LOG (newest first)
+ * 2026-12-27 UTC — buildNoCauseFoundReply: the honest reply when the farmer's signs lead to no cause the graph
+ *   holds for this crop, stage and region and nothing more can be asked. Sentence from system_config
+ *   no_cause_found_reply_<lang> (fallback _en), placeholders {signs} {crop}; sign wording from the database.
  * 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/decision__confirmed-cause-reply.md
  */
 
@@ -89,6 +92,43 @@ export async function buildConfirmedCauseNoAdviceReply(
     return { text, lang_used: langUsed, hypothesis_id: hypothesisId, cause_name: causeName };
   } catch (e) {
     console.warn(`[CONFIRMED_CAUSE_REPLY] trace=${trace} failed → not applied: ${e instanceof Error ? e.message : String(e)}`);
+    return null;
+  }
+}
+
+export interface NoCauseFoundReply { text: string; lang_used: string }
+
+/**
+ * NO CAUSE FOUND reply. Never throws: no sentence in the database for the language or for English → null, and the
+ * caller keeps its previous behaviour. No cause is named and no advice is given.
+ */
+export async function buildNoCauseFoundReply(input: {
+  supabase: any; signLabels: ReadonlyArray<string>; cropCode: string | null | undefined;
+  language: string | null | undefined; traceId?: string | null; templates?: Record<string, string>;
+}): Promise<NoCauseFoundReply | null> {
+  const trace = input.traceId ?? 'n/a';
+  try {
+    const lang = lower(input.language).split('-')[0] || 'en';
+    const read = (l: string): string => {
+      const key = `no_cause_found_reply_${l}`;
+      const raw = input.templates ? input.templates[key] : getConfigRaw<string>(key, '');
+      return typeof raw === 'string' ? raw.trim() : '';
+    };
+    let langUsed = lang;
+    let template = read(lang);
+    if (!template && lang !== 'en') { template = read('en'); langUsed = 'en'; }
+    if (!template) {
+      console.warn(`[NO_CAUSE_REPLY] trace=${trace} no no_cause_found_reply text for lang=${lang} or en → not applied`);
+      return null;
+    }
+    const labels = Array.from(new Set((input.signLabels ?? []).map((x) => String(x ?? '').trim()).filter(Boolean)));
+    if (labels.length === 0) return null;
+    const cropCode = lower(input.cropCode);
+    const crop = cropCode ? getCropDisplayName(cropCode, langUsed) : '';
+    const text = template.split('{signs}').join(labels.join(', ')).split('{crop}').join(crop || cropCode).trim();
+    return text ? { text, lang_used: langUsed } : null;
+  } catch (e) {
+    console.warn(`[NO_CAUSE_REPLY] trace=${trace} failed → not applied: ${e instanceof Error ? e.message : String(e)}`);
     return null;
   }
 }

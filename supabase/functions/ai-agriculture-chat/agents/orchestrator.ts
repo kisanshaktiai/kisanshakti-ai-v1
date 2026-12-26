@@ -4,7 +4,9 @@
 //   answered on its own signs: when the decision point says ALLOW, or ASK with no card left, the stated signs go to the
 //   confirmed-evidence path a card pick uses (before, every typed question ended in cards and the stated signs were lost).
 //   (3) The turn's confirmed signs are reset per request and set on the card-pick path. (4) One treatment per confirmed
-//   cause: the cause's other treatment rules are not listed again as secondary findings.
+//   cause: the cause's other treatment rules are not listed again as secondary findings. (5) No cause found: an honest
+//   reply from system_config instead of a general line; no second round of cards after "none of these" when no cause
+//   survives; the typed-turn card builder gets the land id so region and weather gates apply to cards.
 // 2026-12-26 (3) — Type contract only: the request options now declare `progressChannel`, the working-steps
 //   channel id the app sends (utils/working-steps.ts), so the sender construction type-checks. No behaviour change.
 // 2026-12-26 (2) — The follow-up question first says which signs were understood (clarification_ack_intro_<lang>); a "none of
@@ -1078,6 +1080,59 @@ export class AIAgentOrchestrator {
    * row `clarification_ack_intro_<lang>` with the marker {signs}; without that row, or when the given signs have no
    * wording in the database, the general intro is used as before. No words are written in code.
    */
+  /**
+   * 2026-12-27 — the reply for "no cause found" (decision/confirmed-cause-reply.ts, sentence from system_config).
+   * Returns null when the database holds no sentence; the caller then keeps its previous behaviour.
+   */
+  private async noCauseFoundResponse(a: {
+    signCodes: ReadonlyArray<string>; cropCode: string | null | undefined; language: string;
+    sessionId: string; farmerId: string; traceId: string; startTime: number; agentsUsed: string[];
+    dataAudit?: unknown; sessionStateUpdate?: Record<string, unknown>; lockedCropContext?: unknown;
+  }): Promise<any | null> {
+    try {
+      const { buildNoCauseFoundReply } = await import('../decision/confirmed-cause-reply.ts');
+      const codes = Array.from(new Set(a.signCodes.map((c) => canonicalObsCode(String(c ?? '').trim())).filter(Boolean)));
+      const labels = await _loadSignLabels(this.supabase, codes, a.language);
+      const reply = await buildNoCauseFoundReply({
+        supabase: this.supabase, signLabels: labels, cropCode: a.cropCode, language: a.language, traceId: a.traceId,
+      });
+      if (!reply) return null;
+      const stateUpdate = a.sessionStateUpdate ?? {
+        decision_state: 'decision_in_progress', pending_options: 0, pending_action: false,
+        last_action_source: 'NO_CAUSE_FOUND', session_ssot: (this as any)._sessionSSOT ?? null,
+      };
+      a.agentsUsed.push('NO_CAUSE_FOUND');
+      console.log(`[NO_CAUSE_FOUND] trace=${a.traceId} signs=[${codes.join(',')}] crop=${a.cropCode ?? 'n/a'} lang=${reply.lang_used}`);
+      return {
+        type: 'DECISION_PROVIDED',
+        session_id: a.sessionId,
+        session_state_update: stateUpdate as any,
+        communication: {
+          message_id: crypto.randomUUID(), decision_id: `no_cause_${Date.now()}`, session_id: a.sessionId, farmer_id: a.farmerId,
+          language: a.language, format: 'RICH_TEXT', tone: 'FRIENDLY', created_at: new Date().toISOString(),
+          main_message: { full_text: { [a.language]: reply.text, en: reply.text } },
+          quick_actions: [],
+          metadata: { word_count: reply.text.split(/\s+/).length, reading_time_seconds: 10, confidence_score: 0, source: 'NO_CAUSE_FOUND' },
+        } as any,
+        decision_output: {
+          decision_id: `no_cause_${Date.now()}`, session_id: a.sessionId, status: 'INFORMATION_PROVIDED', decision_brain_source: true,
+          actions_returned: [], graph_gap: 'NO_CAUSE_FOUND', confirmed_observations: codes,
+        } as any,
+        ...(a.dataAudit ? { dataAudit: a.dataAudit } : {}),
+        metadata: {
+          confidence: 0, real_observations: codes, safety_status: 'SAFE', rules_applied: 0,
+          processing_time_ms: Date.now() - a.startTime, agents_used: [...a.agentsUsed], trace_id: a.traceId,
+          pendingClarificationOptions: undefined, pendingClarificationScope: undefined,
+          ...(a.lockedCropContext ? { lockedCropContext: a.lockedCropContext } : {}),
+          session_state_update: stateUpdate,
+        },
+      } as any;
+    } catch (e) {
+      console.warn(`[NO_CAUSE_FOUND] non-fatal: ${e instanceof Error ? e.message : String(e)}`);
+      return null;
+    }
+  }
+
   private async clarificationIntroWithAck(
     language: string,
     farmerMessage: string,
@@ -2959,8 +3014,13 @@ export class AIAgentOrchestrator {
 
           // 2026-12-26 — ask again not only when no cause survives, but whenever the decision point says the
           // evidence is not yet enough (top cause below the confidence setting, or a second cause too close).
+          // 2026-12-27 — the farmer answered "none of these" and still no cause survives: nothing is asked again;
+          // the turn ends with the honest no-cause reply further down.
+          const _noCauseAfterNone =
+            (this as any).__noneOfThesePicked === true && optionGraphResolution.hypotheses.length === 0;
           if (
             !_roundBudgetExhausted &&
+            !_noCauseAfterNone &&
             optionEvidence.real_symptom_count > 0 &&
             (optionGraphResolution.hypotheses.length === 0 || _pickDecision.outcome === 'ASK')
           ) {
@@ -3868,6 +3928,18 @@ export class AIAgentOrchestrator {
             } catch (ccErr) {
               console.warn(`[CONFIRMED_CAUSE_NO_ADVICE] non-fatal: ${(ccErr as Error)?.message ?? ccErr}`);
             }
+          }
+
+          // 2026-12-27 — NO CAUSE FOUND. The farmer's signs lead to no cause the graph holds for this crop, stage
+          // and region, and nothing more can be asked. The brain says so in the farmer's language and asks for a
+          // photo or a field visit; it does not guess (live case 27 Dec: the turn ended in a general line).
+          if (optionGraphResolution.hypotheses.length === 0 && optionEvidence.real_symptom_count > 0) {
+            const _ncReply = await this.noCauseFoundResponse({
+              signCodes: optionConfirmed, cropCode: cropCodeForRules, language: String(options.language || 'en'),
+              sessionId, farmerId, traceId, startTime, agentsUsed, dataAudit: dataAuditNoRules,
+              sessionStateUpdate: sessionStateUpdateNoRules, lockedCropContext: finalLockedCropContextNoRules,
+            });
+            if (_ncReply) return _ncReply;
           }
 
           agentsUsed.push('GRAPH_NEEDS_MORE_EVIDENCE');
@@ -5678,7 +5750,12 @@ export class AIAgentOrchestrator {
                 ?? null;
               const _askCards = await buildHypothesisClarificationOptions({
                 cultivation_method: _lane,
-                canonical_context: { crop_code: _cropNow, growth_stage: _stageNow, cultivation_method: _lane },
+                // 2026-12-27 — with the land id, so a cause ruled out by region or weather gives no card.
+                canonical_context: {
+                  crop_code: _cropNow, growth_stage: _stageNow, cultivation_method: _lane,
+                  ...((options.landId ?? (landContext as any)?.land_id ?? (landContext as any)?.id)
+                    ? { land_id: (options.landId ?? (landContext as any)?.land_id ?? (landContext as any)?.id) } : {}),
+                },
                 supabase: this.supabase,
                 intent_code: intentCode,
                 crop_code: _cropNow,
@@ -5747,6 +5824,17 @@ export class AIAgentOrchestrator {
                 } as any;
               }
               console.log(`   ⚖️ [BRAIN_DECISION_ASK] trace=${traceId} no card separates the remaining causes → continuing with the evidence in hand`);
+              if (!_typedDecision.top_hypothesis_id) {
+                const _ncTyped = await this.noCauseFoundResponse({
+                  signCodes: _turnEvidence, cropCode: _cropNow, language: String(options.language || 'en'),
+                  sessionId, farmerId, traceId, startTime, agentsUsed,
+                });
+                if (_ncTyped) {
+                  (this as any)._lastConfirmedObservationCodes = [..._turnEvidence];
+                  (this as any)._lastRealObservations = [..._turnEvidence];
+                  return _ncTyped;
+                }
+              }
             }
             // 2026-12-27 — A TYPED QUESTION IS ANSWERED ON ITS OWN SIGNS. Reached when the decision is ALLOW, or ASK
             // with nothing left to ask. Before, the turn went on into the older flow, which shows cards for every
