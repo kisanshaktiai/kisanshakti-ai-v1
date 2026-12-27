@@ -96,6 +96,8 @@ interface ClarificationTunables {
   render_max: number;
   /** 1 = apply observation_master.applies_to_stages to cards; 0 (default) = do not. */
   stage_scope: number;
+  /** 2026-12-27 — weight of "this sign separates the possible causes" in the card order; 0 (no row) = not used. */
+  separation_bonus: number;
 }
 
 export async function readTunables(supabase: any, renderMaxFromCaller: number): Promise<ClarificationTunables> {
@@ -106,6 +108,7 @@ export async function readTunables(supabase: any, renderMaxFromCaller: number): 
     collect_max: 12,
     render_max: renderMaxFromCaller,
     stage_scope: 0,
+    separation_bonus: 0,
   };
   try {
     // P3a hotfix (2026-07-22): system_config columns are `config_key`/`config_value`,
@@ -119,6 +122,7 @@ export async function readTunables(supabase: any, renderMaxFromCaller: number): 
         'clarification_collect_max',
         'clarification_render_max',
         'clarification_stage_scope',
+        'clarification_separation_bonus',
       ]);
     for (const row of data ?? []) {
       const raw = typeof row.config_value === 'object' && row.config_value !== null
@@ -132,6 +136,7 @@ export async function readTunables(supabase: any, renderMaxFromCaller: number): 
       else if (row.config_key === 'clarification_collect_max') defaults.collect_max = Math.max(1, Math.floor(v));
       else if (row.config_key === 'clarification_render_max') defaults.render_max = Math.max(1, Math.floor(v));
       else if (row.config_key === 'clarification_stage_scope') defaults.stage_scope = v >= 1 ? 1 : 0;
+      else if (row.config_key === 'clarification_separation_bonus') defaults.separation_bonus = Math.max(0, v);
     }
   } catch (e) {
     console.warn(`[HYP_CLARIFICATION] tunable load failed, using defaults: ${e instanceof Error ? e.message : String(e)}`);
@@ -224,7 +229,7 @@ export async function buildHypothesisClarificationOptions(
   // signs lead to no cause at all. Before, both were always joined and the graph was read as if the farmer
   // had seen every sign of the intent (live case 27 Dec, wheat: one stated sign, 39 seeds, 9 unrelated cards).
   const unionSeedCodes = Array.from(new Set([...groundedCodes, ...iomCodes]));
-  let seedCodes = groundedCodes.length > 0 ? [...groundedCodes] : unionSeedCodes;
+  const seedCodes = groundedCodes.length > 0 ? [...groundedCodes] : unionSeedCodes;
 
   console.log(
     `[IOM_WEIGHT] trace=${trace} grounded=${groundedCodes.length} iom=${iomSeedCount} ` +
@@ -268,14 +273,13 @@ export async function buildHypothesisClarificationOptions(
       nearestIn: nearestAll.length, nearestOut: nearestKept.length,
     };
   };
-  let found = await discoverCauses(seedCodes);
-  if (found.matchedIds.length + found.nearestIds.length === 0 && seedCodes.length < unionSeedCodes.length) {
-    console.log(
-      `[HYP_CLARIFICATION_SEEDS] trace=${trace} stated_signs=${groundedCodes.length} lead_to_no_cause ` +
-      `→ intent sign list used as seeds (${unionSeedCodes.length})`,
-    );
-    seedCodes = unionSeedCodes;
-    found = await discoverCauses(seedCodes);
+  const found = await discoverCauses(seedCodes);
+  // 2026-12-27 (2) — the farmer's own signs lead to no cause for this crop, stage and region: no card is built.
+  // The intent's sign list is NOT used to look for other causes here; it produced a long list of unrelated
+  // cards and repeated rounds (live case 27 Dec, wheat). The caller answers with the "no cause found" reply.
+  if (groundedCodes.length > 0 && found.matchedIds.length + found.nearestIds.length === 0) {
+    console.log(`[HYP_CLARIFICATION] trace=${trace} graph_gap=NO_CAUSE_FOR_STATED_SIGNS stated_signs=${groundedCodes.length} → no card`);
+    return { options: [], source: 'hypothesis_graph', graph_gap: 'NO_CAUSE_FOR_STATED_SIGNS', candidate_hypotheses: 0 };
   }
   const graphSeeds = found.seeds;
 
@@ -507,6 +511,12 @@ export async function buildHypothesisClarificationOptions(
       (b.is_discriminator ? tun.discriminator_bonus : 0) +
       (b.is_required ? tun.required_bonus : 0) +
       (envShifts.length > 0 ? Math.max(...envShifts) : 0);
+    // 2026-12-27 — BEST QUESTION FIRST. A sign that about half of the possible causes have separates them best; a
+    // sign that every possible cause has separates nothing. Value 0..1 from the graph links, times the setting.
+    if (tun.separation_bonus > 0 && hypothesisIds.length > 1) {
+      const k = Array.from(b.hypothesis_ids).filter((h) => hypothesisIds.includes(h)).length;
+      b.aggregate_score += tun.separation_bonus * (1 - Math.abs((2 * k) / hypothesisIds.length - 1));
+    }
   }
 
   const edgesPreDedup = optionEdges.length;
@@ -645,7 +655,8 @@ export async function buildHypothesisClarificationOptions(
 
 
   // Pass 1: one per uncovered hypothesis, in rank order.
-  for (let i = 0; i < remaining.length && options.length < Math.max(renderMax, hypothesisIds.length); ) {
+  // 2026-12-27 — never more cards than clarification_render_max (before: one card per cause even past the limit).
+  for (let i = 0; i < remaining.length && options.length < renderMax; ) {
     const b = remaining[i];
     const primary = hypothesisFor(b);
     if (emittedHypotheses.has(primary)) { i++; continue; }
@@ -655,7 +666,7 @@ export async function buildHypothesisClarificationOptions(
     } else {
       remaining.splice(i, 1);
     }
-    if (options.length >= renderMax && emittedHypotheses.size >= hypothesisIds.length) break;
+    if (options.length >= renderMax) break;
   }
   // Pass 2: fill remaining renderMax slots from top of the ranked list.
   for (const b of remaining) {

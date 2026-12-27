@@ -1,5 +1,18 @@
 /**
  * CHANGE LOG (audit trail — newest first, keep entries short)
+ * 2026-12-27 UTC (2) — (a) STAGE rows: a cause with more than one STAGE row was judged by the first failing row,
+ *   so a non-required row placed before a required row hid the required one (live data: a wheat cause that needs
+ *   flowering stayed alive at seedling and tillering and was removed only at jointing). Every row is now checked and
+ *   a failed required row decides. (b) A failed DAS_RANGE row marked is_required removes the cause when
+ *   system_config hypothesis_required_das_gate is 1 (crop age comes from the sowing date); with no row it only lowers
+ *   the cause, as before.
+ * 2026-12-27 UTC — (1) ABSENT SIGNS COUNT. A sign of a cause that the farmer said is not there lowers that cause by
+ *   system_config hypothesis_score_weights.denied × (weight of its denied signs ÷ weight of all its signs). With no
+ *   `denied` value the score is as before. (2) DECISIVE-SIGN GUARD, system_config `decisive_sign_guard`
+ *   {shared_sign_not_decisive, all_decisive_min_signs}: a matched sign marked is_discriminator does not count as
+ *   decisive when another surviving cause of the same evaluation also has that sign, or when every sign of the cause
+ *   (at least all_decisive_min_signs of them) is marked is_discriminator — a marking on every sign separates nothing.
+ *   With no row the marking is used as before. Graph facts only; no agronomic value is read or changed.
  * 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/decision__hypothesis-graph-evaluator.md
  */
 // HYPOTHESIS GRAPH EVALUATOR — v1.0 (Step 8, graph-first)
@@ -418,6 +431,18 @@ async function evaluateHypothesisGraphUncached(
   const scoreWeightRequired = _weightOf('required', 0.6);
   const scoreWeightSupporting = _weightOf('supporting', 0.3);
   const scoreWeightNegative = _weightOf('negative', 0.1);
+  // 2026-12-27 (2) — 1 = a failed required DAS_RANGE row removes the cause; no row = it only lowers it.
+  const requiredDasGate = Number(getConfigNumber('hypothesis_required_das_gate', 0)) >= 1;
+  // 2026-12-27 — weight of the farmer's "not there" answers; 0 (no row value) keeps the earlier score.
+  const scoreWeightDenied = _weightOf('denied', 0);
+  // 2026-12-27 — guard on the is_discriminator marking (see change log). No row: marking used as stored.
+  const _decisiveGuardRow = getConfigJson<Record<string, unknown>>('decisive_sign_guard', {});
+  const guardSharedSign = (_decisiveGuardRow as any)?.shared_sign_not_decisive === true;
+  const _guardMin = Number((_decisiveGuardRow as any)?.all_decisive_min_signs);
+  const guardAllDecisiveMinSigns = Number.isFinite(_guardMin) && _guardMin >= 1 ? Math.floor(_guardMin) : 0;
+  /** hypothesis_id → the match keys of its expected-present signs (for the shared-sign check after the loop). */
+  const _signKeysByCause = new Map<string, Set<string>>();
+  const _allDecisiveCauses = new Set<string>();
   // 2026-12-26 — signs the farmer said are not present, in the same normal form as the observed set.
   const deniedSet = (input.denied_observation_codes && input.denied_observation_codes.length > 0)
     ? await normalizeObservationSet(input.denied_observation_codes, input.supabase)
@@ -562,8 +587,12 @@ async function evaluateHypothesisGraphUncached(
         `is_required=false → soft penalty, not eliminated`,
       );
     }
-    if (_biologicallyImpossible) {
-      const reason = `REQUIRED_STAGE_FAILED(BIOLOGICALLY_IMPOSSIBLE:${stagePassRaw.reason})`;
+    // 2026-12-27 (2) — a failed required crop-age row removes the cause when the setting is on.
+    const _requiredDasFailed = requiredDasGate && !dasPass.pass && dasPass.required_fail;
+    if (_biologicallyImpossible || _requiredDasFailed) {
+      const reason = _biologicallyImpossible
+        ? `REQUIRED_STAGE_FAILED(BIOLOGICALLY_IMPOSSIBLE:${stagePassRaw.reason})`
+        : `REQUIRED_DAS_FAILED(${dasPass.reason})`;
       console.warn(
         `[HYP_BIOLOGICAL_GATE] eliminated hypothesis=${hid} ` +
           `reason=stage_impossible expected=[${expectedStages.join('|')}] got=${currentStage} ` +
@@ -712,7 +741,20 @@ async function evaluateHypothesisGraphUncached(
       const envShift = Math.max(-envRankCap, Math.min(envRankCap, envRankWeight * (envResult.passed - envResult.failed)));
       confidence += envShift;
     }
+    // 2026-12-27 — signs of this cause the farmer said are not there lower it, by their share of the cause's sign weight.
+    if (deniedSet && scoreWeightDenied > 0 && buckets.positive_weight_total > 0) {
+      let deniedWeight = 0;
+      for (const [k, w] of buckets.positive_weight_by_key) {
+        if (deniedSet.keys.has(k) && !observed.keys.has(k)) deniedWeight += w;
+      }
+      if (deniedWeight > 0) confidence -= scoreWeightDenied * (deniedWeight / buckets.positive_weight_total);
+    }
     confidence = Math.max(0, Math.min(1, confidence));
+    _signKeysByCause.set(String(hid), new Set(buckets.positive_weight_by_key.keys()));
+    if (
+      guardAllDecisiveMinSigns > 0 && buckets.positive_weight_by_key.size >= guardAllDecisiveMinSigns &&
+      buckets.decisive_keys.size === buckets.positive_weight_by_key.size
+    ) _allDecisiveCauses.add(String(hid));
 
     const candidate: GraphHypothesisCandidate = {
       hypothesis_id: hid,
@@ -776,6 +818,27 @@ async function evaluateHypothesisGraphUncached(
 
     if (candidate.eliminated) eliminated.push(candidate);
     else candidates.push(candidate);
+  }
+
+  // 2026-12-27 — DECISIVE-SIGN GUARD (settings above). Runs once all surviving causes are known.
+  if (guardSharedSign || _allDecisiveCauses.size > 0) {
+    for (const c of candidates) {
+      const before = Array.isArray(c.decisive_matches) ? c.decisive_matches : [];
+      if (before.length === 0) continue;
+      let kept = before;
+      if (_allDecisiveCauses.has(String(c.hypothesis_id))) kept = [];
+      else if (guardSharedSign) {
+        kept = before.filter((code) => {
+          const key = normalizeObservationCode(code)?.matchKey;
+          if (!key) return true;
+          return !candidates.some((o) => o !== c && _signKeysByCause.get(String(o.hypothesis_id))?.has(key));
+        });
+      }
+      if (kept.length !== before.length) {
+        console.log(`[DECISIVE_SIGN_GUARD] trace=${trace} cause=${c.hypothesis_id} marked=[${before.join(',')}] counted=[${kept.join(',')}]`);
+        c.decisive_matches = kept;
+      }
+    }
   }
 
   // ── RULE/STAGE COHERENCE INVARIANT (2026-07-27) ─────────────────────────
@@ -1190,6 +1253,10 @@ interface Buckets {
 
   positive_weight_total: number;
   positive_weight_matched: number;
+  /** 2026-12-27 — match key → weight of each expected-present sign of the cause. */
+  positive_weight_by_key: Map<string, number>;
+  /** 2026-12-27 — match keys of the expected-present signs marked is_discriminator. */
+  decisive_keys: Set<string>;
 }
 
 function bucketizeConditions(conds: ConditionRow[], observed: ObservationSet, conditionCanonical: CanonicalCodeMap): Buckets {
@@ -1205,6 +1272,8 @@ function bucketizeConditions(conds: ConditionRow[], observed: ObservationSet, co
     decisive_matches: [],
     positive_weight_total: 0,
     positive_weight_matched: 0,
+    positive_weight_by_key: new Map(),
+    decisive_keys: new Set(),
   };
 
   for (const c of conds) {
@@ -1224,6 +1293,8 @@ function bucketizeConditions(conds: ConditionRow[], observed: ObservationSet, co
         if (c.is_required) b.requiredCodes.add(key);
         else b.supportingCodes.add(key);
         b.positive_weight_total += w;
+        b.positive_weight_by_key.set(key, (b.positive_weight_by_key.get(key) ?? 0) + w);
+        if ((c as any).is_discriminator === true) b.decisive_keys.add(key);
         if (observed.keys.has(key)) {
           if (!b.positive_matches.includes(displayCode)) b.positive_matches.push(displayCode);
           if ((c as any).is_discriminator === true && !b.decisive_matches.includes(displayCode)) b.decisive_matches.push(displayCode);
@@ -1253,8 +1324,8 @@ function checkStageCondition(
   if (rows.length === 0) return { pass: true, reason: 'NO_STAGE_COND', required_fail: false };
   if (!stage) return { pass: true, reason: 'STAGE_UNKNOWN', required_fail: false }; // don't eliminate without ground truth
   const s = normalizeStageForDB(String(stage), crop).toLowerCase();
-  let requiredFail = false;
-  let failReason = '';
+  // 2026-12-27 (2) — every STAGE row is checked; a failed required row decides, whatever the row order.
+  let softFail: string | null = null;
   for (const r of rows) {
     const allowed = extractStages(r.value_json);
     if (allowed.length === 0) continue;
@@ -1264,17 +1335,18 @@ function checkStageCondition(
       compatibility.exact ||
       (r.is_required === true ? false : compatibility.family);
     if (!ok) {
-      failReason = `expected=[${allowed.join('|')}] got=${s}`;
+      let failReason = `expected=[${allowed.join('|')}] got=${s}`;
       // FIX (2026-07-08): Honor DB SSOT — is_required=true STAGE mismatch
       // is a HARD elimination, not a soft penalty. See hypothesis_conditions.
       if (r.is_required === true) {
         if (compatibility.family) failReason += ' match=adjacent_only';
         return { pass: false, reason: failReason, required_fail: true };
       }
-      // soft fail (is_required=false) — keep prior behavior (penalty later)
-      return { pass: false, reason: failReason, required_fail: false };
+      // soft fail (is_required=false) — penalty later, unless a required row also fails
+      if (softFail === null) softFail = failReason;
     }
   }
+  if (softFail !== null) return { pass: false, reason: softFail, required_fail: false };
   return { pass: true, reason: 'STAGE_OK', required_fail: false };
 }
 

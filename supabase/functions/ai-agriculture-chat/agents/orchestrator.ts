@@ -6,7 +6,9 @@
 //   (3) The turn's confirmed signs are reset per request and set on the card-pick path. (4) One treatment per confirmed
 //   cause: the cause's other treatment rules are not listed again as secondary findings. (5) No cause found: an honest
 //   reply from system_config instead of a general line; no second round of cards after "none of these" when no cause
-//   survives; the typed-turn card builder gets the land id so region and weather gates apply to cards.
+//   survives; the typed-turn card builder gets the land id so region and weather gates apply to cards. (6) The no-cause
+//   reply goes out as a brain question with the photo card only. (7) When the understanding step has only "may mean"
+//   signs, the farmer is asked exactly those.
 // 2026-12-26 (3) — Type contract only: the request options now declare `progressChannel`, the working-steps
 //   channel id the app sends (utils/working-steps.ts), so the sender construction type-checks. No behaviour change.
 // 2026-12-26 (2) — The follow-up question first says which signs were understood (clarification_ack_intro_<lang>); a "none of
@@ -652,7 +654,7 @@ import {
   assertClarificationContract,
   canonicalizeObservationKey,
 } from '../runtime/clarification-contract.ts';
-import { buildHypothesisClarificationOptions, loadSignLabels as _loadSignLabels } from '../decision/hypothesis-clarification-builder.ts';
+import { buildHypothesisClarificationOptions, loadSignLabels as _loadSignLabels, buildPhotoOption as _buildPhotoOption, buildNoneOption as _buildNoneOption } from '../decision/hypothesis-clarification-builder.ts';
 import { resolveHypothesesFromObservations } from '../decision/observation-hypothesis-resolver.ts';
 import { canonicalObsCode, canonicalIntentCode, canonicalCropCode, canonicalSymbolCode } from '../utils/canonical-code.ts';
 import { logDebug } from '../utils/log.ts';
@@ -1097,34 +1099,45 @@ export class AIAgentOrchestrator {
         supabase: this.supabase, signLabels: labels, cropCode: a.cropCode, language: a.language, traceId: a.traceId,
       });
       if (!reply) return null;
-      const stateUpdate = a.sessionStateUpdate ?? {
-        decision_state: 'decision_in_progress', pending_options: 0, pending_action: false,
-        last_action_source: 'NO_CAUSE_FOUND', session_ssot: (this as any)._sessionSSOT ?? null,
+      // The reply goes out in the same shape as a brain question (the shape the app is proven to show as text
+      // with cards), with one card only: send a photo. No sign card, so nothing is asked again.
+      const langKey = String(a.language || 'en').toLowerCase().split('-')[0];
+      const photo = await _buildPhotoOption(this.supabase, langKey);
+      if (!photo) return null;
+      const photoCard = {
+        label: photo.label, value: photo.value, observation_key: photo.observation_key, observation_id: photo.observation_id,
+        observation_code: photo.observation_code, hypothesis_id: photo.hypothesis_id,
+        hypothesis_condition_id: photo.hypothesis_condition_id, graph_version: 'hypothesis_graph_v1', source: 'hypothesis_graph',
       };
       a.agentsUsed.push('NO_CAUSE_FOUND');
       console.log(`[NO_CAUSE_FOUND] trace=${a.traceId} signs=[${codes.join(',')}] crop=${a.cropCode ?? 'n/a'} lang=${reply.lang_used}`);
       return {
-        type: 'DECISION_PROVIDED',
+        type: 'CLARIFICATION_QUESTION',
         session_id: a.sessionId,
-        session_state_update: stateUpdate as any,
-        communication: {
-          message_id: crypto.randomUUID(), decision_id: `no_cause_${Date.now()}`, session_id: a.sessionId, farmer_id: a.farmerId,
-          language: a.language, format: 'RICH_TEXT', tone: 'FRIENDLY', created_at: new Date().toISOString(),
-          main_message: { full_text: { [a.language]: reply.text, en: reply.text } },
-          quick_actions: [],
-          metadata: { word_count: reply.text.split(/\s+/).length, reading_time_seconds: 10, confidence_score: 0, source: 'NO_CAUSE_FOUND' },
-        } as any,
-        decision_output: {
-          decision_id: `no_cause_${Date.now()}`, session_id: a.sessionId, status: 'INFORMATION_PROVIDED', decision_brain_source: true,
-          actions_returned: [], graph_gap: 'NO_CAUSE_FOUND', confirmed_observations: codes,
-        } as any,
+        question: {
+          question_id: `no_cause_${Date.now()}`,
+          text_en: reply.text,
+          [`text_${langKey}`]: reply.text,
+          options: [photoCard],
+          scope: 'GRAPH_KNOWLEDGE_GAP',
+          source: 'hypothesis_graph',
+        },
+        communication: { options: [photoCard] },
         ...(a.dataAudit ? { dataAudit: a.dataAudit } : {}),
         metadata: {
-          confidence: 0, real_observations: codes, safety_status: 'SAFE', rules_applied: 0,
-          processing_time_ms: Date.now() - a.startTime, agents_used: [...a.agentsUsed], trace_id: a.traceId,
-          pendingClarificationOptions: undefined, pendingClarificationScope: undefined,
-          ...(a.lockedCropContext ? { lockedCropContext: a.lockedCropContext } : {}),
-          session_state_update: stateUpdate,
+          orchestrator_type: 'CLARIFICATION_QUESTION',
+          observation_source: 'hypothesis_graph',
+          graph_reason: 'NO_CAUSE_FOUND',
+          real_observations: codes,
+          trace_id: a.traceId,
+          agents_used: [...a.agentsUsed],
+          selectionType: 'SINGLE_CHOICE',
+          session_state_update: {
+            decision_state: 'awaiting_clarification',
+            pending_options: 1,
+            pending_action: false,
+            session_ssot: (this as any)._sessionSSOT ?? null,
+          },
         },
       } as any;
     } catch (e) {
@@ -1719,6 +1732,9 @@ export class AIAgentOrchestrator {
     // 2026-12-27 — the orchestrator object is reused between requests; the confirmed signs of one turn must
     // never be read by a later turn (they were only ever set on typed turns and stayed until the next one).
     (this as any)._lastConfirmedObservationCodes = null;
+    // 2026-12-27 (2) — cards prepared by an earlier turn must not be attached to this turn's reply (the orchestrator
+    // object is reused between turns; live case 27 Dec: the first turn's ten cards came back two turns later).
+    (this as any).__preparedClarification = null;
     (this as any).__askedKeysThisQuestion = [];
     (this as any).__lockedStageCtx = null; // FIX-2 (P0-2): per-request stage lock
     (this as any)._evidenceFrozen = false;
@@ -3016,8 +3032,10 @@ export class AIAgentOrchestrator {
           // evidence is not yet enough (top cause below the confidence setting, or a second cause too close).
           // 2026-12-27 — the farmer answered "none of these" and still no cause survives: nothing is asked again;
           // the turn ends with the honest no-cause reply further down.
-          const _noCauseAfterNone =
-            (this as any).__noneOfThesePicked === true && optionGraphResolution.hypotheses.length === 0;
+          // 2026-12-27 (2) — "none of these" always ends the asking, also when some cause is still possible: the
+          // turn goes on with the evidence in hand (likely-cause answer, or the no-cause reply). A second list of
+          // cards after "none of these" is not shown (live case 27 Dec).
+          const _noCauseAfterNone = (this as any).__noneOfThesePicked === true;
           if (
             !_roundBudgetExhausted &&
             !_noCauseAfterNone &&
@@ -5706,6 +5724,63 @@ export class AIAgentOrchestrator {
             _ledgerCodes.push(norm);
           }
           const _turnEvidence = Array.from(new Set([..._acceptedCodes, ..._ledgerCodes]));
+
+          // 2026-12-27 — ONLY "MAY MEAN" SIGNS. The understanding step is not sure enough to count any sign, but it
+          // has one or more signs the farmer may mean. The farmer is asked exactly those (one tap), not the whole
+          // sign list of the question type (live case 27 Dec: the same sentence scored 0.75 and ten unrelated
+          // cards were shown).
+          if (_understood.ran && _turnEvidence.length === 0 && ((this as any).__signsToConfirm as string[]).length > 0) {
+            const _cfLang = String(options.language || 'en').toLowerCase().split('-')[0];
+            const _cfCards: any[] = [];
+            for (const code of ((this as any).__signsToConfirm as string[]).slice(0, 3)) {
+              const c = canonicalObsCode(String(code ?? '').trim());
+              const label = c ? (await _loadSignLabels(this.supabase, [c], _cfLang))[0] : '';
+              if (!c || !label) continue;
+              _cfCards.push({
+                label, value: c, observation_key: c, observation_id: c, observation_code: c,
+                hypothesis_id: 'N/A', hypothesis_condition_id: 'N/A', graph_version: 'hypothesis_graph_v1', source: 'hypothesis_graph',
+              });
+            }
+            if (_cfCards.length > 0) {
+              for (const extra of [await _buildNoneOption(this.supabase, _cfLang), await _buildPhotoOption(this.supabase, _cfLang)]) {
+                if (extra) _cfCards.push({
+                  label: extra.label, value: extra.value, observation_key: extra.observation_key, observation_id: extra.observation_id,
+                  observation_code: extra.observation_code, hypothesis_id: extra.hypothesis_id,
+                  hypothesis_condition_id: extra.hypothesis_condition_id, graph_version: 'hypothesis_graph_v1', source: 'hypothesis_graph',
+                });
+              }
+              console.log(`   ❓ [SIGN_CONFIRM_ASK] trace=${traceId} may_mean=[${_cfCards.map((o) => o.observation_code).join(',')}]`);
+              agentsUsed.push('SIGN_CONFIRM_ASK');
+              return {
+                type: 'CLARIFICATION_QUESTION',
+                session_id: sessionId,
+                question: {
+                  question_id: `sign_confirm_${Date.now()}`,
+                  text_en: await this.clarificationIntroWithAck('en', farmerMessage, _cropRaw, []),
+                  [`text_${_cfLang}`]: await this.clarificationIntroWithAck(options.language || 'en', farmerMessage, _cropRaw, []),
+                  options: _cfCards,
+                  scope: 'GRAPH_KNOWLEDGE_GAP',
+                  source: 'hypothesis_graph',
+                },
+                communication: { options: _cfCards },
+                metadata: {
+                  orchestrator_type: 'CLARIFICATION_QUESTION',
+                  observation_source: 'hypothesis_graph',
+                  graph_reason: 'SIGN_CONFIRM',
+                  real_observations: [],
+                  trace_id: traceId,
+                  agents_used: agentsUsed,
+                  selectionType: 'SINGLE_CHOICE',
+                  session_state_update: {
+                    decision_state: 'awaiting_clarification',
+                    pending_options: _cfCards.length,
+                    pending_action: false,
+                    session_ssot: (this as any)._sessionSSOT ?? null,
+                  },
+                },
+              } as any;
+            }
+          }
 
           // THE DECISION POINT (owner's design, steps 4 and 7), same function as the card-pick turn:
           // enough evidence → go on to the validated recommendation; not enough → ask the farmer for the
