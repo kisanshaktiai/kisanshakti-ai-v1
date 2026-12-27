@@ -14,7 +14,7 @@ import { stagesEquivalent, isKnownStage } from '../runtime/stage-family-shim.ts'
 import { loadPlantPartGate, cardPassesPlantPartGate } from './plant-part-gate.ts';
 import { classifyEvidence } from '../runtime/evidence-classifier.ts';
 import type { SessionSSOT } from '../runtime/session-ssot.ts';
-import { evaluateHypothesisEnvironment, hasStructuredEnvironmentRows, landIdFromContext, loadLandEnvironment, withLandRegion } from './land-environment.ts';
+import { environmentHistoryDays, evaluateHypothesisEnvironment, hasStructuredEnvironmentRows, landIdFromContext, loadLandEnvironment, withLandRegion } from './land-environment.ts';
 import { getConfigNumber } from '../utils/db-ssot/system-config-cache.ts';
 
 
@@ -412,12 +412,15 @@ export async function buildHypothesisClarificationOptions(
   // 2026-12-16 — LAND WEATHER / SOIL (structured rows only; missing data never blocks).
   const envShiftByHyp = new Map<string, number>();
   if (hypothesisIds.length > 0 && hasStructuredEnvironmentRows(hypothesisIds.flatMap((h) => condsByHyp.get(h) ?? []))) {
-    const landEnv = await loadLandEnvironment(input.supabase, envLandId);
+    // 2026-12-27 — rows with the "since_sowing" window need the crop's whole life and its age (same as the evaluator).
+    const _envAge = typeof das === 'number' && Number.isFinite(das) ? das : null;
+    const landEnv = await loadLandEnvironment(input.supabase, envLandId, undefined,
+      environmentHistoryDays(hypothesisIds.flatMap((h) => condsByHyp.get(h) ?? []), _envAge));
     const rankWeight = getConfigNumber('hypothesis_environment_rank_weight', 0.05);
     const rankCap = getConfigNumber('hypothesis_environment_rank_cap', 0.15);
     const envKept: string[] = [];
     for (const hypId of hypothesisIds) {
-      const env = evaluateHypothesisEnvironment(condsByHyp.get(hypId) ?? [], landEnv);
+      const env = evaluateHypothesisEnvironment(condsByHyp.get(hypId) ?? [], landEnv, _envAge);
       if (env?.ruled_out) {
         console.warn(`[HYP_CLARIFICATION_ENV_RULED_OUT] hypothesis=${hypId} reason=${env.ruled_out} trace=${trace}`);
         continue;

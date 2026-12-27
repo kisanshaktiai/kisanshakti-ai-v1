@@ -1,5 +1,7 @@
 /**
  * CHANGE LOG (audit trail — newest first, keep entries short)
+ * 2026-12-27 UTC (3) — WEATHER rows with window "since_sowing" (land-environment.ts): the land read covers the crop's
+ *   life so far and the crop age is passed to the check.
  * 2026-12-27 UTC (2) — (a) STAGE rows: a cause with more than one STAGE row was judged by the first failing row,
  *   so a non-required row placed before a required row hid the required one (live data: a wheat cause that needs
  *   flowering stayed alive at seedling and tillering and was removed only at jointing). Every row is now checked and
@@ -27,7 +29,7 @@ import {
   loadLandEnvironment,
   withLandRegion,
   type HypothesisEnvironmentResult,
-} from './land-environment.ts';
+ environmentHistoryDays } from './land-environment.ts';
 import { getConfigJson, getConfigNumber } from '../utils/db-ssot/system-config-cache.ts';
 
 export interface GraphHypothesisInput {
@@ -406,7 +408,11 @@ async function evaluateHypothesisGraphUncached(
   // 2026-12-16 — land weather / soil: read the land only when a structured WEATHER / SOIL row exists.
   const envNeeded = hasStructuredEnvironmentRows(Array.from(allConditions.values()).flat());
   const envLandId = landIdFromContext(input.canonical_context);
-  const landEnv = envNeeded ? await loadLandEnvironment(input.supabase, envLandId) : null;
+  // 2026-12-27 (3) — a row with the "since_sowing" window needs the crop's whole life and its age.
+  const _envAge = typeof input.das === 'number' && Number.isFinite(input.das) ? input.das : null;
+  const landEnv = envNeeded
+    ? await loadLandEnvironment(input.supabase, envLandId, undefined, environmentHistoryDays(Array.from(allConditions.values()).flat(), _envAge))
+    : null;
   // 2026-12-26 — REGION rows are checked against this land's own region (read only when a REGION row exists).
   const applicabilityContext = await withLandRegion(
     input.supabase, input.canonical_context, Array.from(allConditions.values()).flat(), envLandId,
@@ -628,7 +634,7 @@ async function evaluateHypothesisGraphUncached(
     }
 
     // ── 2026-12-16 — LAND WEATHER / SOIL (structured rows only) ──────────
-    const envResult = envNeeded ? evaluateHypothesisEnvironment(conds, landEnv) : null;
+    const envResult = envNeeded ? evaluateHypothesisEnvironment(conds, landEnv, _envAge) : null;
     if (envResult) {
       console.log(`[HYP_ENV_CHECK] trace=${trace} hypothesis_id=${hid} ruled_out=${!!envResult.ruled_out} ` +
         `passed=${envResult.passed} failed=${envResult.failed} no_data=[${envResult.no_data.join(',')}] ` +

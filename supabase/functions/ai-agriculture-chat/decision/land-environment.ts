@@ -4,6 +4,10 @@
  * and the check of a cause's WEATHER / SOIL condition against it.
  * ───────────────────────────────────────────────────────────────────────────
  * CHANGE LOG (newest first)
+ * 2026-12-27 UTC — WEATHER rows: value_json.window_days may be "since_sowing" (every day from the sowing day to
+ *   today) besides 1..60. It needs the crop age; without it the row is NO_DATA and is skipped. The land read covers
+ *   the crop's whole life when such a row exists (environmentHistoryDays). Used for "never since sowing"
+ *   contradictions such as frost. Rows with a number of days behave as before.
  * 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/decision__land-environment.md
  */
 
@@ -24,6 +28,8 @@ export interface EnvironmentConditionSpec {
   field: string;
   stat: string;
   window_days: number | null;
+  /** 2026-12-27 — window is every day from the sowing day to today (value_json.window_days = "since_sowing"). */
+  since_sowing: boolean;
   operator: string;
   value: unknown;
   value_max: number | null;
@@ -103,18 +109,19 @@ export function parseEnvironmentCondition(row: {
   if (!source_id || (role !== 'rule_out' && role !== 'rank')) return null;
   if (!(OPERATORS as readonly string[]).includes(operator)) return null;
   if (!('value' in j)) return null;
-  const window_days = num(j.window_days);
+  const since_sowing = kind === 'WEATHER' && String(j.window_days ?? '').trim().toLowerCase() === 'since_sowing';
+  const window_days = since_sowing ? null : num(j.window_days);
   if (kind === 'WEATHER') {
     if (!(WEATHER_FIELDS as readonly string[]).includes(field)) return null;
     if (!(WEATHER_STATS as readonly string[]).includes(stat)) return null;
-    if (window_days === null || window_days < 1 || window_days > 60) return null;
+    if (!since_sowing && (window_days === null || window_days < 1 || window_days > 60)) return null;
     if (stat === 'count_days' && (!j.day_op || num(j.day_value) === null)) return null;
   } else {
     if (!(SOIL_FIELDS as readonly string[]).includes(field)) return null;
     if (stat !== 'latest') return null;
   }
   return {
-    kind, field, stat, window_days, operator, value: j.value,
+    kind, field, stat, window_days, since_sowing, operator, value: j.value,
     value_max: num(j.value_max),
     day_op: j.day_op ? String(j.day_op).toUpperCase() : null,
     day_value: num(j.day_value),
@@ -186,14 +193,15 @@ export function loadLandEnvironment(
   supabase: any,
   landId: string | null,
   asOf: string = isoDay(new Date()),
+  historyDays: number = 60,
 ): Promise<LandEnvironment | null> {
   if (!supabase || !landId) return Promise.resolve(null);
-  const key = `${landId}::${asOf}`;
+  const key = `${landId}::${asOf}::${historyDays}`;
   const now = Date.now();
   for (const [k, v] of envMemo) if (now - v.at > ENV_TTL_MS) envMemo.delete(k);
   const hit = envMemo.get(key);
   if (hit) return hit.value;
-  const value = readLandEnvironment(supabase, landId, asOf).catch((e) => {
+  const value = readLandEnvironment(supabase, landId, asOf, historyDays).catch((e) => {
     envMemo.delete(key);
     console.warn(`[LAND_ENV_READ_FAILED] land=${landId} err=${(e as Error).message}`);
     return null;
@@ -202,8 +210,8 @@ export function loadLandEnvironment(
   return value;
 }
 
-async function readLandEnvironment(supabase: any, landId: string, asOf: string): Promise<LandEnvironment> {
-  const from = addDays(asOf, -60);
+async function readLandEnvironment(supabase: any, landId: string, asOf: string, historyDays: number = 60): Promise<LandEnvironment> {
+  const from = addDays(asOf, -Math.max(60, Math.ceil(historyDays)));
   const [gdd, lws, soil] = await Promise.all([
     supabase.from('land_gdd_daily').select('obs_date, tmax_c, tmin_c')
       .eq('land_id', landId).gte('obs_date', from).lte('obs_date', asOf),
@@ -292,7 +300,11 @@ function compare(op: string, observed: number | string, value: unknown, valueMax
 }
 
 /** Check one structured condition against the land. Missing or weak data → NO_DATA (skipped). */
-export function evaluateEnvironmentCondition(spec: EnvironmentConditionSpec, env: LandEnvironment | null): EnvironmentCheck {
+export function evaluateEnvironmentCondition(
+  spec: EnvironmentConditionSpec,
+  env: LandEnvironment | null,
+  cropAgeDays: number | null = null,
+): EnvironmentCheck {
   const noData = (detail: string): EnvironmentCheck =>
     ({ status: 'NO_DATA', effective_role: spec.role, observed: null, detail });
   if (!env) return noData('no_land_environment');
@@ -318,7 +330,9 @@ export function evaluateEnvironmentCondition(spec: EnvironmentConditionSpec, env
     'environment_window_policy', { min_coverage: 0.8, max_age_days: 2 });
   const minCoverage = Number.isFinite(Number(policy.min_coverage)) ? Number(policy.min_coverage) : 0.8;
   const maxAge = Number.isFinite(Number(policy.max_age_days)) ? Number(policy.max_age_days) : 2;
-  const w = spec.window_days as number;
+  // 2026-12-27 — "since_sowing": the window is the crop's own life so far; without the crop age it is not judged.
+  if (spec.since_sowing && !(typeof cropAgeDays === 'number' && Number.isFinite(cropAgeDays) && cropAgeDays >= 0)) return noData('crop_age_unknown');
+  const w = spec.since_sowing ? Math.floor(cropAgeDays as number) + 1 : (spec.window_days as number);
   const values: number[] = [];
   let newest: string | null = null;
   for (let i = 0; i < w; i++) {
@@ -360,12 +374,13 @@ export interface HypothesisEnvironmentResult {
 export function evaluateHypothesisEnvironment(
   conds: ReadonlyArray<{ condition_type?: string | null; operator?: string | null; value_json?: unknown }>,
   env: LandEnvironment | null,
+  cropAgeDays: number | null = null,
 ): HypothesisEnvironmentResult | null {
   const specs = conds.map(parseEnvironmentCondition).filter((s): s is EnvironmentConditionSpec => !!s);
   if (specs.length === 0) return null;
   const out: HypothesisEnvironmentResult = { ruled_out: null, passed: 0, failed: 0, no_data: [], checks: [] };
   for (const spec of specs) {
-    const c = evaluateEnvironmentCondition(spec, env);
+    const c = evaluateEnvironmentCondition(spec, env, cropAgeDays);
     out.checks.push({ field: spec.field, role: c.effective_role, status: c.status, detail: c.detail, source_id: spec.source_id });
     if (c.status === 'NO_DATA') { out.no_data.push(spec.field); continue; }
     if (c.effective_role === 'rule_out' && c.status === 'FAIL') {
@@ -383,4 +398,17 @@ export function hasStructuredEnvironmentRows(
   conds: ReadonlyArray<{ condition_type?: string | null; operator?: string | null; value_json?: unknown }>,
 ): boolean {
   return conds.some((c) => parseEnvironmentCondition(c) !== null);
+}
+
+/**
+ * 2026-12-27 — how many past days the land read must cover for these conditions: 60 (as before), or the crop's
+ * whole life so far when a row uses the "since_sowing" window.
+ */
+export function environmentHistoryDays(
+  conds: ReadonlyArray<{ condition_type?: string | null; operator?: string | null; value_json?: unknown }>,
+  cropAgeDays: number | null,
+): number {
+  const needsLife = conds.some((c) => parseEnvironmentCondition(c)?.since_sowing === true);
+  if (!needsLife || !(typeof cropAgeDays === 'number' && Number.isFinite(cropAgeDays) && cropAgeDays >= 0)) return 60;
+  return Math.max(60, Math.floor(cropAgeDays) + 1);
 }
