@@ -54,6 +54,7 @@ import { classifySowingWindow, type SowingWindowResult, type SowingWindowRow } f
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.57.2";
 import { mainCropArea, type IntercropShare } from "../generator/field-dose.ts";
 import { resolveCropCanonical } from "../../_shared/crop-resolver.ts";
+import type { PlantingLayout } from "./planting-layout.ts";
 
 export interface ResolvedInputs {
   cropCode: string | null;
@@ -100,6 +101,8 @@ export interface ResolvedInputs {
   /** Farmer's declared farming policy (organic_only | organic_fertilizer | fertilizer_pesticide).
    *  Selection ONLY — it filters/prefers existing DB rows, never invents agronomy. */
   farmingPolicy?: string | null;
+  /** Row gap, plant gap and plant count from the farmer's own answer; null when he was not asked or did not say. */
+  plantingLayout?: PlantingLayout | null;
   gaps: string[];
   provenance: Record<string, unknown>;
 }

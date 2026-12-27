@@ -17,6 +17,7 @@ import LandShareStep from '@/components/schedule/LandShareStep';
 import { LandBusyGate } from '@/components/schedule/LandBusyGate';
 import { PageShell } from '@/components/layout/PageShell';
 import { EmptyState } from '@/components/layout/EmptyState';
+import type { PlantingAnswers } from '@/lib/schedule/plantingLayout';
 import CropDateInput from '@/components/schedule/CropDateInput';
 import { VarietyMethodConsentDialog } from '@/components/schedule/VarietyMethodConsentDialog';
 import type { VarietyMethodConsent, VarietyMethodSuitability } from '@/hooks/useVarietyMethodSuitability';
@@ -210,7 +211,7 @@ export default function Schedule() {
     }
   };
 
-  const handleCropDateSubmit = async (cropName: string, cropVariety: string, sowingDate: Date, isReadyMadePlant: boolean, farmingType: string, nurseryDays: number = 0, localizedCropName: string = '', intercrops?: any[], backdatedConsent?: boolean, transplantDate?: Date | null, cropCycleSelection?: string | null, cultivationMethodSelection?: string | null, varietyMethodConsent?: VarietyMethodConsent | null, reviewDraftId?: string | null) => {
+  const handleCropDateSubmit = async (cropName: string, cropVariety: string, sowingDate: Date, isReadyMadePlant: boolean, farmingType: string, nurseryDays: number = 0, localizedCropName: string = '', intercrops?: any[], backdatedConsent?: boolean, transplantDate?: Date | null, cropCycleSelection?: string | null, cultivationMethodSelection?: string | null, varietyMethodConsent?: VarietyMethodConsent | null, planting?: PlantingAnswers | null, reviewDraftId?: string | null) => {
     if (!selectedLand) return;
 
     console.log('🚀 [Schedule] Starting schedule generation:', { cropName, localizedCropName, farmingType, isReadyMadePlant, nurseryDays, intercrops, backdatedConsent });
@@ -297,6 +298,8 @@ export default function Schedule() {
           intercrops: intercrops || [],
           backdatedConsent: backdatedConsent || false,
           ...(varietyMethodConsent ? { varietyMethodConsent } : {}),
+          ...(planting?.plantingLayout ? { plantingLayout: planting.plantingLayout } : {}),
+          ...(planting?.irrigationType ? { irrigationType: planting.irrigationType } : {}),
           ...((reviewDraftId || editingReviewDraft?.id) ? { reviewDraftId: reviewDraftId || editingReviewDraft?.id } : {}),
         },
         headers: {
@@ -338,7 +341,7 @@ export default function Schedule() {
             evidence,
             varietyName: errorBody.varietyName || cropVariety,
             methodLabel: errorBody.cultivationMethod || cultivationMethodSelection || '',
-            retry: () => handleCropDateSubmit(cropName, cropVariety, sowingDate, isReadyMadePlant, farmingType, nurseryDays, localizedCropName, intercrops, backdatedConsent, transplantDate, cropCycleSelection, cultivationMethodSelection, { accepted: true, evidenceIds: evidence.map((r) => r.id) }),
+            retry: () => handleCropDateSubmit(cropName, cropVariety, sowingDate, isReadyMadePlant, farmingType, nurseryDays, localizedCropName, intercrops, backdatedConsent, transplantDate, cropCycleSelection, cultivationMethodSelection, { accepted: true, evidenceIds: evidence.map((r) => r.id) }, planting),
           });
           setFlowStep('crop-input');
           return;
@@ -376,7 +379,7 @@ export default function Schedule() {
             evidence,
             varietyName: data.varietyName || cropVariety,
             methodLabel: data.cultivationMethod || cultivationMethodSelection || '',
-            retry: () => handleCropDateSubmit(cropName, cropVariety, sowingDate, isReadyMadePlant, farmingType, nurseryDays, localizedCropName, intercrops, backdatedConsent, transplantDate, cropCycleSelection, cultivationMethodSelection, { accepted: true, evidenceIds: evidence.map((r) => r.id) }),
+            retry: () => handleCropDateSubmit(cropName, cropVariety, sowingDate, isReadyMadePlant, farmingType, nurseryDays, localizedCropName, intercrops, backdatedConsent, transplantDate, cropCycleSelection, cultivationMethodSelection, { accepted: true, evidenceIds: evidence.map((r) => r.id) }, planting),
           });
         }
         return;
@@ -435,7 +438,7 @@ export default function Schedule() {
           // Re-send every field the farmer entered — dropping nurseryDays / intercrops /
           // backdatedConsent / transplantDate would silently build a different schedule.
           setTimeout(() => {
-            handleCropDateSubmit(cropName, cropVariety, sowingDate, isReadyMadePlant || false, farmingType, nurseryDays, localizedCropName, intercrops, backdatedConsent, transplantDate, cropCycleSelection, cultivationMethodSelection, varietyMethodConsent);
+            handleCropDateSubmit(cropName, cropVariety, sowingDate, isReadyMadePlant || false, farmingType, nurseryDays, localizedCropName, intercrops, backdatedConsent, transplantDate, cropCycleSelection, cultivationMethodSelection, varietyMethodConsent, planting);
           }, 3000);
           return;
         }
@@ -478,7 +481,7 @@ export default function Schedule() {
           });
           // Retry after 2 seconds, with the farmer's full input.
           setTimeout(() => {
-            handleCropDateSubmit(cropName, cropVariety, sowingDate, isReadyMadePlant || false, farmingType, nurseryDays, localizedCropName, intercrops, backdatedConsent, transplantDate, cropCycleSelection, cultivationMethodSelection, varietyMethodConsent);
+            handleCropDateSubmit(cropName, cropVariety, sowingDate, isReadyMadePlant || false, farmingType, nurseryDays, localizedCropName, intercrops, backdatedConsent, transplantDate, cropCycleSelection, cultivationMethodSelection, varietyMethodConsent, planting);
           }, 2000);
           return;
         }
@@ -551,7 +554,7 @@ export default function Schedule() {
             variant="outline"
             onClick={() => {
               resetRetries();
-              handleCropDateSubmit(cropName, cropVariety, sowingDate, isReadyMadePlant, farmingType, nurseryDays, localizedCropName, intercrops, backdatedConsent, transplantDate, cropCycleSelection, cultivationMethodSelection, varietyMethodConsent);
+              handleCropDateSubmit(cropName, cropVariety, sowingDate, isReadyMadePlant, farmingType, nurseryDays, localizedCropName, intercrops, backdatedConsent, transplantDate, cropCycleSelection, cultivationMethodSelection, varietyMethodConsent, planting);
             }}
           >
             {t('common.try_again')}
@@ -757,7 +760,8 @@ export default function Schedule() {
                 typeof i.localizedCropName === 'string' ? i.localizedCropName : '',
                 storedIntercrops, i.backdatedConsent === true, transplant,
                 typeof i.cropCycle === 'string' ? i.cropCycle : null,
-                method, null, draft.id);
+                method, null,
+                i.plantingLayout ? { plantingLayout: i.plantingLayout as PlantingAnswers['plantingLayout'], irrigationType: null } : null, draft.id);
             }} />
         </>}
 

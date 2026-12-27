@@ -1,4 +1,5 @@
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2.57.2';
+import { sanitizePlantingLayout } from './db/planting-layout.ts';
 
 /** Only input selections and evidence identifiers cross into the review ledger. */
 export function reviewDraftPayload(input: {
@@ -27,6 +28,8 @@ export function reviewDraftPayload(input: {
   const cropInputs = Object.fromEntries(keys.filter(k => k in input.selections).map(k => [k, input.selections[k]]));
   if (intercrops.length && intercrops.reduce((sum, x) => sum + x.areaPercent, 0) <= 100)
     cropInputs.intercrops = intercrops;
+  const plantingLayout = sanitizePlantingLayout(input.selections.plantingLayout);
+  if (plantingLayout) cropInputs.plantingLayout = plantingLayout;
   return {
     tenant_id: input.tenantId, farmer_id: input.farmerId, land_id: input.landId,
     crop_name: input.cropName, requested_language: input.language,

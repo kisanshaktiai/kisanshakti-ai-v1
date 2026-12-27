@@ -101,6 +101,7 @@ import type { ResolvedInputs } from "../db/resolve-inputs.ts";
 import { validateBaseline } from "./validate-schedule.ts";
 import { isConditionalNutrientRule, isTransplantClockWording, stagesUseTransplantClock, isBiologicalHarvestStage, biologicalHarvestStages } from "./agronomy-scientific-contract.ts";
 import { resolveRuleTiming } from "./rule-timing.ts";
+import { plantingLayoutLine, spacingRulesAnsweredByLayout } from "../db/planting-layout.ts";
 import {
   getStages,
   getSeedRate,
@@ -456,18 +457,22 @@ export async function generateBaseline(
   // A missing seed rate degrades the quantity to null (with a named gap) — it never
   // removes the operation itself.
   const seed = await getSeedRate(supabase, inputs.varietyId, inputs.cultivationMethod, inputs.stageClockMethod, inputs.cropCode, { regionCode: inputs.regionCode, universityCode: inputs.universityCode ?? null, sowingClass: inputs.sowingClass ?? null, waterRegime: inputs.waterRegime ?? null });
-  coverage.seed = !!seed;
+  // 2026-12-28: for a crop planted by count (setts, seedlings) the farmer's own row and plant gap give
+  // the quantity. It is a count, so seed_kg stays empty.
+  const plantCountLine = inputs.plantingLayout ? plantingLayoutLine(inputs.plantingLayout) : null;
+  coverage.seed = !!seed || !!plantCountLine;
   // 2026-11-14 — a seed rate is never left blank. getSeedRate falls back from a verified variety rate
   // to the authored crop standard to an unverified variety estimate; the basis is carried so the card
   // and the review flags stay honest about which one the farmer is looking at.
   const seedBasis = seed?.basis ?? "none";
-  if (!seed) gaps.push("seed_rate_verified_source_required");
+  if (!seed && plantCountLine) gaps.push(`planting_count_from_layout:${inputs.plantingLayout?.chosen_from}`);
+  else if (!seed) gaps.push("seed_rate_verified_source_required");
   else if (seed.basis === "crop_standard") gaps.push("seed_rate_from_crop_standard_not_variety_tuned");
   else if (seed.basis === "variety_unverified") gaps.push("seed_rate_from_unverified_variety_estimate");
   if (seed?.outsideCropBand) gaps.push("seed_rate_outside_crop_standard_band_review");
   let seedKg: number | null = null;
   if (!seed) {
-    gaps.push("seed_rate_unavailable");
+    if (!plantCountLine) gaps.push("seed_rate_unavailable");
   } else {
     provenance.push(seed.provenance);
     if (areaAcres == null) {
@@ -498,7 +503,7 @@ export async function generateBaseline(
     if (seed && seed.basisCode && !broadcastLine) gaps.push(`seed_rate_broadcast_band_missing:${seed.basisCode}`);
     // 2026-11-13: the day-0 card names the crop, the variety the farmer selected and the growth
     // stage it belongs to (all database labels) instead of saying "the crop".
-    const sowDescription = establishmentDescription({ cropLabel: inputs.cropLabel, cropCode: inputs.cropCode, varietyName: inputs.varietyName, stageLabel: sowStage?.growth_stage ?? null, seedKg, areaAcres });
+    const sowDescription = establishmentDescription({ cropLabel: inputs.cropLabel, cropCode: inputs.cropCode, varietyName: inputs.varietyName, stageLabel: sowStage?.growth_stage ?? null, seedKg, areaAcres, plantCountLine });
     const sowInstructions: string[] = [];
     // Say plainly which seed rate this is, so a standard or an estimate is never shown as if it were
     // a verified figure for the farmer's own variety. Names are DB labels; the composer translates.
@@ -507,6 +512,7 @@ export async function generateBaseline(
     if (seedBasis === "crop_standard") sowInstructions.push(`This is the standard seed rate for ${cropWord} (${inputs.cultivationMethod ?? "this method"}); it is a general recommendation, not yet tuned to the ${varietyWord} variety.`);
     else if (seedBasis === "variety_unverified") sowInstructions.push(`This seed rate for ${varietyWord} is a working estimate and is still being verified.`);
     if (seedBasisLine) sowInstructions.push(seedBasisLine);
+    if (seedKg != null && plantCountLine) sowInstructions.push(plantCountLine);
     // 2026-12-24: with intercrops on the land, say which part these quantities are for.
     if ((inputs.intercropPercent ?? 0) > 0 && areaAcres != null && inputs.landTotalAreaAcres != null) {
       const others = (inputs.intercrops ?? []).map((x) => `${x.localizedCropName || x.cropName} ${x.areaPercent}%`).join(", ");
@@ -546,6 +552,7 @@ export async function generateBaseline(
       instructions: sowInstructions,
       precautions: [],
       technical_details: sowTechnical,
+      ...(inputs.plantingLayout ? { resources: { planting_layout: inputs.plantingLayout } } : {}),
     });
 
   }
@@ -887,7 +894,12 @@ export async function generateBaseline(
   const diagnosticCodes = await getDiagnosticCodes(supabase, rules.map((r) => String(r.condition_code ?? "")));
   const isDiagnosticCode = (code: string) => diagnosticCodes?.has(code) === true;
   const transplantClock = stagesUseTransplantClock(stages);
+  const answeredSpacingRules = spacingRulesAnsweredByLayout(rules, inputs.plantingLayout);
   for (const rule of rules) {
+    if (answeredSpacingRules.has(rule.rule_id)) {
+      gaps.push(`national_spacing_rule_not_placed_farmer_layout_known:${rule.rule_id}`);
+      continue;
+    }
     if(isConditionalNutrientRule(rule,isDiagnosticCode)){
       gaps.push(`conditional_nutrient_requires_observation:${rule.rule_id}`);
       continue;

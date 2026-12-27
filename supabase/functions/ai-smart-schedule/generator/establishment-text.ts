@@ -7,10 +7,13 @@
 export interface EstablishmentFacts {
   cropLabel: string | null; cropCode: string | null; varietyName: string | null; stageLabel: string | null;
   seedKg: number | null; areaAcres: number | null;
+  /** The plant count of the farmer's own layout, as one sentence; replaces the "quantity pending" words. */
+  plantCountLine?: string | null;
 }
 export function establishmentDescription(f: EstablishmentFacts): string {
   const subject = [f.cropLabel ?? f.cropCode, f.varietyName ? `(${f.varietyName})` : null].filter(Boolean).join(" ") || "the crop";
   const stage = f.stageLabel ? String(f.stageLabel) : null;
+  if (f.seedKg == null && f.plantCountLine) return `Start ${subject}${stage ? ` at the ${stage} stage` : ""}. ${f.plantCountLine}`;
   return f.seedKg != null && f.areaAcres != null
     ? `Sow ${subject}${stage ? ` (${stage} stage)` : ""}. Use ${f.seedKg} kg of seed for ${f.areaAcres} acre.`
     : `Start ${subject}${stage ? ` at the ${stage} stage` : ""} using certified seed of this variety; the seed quantity is pending verification for this crop, variety and method.`;

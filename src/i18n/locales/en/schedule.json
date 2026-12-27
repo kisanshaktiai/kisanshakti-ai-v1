@@ -196,6 +196,39 @@
         "how": "For a new crop, first remove the present schedule from the list of fields.",
         "view": "See the present schedule",
         "other": "Choose another field"
+      },
+      "layout": {
+        "water_question": "How do you water this land?",
+        "water_change": "Change",
+        "row_question": "Gap between two rows?",
+        "plant_question": "Gap between two plants?",
+        "own": "Other gap",
+        "own_question": "Write your two gaps",
+        "own_row": "Row to row (feet)",
+        "own_plant": "Plant to plant (feet)",
+        "own_wrong": "Write the gap in feet, up to {{max}}.",
+        "later": "Not decided yet",
+        "later_note": "The schedule will be made without the number of plants.",
+        "feet": "{{n}} ft",
+        "paired": "Paired {{near}} – {{wide}} ft",
+        "count": "About {{number}} {{unit}} for {{area}} acres",
+        "picture": "Rows {{row}} apart, plants {{plant}} apart",
+        "unit": {
+          "seedling": "seedlings",
+          "one_eye_sett": "one-eye setts",
+          "two_eye_sett": "two-eye setts",
+          "sett": "setts",
+          "plant": "plants"
+        },
+        "gap": {
+          "seedling": "{{gap}}",
+          "one_eye_sett": "One-eye sett, {{gap}}",
+          "two_eye_sett": "Two-eye sett, {{gap}}",
+          "sett": "{{gap}}",
+          "plant": "{{gap}}"
+        },
+        "sett_question": "Gap between two setts?",
+        "own_sett": "Sett to sett (feet)"
       }
     },
     "land_share": {

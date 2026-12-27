@@ -12,6 +12,9 @@ import { useCropVarieties } from '@/hooks/useCropVarieties';
 import { useCropCultivationMethods, useCropsWithCalendar } from '@/hooks/useCropCultivationMethods';
 import { DayStepper, OnlyWay, PictureCards, Pills, Question, Result, type PictureOption } from './planting/PlantingParts';
 import { pictureOf } from './planting/PlantingPicture';
+import { PlantingLayoutQuestions, WaterSystemQuestion } from './planting/PlantingLayoutQuestions';
+import { usePlantingLayouts } from '@/hooks/usePlantingLayouts';
+import { chosenLayout, layoutsFor, mainCropAcres, rowKeyOf, type LayoutAnswer, type PlantingAnswers, type PlantingUnit } from '@/lib/schedule/plantingLayout';
 import { DateField } from '@/living/DateField';
 import { ChevronLeft, Sparkles, AlertTriangle, Wheat, Sprout } from 'lucide-react';
 
@@ -42,7 +45,7 @@ import MultiIntercropSelector, { IntercropData } from './MultiIntercropSelector'
 const FARMING_PICTURES: Record<FarmingMode, PictureOption['kind']> = { organic_only: 'organic', organic_fertilizer: 'both', fertilizer_pesticide: 'chemical' };
 /** Days back a date may lie at least; a crop with a longer calendar may lie further back (its own last day). */
 const MIN_DAYS_BACK = 180;
-const Q = { way: 'planting-way', place: 'planting-place', date: 'planting-date', age: 'planting-age', farming: 'planting-farming' } as const;
+const Q = { way: 'planting-way', place: 'planting-place', date: 'planting-date', age: 'planting-age', water: 'planting-water', rows: 'planting-rows', gap: 'planting-gap', farming: 'planting-farming' } as const;
 
 interface CropDateInputProps {
   land: {
@@ -72,7 +75,9 @@ interface CropDateInputProps {
     transplantDate?: Date | null,
     cropCycle?: string | null,
     cultivationMethod?: string | null,
-    varietyMethodConsent?: VarietyMethodConsent | null
+    varietyMethodConsent?: VarietyMethodConsent | null,
+    /** Row gap and plant gap, and a changed water system; null for a crop that is not asked. */
+    planting?: PlantingAnswers | null
   ) => void;
 
   onBack: () => void;
@@ -119,7 +124,16 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
     : seedlingsInField && nurseryDays >= 1 ? startOfDay(subDays(anchorDate, nurseryDays)) : anchorDate;
   const plannedTransplant = isReadyMadePlant && seedlingPlace === 'nursery' && anchorDate && nurseryDays >= 1
     ? addDays(anchorDate, nurseryDays) : null;
-  const clearPlanting = () => { setChoiceKey(null); setNurseryGroup(null); setSeedlingPlace(null); setAnchorDate(undefined); setNurseryDays(0); setMethodConsent(null); };
+  // Row gap and plant gap: asked only for a crop that has printed layouts, and not for one that regrows (nothing is planted).
+  const layoutOptions = usePlantingLayouts(land.id, cropId || null);
+  const [layoutAnswer, setLayoutAnswer] = useState<LayoutAnswer | null>(null);
+  const [changedWater, setChangedWater] = useState<string | null>(null);
+  const waterSystem = changedWater ?? layoutOptions.irrigationType;
+  const askLayout = layoutOptions.ask && !!choice && choice.material !== 'ratoon_stubble';
+  const layoutRows = layoutsFor(layoutOptions.layouts, choice?.code, waterSystem);
+  const ownUnit: PlantingUnit = choice?.material === 'sett' ? 'sett' : isReadyMadePlant ? 'seedling' : 'plant';
+  const layout = askLayout ? chosenLayout(layoutAnswer, layoutRows, ownUnit) : null;
+  const clearPlanting = () => { setLayoutAnswer(null); setChangedWater(null); setChoiceKey(null); setNurseryGroup(null); setSeedlingPlace(null); setAnchorDate(undefined); setNurseryDays(0); setMethodConsent(null); };
   // Variety × method suitability straight from the agronomy DB (no client-side agronomy).
   const suitabilityRows = useVarietyMethodSuitability(varietyId);
   const [methodConsent, setMethodConsent] = useState<VarietyMethodConsent | null>(null);
@@ -132,7 +146,7 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
   // Simple words where the table's own name is a technical one; every other method shows the table's name.
   const wayLabel = (c: PlantingChoice) => t(`schedule.planting.way.${c.code}`, { defaultValue: methodLabelOf(c) });
   const applyChoice = (c: PlantingChoice) => {
-    if (c.key !== choiceKey) { setSeedlingPlace(null); setAnchorDate(undefined); }
+    if (c.key !== choiceKey) { setSeedlingPlace(null); setAnchorDate(undefined); setLayoutAnswer(null); }
     setChoiceKey(c.key);
     setNurseryGroup(c.requiresNursery);
     setNurseryDays(c.nurseryDays ?? 0);
@@ -153,6 +167,7 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
     // applyChoice is recreated each render; the inputs that decide the pick are listed.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onlyChoice?.key, onlyChoiceBlocked, choiceKey, initialDraft]);
+  const [savedLayoutId, setSavedLayoutId] = useState<string | null>(null);
   const [selectedFarmingType, setSelectedFarmingType] = useState<FarmingMode | null>(null);
 
   const [intercrops, setIntercrops] = useState<IntercropData[]>([]);
@@ -185,6 +200,10 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
       const raised = values.isReadyMadePlant === true;
       setSeedlingPlace(!raised ? null : valid(transplant) ? 'field' : 'nursery');
       setAnchorDate(raised && valid(transplant) ? transplant : valid(sow) ? sow : undefined);
+      const savedLayout = values.plantingLayout as { layoutId?: unknown; rowGapFt?: unknown; plantGapFt?: unknown } | undefined;
+      setSavedLayoutId(typeof savedLayout?.layoutId === 'string' ? savedLayout.layoutId : null);
+      if (typeof savedLayout?.rowGapFt === 'number' && typeof savedLayout.plantGapFt === 'number')
+        setLayoutAnswer({ kind: 'own', rowGap: String(savedLayout.rowGapFt), plantGap: String(savedLayout.plantGapFt) });
       setNurseryDays(typeof values.nurseryDays === 'number' && Number.isFinite(values.nurseryDays) ? values.nurseryDays : 0);
       const mode = FARMING_OPTIONS.find(option => option.mode === values.farmingType)?.mode;
       setSelectedFarmingType(mode ?? null);
@@ -204,6 +223,13 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
     const saved = choices.find(c => c.code === cultivationMethod && (typeof cropCycle !== 'string' || !c.cycle || c.cycle === cropCycle));
     if (saved) { setChoiceKey(saved.key); setNurseryGroup(saved.requiresNursery); }
   }, [initialDraft?.id, choices]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The saved printed layout, once this crop's layouts arrive.
+  useEffect(() => {
+    const row = savedLayoutId ? layoutOptions.layouts.find(r => r.id === savedLayoutId) : undefined;
+    if (!row) return;
+    setLayoutAnswer({ kind: 'row', rowKey: rowKeyOf(row), layoutId: row.id });
+    setSavedLayoutId(null);
+  }, [savedLayoutId, layoutOptions.layouts]);
 
 
   // Calculate total area for display
@@ -254,6 +280,9 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
       : isReadyMadePlant && !seedlingPlace ? { id: Q.place, title: placeQuestion }
         : !anchorDate ? { id: Q.date, title: dateQuestion }
           : seedlingsInField && nurseryDays < 1 ? { id: Q.age, title: ageQuestion }
+            : askLayout && !layout && layoutAnswer?.kind !== 'later' ? (layoutAnswer?.kind === 'row' || layoutAnswer?.kind === 'own'
+              ? { id: Q.gap, title: t(layoutAnswer.kind === 'own' ? 'schedule.planting.layout.own_question' : ownUnit === 'sett' ? 'schedule.planting.layout.sett_question' : 'schedule.planting.layout.plant_question') }
+              : { id: Q.rows, title: t('schedule.planting.layout.row_question') })
             : wizardStep === 'planting' && isReadyMadePlant ? null
               : !selectedFarmingType ? { id: Q.farming, title: farmingQuestion } : null;
 
@@ -354,7 +383,8 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
         effectiveTransplantDate,
         choice?.cycle || null,
         choice?.code || null,
-        methodConsent
+        methodConsent,
+        askLayout ? { plantingLayout: layout?.request ?? null, irrigationType: changedWater } : null
       );
 
     }
@@ -658,6 +688,12 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
                         )}
                       </Question>
                     )}
+
+                    {askLayout && anchorDate && (<>
+                      <WaterSystemQuestion id={Q.water} value={waterSystem} onChange={setChangedWater} />
+                      <PlantingLayoutQuestions rowsId={Q.rows} gapId={Q.gap} layouts={layoutRows} ownUnit={ownUnit}
+                        answer={layoutAnswer} onAnswer={setLayoutAnswer} acres={mainCropAcres(Number(land.area_acres) || 0, totalIntercropArea)} />
+                    </>)}
 
                     {!isReadyMadePlant && choice && farmingAndIntercrops}
                   </>))}
