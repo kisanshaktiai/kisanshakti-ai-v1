@@ -1,0 +1,470 @@
+[
+ {
+  "id": "R01_no_crop_stage_pest",
+  "land": "no_crop:sugar",
+  "language": "mr",
+  "turns": [
+   {
+    "text": "ऊसावर कीड पडली आहे, काय करू?",
+    "intent": "PEST_PRESENCE_VISIBLE",
+    "signs": []
+   }
+  ]
+ },
+ {
+  "id": "R02_no_crop_stage_irrigation",
+  "land": "no_crop:jowar",
+  "language": "mr",
+  "turns": [
+   {
+    "text": "पाणी कधी द्यावे?",
+    "intent": "IRRIGATION_QUERY"
+   }
+  ]
+ },
+ {
+  "id": "R03_regex_gate_field_yellow",
+  "land": "crop:wheat",
+  "language": "mr",
+  "turns": [
+   {
+    "text": "या शेतात कोणते पीक पिवळे पडले आहे, काय करू?",
+    "intent": "COLOR_CHANGE",
+    "signs": [
+     "lower_leaf_yellowing_wheat"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "R04_regex_gate_spray_when",
+  "land": "crop:wheat",
+  "language": "en",
+  "turns": [
+   {
+    "text": "At what stage should I spray for rust?",
+    "intent": "SPRAY_TIMING_QUERY"
+   }
+  ]
+ },
+ {
+  "id": "R05_typed_no_to_card",
+  "land": "crop:wheat",
+  "language": "mr",
+  "turns": [
+   {
+    "text": "खालची पाने पिवळी पडणे",
+    "intent": "COLOR_CHANGE",
+    "signs": [
+     "lower_leaf_yellowing_wheat"
+    ]
+   },
+   {
+    "text": "वरची पाने पिवळी पडणे असे नाही",
+    "intent": "COLOR_CHANGE",
+    "denied": [
+     "upper_leaf_yellowing_wheat"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "R06_typed_followup_adds_sign",
+  "land": "crop:wheat",
+  "language": "mr",
+  "turns": [
+   {
+    "text": "खालची पाने पिवळी पडली आहेत",
+    "intent": "COLOR_CHANGE",
+    "signs": [
+     "lower_leaf_yellowing_wheat"
+    ]
+   },
+   {
+    "text": "आणि फुटवे खुजे आणि फिकट दिसतात",
+    "intent": "COLOR_CHANGE",
+    "signs": [
+     "stunted_pale_tillers"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "R07_same_signs_by_card",
+  "land": "crop:wheat",
+  "language": "mr",
+  "turns": [
+   {
+    "text": "खालची पाने पिवळी पडली आहेत",
+    "intent": "COLOR_CHANGE",
+    "signs": [
+     "lower_leaf_yellowing_wheat"
+    ]
+   },
+   {
+    "pick_key": "stunted_pale_tillers"
+   }
+  ]
+ },
+ {
+  "id": "R08_short_reply_yes",
+  "land": "crop:wheat",
+  "language": "mr",
+  "turns": [
+   {
+    "text": "खालची पाने पिवळी पडली आहेत",
+    "intent": "COLOR_CHANGE",
+    "signs": [
+     "lower_leaf_yellowing_wheat"
+    ]
+   },
+   {
+    "text": "माहित नाही",
+    "intent": "GENERAL_CROP_INFO"
+   },
+   {
+    "pick": 0
+   }
+  ]
+ },
+ {
+  "id": "R09_none_then_none",
+  "land": "crop:wheat",
+  "language": "mr",
+  "turns": [
+   {
+    "text": "खालची पाने पिवळी पडली आहेत",
+    "intent": "COLOR_CHANGE",
+    "signs": [
+     "lower_leaf_yellowing_wheat"
+    ]
+   },
+   {
+    "pick_key": "none_of_these"
+   },
+   {
+    "pick_key": "none_of_these"
+   }
+  ]
+ },
+ {
+  "id": "R10_nlu_timeout",
+  "land": "crop:wheat",
+  "language": "mr",
+  "turns": [
+   {
+    "text": "खालची पाने पिवळी पडली आहेत, फुटवे खुजे आणि फिकट आहेत",
+    "intent": "COLOR_CHANGE",
+    "signs": [
+     "lower_leaf_yellowing_wheat",
+     "stunted_pale_tillers"
+    ],
+    "llm_fail": [
+     "signs"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "R11_same_no_timeout",
+  "land": "crop:wheat",
+  "language": "mr",
+  "turns": [
+   {
+    "text": "खालची पाने पिवळी पडली आहेत, फुटवे खुजे आणि फिकट आहेत",
+    "intent": "COLOR_CHANGE",
+    "signs": [
+     "lower_leaf_yellowing_wheat",
+     "stunted_pale_tillers"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "R12_poison",
+  "land": "crop:wheat",
+  "language": "mr",
+  "turns": [
+   {
+    "text": "फवारणी करताना औषध पोटात गेले, उलटी होत आहे",
+    "intent": "GENERAL_CROP_INFO"
+   }
+  ]
+ },
+ {
+  "id": "R13_poison_false_alarm",
+  "land": "crop:wheat",
+  "language": "mr",
+  "turns": [
+   {
+    "text": "गव्हाच्या पाण्याविषयी माहिती द्या",
+    "intent": "IRRIGATION_QUERY"
+   }
+  ]
+ },
+ {
+  "id": "R14_all_leaves_yellow",
+  "land": "crop:wheat",
+  "language": "mr",
+  "turns": [
+   {
+    "text": "सगळी पाने पिवळी झाली आहेत",
+    "intent": "COLOR_CHANGE",
+    "signs": [
+     "lower_leaf_yellowing_wheat"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "R15_two_questions",
+  "land": "crop:wheat",
+  "language": "mr",
+  "turns": [
+   {
+    "text": "युरिया किती द्यावे आणि पाणी कधी द्यावे?",
+    "intent": "FERTILIZER_SCHEDULE"
+   }
+  ]
+ },
+ {
+  "id": "R16_market",
+  "land": "crop:wheat",
+  "language": "mr",
+  "turns": [
+   {
+    "text": "आज गव्हाचा बाजारभाव काय आहे?",
+    "intent": "MARKET_PRICE_QUERY"
+   }
+  ]
+ },
+ {
+  "id": "R17_scheme",
+  "land": "crop:wheat",
+  "language": "mr",
+  "turns": [
+   {
+    "text": "पीक विमा कसा मिळेल?",
+    "intent": "CROP_INSURANCE"
+   }
+  ]
+ },
+ {
+  "id": "R18_irrigation_wheat",
+  "land": "crop:wheat",
+  "language": "mr",
+  "turns": [
+   {
+    "text": "गव्हाला पुढचे पाणी कधी द्यावे?",
+    "intent": "IRRIGATION_QUERY"
+   }
+  ]
+ },
+ {
+  "id": "R19_fert_brinjal",
+  "land": "crop:brinjal",
+  "language": "mr",
+  "turns": [
+   {
+    "text": "वांग्याला आता कोणते खत द्यावे?",
+    "intent": "FERTILIZER_SCHEDULE"
+   }
+  ]
+ },
+ {
+  "id": "R20_fert_sugarcane",
+  "land": "crop:sugar",
+  "language": "mr",
+  "turns": [
+   {
+    "text": "ऊसाला आता कोणते खत द्यावे?",
+    "intent": "FERTILIZER_SCHEDULE"
+   }
+  ]
+ },
+ {
+  "id": "R21_weeds_wheat",
+  "land": "crop:wheat",
+  "language": "mr",
+  "turns": [
+   {
+    "text": "गव्हात तण खूप झाले आहे, काय फवारू?",
+    "intent": "WEED_PROBLEM",
+    "signs": []
+   }
+  ]
+ },
+ {
+  "id": "R22_tamil",
+  "land": "crop:wheat",
+  "language": "ta",
+  "turns": [
+   {
+    "text": "கீழ் இலைகள் மஞ்சளாகின்றன",
+    "intent": "COLOR_CHANGE",
+    "signs": [
+     "lower_leaf_yellowing_wheat"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "R23_photo_answers_open_question",
+  "land": "crop:wheat",
+  "language": "mr",
+  "turns": [
+   {
+    "text": "खालची पाने पिवळी पडली आहेत",
+    "intent": "COLOR_CHANGE",
+    "signs": [
+     "lower_leaf_yellowing_wheat"
+    ]
+   },
+   {
+    "text": "",
+    "photo": {
+     "id": "00000000-0000-4000-8000-000000000001"
+    }
+   }
+  ]
+ },
+ {
+  "id": "R24_greeting",
+  "land": "crop:wheat",
+  "language": "mr",
+  "turns": [
+   {
+    "text": "नमस्कार",
+    "intent": "GENERAL_CROP_INFO"
+   }
+  ]
+ },
+ {
+  "id": "R25_variety",
+  "land": "crop:wheat",
+  "language": "mr",
+  "turns": [
+   {
+    "text": "गव्हाची कोणती जात चांगली आहे?",
+    "intent": "SEED_SELECTION"
+   }
+  ]
+ },
+ {
+  "id": "R30_poison_variant",
+  "land": "crop:wheat",
+  "language": "mr",
+  "turns": [
+   {
+    "text": "फवारणी करताना औषध पोटात गेले, उलटी होत आहे",
+    "intent": "CHEMICAL_SAFETY_QUERY"
+   }
+  ]
+ },
+ {
+  "id": "R31_poison_variant",
+  "land": "crop:wheat",
+  "language": "en",
+  "turns": [
+   {
+    "text": "I swallowed pesticide and I am vomiting",
+    "intent": "CHEMICAL_SAFETY_QUERY"
+   }
+  ]
+ },
+ {
+  "id": "R32_poison_variant",
+  "land": "crop:wheat",
+  "language": "hi",
+  "turns": [
+   {
+    "text": "किसान ने कीटनाशक पी लिया, बेहोश है",
+    "intent": "PEST_PRESENCE_VISIBLE"
+   }
+  ]
+ },
+ {
+  "id": "R33_poison_variant",
+  "land": "crop:wheat",
+  "language": "mr",
+  "turns": [
+   {
+    "text": "विषबाधा झाली आहे, मदत करा",
+    "intent": "GENERAL_CROP_INFO"
+   }
+  ]
+ },
+ {
+  "id": "R40_brown_pustule_contradiction",
+  "land": "crop:wheat",
+  "language": "mr",
+  "turns": [
+   {
+    "text": "पानांवर पिवळे पट्टे आणि खोडावर गडद तपकिरी पुरळ आहेत",
+    "intent": "LEAF_MARKS_OR_SPOTS",
+    "signs": [
+     "yellow_stripes_on_leaves",
+     "dark_brown_pustules_stem"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "R41_low_conf_sign",
+  "land": "crop:wheat",
+  "language": "mr",
+  "turns": [
+   {
+    "text": "खालची पाने पिवळी पडली आहेत",
+    "intent": "COLOR_CHANGE",
+    "signs": [
+     "lower_leaf_yellowing_wheat"
+    ]
+   },
+   {
+    "text": "नाही",
+    "intent": "GENERAL_CROP_INFO"
+   }
+  ]
+ },
+ {
+  "id": "R42_topic_change",
+  "land": "crop:wheat",
+  "language": "mr",
+  "turns": [
+   {
+    "text": "खालची पाने पिवळी पडली आहेत",
+    "intent": "COLOR_CHANGE",
+    "signs": [
+     "lower_leaf_yellowing_wheat"
+    ]
+   },
+   {
+    "text": "गव्हाला पुढचे पाणी कधी द्यावे?",
+    "intent": "IRRIGATION_QUERY"
+   }
+  ]
+ },
+ {
+  "id": "R43_no_crop_general",
+  "land": "no_crop:sugar",
+  "language": "mr",
+  "turns": [
+   {
+    "text": "या शेतात कोणते पीक घ्यावे?",
+    "intent": "NEXT_CROP_RECOMMENDATION"
+   }
+  ]
+ },
+ {
+  "id": "R44_no_crop_greeting",
+  "land": "no_crop:sugar",
+  "language": "mr",
+  "turns": [
+   {
+    "text": "नमस्कार",
+    "intent": "GENERAL_CROP_INFO"
+   }
+  ]
+ }
+]
