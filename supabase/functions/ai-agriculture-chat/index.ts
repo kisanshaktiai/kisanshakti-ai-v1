@@ -1,4 +1,6 @@
 // CHANGE LOG (newest first)
+// 2026-12-27 UTC — STEP 0 SAFETY FIXES (docs/decision-brain/audit-v2/PLAN.md). When the card holds advice back, the reply text, structured_advisory, the
+//   returned actions and the saved message hold it back too. A card that could not be built no longer lets a product through.
 // 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/index.md
 const BUILD_TAG = "ai-agri-chat::canonical-context-exit::2026-08-04T18:40Z";
 console.log(`[ai-agriculture-chat] BOOT ${BUILD_TAG}`);
@@ -1271,6 +1273,12 @@ serve(async (req) => {
 
     console.log('✅ [Orchestrator] Response type:', orchestratorResponse.type);
 
+    // 2026-12-27 — notes of other rules whose own pesticide checks do not pass leave before any reply text is written.
+    if (orchestratorResponse.decision_output) {
+      const { holdUncheckedNotes } = await import('./decision/spray-gate.ts');
+      await holdUncheckedNotes(supabase, orchestratorResponse.decision_output, traceId);
+    }
+
     // PHOTO EVIDENCE (2026-09-23): link the brain's answer to its diagnosis (non-blocking).
     if (photoDiagnosisId) {
       recordDecisionForDiagnosis(supabase, {
@@ -1427,7 +1435,9 @@ serve(async (req) => {
 
       const _isClarif = (orchestratorResponse.type as string) === 'CLARIFICATION_QUESTION' ||
         (orchestratorResponse.type as string) === 'CLARIFICATION_NEEDED';
-      if (_isClarif) {
+      if ((orchestratorResponse.metadata as any)?.clarification_reminder === true) {
+        // 2026-12-27 — the same cards shown again: no new round, and never turned into an escalation
+      } else if (_isClarif) {
         const { getConfigNumber } = await import('./utils/db-ssot/system-config-cache.ts');
         const _maxRounds = Number(getConfigNumber('max_clarification_rounds', 3)) || 3;
         const _outKeys = ((orchestratorResponse as any)?.question?.options ?? [])
@@ -2910,6 +2920,7 @@ serve(async (req) => {
     // 2026-09-16 — declared OUTSIDE the storage try/catch: the response wiring below reads it, and a
     // block-scoped declaration made that read a ReferenceError (swallowed), so the UI never got the card.
     let advisorCard: any = null;
+    let _adviceHeld = false; // 2026-12-27 — true when product and dose were held back on this turn
     // Store user message with preprocessed_content (English normalized)
     try {
       await supabase.from('ai_chat_messages').insert({
@@ -2962,6 +2973,9 @@ serve(async (req) => {
                 top_hypothesis_id: _bd.top_hypothesis_id ?? null,
                 given_signs: Array.isArray((orch as any)?._lastConfirmedObservationCodes)
                   ? ((orch as any)._lastConfirmedObservationCodes as unknown[]).map((c) => String(c ?? '')) : [],
+                // 2026-12-27 — signs the farmer said are absent are not listed again as signs to check
+                denied_signs: Array.isArray((orch as any)?._lastDeniedObservationCodes)
+                  ? ((orch as any)._lastDeniedObservationCodes as unknown[]).map((c) => String(c ?? '')) : [],
               }
             : null;
           advisorCard = await buildAdvisorCard({
@@ -2976,14 +2990,27 @@ serve(async (req) => {
           });
           if (advisorCard) console.log(`[ADVISOR_CARD] built kind=${advisorCard.kind} explained_by=${advisorCard.source.explained_by} products=${advisorCard.products.length} replaced=${(advisorCard.source.replaced_terms || []).length}`);
         }
-      } catch (acErr) { console.warn(`[ADVISOR_CARD] non-fatal: ${(acErr as Error)?.message ?? acErr}`); }
+      } catch (acErr) {
+        console.warn(`[ADVISOR_CARD] non-fatal: ${(acErr as Error)?.message ?? acErr}`);
+        // 2026-12-27 — the card is where unclear causes and unchecked thresholds are held back. When it could not be
+        // built, a product or an unsure answer must not go out through the older text.
+        const _pd: any = orchestratorResponse.decision_output?.primary_decision;
+        if ((orch as any)?.__brainDecision?.outcome === 'ASK' || _pd?.application_details?.active_ingredient) {
+          const { readConfigText } = await import('./decision/config-reply-text.ts');
+          _adviceHeld = true;
+          responseContent = readConfigText('could_not_check_reply', detectedLanguage, traceId)?.text
+            ?? getUiString('chat.error_retry', detectedLanguage);
+        }
+      }
+      // 2026-12-27 — held advice is held everywhere the app can read it: the reply, the saved message and its data.
+      if (advisorCard?.source?.product_withheld === true) _adviceHeld = true;
 
       // 2026-09-11 — SINGLE FARMER-FACING RENDERER: when the card was explained by the LLM from DB facts it is the
       // stored farmer text; the legacy renderers with hand-written bilingual strings leave the decision path.
       // 2026-12-26 — on likely-only evidence the card is the farmer text in every case, so a legacy text that
       // still names a held-back product is never shown.
       if (advisorCard && (advisorCard.source?.explained_by === 'LLM' || advisorCard.source?.explained_by === 'LLM_REPAIRED'
-        || advisorCard.source?.evidence_level === 'LIKELY')) {
+        || advisorCard.source?.evidence_level === 'LIKELY' || advisorCard.source?.product_withheld === true)) {
         const _cardText = [advisorCard.greeting, advisorCard.what_happened, advisorCard.why, advisorCard.how_to_fix,
           ...(advisorCard.how_lines ?? []), ...(advisorCard.extras ?? []).map((e: any) => e?.text).filter(Boolean)]
           .filter((x: unknown) => typeof x === 'string' && String(x).trim()).join('\n\n');
@@ -3029,7 +3056,7 @@ serve(async (req) => {
         is_training_candidate: true,
         conversation_turn_number: messages.length + 1,
         // Store actions with explicit filter reasons
-        actions_returned: actions_returned,
+        actions_returned: _adviceHeld ? [] : actions_returned,
         actions_filtered_out: actions_filtered_out,
         metadata: {
           advisor_card: advisorCard,   // 2026-09-09 — structured farmer card the UI renders
@@ -3076,7 +3103,7 @@ serve(async (req) => {
               }
             : undefined,
           // P0 FIX: Persist structured decision data for rich card reload
-          decision_brain_data: orchestratorResponse.type === 'DECISION_PROVIDED' && orchestratorResponse.decision_output
+          decision_brain_data: !_adviceHeld && orchestratorResponse.type === 'DECISION_PROVIDED' && orchestratorResponse.decision_output
             ? {
                 primary_decision: orchestratorResponse.decision_output.primary_decision,
                 secondary_decisions: orchestratorResponse.decision_output.secondary_decisions,
@@ -3104,9 +3131,10 @@ serve(async (req) => {
       detectedLanguage,
       currentSessionId,
       startTime,
-      actions_returned,
+      _adviceHeld ? [] : actions_returned,
       traceId,
-      aiModelUsed
+      aiModelUsed,
+      _adviceHeld
     );
     // 2026-09-09 — the UI reads metadata.advisor_card (same object that is stored on the message)
     try { (responsePayload as any).metadata = { ...((responsePayload as any).metadata ?? {}), advisor_card: advisorCard }; } catch { /* non-fatal */ }
@@ -5305,7 +5333,8 @@ function transformOrchestratorResponseWithContent(
   startTime: number,
   actionsReturned: any[] | null,
   traceId: string,
-  aiModelUsed?: string
+  aiModelUsed?: string,
+  adviceHeld = false,
 ): any {
   const responseTime = Date.now() - startTime;
   const comm = response.communication;
@@ -5325,7 +5354,7 @@ function transformOrchestratorResponseWithContent(
         console.log(`🛑 [AUTHORITY_GATE] treatments_allowed=false (authority=${authDecision.authority}) — skipping structured advisory build`);
       }
 
-      if (primaryDecision?.rule_id && treatmentsAllowed) {
+      if (primaryDecision?.rule_id && treatmentsAllowed && !adviceHeld) {
         const appDetails = primaryDecision.application_details || {};
         const richData = extractRichRuleData(primaryDecision, appDetails);
         

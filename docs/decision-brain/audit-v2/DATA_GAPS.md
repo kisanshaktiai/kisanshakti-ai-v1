@@ -16,7 +16,7 @@ No agronomic value was changed or approved here. Every new row needs a published
 | G6 | No stage or crop-age row on the cause | 307 of 441 | Causes shown at impossible stages, or removed by accident through their rules | 2 |
 | G7 | Farm-work rules (fertiliser, water, weeds, sowing, harvest) | Six crops have them. Twelve crops have none | "No verified schedule advice" | 3 |
 | G8 | Sign names and cause names in 11 languages | None in gu, kn, te, ta, pa, bn, or, ml, as, ur, sa | Cards in English | 4 |
-| G9 | First-aid text for poisoning in the live path | None that reaches the farmer | See bug B11 | now |
+| G9 | First-aid text for poisoning in the live path | None that reaches the farmer. Text prepared in Step 0, waits for approval | See bug B11 | now |
 | G10 | Causes for kidney bean (2 live lands), and for castor, cowpea, lentil, mustard, ragi, sunflower | No causes at all | "No cause" always | 5 |
 
 ### Rows that exist and are ignored

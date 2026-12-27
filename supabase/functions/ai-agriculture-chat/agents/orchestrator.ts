@@ -1,4 +1,9 @@
 // CHANGE LOG (newest first)
+// 2026-12-27 UTC — STEP 0 SAFETY FIXES (docs/decision-brain/audit-v2/PLAN.md). (1) Poisoning check before every other step. (2) Land without a running
+//   crop: an honest reply that asks for crop and sowing date. (3) A message typed while cards are open is read by the AI, never
+//   matched to a card by words. (4) A confirmed cause gets only its own rules; when none fits today the farmer is told so.
+//   (5) Reminder cards carry real sign codes. (6) A failed turn gives no farming advice. (7) Rules of the diagnosis category do
+//   not count as advice, so they no longer end in an empty card.
 // 2026-12-27 — (1) One "already asked" list per question: a new typed question starts with nothing asked (the stored list
 //   is emptied by index.ts only after the turn, so cards of an older question were held back). (2) A typed question is
 //   answered on its own signs: when the decision point says ALLOW, or ASK with no card left, the stated signs go to the
@@ -594,6 +599,7 @@ export const ORCHESTRATOR_VERSION = '4.1.0'; // Phase-22.5: Diagnosis-First mode
 // PHASE-21: CANONICAL CONTEXT CONTRACT IMPORTS
 import {
   buildCanonicalContext as buildCanonicalContextContract,
+  hasCropAndStage,
   assertCanonicalContextLocked,
   validateContextIntegrity,
   hasDiagnosticContext,
@@ -664,6 +670,9 @@ import { buildHypothesisClarificationOptions, loadSignLabels as _loadSignLabels,
 // means "not seen". Cards of the older one-tap questions keep 'hypothesis_graph_v1' and are read as before.
 const CARD_PROTOCOL_SELECT_ALL = 'hypothesis_graph_v1_select_all';
 import { resolveHypothesesFromObservations } from '../decision/observation-hypothesis-resolver.ts';
+import { buildPlainTextReply, readConfigText } from '../decision/config-reply-text.ts';
+import { matchEmergency, readEmergencyGate } from '../decision/emergency-gate.ts';
+import { isDiagnosisRule } from '../utils/farmer-text-filter.ts';
 import { canonicalObsCode, canonicalIntentCode, canonicalCropCode, canonicalSymbolCode } from '../utils/canonical-code.ts';
 import { logDebug } from '../utils/log.ts';
 import { getUiString } from '../i18n/ui-strings.ts';
@@ -1152,6 +1161,85 @@ export class AIAgentOrchestrator {
       console.warn(`[NO_CAUSE_FOUND] non-fatal: ${e instanceof Error ? e.message : String(e)}`);
       return null;
     }
+  }
+
+  /** The signs the farmer states, may mean or denies in this message (agents/stated-sign-grounder.ts). Null when it failed. */
+  private async readStatedSigns(farmerMessage: string, landContext: any, canonicalContext: any, language: unknown, traceId: string) {
+    try {
+      const { understandStatedSigns } = await import('./stated-sign-grounder.ts');
+      const { loadDecisionPolicy } = await import('../decision/decision-policy.ts');
+      const cropRaw = String(landContext?.current_crop ?? '');
+      return await understandStatedSigns({
+        supabase: this.supabase,
+        // the farmer's own words, before any normalising or translation
+        farmerMessage,
+        // the same crop spellings the cause graph resolves, so the sign list is that graph's own
+        cropCodes: [
+          canonicalCropCode(landContext?.biological_state?.crop_code), canonicalCropCode(canonicalContext?.crop_code),
+          canonicalCropCode(cropRaw), unifiedNormalizeCropCode(cropRaw),
+        ].map((c) => String(c ?? '')),
+        language: String(language || 'en').toLowerCase().split('-')[0],
+        policy: loadDecisionPolicy(),
+        traceId,
+      });
+    } catch (e) {
+      console.warn(`   ⚠️ [SIGN_UNDERSTANDING] skipped: ${e instanceof Error ? e.message : String(e)}`);
+      return null;
+    }
+  }
+
+  /** The cards of the open question, shown again as they were: same labels, same sign codes, nothing newly asked. */
+  private async openCardsAgain(a: {
+    sessionState: any; language: string; farmerMessage: string; cropName?: string; sessionId: string; traceId: string;
+    startTime: number; lockedCropContext?: unknown;
+  }): Promise<any> {
+    const ss = a.sessionState ?? {};
+    const labels = (ss.pendingClarificationOptions ?? []) as unknown[];
+    const keys = (ss.pendingClarificationObservationKeys ?? []) as unknown[];
+    const cards = (ss.pendingClarificationOptionsStructured ?? []) as any[];
+    const count = Math.max(labels.length, cards.length);
+    const options: any[] = [];
+    for (let i = 0; i < count; i++) {
+      const c = cards[i] ?? {};
+      const key = String(c.observation_key ?? c.observation_code ?? keys[i] ?? '').trim();
+      const raw = labels[i] as any;
+      const label = String(c.label ?? (typeof raw === 'string' ? raw : raw?.label) ?? '').trim();
+      // a card without a sign code cannot be read when it is tapped, so it is not shown
+      if (!key || !label) continue;
+      options.push({
+        label, value: key, observation_key: key, observation_id: c.observation_id ?? key, observation_code: c.observation_code ?? key,
+        hypothesis_id: c.hypothesis_id ?? 'N/A', hypothesis_condition_id: c.hypothesis_condition_id ?? 'N/A',
+        graph_version: c.graph_version ?? 'hypothesis_graph_v1', source: 'hypothesis_graph',
+      });
+    }
+    const lang = String(a.language || 'en').toLowerCase().split('-')[0];
+    const text = await this.clarificationIntroWithAck(
+      lang, a.farmerMessage, a.cropName,
+      ((ss.confirmedObservationKeys ?? []) as unknown[]).map((k) => String(k ?? '')).filter(Boolean),
+    );
+    console.log(`[OPEN_CARDS_AGAIN] trace=${a.traceId} cards=${options.length} of ${count}`);
+    return {
+      type: 'CLARIFICATION_QUESTION',
+      session_id: a.sessionId,
+      question: {
+        question_id: `clarification_reminder_${Date.now()}`, text_en: text, [`text_${lang}`]: text,
+        options, scope: 'GRAPH_KNOWLEDGE_GAP', source: 'hypothesis_graph',
+      },
+      communication: { options },
+      metadata: {
+        orchestrator_type: 'CLARIFICATION_QUESTION', observation_source: 'hypothesis_graph', graph_reason: 'OPEN_CARDS_AGAIN',
+        real_observations: [], confidence: 0.5, safety_status: 'CLARIFICATION_PENDING', rules_applied: 0,
+        processing_time_ms: Date.now() - a.startTime, agents_used: ['CLARIFICATION_HARD_GATE'], trace_id: a.traceId,
+        // read by index.ts: showing the same cards again is not a new question round
+        clarification_reminder: true,
+        selectionType: options.some((o) => o.graph_version === CARD_PROTOCOL_SELECT_ALL) ? 'MULTIPLE_CHOICE' : 'SINGLE_CHOICE',
+        lockedCropContext: a.lockedCropContext,
+        session_state_update: {
+          decision_state: 'awaiting_clarification', pending_options: options.length, pending_action: false,
+          session_ssot: ss.session_ssot ?? null,
+        },
+      },
+    };
   }
 
   private async clarificationIntroWithAck(
@@ -1744,6 +1832,13 @@ export class AIAgentOrchestrator {
     // object is reused between turns; live case 27 Dec: the first turn's ten cards came back two turns later).
     (this as any).__preparedClarification = null;
     (this as any).__askedKeysThisQuestion = [];
+    // 2026-12-27 — how a typed message sent while cards are open was read (see A TYPED REPLY WHILE CARDS ARE OPEN).
+    (this as any).__typedReplySigns = null;
+    (this as any).__typedReplyToOpenCards = null;
+    (this as any).__openCardsSnapshot = null;
+    // The "cards cleared" mark belongs to one turn; it was never taken back, so it leaked into every later turn. The
+    // inner call that answers on stated signs keeps it, because index.ts reads it after the turn.
+    if ((options as any).__evidenceReentry !== true) (this as any).__staleClarificationClearedThisTurn = false;
     (this as any).__lockedStageCtx = null; // FIX-2 (P0-2): per-request stage lock
     (this as any)._evidenceFrozen = false;
     (this as any)._graphExecuted = false;
@@ -1839,6 +1934,22 @@ export class AIAgentOrchestrator {
 
     // INVARIANT: Orchestrator must treat farmer text as OPTIONAL metadata.
     let safeFarmerMessage = normalizeFarmerMessage(farmerMessage);
+
+    // 2026-12-27 — A PERSON IN DANGER COMES BEFORE THE CROP. The check and the first-aid text are database rows
+    // (decision/emergency-gate.ts). No land, crop, card or AI step runs on this turn. Cards that were open are closed by the session save.
+    if ((options as any).__evidenceReentry !== true) {
+      const _emGate = readEmergencyGate();
+      if (!_emGate) console.warn(`[EMERGENCY_GATE_MISSING] trace=${traceId} system_config emergency_first_aid_gate is absent or empty`);
+      const _emRule = matchEmergency(safeFarmerMessage, _emGate);
+      const _emText = _emRule ? readConfigText('emergency_first_aid_text', options.language || 'mr', traceId) : null;
+      if (_emRule) console.warn(`[EMERGENCY_FIRST_AID] trace=${traceId} rule=[${_emRule.join('+')}] text=${_emText?.lang_used ?? 'MISSING'}`);
+      if (_emText) {
+        return buildPlainTextReply({
+          text: _emText.text, language: options.language || 'mr', sessionId, farmerId, traceId, source: 'EMERGENCY_FIRST_AID',
+          agentsUsed, startTime, safetyStatus: 'EMERGENCY',
+        }) as OrchestratorResponse;
+      }
+    }
 
     // ── FIX A (2026-08-08) — UNCONDITIONAL obs_keys EVIDENCE INGESTION ──────
     // Machine-readable markers emitted by the UI ([obs_keys:…], [cause:…],
@@ -2046,6 +2157,18 @@ export class AIAgentOrchestrator {
           }
         } catch (_wxErr) {
           console.warn('[CONTEXT_WEATHER_UNAVAILABLE]', (_wxErr as any)?.message ?? _wxErr);
+        }
+      }
+      // 2026-12-27 — NO RUNNING CROP. The land holds no crop, or no stage can be known because the sowing date is
+      // missing. Nothing can be judged, so the farmer is told that and asked for both. (Before, the next line threw.)
+      if (landContext && !hasCropAndStage(landContext)) {
+        const _noCrop = readConfigText('no_running_crop_reply', options.language || 'mr', traceId);
+        console.log(`[NO_RUNNING_CROP] trace=${traceId} land=${options.landId ?? 'n/a'} text=${_noCrop?.lang_used ?? 'MISSING'}`);
+        if (_noCrop) {
+          return buildPlainTextReply({
+            text: _noCrop.text, language: options.language || 'mr', sessionId, farmerId, traceId, source: 'NO_RUNNING_CROP',
+            agentsUsed, startTime,
+          }) as OrchestratorResponse;
         }
       }
       const canonicalContext = buildCanonicalContextContract(landContext, !!landContext);
@@ -2491,10 +2614,23 @@ export class AIAgentOrchestrator {
           ((((this as any).__embeddedConfirmedObs || []) as string[]).length > 0);
         
         // STEP 3: FAIL-OPEN LOGIC
-        const isLikelyNewQuery = !isNumericOnly && 
-                                  !hasEmbeddedObsKeys && 
-                                  !matchResult.matched && 
-                                  safeFarmerMessage.length > 10; // Minimum length for a real question
+        // 2026-12-27 — A TYPED REPLY WHILE CARDS ARE OPEN. The sign understanding step reads it before anything is
+        // decided. Signs stated, meant or denied → the open problem goes on with them. No sign and the question type
+        // is unchanged or not clear → the same cards are shown again. Anything else is a new question, as before.
+        const _isTypedReply = !isNumericOnly && !hasEmbeddedObsKeys && !matchResult.matched &&
+          safeFarmerMessage.trim().length > 0 && !options.photoDiagnosisId;
+        if (_isTypedReply && (landContext as any)?.current_crop) {
+          const _reading = await this.readStatedSigns(farmerMessage, landContext, canonicalContext, options.language, traceId);
+          (this as any).__typedReplySigns = _reading;
+          const _any = !!_reading && _reading.ran &&
+            (_reading.accepted.length + _reading.to_confirm.length + _reading.denied.length) > 0;
+          (this as any).__typedReplyToOpenCards = _any ? 'SIGNS' : 'NO_SIGNS';
+          console.log(`[TYPED_REPLY] trace=${traceId} ran=${_reading?.ran === true} signs=${_any} length=${safeFarmerMessage.length}`);
+        }
+        const isLikelyNewQuery = _isTypedReply &&
+          (this as any).__typedReplyToOpenCards !== 'SIGNS' && safeFarmerMessage.length > 10;
+        // the signs are carried by the understanding step further down; the open cards and signs are kept
+        if ((this as any).__typedReplyToOpenCards === 'SIGNS') pendingOptionsCount = 0;
         
         if (isLikelyNewQuery) {
           console.log('🆕 [NewQueryDetector v2] FREE TEXT detected - clearing stale clarification (FAIL-OPEN)');
@@ -2502,6 +2638,8 @@ export class AIAgentOrchestrator {
           console.log(`   Length: ${safeFarmerMessage.length}, Match confidence: ${matchResult.match_confidence}`);
           console.log(`   Clearing ${pendingOptionsCount} pending options to proceed with fresh NLU`);
           
+          // 2026-12-27 — kept for this turn, so the same cards can be shown again if the question type is not clear.
+          (this as any).__openCardsSnapshot = options.sessionState ? { ...(options.sessionState as any) } : null;
           // CLEAR pending options - this is a NEW query, not an option selection
           pendingOptionsCount = 0;
           // 2026-12-06: tell index.ts this turn is a fresh question, so its evidence-ledger
@@ -3012,8 +3150,10 @@ export class AIAgentOrchestrator {
           (this as any).__brainDecision = _pickDecision;
           console.log(`   ⚖️ [BRAIN_DECISION] trace=${traceId} turn=card_pick evidence=[${optionEvidence.real_codes.join(',')}] ${_describeDecision(_pickDecision, _pickPolicy)}`);
           agentsUsed.push(`BRAIN_DECISION_${_pickDecision.outcome}`);
-          const optionGraphRuleIds = Array.from(new Set(
-            optionGraphResolution.hypotheses.flatMap((h) => h.candidate_rule_ids || []).filter(Boolean),
+          // 2026-12-27 — ONLY THE LEADING CAUSE'S OWN RULES. The list used to hold the rules of every surviving cause, so
+          // another cause's rule was served when the leading cause had none that fits today.
+          const optionGraphRuleIds: string[] = Array.from(new Set(
+            ((optionGraphResolution.hypotheses[0]?.candidate_rule_ids ?? []) as string[]).filter(Boolean),
           ));
           console.log(
             `[EVIDENCE_COUNT_TRACE] confirmed_observations=${allObservations.length} ` +
@@ -3346,7 +3486,7 @@ export class AIAgentOrchestrator {
               `confidence=${_pickDecision.top_confidence.toFixed(2)} reason=${_pickDecision.reason} → answer marked likely`,
             );
           }
-          if (optionGraphRuleIds.length > 0) {
+          if (optionGraphResolution.hypotheses.length > 0) {
             // ═══════════════════════════════════════════════════════════════
             // CHANGE LOG 2026-07-26 — HYPOTHESIS→RULE SCOPE COLLAPSE FIX.
             // `getAllRulesWithBundled()` returns `Rule` objects whose identity
@@ -3358,15 +3498,12 @@ export class AIAgentOrchestrator {
             );
             const scopedRules = allRulesForOption.filter((r: any) => graphRuleIdSet.has(ruleIdentity(r)));
             if (scopedRules.length === 0) {
-              console.error(
-                `[GRAPH_RULE_SCOPE_EMPTY] trace=${traceId} mapped=${optionGraphRuleIds.length} ` +
-                `loaded=${beforeGraphScope} action=retain_crop_scoped_rules ` +
-                `sample_mapped=${optionGraphRuleIds.slice(0, 3).join(',')} ` +
-                `sample_loaded=${allRulesForOption.slice(0, 3).map(ruleIdentity).join(',')}`,
+              console.warn(
+                `[GRAPH_RULE_SCOPE_EMPTY] trace=${traceId} cause=${optionGraphResolution.hypotheses[0]?.hypothesis_id ?? 'n/a'} ` +
+                `mapped=${optionGraphRuleIds.length} loaded=${beforeGraphScope} action=no_rule_of_another_cause`,
               );
-            } else {
-              allRulesForOption = scopedRules;
             }
+            allRulesForOption = scopedRules;
             console.log(
               `   🧭 [OPTION_GRAPH_SCOPE] rules ${beforeGraphScope} → ${allRulesForOption.length} ` +
               `from hypothesis_rule_mapping=${optionGraphRuleIds.length}`,
@@ -3560,8 +3697,13 @@ export class AIAgentOrchestrator {
             }
           );
           
+          // 2026-12-27 — rules that only serve the brain (diagnosis category) have no text a farmer can see. When nothing
+          // else matched there is no advice, and the honest reply below is given instead of an empty card.
+          const _farmerRules = (ruleResult.matched_responses ?? []).filter((r: any) => r?.rule_id && r?.action_type &&
+            !isDiagnosisRule({ rule_id: r.rule_id, category: r.category ?? r.rule_category }));
+          const _onlyBrainRules = !ruleResult.primary_decision?.rule_id && _farmerRules.length === 0;
           // If we got rule matches, return them for LLM formatting
-          if (ruleResult.rules_matched > 0 && (ruleResult.diagnoses.length > 0 || ruleResult.prescriptions.length > 0 || hasMatchedResponses)) {
+          if (!_onlyBrainRules && ruleResult.rules_matched > 0 && (ruleResult.diagnoses.length > 0 || ruleResult.prescriptions.length > 0 || hasMatchedResponses)) {
             // FIX: Build dataAudit for OPTION_SELECTED path to preserve land context
             const dataAuditForOption = this.buildDataAudit(landContextForOptionSelection, null);
             
@@ -3575,7 +3717,7 @@ export class AIAgentOrchestrator {
             // PHASE-16: Safe array handling - prevent .map() crashes
             // CRITICAL: Use matched_responses to build actions when prescriptions are blocked
             const safePrescriptions = Array.isArray(ruleResult.prescriptions) ? ruleResult.prescriptions : [];
-            const safeMatchedResponses = Array.isArray(ruleResult.matched_responses) ? ruleResult.matched_responses : [];
+            const safeMatchedResponses = _farmerRules;
             
             // FORENSIC AUDIT FIX v8.0: Build actions from prescriptions > matched_responses > primary_decision
             let actionsToReturn: any[] = [];
@@ -3887,7 +4029,8 @@ export class AIAgentOrchestrator {
                 ?? (ruleResult as any)?.rules_applied?.[0]?.stage
                 ?? growthStage,
             );
-            if (_ssotAsm && _ruleStage && _norm(_ssotAsm.growth_stage) !== _ruleStage) {
+            // 2026-12-27 — no rule is served on this path, so with a known cause the honest reply below comes first.
+            if (!_winHyp?.hypothesis_id && _ssotAsm && _ruleStage && _norm(_ssotAsm.growth_stage) !== _ruleStage) {
               console.warn(
                 `[DECISION_ASSEMBLY_BLOCKED] reason=stage_fallback_biologically_incompatible ` +
                 `ssot_stage=${_ssotAsm.growth_stage} rule_stage=${_ruleStage} ` +
@@ -3945,7 +4088,10 @@ export class AIAgentOrchestrator {
           // 2026-12-22 — CONFIRMED CAUSE, NO ADVICE. The farmer's signs confirmed one cause and no rule linked to it
           // applies at this stage: name the cause and say that no verified advice is held (text and names from the
           // database, see decision/confirmed-cause-reply.ts). Never ask again what he sees.
-          if (_winningHypothesisConfirmed && _winHyp?.hypothesis_id) {
+          // 2026-12-27 — the same when the decision point is sure of the cause (ALLOW). When it is not sure, the likely cause
+          // is named with its own sentence (`likely_cause_reply_<lang>`), which gives no advice.
+          const _causeIsClear = _pickDecision.outcome === 'ALLOW' || (_winningHypothesisConfirmed && _pickDecision.outcome !== 'ASK');
+          if (_winHyp?.hypothesis_id && optionEvidence.real_symptom_count > 0) {
             try {
               const { buildConfirmedCauseNoAdviceReply } = await import('../decision/confirmed-cause-reply.ts');
               const __ccLang = String(options.language || 'mr');
@@ -3953,6 +4099,7 @@ export class AIAgentOrchestrator {
                 supabase: this.supabase,
                 hypothesisId: _winHyp.hypothesis_id,
                 cropCode: cropCodeForRules,
+                textBase: _causeIsClear ? 'confirmed_cause_no_advice' : 'likely_cause_reply',
                 language: __ccLang,
                 daysSinceSowing: landContextForOptionSelection?.days_since_sowing ?? null,
                 traceId,
@@ -3960,7 +4107,7 @@ export class AIAgentOrchestrator {
               if (__cc) {
                 agentsUsed.push('CONFIRMED_CAUSE_NO_ADVICE');
                 console.log(
-                  `[CONFIRMED_CAUSE_NO_ADVICE] trace=${traceId} hypothesis=${__cc.hypothesis_id} crop=${cropCodeForRules} ` +
+                  `[CONFIRMED_CAUSE_NO_ADVICE] trace=${traceId} clear=${_causeIsClear} hypothesis=${__cc.hypothesis_id} crop=${cropCodeForRules} ` +
                   `stage=${growthStage} linked_rules=${optionGraphRuleIds.length} matched=0 lang=${__cc.lang_used}`,
                 );
                 return {
@@ -4049,42 +4196,11 @@ export class AIAgentOrchestrator {
           // DO NOT continue to NLU pipeline - this is the HARD GATE
           console.log('⚠️ [ClarificationGate] No valid option selected — returning reminder (NLU BLOCKED)');
           
-          // REFACTORED: Use i18n_key instead of hardcoded language text
-          // The narration layer will resolve the actual display text
-          
-          // PHASE-9.1-FIX: HARD RETURN - Return clarification reminder and STOP
-          // This is the CRITICAL gate that prevents NLU from running
-          // @ts-ignore -- TDZ false positive on intentCode within template literal (type-only)
-          console.log(`[CLARIFY_EXIT] site=EXIT_01_OPTION_SELECTED trace=${(typeof traceId!=='undefined'?traceId:'?')} intent=${(typeof intentCode!=='undefined'?intentCode:'?')} crop=${(landContext?.current_crop) ?? '?'} stage=${(canonicalContext?.growth_stage) ?? '?'}`);
-          return {
-            type: 'CLARIFICATION_QUESTION',
-            session_id: sessionId,
-            question: {
-              question_id: `clarification_reminder_${Date.now()}`,
-              // SYMBOLIC: i18n_key for narration layer to resolve
-              i18n_key: 'clarification.select_option_reminder',
-              // Options are passed through for narration layer to render
-              options: pendingOptions.map((opt, idx) => ({
-                value: String(idx + 1),
-                label: opt, // These are already localized observation descriptions
-                option_code: `OPTION_${idx + 1}`
-              }))
-            },
-            metadata: {
-              confidence: 0.5,
-              safety_status: 'CLARIFICATION_PENDING',
-              rules_applied: 0,
-              processing_time_ms: Date.now() - startTime,
-              agents_used: ['CLARIFICATION_HARD_GATE'],
-              trace_id: traceId,
-              // PATCH 1: PRESERVE pending options - keeps clarification lock active
-              pendingClarificationOptions: pendingOptions,
-              // PATCH 3: PRESERVE locked crop context - prevents re-asking crop
-              lockedCropContext: lockedCropContext,
-              clarification_reminder: true,
-              i18n_driven: true
-            }
-          };
+          // 2026-12-27 — the same cards again, each with its real sign code, and the question sentence of the database.
+          return await this.openCardsAgain({
+            sessionState: options.sessionState, language: options.language || 'mr', farmerMessage, cropName: landContext?.current_crop,
+            sessionId, traceId, startTime, lockedCropContext,
+          });
         }
         
         // UNREACHABLE: Both branches above return, so we never continue to NLU
@@ -4181,7 +4297,7 @@ export class AIAgentOrchestrator {
         crop_vocabulary_hint: cropVocabularyBlock || undefined
       } : (cropVocabularyBlock ? { crop_vocabulary_hint: cropVocabularyBlock } as any : undefined);
       
-      const semanticExtraction: SemanticExtraction = await extractSemanticMeaning(
+      let semanticExtraction: SemanticExtraction = await extractSemanticMeaning(
         processedFarmerMessage, 
         normalizedInput.detected_language,
         intentLandContext
@@ -4242,6 +4358,38 @@ export class AIAgentOrchestrator {
         'LEAF_DAMAGE_VISIBLE', 'LEAF_MARKS_OR_SPOTS', 'STEM_DAMAGE', 'ROOT_OR_BASE_PROBLEM',
         'PEST_PRESENCE_VISIBLE', 'DISEASE_LIKE_PATTERN', 'UNKNOWN_OBSERVATION'
       ];
+      // 2026-12-27 — SAME PROBLEM OR A NEW ONE? For a typed message sent while cards were open (see A TYPED REPLY WHILE
+      // CARDS ARE OPEN), now that the question type is known.
+      {
+        const _reply = (this as any).__typedReplyToOpenCards as 'SIGNS' | 'NO_SIGNS' | null;
+        const _ss: any = options.sessionState ?? null;
+        const _openIntent = String(_ss?.session_ssot?.intent_code ?? '').trim();
+        const _nowIntent = String(semanticExtraction?.intent_code ?? '').trim();
+        const _unclear = !_nowIntent || /^UNKNOWN/.test(_nowIntent);
+        const _knowledge = String((semanticExtraction as any)?.execution_mode ?? '').toUpperCase() === 'KNOWLEDGE';
+        if (_reply === 'NO_SIGNS' && (this as any).__openCardsSnapshot && !_knowledge &&
+            (_unclear || (_openIntent !== '' && _nowIntent === _openIntent))) {
+          (this as any).__staleClarificationClearedThisTurn = false;
+          return await this.openCardsAgain({
+            sessionState: (this as any).__openCardsSnapshot, language: options.language || 'mr', farmerMessage,
+            cropName: landContext?.current_crop, sessionId, traceId, startTime, lockedCropContext,
+          });
+        }
+        if (_reply === 'SIGNS' && _ss) {
+          const _r: any = (this as any).__typedReplySigns;
+          const _open = new Set(((_ss.pendingClarificationObservationKeys ?? []) as unknown[]).map((k) => canonicalObsCode(String(k ?? '').trim())));
+          const _aboutOpenCards = (_r?.denied?.length ?? 0) > 0 ||
+            [...(_r?.accepted ?? []), ...(_r?.to_confirm ?? [])].some((x: any) => _open.has(canonicalObsCode(x.code)));
+          const _otherProblem = !_aboutOpenCards && !_unclear && _nowIntent !== _openIntent && requiresAgronomicReasoningIntent(_nowIntent);
+          if (_otherProblem) {
+            (this as any).__staleClarificationClearedThisTurn = true;
+            _ss.pendingClarificationOptions = []; _ss.pendingClarificationObservationKeys = []; _ss.pendingClarificationOptionsStructured = [];
+          } else if (_openIntent && requiresAgronomicReasoningIntent(_openIntent) && _nowIntent !== _openIntent) {
+            semanticExtraction = { ...semanticExtraction, intent_code: _openIntent } as SemanticExtraction;
+          }
+          console.log(`[TYPED_REPLY] trace=${traceId} open=${_openIntent || 'n/a'} now=${_nowIntent || 'n/a'} → ${_otherProblem ? 'new_problem' : 'same_problem'}`);
+        }
+      }
       const currentIntentForGate = semanticExtraction?.intent_code || 'UNKNOWN';
       const earlyExecutionMode = String((semanticExtraction as any)?.execution_mode || '').toUpperCase();
       const isSymptomBasedIntent = symptomBasedIntents.includes(currentIntentForGate);
@@ -4255,7 +4403,8 @@ export class AIAgentOrchestrator {
         isAdvisoryRoute(currentIntentForGate);
 
       
-      if (!hasMeaningfulCodes(mappedCodes) && isSymptomBasedIntent && !isZeroCodeGateExempt) {
+      if (!hasMeaningfulCodes(mappedCodes) && isSymptomBasedIntent && !isZeroCodeGateExempt &&
+          (this as any).__typedReplyToOpenCards !== 'SIGNS') {
         console.log(`\n🚫 [ZERO_CODE_GATE] ObservationCodeMapper returned zero codes for symptom intent ${currentIntentForGate}`);
         console.log(`   → Forcing CLARIFICATION path, will NOT enter symbolic brain`);
         agentsUsed.push('ZERO_CODE_CLARIFICATION_GATE');
@@ -5728,24 +5877,12 @@ export class AIAgentOrchestrator {
       let _answerOnEvidence: { codes: string[]; reason: string } | null = null;
       if (requiresAgronomicReasoningIntent(intentCode) && (landContext as any)?.current_crop) {
         try {
-          const { understandStatedSigns } = await import('./stated-sign-grounder.ts');
           const { loadDecisionPolicy } = await import('../decision/decision-policy.ts');
           const _cropRaw = String((landContext as any).current_crop);
-          const _understood = await understandStatedSigns({
-            supabase: this.supabase,
-            // the farmer's own words, before any normalising or translation
-            farmerMessage,
-            // the same crop spellings the cause graph resolves below, so the sign list is that graph's own
-            cropCodes: [
-              canonicalCropCode(((landContext as any)?.biological_state as any)?.crop_code),
-              canonicalCropCode((canonicalContext as any)?.crop_code),
-              canonicalCropCode(_cropRaw),
-              unifiedNormalizeCropCode(_cropRaw),
-            ].map((c) => String(c ?? '')),
-            language: String((options as any)?.language || 'en').toLowerCase().split('-')[0],
-            policy: loadDecisionPolicy(),
-            traceId,
-          });
+          // read once per turn: a typed reply to open cards was already read above
+          const _understood = (this as any).__typedReplySigns
+            ?? await this.readStatedSigns(farmerMessage, landContext, canonicalContext, (options as any)?.language, traceId)
+            ?? { ran: false, accepted: [], to_confirm: [], denied: [] };
           _signUnderstandingRan = _understood.ran;
           const _acceptedCodes: string[] = [];
           for (const st of _understood.accepted) {
@@ -5757,10 +5894,10 @@ export class AIAgentOrchestrator {
           }
           const _acceptedLower = new Set(_acceptedCodes.map((c) => c.toLowerCase()));
           (this as any).__signsToConfirm = _understood.to_confirm
-            .map((u) => u.code).filter((c) => !_acceptedLower.has(c));
+            .map((u: any) => u.code).filter((c: string) => !_acceptedLower.has(c));
           (this as any).__deniedSigns = Array.from(new Set([
             ...((this as any).__deniedSigns as string[]),
-            ..._understood.denied.map((d) => d.code),
+            ..._understood.denied.map((d: any) => d.code),
           ])).filter((c) => !_acceptedLower.has(c));
 
           // ONE EVIDENCE SET: the signs stated now plus the signs already confirmed earlier in this
@@ -14142,107 +14279,20 @@ export class AIAgentOrchestrator {
 // @ts-ignore type-only widen (bulk pass 2026-09-26)
       .catch(() => {});
     
-    // PRODUCTION FIX: Generate context-aware helpful response even on error
-    const safeErrorMessage = typeof farmerMessage === 'string' ? farmerMessage : '';
-    const messageLower = safeErrorMessage.toLowerCase();
-    let fallbackAdvice = '';
-    
-    // Build context-aware advice if we have land data
-    if (landContext?.current_crop && landContext?.growth_stage) {
-      const cropName = landContext.current_crop;
-      const stage = landContext.growth_stage;
-      const days = landContext.days_since_sowing || '?';
-      
-      // REFACTORED: Use i18n keys instead of hardcoded Marathi/Hindi text
-      
-      const stageUpper = stage.toUpperCase();
-      
-      // Map stages to i18n keys - narration layer handles translation
-      const stageI18nKeys: Record<string, string> = {
-        'GERMINATION': 'error.fallback.stage.germination',
-        'SEEDLING': 'error.fallback.stage.seedling',
-        'TILLERING': 'error.fallback.stage.tillering',
-        'VEGETATIVE': 'error.fallback.stage.vegetative',
-        'STEM_ELONGATION': 'error.fallback.stage.stem_elongation',
-        'GRAND_GROWTH': 'error.fallback.stage.grand_growth',
-        'FLOWERING': 'error.fallback.stage.flowering',
-        'GRAIN_FILLING': 'error.fallback.stage.grain_filling',
-        'MATURITY': 'error.fallback.stage.maturity',
-        'HARVEST': 'error.fallback.stage.harvest'
-      };
-      
-      const i18nKey = stageI18nKeys[stageUpper] || 'error.fallback.stage.generic';
-      
-      // Build symbolic fallback advice with data placeholders
-      // Narration layer will resolve i18n_key and inject data
-      fallbackAdvice = `[i18n:${i18nKey}][crop:${cropName}][days:${days}][stage:${stageUpper}]`;
-    }
-    
-    // If no stage advice, detect query type and provide relevant generic advice
-    if (!fallbackAdvice) {
-      // English-only fallbacks — LLM narration layer translates at runtime
-      if (/खत|खाद|urea|dap|fertilizer|युरिया|डीएपी/.test(messageLower)) {
-        fallbackAdvice = '🌱 Fertilizer advice: Get soil tested and apply NPK as recommended. Tell me your crop name and age.';
-      } else if (/पाणी|पानी|water|irrigation|सिंचन|सिंचाई/.test(messageLower)) {
-        fallbackAdvice = '💧 Water management: Irrigate in morning or evening. Avoid waterlogging. Tell me your crop.';
-      } else if (/किडी|कीट|कीड|pest|अळी|माशी|insect|बग|कीड़ा/.test(messageLower)) {
-        fallbackAdvice = '🐛 Pest control: Spray 5% neem extract. Send a photo for accurate diagnosis.';
-      } else if (/रोग|disease|वाळणे|पिवळे|बुरशी|fungus|wilting|yellow/.test(messageLower)) {
-        fallbackAdvice = '🌿 Disease control: Remove affected parts. Send a photo for accurate diagnosis.';
-      }
-    }
-    
-    // Add photo request if no specific advice
-    if (!fallbackAdvice) {
-      fallbackAdvice = '📸 For more accurate advice, please send a photo of your crop or describe the problem in detail.';
-    }
-    
-    return {
-      type: 'DECISION_PROVIDED',  // Changed from SYSTEM_ERROR to provide better UX
-      session_id: sessionId,
-      communication: {
-        message_id: crypto.randomUUID(),
-        decision_id: `fallback_${Date.now()}`,
-        session_id: sessionId,
-        farmer_id: '',
-        language: language,
-        format: 'RICH_TEXT',
-        tone: 'FRIENDLY',
-        created_at: new Date().toISOString(),
-        main_message: {
-          full_text: {
-            mr: fallbackAdvice,
-            hi: fallbackAdvice,
-            en: fallbackAdvice
-          }
-        },
-        quick_actions: [],
-        metadata: {
-          word_count: fallbackAdvice.split(/\s+/).length,
-          reading_time_seconds: 10,
-          confidence_score: 0.4,
-          source: 'ERROR_FALLBACK'
-        }
-      } as any,
-      decision_output: {
-        decision_id: `fallback_${Date.now()}`,
-        session_id: sessionId,
-        status: 'MONITORING_ADVISED',
-        decision_brain_source: true,
-        metadata: {
-          error_type: error.name,
-          error_message: error.message.substring(0, 200)
-        }
-      } as any,
-      dataAudit: landContext ? this.buildDataAudit(landContext, null) : undefined,
-      metadata: {
-        confidence: 0.4,
-        safety_status: 'SAFE',
-        rules_applied: 0,
-        processing_time_ms: Date.now() - startTime,
-        agents_used: [...agentsUsed, 'ERROR_RECOVERY']
-      }
+    // 2026-12-27 — a turn that failed gives NO farming advice. The farmer is told that the question could not be
+    // checked and is asked to send it again (system_config `could_not_check_reply_<lang>`). Open cards are
+    // closed by the session save, so the question is asked afresh.
+    const _failText = readConfigText('could_not_check_reply', language, `err_${sessionId}`)?.text
+      ?? getUiString('chat.error_retry', language);
+    const _failReply = buildPlainTextReply({
+      text: _failText, language, sessionId, traceId: `err_${sessionId}`, source: 'ERROR_RECOVERY',
+      agentsUsed, startTime,
+    });
+    _failReply.decision_output.metadata = {
+      ..._failReply.decision_output.metadata, error_type: error.name, error_message: error.message.substring(0, 200),
     };
+    if (landContext) _failReply.dataAudit = this.buildDataAudit(landContext, null);
+    return _failReply;
   }
   
   // P0 HELPER METHODS - PHI, Pollinator, GDD Support

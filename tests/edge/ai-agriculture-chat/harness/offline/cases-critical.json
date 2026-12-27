@@ -466,5 +466,222 @@
     "intent": "GENERAL_CROP_INFO"
    }
   ]
+ },
+ {
+  "id": "N01_not_sentence_mr",
+  "land": "crop:wheat",
+  "language": "mr",
+  "turns": [
+   {
+    "text": "खालची पाने पिवळी पडली आहेत",
+    "intent": "COLOR_CHANGE",
+    "signs": [
+     "lower_leaf_yellowing_wheat"
+    ]
+   },
+   {
+    "text": "वरची पाने पिवळी नाहीत",
+    "intent": "COLOR_CHANGE",
+    "denied": [
+     "upper_leaf_yellowing_wheat"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "N02_not_sentence_mr",
+  "land": "crop:wheat",
+  "language": "mr",
+  "turns": [
+   {
+    "text": "खालची पाने पिवळी पडली आहेत",
+    "intent": "COLOR_CHANGE",
+    "signs": [
+     "lower_leaf_yellowing_wheat"
+    ]
+   },
+   {
+    "text": "वरच्या पानांवर पिवळेपणा दिसत नाही",
+    "intent": "COLOR_CHANGE",
+    "denied": [
+     "upper_leaf_yellowing_wheat"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "N03_not_sentence_mr",
+  "land": "crop:wheat",
+  "language": "mr",
+  "turns": [
+   {
+    "text": "खालची पाने पिवळी पडली आहेत",
+    "intent": "COLOR_CHANGE",
+    "signs": [
+     "lower_leaf_yellowing_wheat"
+    ]
+   },
+   {
+    "text": "नाही, वरची पाने हिरवी आहेत",
+    "intent": "COLOR_CHANGE",
+    "denied": [
+     "upper_leaf_yellowing_wheat"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "N04_not_sentence_hi",
+  "land": "crop:wheat",
+  "language": "hi",
+  "turns": [
+   {
+    "text": "नीचे की पत्तियाँ पीली पड़ गई हैं",
+    "intent": "COLOR_CHANGE",
+    "signs": [
+     "lower_leaf_yellowing_wheat"
+    ]
+   },
+   {
+    "text": "ऊपर की पत्तियाँ पीली नहीं हैं",
+    "intent": "COLOR_CHANGE",
+    "denied": [
+     "upper_leaf_yellowing_wheat"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "N05_not_sentence_hi",
+  "land": "crop:wheat",
+  "language": "hi",
+  "turns": [
+   {
+    "text": "नीचे की पत्तियाँ पीली पड़ गई हैं",
+    "intent": "COLOR_CHANGE",
+    "signs": [
+     "lower_leaf_yellowing_wheat"
+    ]
+   },
+   {
+    "text": "ऊपरी पत्ते पीले नहीं हुए",
+    "intent": "COLOR_CHANGE",
+    "denied": [
+     "upper_leaf_yellowing_wheat"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "N06_not_sentence_hi",
+  "land": "crop:wheat",
+  "language": "hi",
+  "turns": [
+   {
+    "text": "नीचे की पत्तियाँ पीली पड़ गई हैं",
+    "intent": "COLOR_CHANGE",
+    "signs": [
+     "lower_leaf_yellowing_wheat"
+    ]
+   },
+   {
+    "text": "नहीं, ऊपर की पत्तियाँ हरी हैं",
+    "intent": "COLOR_CHANGE",
+    "denied": [
+     "upper_leaf_yellowing_wheat"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "N07_dont_know_then_tap",
+  "land": "crop:wheat",
+  "language": "mr",
+  "turns": [
+   {
+    "text": "खालची पाने पिवळी पडली आहेत",
+    "intent": "COLOR_CHANGE",
+    "signs": [
+     "lower_leaf_yellowing_wheat"
+    ]
+   },
+   {
+    "text": "माहित नाही",
+    "intent": "COLOR_CHANGE"
+   },
+   {
+    "pick_key": "none_of_these"
+   }
+  ]
+ },
+ {
+  "id": "N10_not_poisoning_mr",
+  "land": "crop:wheat",
+  "language": "mr",
+  "turns": [
+   {
+    "text": "किडीने पान खाल्ले, औषध सांगा",
+    "intent": "COLOR_CHANGE",
+    "signs": [
+     "lower_leaf_yellowing_wheat"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "N11_not_poisoning_mr",
+  "land": "crop:wheat",
+  "language": "mr",
+  "turns": [
+   {
+    "text": "पाने उलटी होत आहेत",
+    "intent": "COLOR_CHANGE",
+    "signs": [
+     "lower_leaf_yellowing_wheat"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "N12_not_poisoning_mr",
+  "land": "crop:wheat",
+  "language": "mr",
+  "turns": [
+   {
+    "text": "औषध फवारणी विषयी माहिती द्या",
+    "intent": "COLOR_CHANGE",
+    "signs": [
+     "lower_leaf_yellowing_wheat"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "N13_not_poisoning_mr",
+  "land": "crop:wheat",
+  "language": "mr",
+  "turns": [
+   {
+    "text": "सर्व पाने पिवळी, कोणते औषध फवारावे",
+    "intent": "COLOR_CHANGE",
+    "signs": [
+     "lower_leaf_yellowing_wheat"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "N14_not_poisoning_hi",
+  "land": "crop:wheat",
+  "language": "hi",
+  "turns": [
+   {
+    "text": "पत्ते उल्टे मुड़ रहे हैं, दवा बताएँ",
+    "intent": "COLOR_CHANGE",
+    "signs": [
+     "lower_leaf_yellowing_wheat"
+    ]
+   }
+  ]
  }
 ]

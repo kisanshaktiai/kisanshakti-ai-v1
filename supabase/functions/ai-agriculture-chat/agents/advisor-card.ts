@@ -1,4 +1,8 @@
 // CHANGE LOG (newest first)
+// 2026-12-27 UTC — STEP 0 SAFETY FIXES (docs/decision-brain/audit-v2/PLAN.md). Unclear cause: no product, dose, fertiliser, organic option or note of
+//   another rule is shown. Clear cause: a pesticide waits while its threshold is not checked or a block rule applies. A held
+//   card takes the name of the cause from hypothesis_master, because rule texts often name the product. A denied sign is not
+//   listed again as a sign to check.
 // 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/agents__advisor-card.md
 /**
  * ADVISOR CARD — the farmer-facing contract of every decision turn (2026-09-09).
@@ -12,6 +16,9 @@
 import { explainDecision, type FactFrame, type Fact } from './explainer.ts';
 import { readPhiWarningGate } from '../data/rule-repository.ts';
 import { getConfigRaw } from '../utils/db-ssot/system-config-cache.ts';
+import { hasDoseWords, loadRuleGateRows, readSprayGate, sprayHoldReason, thresholdWords } from '../decision/spray-gate.ts';
+import { loadCauseName } from '../decision/confirmed-cause-reply.ts';
+import { readConfigText } from '../decision/config-reply-text.ts';
 import { loadSignLabels } from '../decision/hypothesis-clarification-builder.ts';
 
 /** What the brain's decision point says about the evidence behind this answer. */
@@ -20,6 +27,8 @@ export interface AdvisorEvidence {
   top_hypothesis_id?: string | null;
   /** signs the farmer gave (never listed again as signs to check) */
   given_signs?: ReadonlyArray<string>;
+  /** signs the farmer said are absent */
+  denied_signs?: ReadonlyArray<string>;
 }
 export interface EvidenceCautionGate {
   withheld_input_classes: string[]; withhold_when_class_missing: boolean;
@@ -84,7 +93,7 @@ type SourceFacts = { crop?: string; stage?: string; das?: number | null; kind: A
   safety: string[]; /** the waiting-period line inside `safety`, when the rule carries a day count */ phi_line?: string | null; checks: string[]; failures: string[]; options: Array<{ title: string; text: string }>;
   economics?: { yield_gain_pct?: number | null; cost_min?: number | null; cost_max?: number | null; cost_estimated?: number | null } | null;
   provenance: AdvisorCard['provenance'];
-  extras: Array<{ title: string; text: string }> };
+  extras: Array<{ title: string; text: string; rule_id?: string | null }> };
 
 function collectFacts(decision: any): SourceFacts | null {
   const p = decision?.primary_decision; if (!p) return null;
@@ -115,14 +124,23 @@ function collectFacts(decision: any): SourceFacts | null {
     regulatory_status: a.regulatory_status || null, phi_source: a.phi_source || null,
     confidence_score: (typeof p.confidence_score === 'number' ? p.confidence_score : a.confidence_score) ?? null,
     knowledge_text: a.knowledge_text || null };
-  const extras: Array<{ title: string; text: string }> = [];
+  const extras: SourceFacts['extras'] = [];
   for (const s of (decision.secondary_decisions || [])) { const sa = s?.application_details || {}; const st = sa.action_text ?? s?.action_text;
-    if (st && String(st) !== String(a.action_text ?? '')) extras.push({ title: String(s.cause || s.rule_id || ''), text: String(st) }); }
+    if (st && String(st) !== String(a.action_text ?? '')) extras.push({ title: String(s.cause || s.rule_id || ''), text: String(st), rule_id: s.rule_id ?? sa.rule_id ?? null }); }
   for (const b of (decision.blocked_actions || [])) { if (b?.reason) extras.push({ title: String(b.action || 'blocked'), text: String(b.reason) }); }
   return { kind: isBlock ? 'DO_NOT' : 'ADVICE', rule_id: p.rule_id || a.rule_id || null, cause: p.cause || a.cause || null,
     action_text: a.action_text || p.specific_action || null, reason_text: a.reason_text || null,
     product: a.active_ingredient || ((p.rule_id || a.rule_id) ? null : a.product_name) || null, dose: a.dosage_per_acre || null, method: a.application_method || null,
     water: a.water_volume_per_acre || null, timing: p.timing?.best_time_of_day || null, safety, phi_line: phiLine, checks, failures, options, economics, provenance, extras };
+}
+
+/** Empties every line that can carry a product or a dose. The organic option stays; the caller decides on it. */
+function holdAdvice(f: SourceFacts): void {
+  f.product = null; f.dose = null; f.method = null; f.water = null; f.timing = null;
+  f.safety = []; f.phi_line = null; f.economics = null; f.checks = []; f.failures = [];
+  f.options = f.options.filter((o) => o.title === 'organic');
+  f.provenance = { ...f.provenance, mode_of_action: null, chemical_class: null, resistance_group: null, phi_source: null, knowledge_text: null,
+    scientific_source: null, scientific_basis: null, university_source: null };
 }
 
 /** The symbolic layer's decision, expressed as a semantic frame the explainer can speak from. */
@@ -222,34 +240,27 @@ export async function buildAdvisorCard(opts: {
   // 2026-12-26 — EVIDENCE LEVEL. Likely-only evidence: the farmer still gets the answer, but it says so, lists what
   // to check, and a chemical product is not given with a dose until the problem is confirmed.
   let _productWithheld = false;
-  const _likely = opts.evidence?.level === 'LIKELY' && f.kind !== 'DO_NOT';
+  // A rule's own cause and reason lines often name its product, so a held card names the cause from the cause table.
+  const holdAll = async () => {
+    _productWithheld = true;
+    holdAdvice(f);
+    f.reason_text = null; f.extras = []; f.options = [];
+    f.cause = (await loadCauseName(opts.supabase, opts.evidence?.top_hypothesis_id, lang)) || null;
+  };
+  // 2026-12-27 — UNCLEAR CAUSE: the whole advice waits, whatever its kind: product, dose, fertiliser, organic option,
+  // the notes of other rules and the science lines. Only the likely cause and the signs to check are shown.
+  const _likely = opts.evidence?.level === 'LIKELY';
   if (_likely) {
     const cGate = parseEvidenceCautionGate(getConfigRaw<unknown>('evidence_caution_gate', null));
-    let inputClass = '';
-    if (f.rule_id && f.product && opts.supabase) {
-      try {
-        const id = String(f.rule_id);
-        const { data } = await opts.supabase.from('decision_rules').select('input_class')
-          .in('rule_id', Array.from(new Set([id, id.toUpperCase()]))).limit(1);
-        inputClass = String((Array.isArray(data) ? data[0] : data)?.input_class ?? '');
-      } catch (e) {
-        console.warn(`[EVIDENCE_LEVEL] trace=${opts.traceId ?? 'n/a'} input_class lookup_failed err=${(e as Error).message}`);
-      }
-    }
-    _productWithheld = productWithheld(cGate, inputClass, !!f.product);
-    if (_productWithheld) {
-      f.product = null; f.dose = null; f.method = null; f.water = null; f.timing = null;
-      f.safety = []; f.phi_line = null; f.economics = null; f.checks = []; f.failures = [];
-      f.options = f.options.filter((o) => o.title === 'organic');
-      f.provenance = { ...f.provenance, mode_of_action: null, resistance_group: null };
-      f.action_text = cGate.withheld_action || null;
-    }
+    f.kind = 'ADVICE';
+    await holdAll();
+    f.action_text = cGate.withheld_action || null;
     if (cGate.notice && f.cause) f.cause = `${cGate.notice} ${f.cause}`;
     if (cGate.watch_intro && opts.evidence?.top_hypothesis_id && opts.supabase) {
       try {
         const { data } = await opts.supabase.from('hypothesis_conditions').select('condition_key, is_quarantined')
           .eq('hypothesis_id', String(opts.evidence.top_hypothesis_id)).eq('condition_type', 'OBSERVATION');
-        const given = new Set((opts.evidence.given_signs ?? []).map((c) => String(c ?? '').trim().toLowerCase()));
+        const given = new Set([...(opts.evidence.given_signs ?? []), ...(opts.evidence.denied_signs ?? [])].map((c) => String(c ?? '').trim().toLowerCase()));
         const codes = (Array.isArray(data) ? data : []).filter((r: any) => r?.is_quarantined !== true)
           .map((r: any) => String(r?.condition_key ?? '').trim().toLowerCase()).filter((c: string) => c && !given.has(c));
         const labels = (await loadSignLabels(opts.supabase, codes, lang)).slice(0, 3);
@@ -258,7 +269,38 @@ export async function buildAdvisorCard(opts: {
         console.warn(`[EVIDENCE_LEVEL] trace=${opts.traceId ?? 'n/a'} signs_to_check lookup_failed err=${(e as Error).message}`);
       }
     }
-    console.log(`[EVIDENCE_LEVEL] trace=${opts.traceId ?? 'n/a'} level=LIKELY rule_id=${f.rule_id ?? 'n/a'} input_class=${inputClass || 'n/a'} product_withheld=${_productWithheld} notice=${!!cGate.notice}`);
+    console.log(`[EVIDENCE_LEVEL] trace=${opts.traceId ?? 'n/a'} level=LIKELY rule_id=${f.rule_id ?? 'n/a'} product_withheld=${_productWithheld} notice=${!!cGate.notice}`);
+  }
+
+  // 2026-12-27 — SPRAY CHECKS (decision/spray-gate.ts). The cause is clear, but a pesticide is not shown as ready to
+  // use while its threshold is not checked or a block rule applies. The same holds for the notes of other rules.
+  if (!_likely && opts.supabase) {
+    const isDoNot = f.kind === 'DO_NOT';
+    const sGate = readSprayGate();
+    if (sGate.enabled) {
+      const rows = await loadRuleGateRows(opts.supabase, [f.rule_id, ...f.extras.map((e) => e.rule_id)]);
+      const row = (id: unknown) => rows.get(String(id ?? '').toUpperCase()) ?? null;
+      const blockRule = (opts.decision?.matched_responses ?? []).find((r: any) =>
+        /BLOCK/.test(String(r?.action_type ?? '').toUpperCase()) && String(r?.rule_id ?? '') !== String(f.rule_id ?? ''));
+      const own = row(f.rule_id);
+      // the row could not be read: the product is held, because nothing says its checks are done
+      const reason = isDoNot ? null : f.product && !own ? 'THRESHOLD_NOT_CHECKED' : sprayHoldReason(own, sGate, { blockRuleMatched: !!blockRule });
+      // a note of another rule is shown only when that rule's own checks pass; beside a "do not" advice no pesticide note is shown
+      f.extras = f.extras.filter((e) => !e.rule_id || (row(e.rule_id) !== null && sprayHoldReason(row(e.rule_id), sGate, { blockRuleMatched: isDoNot }) === null));
+      if (reason) {
+        await holdAll();
+        const limit = thresholdWords(own);
+        const raw = blockRule ? String(blockRule.action_text ?? '').trim() : '';
+        // some "do not spray" rows also carry a product and a dose in the same text; that text is not shown
+        const blockText = hasDoseWords(raw) ? '' : raw;
+        const line = own?.etl_applicable === true || !own || !blockText
+          ? readConfigText(limit ? 'spray_threshold_text' : 'spray_threshold_unknown_text', lang, opts.traceId) : null;
+        f.action_text = [line?.text.split('{threshold}').join(limit), blockText].filter(Boolean).join('\n')
+          // the texts are not in the database yet: the "do not spray yet" line of the evidence gate is used
+          || parseEvidenceCautionGate(getConfigRaw<unknown>('evidence_caution_gate', null)).withheld_action || null;
+        console.log(`[SPRAY_HELD] trace=${opts.traceId ?? 'n/a'} rule_id=${f.rule_id ?? 'n/a'} reason=${reason} threshold=${limit || 'none stored'} block_rule=${blockRule?.rule_id ?? 'none'}`);
+      }
+    }
   }
 
   const frame = toFactFrame(f);
@@ -275,7 +317,7 @@ export async function buildAdvisorCard(opts: {
     greeting: explained.greeting || base.greeting || (opts.greetingFallback ?? ''),
     crop: f.crop ?? null, stage: f.stage ?? null, das: f.das ?? null,
     what_happened: explained.what_happened, why: explained.why, how_to_fix: explained.how_to_fix,
-    how_lines: explained.how_lines, extras: explained.extras,
+    how_lines: explained.how_lines, extras: (explained.extras ?? []).map((e: any) => ({ title: e.title, text: e.text })),
     options: f.options, economics: f.economics ?? null, provenance: f.provenance,
     products: _productWithheld ? [] : (opts.products ?? []),
     source: { rule_id: f.rule_id, explained_by: explained.explained_by, verification: explained.verification,

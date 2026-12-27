@@ -3,6 +3,9 @@
  * CANONICAL CONTEXT CONTRACT (v2.1.0)
  * ═══════════════════════════════════════════════════════════════════════════
  *
+ * CHANGE LOG: 2026-12-27 UTC — STEP 0 SAFETY FIXES (docs/decision-brain/audit-v2/PLAN.md). New check hasCropAndStage, asked before the
+ *   canonical context is built, so a land without a running crop gets an honest reply instead of a crash.
+ *
  * PURPOSE:
  * Define a SINGLE, IMMUTABLE canonical context object that is passed by
  * reference through the entire decision flow:
@@ -176,6 +179,13 @@ export interface ContextPresenceFlags {
 }
 
 // BUILDER FUNCTION: Creates canonical context from landContext
+
+/** 2026-12-27 — true when the land has a crop and a stage; without both, buildCanonicalContext below refuses the turn. */
+export function hasCropAndStage(landContext: any): boolean {
+  const crop = landContext?.crop_code || landContext?.current_crop?.toUpperCase() || null;
+  const stage = landContext?.growth_stage || null;
+  return !!crop && crop !== 'UNKNOWN' && !!stage && stage !== 'UNKNOWN';
+}
 
 // Build a canonical context from the orchestrator's landContext.
 export function buildCanonicalContext(

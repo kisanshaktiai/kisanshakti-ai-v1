@@ -4,6 +4,8 @@
  * Final safety checkpoint before agricultural advice reaches farmers.
  * ───────────────────────────────────────────────────────────────────────────
  * CHANGE LOG (newest first)
+ * 2026-12-27 UTC — STEP 0 SAFETY FIXES (docs/decision-brain/audit-v2/PLAN.md). The word lists in this file for poisoning are used only while the
+ *   system_config row emergency_first_aid_gate does not exist.
  * 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/agents__safety-guardian.md
  */
 
@@ -38,6 +40,7 @@ import {
   isWatchListChemical as _isWatchListChemicalDb,
   findBannedChemicalMention as _findBannedChemicalMentionDb,
 } from '../utils/db-ssot/phase1-caches.ts';
+import { readEmergencyGate } from '../decision/emergency-gate.ts';
 import { getConfigNumber as _getConfigNumber } from '../utils/db-ssot/system-config-cache.ts';
 import type { DecisionOutput } from './rule-engine-types.ts';
 
@@ -422,9 +425,13 @@ export class SafetyGuardian {
   // Detect emergency situations
   private detectEmergency(farmerInput: string): EmergencyProtocol {
     const inputLower = farmerInput.toLowerCase();
+    // 2026-12-27 — with the system_config row `emergency_first_aid_gate` present, poisoning is decided before every
+    // other step (decision/emergency-gate.ts). The two lists below match parts of words ("about" contains "poison",
+    // "all" is on the dying-field list) and raised false alarms, so they are used only while that row is missing.
+    const _gateHeld = readEmergencyGate() !== null;
     
     // Check for poisoning emergency
-    if (EMERGENCY_KEYWORDS.poisoning.some(kw => inputLower.includes(kw.toLowerCase()))) {
+    if (!_gateHeld && EMERGENCY_KEYWORDS.poisoning.some(kw => inputLower.includes(kw.toLowerCase()))) {
       return {
         emergency_detected: true,
         emergency_type: 'POISONING',
@@ -449,7 +456,7 @@ export class SafetyGuardian {
     }
     
     // Check for mass mortality/outbreak
-    if (EMERGENCY_KEYWORDS.mass_death.some(kw => inputLower.includes(kw.toLowerCase()))) {
+    if (!_gateHeld && EMERGENCY_KEYWORDS.mass_death.some(kw => inputLower.includes(kw.toLowerCase()))) {
       return {
         emergency_detected: true,
         emergency_type: 'MASS_MORTALITY',

@@ -1,4 +1,7 @@
 // PHASE-15: CLARIFICATION GENERATOR (DYNAMIC CONTEXT-AWARE)
+// CHANGE LOG (newest first)
+// 2026-12-27 UTC — STEP 0 SAFETY FIXES (docs/decision-brain/audit-v2/PLAN.md). A typed message is a card pick only when it is the card itself,
+//   its code or its number. Matching by shared words is removed: "upper leaves are not yellow" was read as a pick.
 
 import type { ObservationExtraction } from './observation-extractor.ts';
 import type { UnderstandingCheckResult } from './understanding-completeness-checker.ts';
@@ -427,26 +430,6 @@ function normalizeTextForComparison(text: string): string {
     .toLowerCase();
 }
 
-// Calculate token-based similarity between two strings (0-1)
-function calculateTokenSimilarity(text1: string, text2: string): number {
-  if (!text1 || !text2) return 0;
-  
-  const tokens1 = new Set(text1.toLowerCase().split(/\s+/).filter(t => t.length > 1));
-  const tokens2 = new Set(text2.toLowerCase().split(/\s+/).filter(t => t.length > 1));
-  
-  if (tokens1.size === 0 || tokens2.size === 0) return 0;
-  
-  // Count common tokens
-  let commonCount = 0;
-  for (const token of tokens1) {
-    if (tokens2.has(token)) commonCount++;
-  }
-  
-  // Jaccard-style similarity: intersection / union
-  const union = new Set([...tokens1, ...tokens2]);
-  return union.size > 0 ? commonCount / union.size : 0;
-}
-
 export function matchFarmerResponseToOption(
   farmerResponse: string,
   pendingOptions: string[]
@@ -539,52 +522,12 @@ export function matchFarmerResponseToOption(
       };
     }
     
-    // Strong substring match: response is contained in option OR vice versa
-    // Require at least 3 chars to prevent false positives
-    if (normalizedResponse.length >= 3) {
-      if (normalizedOption.includes(normalizedResponse)) {
-        return {
-          matched: true,
-          matched_option: pendingOptions[i],
-          option_index: i,
-          match_confidence: 0.85
-        };
-      }
-      if (normalizedResponse.includes(normalizedOption) && normalizedOption.length >= 3) {
-        return {
-          matched: true,
-          matched_option: pendingOptions[i],
-          option_index: i,
-          match_confidence: 0.8
-        };
-      }
-    }
   }
-  
-  // CHECK 4: TOKEN SIMILARITY (Language-Agnostic Fuzzy Match)
-  let bestMatch: { index: number; confidence: number } | null = null;
-  
-  for (let i = 0; i < pendingOptions.length; i++) {
-    const normalizedOption = normalizeTextForComparison(pendingOptions[i]);
-    const similarity = calculateTokenSimilarity(normalizedResponse, normalizedOption);
-    
-    // Require >= 50% token overlap for a fuzzy match
-    if (similarity >= 0.5) {
-      if (!bestMatch || similarity > bestMatch.confidence) {
-        bestMatch = { index: i, confidence: similarity };
-      }
-    }
-  }
-  
-  if (bestMatch && bestMatch.confidence >= 0.5) {
-    return {
-      matched: true,
-      matched_option: pendingOptions[bestMatch.index],
-      option_index: bestMatch.index,
-      match_confidence: bestMatch.confidence * 0.9 // Slightly reduce confidence for fuzzy matches
-    };
-  }
-  
+
+  // 2026-12-27 — a typed sentence that is not exactly a card's label is never tied to a card by shared words: a
+  // sentence that says a sign is NOT there shares nearly every word with that sign's card. It goes to the sign
+  // understanding step, which reads the meaning.
+
   // NO MATCH FOUND
   return {
     matched: false,

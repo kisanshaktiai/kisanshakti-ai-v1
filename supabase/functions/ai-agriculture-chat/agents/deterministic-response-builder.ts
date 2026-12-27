@@ -1,4 +1,5 @@
 // CHANGE LOG (newest first)
+// 2026-12-27 UTC — STEP 0 SAFETY FIXES (docs/decision-brain/audit-v2/PLAN.md). A note of another rule is left out while its own pesticide checks do not pass.
 // 2026-12-27 — buildSecondaryDecisions: other treatment rules of the same confirmed cause as the primary are not listed again.
 // 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/agents__deterministic-response-builder.md
 import { loadObservationLabels } from '../i18n/observation-label-loader.ts';
@@ -1344,9 +1345,11 @@ export function collectSecondaryRuleBlocks(
   const matched: any[] = Array.isArray(decision?.matched_responses) ? decision.matched_responses : [];
   const seen = new Set<string>();
   const blocks: SecondaryRuleBlock[] = [];
+  const held = new Set<string>((Array.isArray(decision?.held_note_rule_ids) ? decision.held_note_rule_ids : []).map(String));
   for (const resp of matched) {
     const rid = String(resp?.rule_id ?? '');
     if (!rid || rid === String(primaryRuleId ?? '') || seen.has(rid)) continue;
+    if (held.has(rid)) continue; // 2026-12-27 — its own checks did not pass (decision/spray-gate.ts)
     // FIX A: diagnosis rules carry differential reasoning — brain-only.
     if (isDiagnosisRule(resp)) {
       console.log(`[FARMER_TEXT_FILTER] secondary diagnosis rule skipped rule=${rid}`);

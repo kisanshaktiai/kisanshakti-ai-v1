@@ -1,5 +1,7 @@
 /**
  * CHANGE LOG (audit trail — newest first, keep entries short)
+ * 2026-12-27 UTC — STEP 0 SAFETY FIXES (docs/decision-brain/audit-v2/PLAN.md). The crop-age window is checked for every rule with a product.
+ *   Rules of the confirmed cause are not dropped by the later sorting steps.
  * 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/agents__layered-rule-evaluator.md
  */
 // FILE:      supabase/functions/ai-agriculture-chat/agents/layered-rule-evaluator.ts
@@ -903,7 +905,14 @@ export function evaluateRulesLayered(
   
   if (eligibleResponses.length > 0) {
     // Fix 1: NUTRITION CONFLICT ARBITRATION before primary selection
+    // 2026-12-27 — the rules of the cause the farmer's signs confirmed are not dropped here: these gates guess the
+    // nutrient from sign words, and they removed the confirmed cause's own rule (sulphur, magnesium) in favour of another's.
+    const _confirmedCauseRules = new Set(
+      ((state as any).winning_hypothesis_confirmed === true && Array.isArray((state as any).winning_hypothesis_rule_ids)
+        ? (state as any).winning_hypothesis_rule_ids : []).map((x: unknown) => String(x ?? '').trim().toUpperCase()).filter(Boolean),
+    );
     const arbitratedResponses = eligibleResponses.filter(r => {
+      if (_confirmedCauseRules.has(String(r.rule_id ?? '').trim().toUpperCase())) return true;
       const ruleCategory = (r.cause || '').toLowerCase();
       const ruleIdUpper = r.rule_id.toUpperCase();
       const isNutrition = ruleCategory.includes('nutri') || ruleCategory.includes('deficiency') || 
@@ -1726,7 +1735,8 @@ function convertBundledToRule(bundled: BundledRuleExtended): Rule {
           if (causeTreatmentLink) {
             console.log(`[CAUSE_TREATMENT_LINK] rule=${bundled.rule_id} hypothesis=${String((state as any).winning_hypothesis_id ?? 'n/a')} observation list not re-checked`);
           }
-          if (hypothesisConfirmed) {
+          // 2026-12-27 — the window also holds for every rule that names a product, whatever cause it belongs to.
+          if (hypothesisConfirmed || String((bundled as any).active_ingredient ?? '').trim()) {
             const _das = ruleAgeDays(state);
             const _ageMin = bundled.crop_age_days_min;
             const _ageMax = bundled.crop_age_days_max;

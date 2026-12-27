@@ -1,6 +1,6 @@
 # Plan after your approval
 
-27 December 2026. Nothing below has started. Each step ends with proof you can check.
+27 December 2026. **Step 0 is written and tested on the branch. It is not deployed.** Steps 1 to 6 have not started. Each step ends with proof you can check.
 
 I work on the code, tests and SQL files. **You run every SQL file and approve every deploy.** The slow part is agronomy data, because an expert must review it. So data work runs beside the code, crop by crop.
 
@@ -20,7 +20,7 @@ These stop harm while the new path is built. They are small and can be undone.
 | Pesticide only when threshold, age window and block rules have been checked | B12 | New tests for each gate |
 | SQL file: correct the pasted 45-day waiting-period text in 14 rows. Run it **before** the B12 fix | B13 | Read-only check at the end of the file |
 
-**Your decision:** do Step 0 first, or go straight to Step 1. I recommend Step 0 first.
+**State:** you approved Step 0 on 27 December 2026. The code, the SQL files and the tests are on the branch. No SQL was run, nothing was deployed. Details, test results and the order of your steps: `STEP0_REPORT.md`.
 
 ## Step 1. Test bench as a gate
 

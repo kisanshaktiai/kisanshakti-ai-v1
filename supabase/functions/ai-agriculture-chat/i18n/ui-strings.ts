@@ -1,6 +1,7 @@
 // UI STRINGS — farmer-facing chrome text resolved through the i18n path only.
 //
 // CHANGE LOG (newest first)
+// 2026-12-27 UTC — STEP 0 SAFETY FIXES (docs/decision-brain/audit-v2/PLAN.md). New key chat.error_retry. A missing translation no longer shows the key itself.
 // 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/i18n__ui-strings.md
 import { getTranslation } from './translation-loader.ts';
 
@@ -36,7 +37,8 @@ export type UiStringKey =
   | 'data_audit.missing_soil_test'
   | 'data_audit.missing_ndvi'
   | 'chat.greeting'
-  | 'chat.closing';
+  | 'chat.closing'
+  | 'chat.error_retry';
 
 
 /**
@@ -164,6 +166,12 @@ const SEED: Record<UiStringKey, Record<string, string>> = {
     hi: 'अनुपलब्ध: उपग्रह (NDVI)',
     en: 'Missing: Satellite (NDVI)',
   },
+  // mirror of system_config could_not_check_reply_* (used only when the settings could not be read)
+  'chat.error_retry': {
+    mr: 'माफ करा, तांत्रिक अडचणीमुळे तुमचा प्रश्न मला आत्ता तपासता आला नाही, म्हणून मी कोणताही सल्ला देत नाही. कृपया थोड्या वेळाने तोच प्रश्न पुन्हा पाठवा.',
+    hi: 'माफ़ कीजिए, तकनीकी दिक्कत के कारण मैं अभी आपका सवाल जाँच नहीं पाया, इसलिए कोई सलाह नहीं दे रहा हूँ। कृपया थोड़ी देर बाद वही सवाल फिर भेजें।',
+    en: 'Sorry, I could not check your question just now because of a technical problem, so I am not giving any advice. Please send the same question again after some time.',
+  },
   'chat.greeting': {
     mr: 'नमस्कार, शेतकरी मित्रा!',
     hi: 'नमस्ते, किसान मित्र!',
@@ -219,8 +227,9 @@ export function getUiString(key: UiStringKey, language: string): string {
 
   const fromDb = getTranslation(key, lang);
   // getTranslation() returns a de-underscored key echo when nothing is cached.
-  const keyEcho = key.toUpperCase().replace(/[.\s-]+/g, '_').replace(/_/g, ' ');
-  if (fromDb && fromDb.toUpperCase() !== keyEcho.toUpperCase()) {
+  // 2026-12-27 — both sides are flattened: the echo keeps the dot of the key, so it was shown to farmers as text.
+  const flat = (x: string) => x.toUpperCase().replace(/[._\s-]+/g, ' ').trim();
+  if (fromDb && flat(fromDb) !== flat(key)) {
     return fromDb;
   }
   const seeded = SEED[key];

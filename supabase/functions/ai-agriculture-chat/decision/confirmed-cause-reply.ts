@@ -1,5 +1,6 @@
 /**
  * CHANGE LOG (newest first)
+ * 2026-12-27 UTC — STEP 0 SAFETY FIXES (docs/decision-brain/audit-v2/PLAN.md). Also builds the likely-cause reply (textBase); new loadCauseName.
  * 2026-12-27 UTC — buildNoCauseFoundReply: the honest reply when the farmer's signs lead to no cause the graph
  *   holds for this crop, stage and region and nothing more can be asked. Sentence from system_config
  *   no_cause_found_reply_<lang> (fallback _en), placeholders {signs} {crop}; sign wording from the database.
@@ -16,6 +17,8 @@ export interface ConfirmedCauseReplyInput {
   language: string | null | undefined;
   daysSinceSowing?: number | null;
   traceId?: string | null;
+  /** system_config text to fill; default `confirmed_cause_no_advice`. `likely_cause_reply` names a cause that is not sure yet. */
+  textBase?: 'confirmed_cause_no_advice' | 'likely_cause_reply';
   /** Tests only: replaces the system_config lookup. */
   templates?: Record<string, string>;
 }
@@ -30,7 +33,7 @@ export interface ConfirmedCauseReply {
 const lower = (v: unknown) => String(v ?? '').trim().toLowerCase();
 
 function readTemplate(input: ConfirmedCauseReplyInput, lang: string): string {
-  const key = `confirmed_cause_no_advice_${lang}`;
+  const key = `${input.textBase ?? 'confirmed_cause_no_advice'}_${lang}`;
   const raw = input.templates ? input.templates[key] : getConfigRaw<string>(key, '');
   return typeof raw === 'string' ? raw.trim() : '';
 }
@@ -46,6 +49,17 @@ export function renderConfirmedCauseReply(
     .split('{crop}').join(values.crop)
     .split('{das}').join(das)
     .trim();
+}
+
+/** The database name of a cause in the farmer's language (English as fallback); '' when it cannot be read. */
+export async function loadCauseName(supabase: any, hypothesisId: unknown, language: unknown): Promise<string> {
+  const id = String(hypothesisId ?? '').trim();
+  if (!id || !supabase) return '';
+  try {
+    const { data } = await supabase.from('hypothesis_master').select('*').eq('hypothesis_id', id).maybeSingle();
+    const row = (data ?? {}) as Record<string, unknown>;
+    return String(row[`cause_name_${lower(language).split('-')[0] || 'en'}`] ?? '').trim() || String(row.cause_name_en ?? '').trim();
+  } catch { return ''; }
 }
 
 /** Reads the data and builds the reply. Never throws: any gap returns null. */
@@ -65,7 +79,7 @@ export async function buildConfirmedCauseNoAdviceReply(
       langUsed = 'en';
     }
     if (!template) {
-      console.warn(`[CONFIRMED_CAUSE_REPLY] trace=${trace} no confirmed_cause_no_advice text for lang=${lang} or en → not applied`);
+      console.warn(`[CONFIRMED_CAUSE_REPLY] trace=${trace} no ${input.textBase ?? 'confirmed_cause_no_advice'} text for lang=${lang} or en → not applied`);
       return null;
     }
 
