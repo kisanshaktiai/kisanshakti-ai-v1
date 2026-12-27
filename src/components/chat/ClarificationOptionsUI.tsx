@@ -335,7 +335,7 @@ export function ClarificationOptionsUI({
   onSelect,
   onTakePhoto,
   isSubmitting = false,
-  maxSelections = 3,
+  maxSelections,
   isDiagnosticConfirmation = false,
   scope
 }: ClarificationOptionsUIProps) {
@@ -366,6 +366,10 @@ export function ClarificationOptionsUI({
            keyLower === 'photo_upload';
   };
   
+  /** "None of these" card (key set by the backend) — an answer by itself, never ticked with others. */
+  const isNoneOption = (option: ClarificationOption): boolean =>
+    (option.observation_key || option.value || '').toLowerCase() === 'none_of_these';
+
   /**
    * CRITICAL FIX: Handle option selection
    * - Photo options: trigger camera via onTakePhoto callback
@@ -398,7 +402,7 @@ export function ClarificationOptionsUI({
       const next = new Set(prev);
       if (next.has(optionLabel)) {
         next.delete(optionLabel);
-      } else if (next.size < maxSelections) {
+      } else if (next.size < (maxSelections ?? options.length)) {
         next.add(optionLabel);
       }
       return next;
@@ -470,7 +474,9 @@ export function ClarificationOptionsUI({
       <div className="space-y-2">
         <AnimatePresence mode="popLayout">
           {options.map((option, index) => (
-            isSingleChoice ? (
+            // In a tick-all question the photo card and the "none of these" card stay one-tap actions:
+            // the photo card opens the camera, "none of these" is an answer by itself.
+            (isSingleChoice || isPhotoOption(option) || isNoneOption(option)) ? (
               <SingleChoiceOption
                 key={option.label}
                 option={option}

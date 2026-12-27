@@ -9,6 +9,9 @@
 //   survives; the typed-turn card builder gets the land id so region and weather gates apply to cards. (6) The no-cause
 //   reply goes out as a brain question with the photo card only. (7) When the understanding step has only "may mean"
 //   signs, the farmer is asked exactly those.
+// 2026-12-27 UTC (3) — (a) the card path passes the land id to every graph call (region / weather checks ran only on the
+//   typed path). (b) The brain's sign questions are tick-all questions (selectionType MULTIPLE_CHOICE, protocol tag
+//   CARD_PROTOCOL_SELECT_ALL): several ticked cards are all counted, cards left unticked are "not seen".
 // 2026-12-26 (3) — Type contract only: the request options now declare `progressChannel`, the working-steps
 //   channel id the app sends (utils/working-steps.ts), so the sender construction type-checks. No behaviour change.
 // 2026-12-26 (2) — The follow-up question first says which signs were understood (clarification_ack_intro_<lang>); a "none of
@@ -655,6 +658,11 @@ import {
   canonicalizeObservationKey,
 } from '../runtime/clarification-contract.ts';
 import { buildHypothesisClarificationOptions, loadSignLabels as _loadSignLabels, buildPhotoOption as _buildPhotoOption, buildNoneOption as _buildNoneOption } from '../decision/hypothesis-clarification-builder.ts';
+
+// 2026-12-27 (3) — card protocol tag of a "tick everything you see" question. It travels with the saved cards
+// (pending_clarification_options_structured.graph_version), so the next turn knows that a card left unticked
+// means "not seen". Cards of the older one-tap questions keep 'hypothesis_graph_v1' and are read as before.
+const CARD_PROTOCOL_SELECT_ALL = 'hypothesis_graph_v1_select_all';
 import { resolveHypothesesFromObservations } from '../decision/observation-hypothesis-resolver.ts';
 import { canonicalObsCode, canonicalIntentCode, canonicalCropCode, canonicalSymbolCode } from '../utils/canonical-code.ts';
 import { logDebug } from '../utils/log.ts';
@@ -1859,6 +1867,32 @@ export class AIAgentOrchestrator {
       // signs become signs said to be absent, and the turn is judged on the signs the farmer gave before
       // (the session's confirmed signs), so the decision uses what is known instead of a new sign.
       (this as any).__noneOfThesePicked = false;
+      // 2026-12-27 (3) — the photo card is not a sign; and "none of these" ticked together with a real sign is
+      // read as the sign (a tick-all answer cannot be both).
+      { const i = _embedded.indexOf('photo_upload'); if (i >= 0) _embedded.splice(i, 1); }
+      if (_embedded.includes('none_of_these') && _embedded.some((k) => k !== 'none_of_these')) {
+        _embedded.splice(_embedded.indexOf('none_of_these'), 1);
+      }
+      // 2026-12-27 (3) — TICK-ALL QUESTION: the cards the farmer left unticked are "not seen". Only for a question
+      // sent with the select-all protocol tag; a one-tap question says nothing about its other cards.
+      if (_embedded.length > 0 && !_embedded.includes('none_of_these')) {
+        const _ssT: any = options.sessionState ?? null;
+        const _cardsT = ((_ssT?.pendingClarificationOptionsStructured ?? []) as any[]);
+        if (_ssT && _cardsT.some((o) => o?.graph_version === CARD_PROTOCOL_SELECT_ALL)) {
+          const _offeredT = ((_ssT.pendingClarificationObservationKeys ?? []) as unknown[])
+            .map((k) => canonicalObsCode(String(k ?? '').trim())).filter((k) => k && k !== 'photo_upload' && k !== 'none_of_these');
+          const _knownT = new Set<string>([
+            ..._embedded,
+            ...((_ssT.confirmedObservationKeys ?? []) as unknown[]).map((k) => canonicalObsCode(String(k ?? '').trim())).filter(Boolean),
+          ]);
+          const _untickedT = _offeredT.filter((k) => !_knownT.has(k));
+          if (_embedded.some((k) => _offeredT.includes(k)) && _untickedT.length > 0) {
+            const _priorDeniedT = ((_ssT.deniedObservationKeys ?? []) as unknown[]).map((k) => String(k ?? '').trim().toLowerCase()).filter(Boolean);
+            _ssT.deniedObservationKeys = Array.from(new Set([..._priorDeniedT, ..._untickedT]));
+            console.log(`[TICK_ALL_ANSWER] trace=${traceId} ticked=[${_embedded.join(',')}] unticked_now_absent=[${_untickedT.join(',')}]`);
+          }
+        }
+      }
       if (_embedded.includes('none_of_these')) {
         const _ss: any = options.sessionState ?? null;
         const _offered = ((_ss?.pendingClarificationObservationKeys ?? []) as unknown[])
@@ -2500,7 +2534,7 @@ export class AIAgentOrchestrator {
         const pendingScope = (options.sessionState as any)?.pendingClarificationScope as ClarificationScope || ClarificationScope.IDENTIFY_DISTRIBUTION;
         
         // PATCH 2: NULL-SAFE option matching
-        const matchResult = matchFarmerResponseToOption(safeFarmerMessage, pendingOptions);
+        let matchResult = matchFarmerResponseToOption(safeFarmerMessage, pendingOptions);
         
         // FIX 1 (2026-08-29) — MULTI-OBSERVATION COLLAPSE. FIX A (above) already
         // harvested EVERY `[obs_keys:…]` marker with matchAll() into
@@ -2513,6 +2547,19 @@ export class AIAgentOrchestrator {
         const embeddedObservationKeys: string[] = (
           ((this as any).__embeddedConfirmedObs || []) as string[]
         ).map((k) => String(k || '').trim()).filter(Boolean);
+        // 2026-12-27 (3) — an answer with several ticked cards carries several labels, so the label matcher finds no
+        // single card. The answer is then matched by its card keys: the first ticked key that is one of the cards
+        // just shown. Every ticked key is counted as a sign further down (multi-select confirm loop).
+        if (!matchResult.matched && embeddedObservationKeys.length > 0) {
+          const _shownKeys = ((((options.sessionState as any)?.pendingClarificationObservationKeys ?? []) as unknown[]))
+            .map((k) => canonicalObsCode(String(k ?? '').trim()));
+          const _tickedKeys = embeddedObservationKeys.map((k) => canonicalObsCode(k));
+          const _idx = _shownKeys.findIndex((k) => !!k && _tickedKeys.includes(k));
+          if (_idx >= 0 && pendingOptions[_idx]) {
+            matchResult = { ...matchResult, matched: true, matched_option: pendingOptions[_idx], option_index: _idx, match_confidence: 1 };
+            console.log(`   ✅ [TICK_ALL_ANSWER] matched by card keys: ${_tickedKeys.join(',')}`);
+          }
+        }
         
         // FIX #1: Extract cause and rule_id from confirmed diagnosis selection
         const causeMatch = safeFarmerMessage.match(/\[cause:([^\]]+)\]/);
@@ -2924,6 +2971,12 @@ export class AIAgentOrchestrator {
           const _sessionDeniedForPick: string[] = ((((options.sessionState as any)?.deniedObservationKeys ?? []) as unknown[]))
             .map((k) => String(k ?? '').trim().toLowerCase()).filter(Boolean);
           (this as any)._lastDeniedObservationCodes = [..._sessionDeniedForPick];
+          // 2026-12-27 (3) — the land id for every graph call of the card path, found the same way as on the typed
+          // path. Before, this path looked only at land_id of the land context, which the live context does not
+          // carry, so the region and weather checks were skipped (live case 27 Dec: a disease limited to other
+          // states survived after a card pick on a Maharashtra land and its card was shown).
+          const _pickLandId: string | null =
+            (options.landId ?? (landContextForOptionSelection as any)?.land_id ?? (landContextForOptionSelection as any)?.id ?? null) as string | null;
           const optionGraphResolution = await resolveHypothesesFromObservations({
             supabase: this.supabase,
             observations: optionEvidence.real_codes,
@@ -2938,8 +2991,7 @@ export class AIAgentOrchestrator {
               ((landContextForOptionSelection as any)?.biological_state?.predicted_stage_confidence ?? null),
             trace_id: traceId,
             // 2026-12-16 — only the land id, so the graph checks this land's weather / soil (structured rows only).
-            ...((landContextForOptionSelection as any)?.land_id
-              ? { canonical_context: { land_id: (landContextForOptionSelection as any).land_id } } : {}),
+            ...(_pickLandId ? { canonical_context: { land_id: _pickLandId } } : {}),
             // 2026-12-26 — signs the farmer said are not present, kept with this conversation.
             denied_observations: _sessionDeniedForPick,
           });
@@ -3052,6 +3104,7 @@ export class AIAgentOrchestrator {
                 ?? null
               ),
               canonical_context: {
+                ...(_pickLandId ? { land_id: _pickLandId } : {}),
                 crop_code: cropName,
                 growth_stage: growthStage,
                 cultivation_method: (
@@ -3093,7 +3146,7 @@ export class AIAgentOrchestrator {
               observation_code: o.observation_code,
               hypothesis_id: o.hypothesis_id,
               hypothesis_condition_id: o.hypothesis_condition_id,
-              graph_version: 'hypothesis_graph_v1',
+              graph_version: CARD_PROTOCOL_SELECT_ALL,
               source: 'hypothesis_graph',
             })), optionEvidence.real_codes);
             if (clarificationOptions.length > 0) {
@@ -3129,7 +3182,7 @@ export class AIAgentOrchestrator {
                 real_observations: optionEvidence.real_codes,
                 ignored_context_symbols: optionEvidence.ignored_codes,
                 trace_id: traceId,
-                selectionType: 'SINGLE_CHOICE',
+                selectionType: 'MULTIPLE_CHOICE',
                 session_state_update: {
                   decision_state: 'awaiting_clarification',
                   pending_options: clarificationOptions.length,
@@ -3159,6 +3212,7 @@ export class AIAgentOrchestrator {
                 ?? null
               ),
               canonical_context: {
+                ...(_pickLandId ? { land_id: _pickLandId } : {}),
                 crop_code: cropName,
                 growth_stage: growthStage,
                 cultivation_method: (
@@ -3198,7 +3252,7 @@ export class AIAgentOrchestrator {
               observation_code: o.observation_code,
               hypothesis_id: o.hypothesis_id,
               hypothesis_condition_id: o.hypothesis_condition_id,
-              graph_version: 'hypothesis_graph_v1',
+              graph_version: CARD_PROTOCOL_SELECT_ALL,
               source: 'hypothesis_graph',
             })), optionEvidence.real_codes);
             if (clarificationOptions.length > 0) {
@@ -3229,7 +3283,7 @@ export class AIAgentOrchestrator {
                 observation_source: 'hypothesis_graph',
                 graph_reason: 'NO_HYPOTHESIS_RULE_EDGE',
                 trace_id: traceId,
-                selectionType: 'SINGLE_CHOICE',
+                selectionType: 'MULTIPLE_CHOICE',
                 session_state_update: {
                   decision_state: 'awaiting_clarification',
                   pending_options: clarificationOptions.length,
@@ -5738,7 +5792,7 @@ export class AIAgentOrchestrator {
               if (!c || !label) continue;
               _cfCards.push({
                 label, value: c, observation_key: c, observation_id: c, observation_code: c,
-                hypothesis_id: 'N/A', hypothesis_condition_id: 'N/A', graph_version: 'hypothesis_graph_v1', source: 'hypothesis_graph',
+                hypothesis_id: 'N/A', hypothesis_condition_id: 'N/A', graph_version: CARD_PROTOCOL_SELECT_ALL, source: 'hypothesis_graph',
               });
             }
             if (_cfCards.length > 0) {
@@ -5746,7 +5800,7 @@ export class AIAgentOrchestrator {
                 if (extra) _cfCards.push({
                   label: extra.label, value: extra.value, observation_key: extra.observation_key, observation_id: extra.observation_id,
                   observation_code: extra.observation_code, hypothesis_id: extra.hypothesis_id,
-                  hypothesis_condition_id: extra.hypothesis_condition_id, graph_version: 'hypothesis_graph_v1', source: 'hypothesis_graph',
+                  hypothesis_condition_id: extra.hypothesis_condition_id, graph_version: CARD_PROTOCOL_SELECT_ALL, source: 'hypothesis_graph',
                 });
               }
               console.log(`   ❓ [SIGN_CONFIRM_ASK] trace=${traceId} may_mean=[${_cfCards.map((o) => o.observation_code).join(',')}]`);
@@ -5770,7 +5824,7 @@ export class AIAgentOrchestrator {
                   real_observations: [],
                   trace_id: traceId,
                   agents_used: agentsUsed,
-                  selectionType: 'SINGLE_CHOICE',
+                  selectionType: 'MULTIPLE_CHOICE',
                   session_state_update: {
                     decision_state: 'awaiting_clarification',
                     pending_options: _cfCards.length,
@@ -5856,7 +5910,7 @@ export class AIAgentOrchestrator {
                   observation_code: o.observation_code,
                   hypothesis_id: o.hypothesis_id,
                   hypothesis_condition_id: o.hypothesis_condition_id,
-                  graph_version: 'hypothesis_graph_v1',
+                  graph_version: CARD_PROTOCOL_SELECT_ALL,
                   source: 'hypothesis_graph',
                 }));
               if (_askOptions.length > 0) {
@@ -5888,7 +5942,7 @@ export class AIAgentOrchestrator {
                     real_observations: _turnEvidence,
                     trace_id: traceId,
                     agents_used: agentsUsed,
-                    selectionType: 'SINGLE_CHOICE',
+                    selectionType: 'MULTIPLE_CHOICE',
                     session_state_update: {
                       decision_state: 'awaiting_clarification',
                       pending_options: _askOptions.length,
@@ -7647,6 +7701,9 @@ export class AIAgentOrchestrator {
                 ?? null
               ),
               canonical_context: {
+                // 2026-12-27 (3) — with the land id, so region and weather checks also apply to these cards.
+                ...((options.landId ?? (landContext as any)?.land_id ?? (landContext as any)?.id)
+                  ? { land_id: (options.landId ?? (landContext as any)?.land_id ?? (landContext as any)?.id) } : {}),
                 crop_code: cropCode,
                 growth_stage: growthStage,
                 cultivation_method: (
