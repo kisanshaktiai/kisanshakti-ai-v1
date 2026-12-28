@@ -8408,6 +8408,116 @@ export type Database = {
           },
         ]
       }
+      crop_planting_layout: {
+        Row: {
+          created_at: string
+          crop_code: string
+          cultivation_method: string
+          id: string
+          irrigation_type: string | null
+          is_active: boolean
+          pair_gap_ft: number | null
+          plant_gap_ft: number
+          plant_pitch_ft: number
+          planting_unit: string
+          plants_per_acre_printed: number | null
+          region_code: string | null
+          review_status: string
+          row_gap_ft: number
+          sort_order: number
+          source_code: string
+          source_locator: string
+          university_code: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          crop_code: string
+          cultivation_method: string
+          id?: string
+          irrigation_type?: string | null
+          is_active?: boolean
+          pair_gap_ft?: number | null
+          plant_gap_ft: number
+          plant_pitch_ft: number
+          planting_unit: string
+          plants_per_acre_printed?: number | null
+          region_code?: string | null
+          review_status?: string
+          row_gap_ft: number
+          sort_order?: number
+          source_code: string
+          source_locator: string
+          university_code?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          crop_code?: string
+          cultivation_method?: string
+          id?: string
+          irrigation_type?: string | null
+          is_active?: boolean
+          pair_gap_ft?: number | null
+          plant_gap_ft?: number
+          plant_pitch_ft?: number
+          planting_unit?: string
+          plants_per_acre_printed?: number | null
+          region_code?: string | null
+          review_status?: string
+          row_gap_ft?: number
+          sort_order?: number
+          source_code?: string
+          source_locator?: string
+          university_code?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crop_planting_layout_crop_code_fkey"
+            columns: ["crop_code"]
+            isOneToOne: false
+            referencedRelation: "crop_code_registry"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "crop_planting_layout_crop_code_fkey"
+            columns: ["crop_code"]
+            isOneToOne: false
+            referencedRelation: "v_crop_codes"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "crop_planting_layout_cultivation_method_fkey"
+            columns: ["cultivation_method"]
+            isOneToOne: false
+            referencedRelation: "cultivation_method_master"
+            referencedColumns: ["method_code"]
+          },
+          {
+            foreignKeyName: "crop_planting_layout_source_code_fkey"
+            columns: ["source_code"]
+            isOneToOne: false
+            referencedRelation: "knowledge_sources"
+            referencedColumns: ["source_code"]
+          },
+          {
+            foreignKeyName: "crop_planting_layout_source_code_fkey"
+            columns: ["source_code"]
+            isOneToOne: false
+            referencedRelation: "v_sources_currency_due"
+            referencedColumns: ["source_code"]
+          },
+          {
+            foreignKeyName: "crop_planting_layout_university_code_fkey"
+            columns: ["university_code"]
+            isOneToOne: false
+            referencedRelation: "agri_university"
+            referencedColumns: ["university_code"]
+          },
+        ]
+      }
       crop_root_zone_parameter: {
         Row: {
           authority: string
@@ -8419,6 +8529,7 @@ export type Database = {
           is_active: boolean
           max_root_depth_max_m: number
           max_root_depth_min_m: number
+          refill_depth_applies: boolean
           region_code: string | null
           review_status: string
           source: string
@@ -8435,6 +8546,7 @@ export type Database = {
           is_active?: boolean
           max_root_depth_max_m: number
           max_root_depth_min_m: number
+          refill_depth_applies?: boolean
           region_code?: string | null
           review_status?: string
           source: string
@@ -8450,6 +8562,7 @@ export type Database = {
           is_active?: boolean
           max_root_depth_max_m?: number
           max_root_depth_min_m?: number
+          refill_depth_applies?: boolean
           region_code?: string | null
           review_status?: string
           source?: string
@@ -12134,6 +12247,8 @@ export type Database = {
           input_cost_per_acre_min: number | null
           interaction_type: string | null
           ipm_level: number | null
+          irrigation_depth_mm_max: number | null
+          irrigation_depth_mm_min: number | null
           irrigation_method_applicable: string[] | null
           is_active: boolean | null
           is_farmer_servable: boolean | null
@@ -12198,6 +12313,8 @@ export type Database = {
           rule_id_v2: string | null
           rule_intent: string | null
           rule_version: string | null
+          schedule_excluded_reason: string | null
+          schedule_replaces_rule_ids: string[] | null
           schedule_role: string | null
           schedule_stage: string | null
           scientific_basis: string | null
@@ -12324,6 +12441,8 @@ export type Database = {
           input_cost_per_acre_min?: number | null
           interaction_type?: string | null
           ipm_level?: number | null
+          irrigation_depth_mm_max?: number | null
+          irrigation_depth_mm_min?: number | null
           irrigation_method_applicable?: string[] | null
           is_active?: boolean | null
           is_farmer_servable?: never
@@ -12388,6 +12507,8 @@ export type Database = {
           rule_id_v2?: string | null
           rule_intent?: string | null
           rule_version?: string | null
+          schedule_excluded_reason?: string | null
+          schedule_replaces_rule_ids?: string[] | null
           schedule_role?: string | null
           schedule_stage?: string | null
           scientific_basis?: string | null
@@ -12513,6 +12634,8 @@ export type Database = {
           input_cost_per_acre_min?: number | null
           interaction_type?: string | null
           ipm_level?: number | null
+          irrigation_depth_mm_max?: number | null
+          irrigation_depth_mm_min?: number | null
           irrigation_method_applicable?: string[] | null
           is_active?: boolean | null
           is_farmer_servable?: never
@@ -12577,6 +12700,8 @@ export type Database = {
           rule_id_v2?: string | null
           rule_intent?: string | null
           rule_version?: string | null
+          schedule_excluded_reason?: string | null
+          schedule_replaces_rule_ids?: string[] | null
           schedule_role?: string | null
           schedule_stage?: string | null
           scientific_basis?: string | null
@@ -16866,9 +16991,12 @@ export type Database = {
           crop_code: string
           cultivation_context: string | null
           derivation: string
+          fertigation_schedule: Json | null
           id: string
           k2o_kg_ha: number | null
           n_kg_ha: number | null
+          organic_manure_note: string | null
+          organic_manure_t_ha: number | null
           p2o5_kg_ha: number | null
           publication_year: number | null
           region_code: string
@@ -16887,9 +17015,12 @@ export type Database = {
           crop_code: string
           cultivation_context?: string | null
           derivation: string
+          fertigation_schedule?: Json | null
           id?: string
           k2o_kg_ha?: number | null
           n_kg_ha?: number | null
+          organic_manure_note?: string | null
+          organic_manure_t_ha?: number | null
           p2o5_kg_ha?: number | null
           publication_year?: number | null
           region_code: string
@@ -16907,9 +17038,12 @@ export type Database = {
           crop_code?: string
           cultivation_context?: string | null
           derivation?: string
+          fertigation_schedule?: Json | null
           id?: string
           k2o_kg_ha?: number | null
           n_kg_ha?: number | null
+          organic_manure_note?: string | null
+          organic_manure_t_ha?: number | null
           p2o5_kg_ha?: number | null
           publication_year?: number | null
           region_code?: string
@@ -19426,6 +19560,7 @@ export type Database = {
           recommendation_year: string | null
           region_code: string
           review_status: string
+          row_gap_ft: number | null
           season: string | null
           soil_as_printed: string | null
           source: string
@@ -19456,6 +19591,7 @@ export type Database = {
           recommendation_year?: string | null
           region_code: string
           review_status?: string
+          row_gap_ft?: number | null
           season?: string | null
           soil_as_printed?: string | null
           source: string
@@ -19485,6 +19621,7 @@ export type Database = {
           recommendation_year?: string | null
           region_code?: string
           review_status?: string
+          row_gap_ft?: number | null
           season?: string | null
           soil_as_printed?: string | null
           source?: string
