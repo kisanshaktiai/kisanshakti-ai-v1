@@ -1,6 +1,6 @@
 // CHANGE LOG (newest first)
-// 2026-12-28 UTC (3) — THE APP ANSWERS ITSELF. Where no approved rule fits, decision/expert-answer.ts writes a checked answer from
-//   the cause table, the stage notes, the library and the AI's farming knowledge, without dose or product. No reply sends the farmer away.
+// 2026-12-28 UTC (3) — THE APP ANSWERS ITSELF. Where no approved rule fits, decision/expert-answer.ts shows stored facts from
+//   the cause table, the stage notes and the library that the AI picked by number, without dose or product. No reply sends the farmer away.
 // 2026-12-28 UTC (2) — QUESTION LANE: a question that reports no problem is answered from approved rules and live tables
 //   (decision/question-lane.ts). The word pattern for field facts is used only after the AI has read the question type.
 // 2026-12-28 UTC — (1) The field's sowing method reaches the rule engine on every path; rules written for one method were
@@ -4552,9 +4552,9 @@ export class AIAgentOrchestrator {
               // no approved rule answers it: the app's own checked answer comes first, the live facts after it
               const _expert = _own && (_own.rule_ids.length > 0 || factsAreEnough(_qIntent)) ? []
                 : await expertBlocks({ supabase: this.supabase, mode: 'question', question: farmerMessage, cropCode: _qIn.cropCode, growthStage: _qIn.growthStage,
-                  das: _qIn.das, regionCode: _qIn.regionCode, traceId }, options.language || 'mr');
+                  das: _qIn.das, regionCode: _qIn.regionCode, intent: _qIntent, traceId }, options.language || 'mr');
               const _ans = _own || _expert.length > 0
-                ? { rule_ids: _own?.rule_ids ?? [], facts: _own?.facts ?? [], blocks: [..._expert.slice(0, 1), ...(_own?.blocks ?? []), ..._expert.slice(1)] } : null;
+                ? { rule_ids: _own?.rule_ids ?? [], facts: _own?.facts ?? [], blocks: [..._expert, ...(_own?.blocks ?? [])] } : null;
               const _none = _ans || _qIntent === 'GENERAL_CROP_INFO' ? null
                 : readConfigText(_read ? 'question_no_data_reply' : 'could_not_check_reply', options.language || 'mr', traceId);
               const _text = _ans ? _ans.blocks.join('\n\n') : _none?.text;

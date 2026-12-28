@@ -54,10 +54,10 @@ for (const c of cases) {
         if (!known && Deno.env.get('OFFLINE_PROMPTS')) Deno.writeTextFileSync(Deno.env.get('OFFLINE_PROMPTS')!, JSON.stringify({ key, user }) + '\n', { append: true });
         return JSON.stringify({ answers: (known ?? []).map((n: number) => ({ n, fit: 0.9 })) });
       }
-      // expert answer (decision/expert-answer.ts): t.expert, or OFFLINE_EXPERT = file {"case id": {"answer":[...]}}; prompts without an answer go to OFFLINE_PROMPTS.
-      if (task === 'expert') {
-        const known = t.expert ?? expertFile[c.id];
-        if (!known && Deno.env.get('OFFLINE_PROMPTS')) Deno.writeTextFileSync(Deno.env.get('OFFLINE_PROMPTS')!, JSON.stringify({ key: c.id, system, user }) + '\n', { append: true });
+      // expert answer (decision/expert-answer.ts): t.expert, or OFFLINE_EXPERT = file {"case id": {"facts":[{"n":1,"fit":0.9}]}, "case id#text": {"answer":[...]}}; prompts without an answer go to OFFLINE_PROMPTS.
+      if (task === 'expert' || task === 'expert_text') {
+        const id = task === 'expert' ? c.id : `${c.id}#text`; const known = (task === 'expert' ? t.expert : null) ?? expertFile[id];
+        if (!known && Deno.env.get('OFFLINE_PROMPTS')) Deno.writeTextFileSync(Deno.env.get('OFFLINE_PROMPTS')!, JSON.stringify({ key: id, system, user }) + '\n', { append: true });
         return known ? JSON.stringify(known) : null;
       }
       if (task === 'perception') return JSON.stringify({ language: c.language, observations: [text], confidence: 0.9, safety_flags: [], urgency: 'MEDIUM', emotional_state: 'NEUTRAL' });

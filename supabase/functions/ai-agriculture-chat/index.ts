@@ -2750,7 +2750,7 @@ serve(async (req) => {
               const { readConfigText: _rct } = await import('./decision/config-reply-text.ts');
               const _honest = _pos.previous.length === 0 && _pos.next.length === 0 && !_waterCheck ? _rct('question_no_data_reply', _lang, traceId) : null;
               const _own = _honest ? await (await import('./decision/expert-answer.ts')).expertBlocks({ supabase, mode: 'question', question: userMessageContent,
-                cropCode: String(_zs.crop_code), growthStage: _zs.growth_stage ?? null, das: _zs.days_since_sowing ?? null, regionCode: (_regRow as any)?.region_code ?? null, traceId }, _lang) : [];
+                cropCode: String(_zs.crop_code), growthStage: _zs.growth_stage ?? null, das: _zs.days_since_sowing ?? null, regionCode: (_regRow as any)?.region_code ?? null, intent: String(_zs.intent_code), traceId }, _lang) : [];
               const _blocks = _own.length > 0 ? _own : _honest ? [_honest.text] : buildSchedulePositionReply(_zs, _pos);
               // English-only text — forceTranslateResponse() handles localization. Each block is
               // translated on its own (in parallel) and kept only when every number survives as a
