@@ -1,6 +1,6 @@
 /**
  * CHANGE LOG
- * 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/agents__biological-state.md
+ * 2026-12-28 19:05 UTC — Archive: docs/changelog/ai-agriculture-chat/agents__biological-state.md
  */
 
 import { resolvePath, comparePredicate } from '../decision/hypothesis-evaluator.ts';
@@ -128,7 +128,6 @@ export function buildBiologicalState(
     ? String(phenology.cultivation_method).toLowerCase()
     : null;
 
-  // FIX C1 (2026-07-28): removed setActiveCultivationMethod call —
 
   // v8 — evidence contract (reconciler value first, resolver v10 tags second, never a guess)
   const evidenceSources: ReadonlyArray<string> = Object.freeze(

@@ -20,3 +20,13 @@ Entries moved from the source header on 2026-12-26; no code changed.
  * No sentence in the database for the language or for English, no cause name, or any error → null, and the
  * caller keeps its previous behaviour. Nothing is invented here and no advice is given.
 ```
+
+## Moved 2026-12-28
+
+Change-log entries and dated fix notes moved out of the source file, word for word, to keep the function under the deploy size limit.
+
+```text
+ * 2026-12-27 UTC — buildNoCauseFoundReply: the honest reply when the farmer's signs lead to no cause the graph
+ *   holds for this crop, stage and region and nothing more can be asked. Sentence from system_config
+ *   no_cause_found_reply_<lang> (fallback _en), placeholders {signs} {crop}; sign wording from the database.
+```

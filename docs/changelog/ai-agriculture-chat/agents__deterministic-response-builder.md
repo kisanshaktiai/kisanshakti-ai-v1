@@ -34,3 +34,11 @@ Archived 2026-12-26; no code changed.
 // 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/agents__deterministic-response-builder.md; no code changed.
 
 ```
+
+## Moved 2026-12-28
+
+Change-log entries and dated fix notes moved out of the source file, word for word, to keep the function under the deploy size limit.
+
+```text
+// 2026-12-27 — buildSecondaryDecisions: other treatment rules of the same confirmed cause as the primary are not listed again.
+```

@@ -1,6 +1,6 @@
 /**
  * CHANGE LOG
- * 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/utils__stage-knowledge-cache.md
+ * 2026-12-28 19:05 UTC — Archive: docs/changelog/ai-agriculture-chat/utils__stage-knowledge-cache.md
  */
 
 import { AsyncLocalStorage } from 'node:async_hooks';
@@ -75,7 +75,6 @@ function ak(crop: string, method: string, stage: string) {
   return `${(crop || '').toLowerCase()}|${(method || 'any').toLowerCase()}|${(stage || '').toLowerCase()}`;
 }
 
-// FIX C1 (2026-07-28): Deleted `activeCultivationMethod` module-scope state.
 export function setActiveCultivationMethod(method: string | null | undefined): void {
   // Deprecated no-op — retained for API compatibility only.
   const raw = method ? String(method).toLowerCase().trim() : null;
@@ -93,7 +92,6 @@ export function getActiveCultivationMethod(): string | null {
   return currentLane();
 }
 
-// FIX C1-b (2026-07-29) — REQUEST-SCOPED CULTIVATION LANE
 
 interface LaneStore {
   lane: string | null;
@@ -433,21 +431,6 @@ export function getStageCategoryFromDB(
 }
 
 // DB-first DAS → stage lookup.
-// FIX 4 (2026-08-08) — DETERMINISTIC STAGE RESOLUTION.
-// Overlapping DAS windows are the norm in crop_stage_master (concurrent
-// windows, multiple cycles, multiple das_reference systems). "First hit"
-// ordering made the same (crop, das) resolve to different stages between
-// requests. Selection is now a total order:
-//   1. lane match      (exact cultivation_method > 'any')
-//   2. cycle match     (explicit crop_cycle > null)
-//   3. reference match (explicit das_reference > null)
-//   4. NOT is_concurrent_window (primary timeline beats overlay windows)
-//   5. stage_node_type === 'biological' (DB enum is
-//      'biological' | 'operational' | 'alias' | 'lifecycle_variant';
-//      GAP C fixed axis 5, which previously tested a value that never occurs)
-//   6. narrowest DAS window (das_max - das_min)
-//   7. lowest das_min
-//   8. stage_code ASC (final, stable tiebreak)
 export function getStageByDAS(
   crop: string,
   das: number,

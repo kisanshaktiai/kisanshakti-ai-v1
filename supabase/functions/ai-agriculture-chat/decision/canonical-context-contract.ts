@@ -20,15 +20,7 @@
  *
  * ═══════════════════════════════════════════════════════════════════════════
  * CHANGE LOG (newest first)
- * 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/decision__canonical-context-contract.md; no code changed.
- * 2026-12-11 — The builder reads the field names the orchestrator's land context
- *   really carries: soil N/P/K as *_kg_per_ha, organic carbon as organic_carbon,
- *   soil confidence as confidence_level, NDVI trend as ndvi_trend, longitude as
- *   center_lon, and the turn's weather reading as current.temperature_c /
- *   current.humidity_percent. Before, these stayed null in the frozen context
- *   (and in ai_decision_log.context_snapshot) although the land had the data.
- *   The 24-hour rain is not copied into rainfall_mm, whose window is not defined.
- *   Contract shape unchanged.
+ * 2026-12-28 19:05 UTC — Archive: docs/changelog/ai-agriculture-chat/decision__canonical-context-contract.md
  * ═══════════════════════════════════════════════════════════════════════════
  */
 

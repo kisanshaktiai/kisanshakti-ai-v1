@@ -39,3 +39,11 @@ Entries moved from the source header on 2026-12-26; no code changed.
  *   (tiers 8s/6s/5s, rate-limit sleeps removed). Cascade previously cost up to
  *   56s before falling back to template. Render-only contract unchanged.
 ```
+
+## Moved 2026-12-28
+
+Change-log entries and dated fix notes moved out of the source file, word for word, to keep the function under the deploy size limit.
+
+```text
+// 2026-10-06 10:05 UTC — rewrite instruction no longer uses officer persona.
+```

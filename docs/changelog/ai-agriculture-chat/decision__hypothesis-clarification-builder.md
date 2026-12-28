@@ -78,3 +78,13 @@ Archived 2026-12-26; no code changed.
  *   stage of this crop never drops a card. Kept off by default because the stage scope
  *   stored today is not yet checked against published sources.
 ```
+
+## Moved 2026-12-28
+
+Change-log entries and dated fix notes moved out of the source file, word for word, to keep the function under the deploy size limit.
+
+In-code note that stood above `cultivation_method?: string | null;`:
+
+```text
+  // FIX D1 (2026-07-28) — per-request cultivation lane (e.g. 'direct_seeded',
+```

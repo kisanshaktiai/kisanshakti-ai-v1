@@ -101,3 +101,32 @@ Archived 2026-12-26; no code changed.
 //   ai_chat_audit_logs check constraint accepts (same mapping as agents/audit-logger.ts); no decision changes.
 // Change-log entries before 2026-12-01 for this file are kept in docs/changelog/ai-agriculture-chat/index.md (moved 2026-12-12 to keep the function under the deploy size limit; no code changed).
 ```
+
+## Moved 2026-12-28
+
+Change-log entries and dated fix notes moved out of the source file, word for word, to keep the function under the deploy size limit.
+
+In-code note that stood above `{`:
+
+```text
+    // FIX E2 (2026-07-28): Fresh-query state reset.
+```
+
+In-code note that stood above `const _netNew = (Array.isArray(_outKeys) ? _outKeys : [])`:
+
+```text
+        // FIX B3 (2026-07-28): Round-0 override for repeat_subset false-positive.
+```
+
+In-code note that stood above `const isClarificationResponse = (orchestratorResponse.type as string) === 'CLARIFICATION_QUESTION' |`:
+
+```text
+    // FIX C (2026-08-08) — PERSISTENCE ACCEPTANCE: any turn that actually ships
+    // options must persist them as pending, regardless of the type string.
+```
+
+In-code note that stood above `case 'DIAGNOSTIC_ESCALATION' as any: {`:
+
+```text
+    // SC-2 FIX (2026-07-25): DIAGNOSTIC_ESCALATION — emitted by
+```

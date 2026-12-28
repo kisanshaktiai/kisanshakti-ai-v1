@@ -88,3 +88,44 @@ Archived 2026-12-26; no code changed.
  * ═══════════════════════════════════════════════════════════════════════════
  */
 ```
+
+## Moved 2026-12-28
+
+Change-log entries and dated fix notes moved out of the source file, word for word, to keep the function under the deploy size limit.
+
+```text
+ * 2026-12-27 UTC (3) — WEATHER rows with window "since_sowing" (land-environment.ts): the land read covers the crop's
+ *   life so far and the crop age is passed to the check.
+ * 2026-12-27 UTC (2) — (a) STAGE rows: a cause with more than one STAGE row was judged by the first failing row,
+ *   so a non-required row placed before a required row hid the required one (live data: a wheat cause that needs
+ *   flowering stayed alive at seedling and tillering and was removed only at jointing). Every row is now checked and
+ *   a failed required row decides. (b) A failed DAS_RANGE row marked is_required removes the cause when
+ *   system_config hypothesis_required_das_gate is 1 (crop age comes from the sowing date); with no row it only lowers
+ *   the cause, as before.
+ * 2026-12-27 UTC — (1) ABSENT SIGNS COUNT. A sign of a cause that the farmer said is not there lowers that cause by
+ *   system_config hypothesis_score_weights.denied × (weight of its denied signs ÷ weight of all its signs). With no
+ *   `denied` value the score is as before. (2) DECISIVE-SIGN GUARD, system_config `decisive_sign_guard`
+ *   {shared_sign_not_decisive, all_decisive_min_signs}: a matched sign marked is_discriminator does not count as
+ *   decisive when another surviving cause of the same evaluation also has that sign, or when every sign of the cause
+ *   (at least all_decisive_min_signs of them) is marked is_discriminator — a marking on every sign separates nothing.
+ *   With no row the marking is used as before. Graph facts only; no agronomic value is read or changed.
+```
+
+In-code note that stood above `const ok = compatibility.unknown ||`:
+
+```text
+    // FIX (2026-07-27): `crop_stage_graph` edges are ADJACENCY, not identity.
+```
+
+In-code note that stood above `if (r.is_required === true) {`:
+
+```text
+      // FIX (2026-07-08): Honor DB SSOT — is_required=true STAGE mismatch
+      // is a HARD elimination, not a soft penalty. See hypothesis_conditions.
+```
+
+In-code note that stood above `return { pass: false, reason: failReason, required_fail: r.is_required === true };`:
+
+```text
+      // FIX (2026-07-08): Hard-eliminate on is_required=true DAS_RANGE fail.
+```

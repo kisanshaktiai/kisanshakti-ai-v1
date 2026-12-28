@@ -1,9 +1,9 @@
 /** 2026-12-29 — depth of one irrigation: stage depth, crop guide, field need, refill point, and the alert's litres and hours. */
 import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
-import { cropGuideDepth, oneIrrigation, refillPointMm, stageDepth } from "./irrigation-depth.ts";
-import { calculateIrrigationForLand } from "../proactive-evaluator/irrigation.ts";
-import { emptyDerived } from "../proactive-evaluator/env-derived.ts";
-import { BASIS_NET_REFILL, summarizeIrrigationEvents } from "../weather/water-events.ts";
+import { cropGuideDepth, oneIrrigation, refillPointMm, stageDepth } from "../../../supabase/functions/_shared/irrigation-depth.ts";
+import { calculateIrrigationForLand } from "../../../supabase/functions/proactive-evaluator/irrigation.ts";
+import { emptyDerived } from "../../../supabase/functions/proactive-evaluator/env-derived.ts";
+import { BASIS_NET_REFILL, summarizeIrrigationEvents } from "../../../supabase/functions/weather/water-events.ts";
 
 const surface = ["surface", "furrow", "manual"];
 const rules = [

@@ -1,6 +1,6 @@
 /**
  * CHANGE LOG (newest first)
- * 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/runtime__graph-runtime-state.md
+ * 2026-12-28 19:05 UTC — Archive: docs/changelog/ai-agriculture-chat/runtime__graph-runtime-state.md
  */
 
 import type { CanonicalContext } from '../decision/canonical-context-contract.ts';
@@ -81,7 +81,6 @@ export interface ObservationNode {
 export class ObservationLedger {
   private readonly _entries: ObservationNode[] = [];
 
-  // FIX (2026-07-29) — EVIDENCE IDENTITY.
   private canon(code: unknown): string {
     return canonicalObsCode(code);
   }
@@ -331,8 +330,6 @@ export class GraphRuntimeState {
         snap,
       );
     }
-    // FIX (2026-07-29): fold through the canonical-code SSOT so the frozen
-    // round carries the SAME identities as the observation ledger.
     const codes = Array.from(
       new Set((snap.selected_observations || []).map((c) => canonicalObsCode(c)).filter(Boolean)),
     );

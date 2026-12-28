@@ -1,6 +1,6 @@
 /**
  * CHANGE LOG (newest first)
- * 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/data__rule-repository.md
+ * 2026-12-28 19:05 UTC — Archive: docs/changelog/ai-agriculture-chat/data__rule-repository.md
  */
 
 import { createClient } from 'npm:@supabase/supabase-js@2.57.2';
@@ -300,12 +300,6 @@ export async function getRuleSnapshot(supabaseClient?: any): Promise<RuleSnapsho
   }
 }
 
-// FIX 6 (2026-08-08) — TENANT SCOPING.
-// public.decision_rules carries `owner_tenant_id`: NULL = platform-global rule,
-// non-NULL = a rule authored by (and only valid for) that tenant. The snapshot
-// is shared across tenants for performance, so scoping MUST happen on read.
-// Callers that pass no tenantId receive GLOBAL rules only — fail-closed, so a
-// missing tenant can never leak another tenant's private agronomy.
 function scopeToTenant<T extends RawRuleRow>(rows: T[], tenantId?: string | null): T[] {
   const tid = tenantId ? String(tenantId).trim().toLowerCase() : null;
   let dropped = 0;

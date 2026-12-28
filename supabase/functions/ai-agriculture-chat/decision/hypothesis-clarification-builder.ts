@@ -1,7 +1,7 @@
 /**
  * ═══════════════════════════════════════════════════════════════════════════
  * CHANGE LOG (newest first)
- * 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/decision__hypothesis-clarification-builder.md
+ * 2026-12-28 19:05 UTC — Archive: docs/changelog/ai-agriculture-chat/decision__hypothesis-clarification-builder.md
  */
 
 import { loadIOMAllowed } from './iom-gate.ts';
@@ -35,7 +35,6 @@ export interface HypothesisClarificationInput {
   trace_id?: string | null;
   /** R3b — canonical SessionSSOT (Layer 3 lock) as primary context source. */
   session_ssot?: SessionSSOT | null;
-  // FIX D1 (2026-07-28) — per-request cultivation lane (e.g. 'direct_seeded',
   cultivation_method?: string | null;
   /** 2026-08-01 — canonical field-twin used by the generic applicability gate. */
   canonical_context?: any;

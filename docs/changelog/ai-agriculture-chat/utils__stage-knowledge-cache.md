@@ -56,3 +56,39 @@ Archived 2026-12-26; no code changed.
  *   crop_stage_master.canonical_stage_id points to, without needing a crop_stage_graph edge.
  * ═══════════════════════════════════════════════════════════════════════════
 ```
+
+## Moved 2026-12-28
+
+Change-log entries and dated fix notes moved out of the source file, word for word, to keep the function under the deploy size limit.
+
+In-code note that stood above `export function setActiveCultivationMethod(method: string | null | undefined): void {`:
+
+```text
+// FIX C1 (2026-07-28): Deleted `activeCultivationMethod` module-scope state.
+```
+
+In-code note that stood above `interface LaneStore {`:
+
+```text
+// FIX C1-b (2026-07-29) — REQUEST-SCOPED CULTIVATION LANE
+```
+
+In-code note that stood above `export function getStageByDAS(`:
+
+```text
+// FIX 4 (2026-08-08) — DETERMINISTIC STAGE RESOLUTION.
+// Overlapping DAS windows are the norm in crop_stage_master (concurrent
+// windows, multiple cycles, multiple das_reference systems). "First hit"
+// ordering made the same (crop, das) resolve to different stages between
+// requests. Selection is now a total order:
+//   1. lane match      (exact cultivation_method > 'any')
+//   2. cycle match     (explicit crop_cycle > null)
+//   3. reference match (explicit das_reference > null)
+//   4. NOT is_concurrent_window (primary timeline beats overlay windows)
+//   5. stage_node_type === 'biological' (DB enum is
+//      'biological' | 'operational' | 'alias' | 'lifecycle_variant';
+//      GAP C fixed axis 5, which previously tested a value that never occurs)
+//   6. narrowest DAS window (das_max - das_min)
+//   7. lowest das_min
+//   8. stage_code ASC (final, stable tiebreak)
+```

@@ -1,6 +1,5 @@
 // CHANGE LOG (newest first)
-// 2026-12-27 — buildSecondaryDecisions: other treatment rules of the same confirmed cause as the primary are not listed again.
-// 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/agents__deterministic-response-builder.md
+// 2026-12-28 19:05 UTC — Archive: docs/changelog/ai-agriculture-chat/agents__deterministic-response-builder.md
 import { loadObservationLabels } from '../i18n/observation-label-loader.ts';
 import { getTranslation, initializeTranslationCache } from '../i18n/translation-loader.ts';
 import { getUiString } from '../i18n/ui-strings.ts';

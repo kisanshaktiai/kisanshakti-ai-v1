@@ -1,7 +1,6 @@
-// 2026-10-06 10:05 UTC — rewrite instruction no longer uses officer persona.
 /**
  * CHANGE LOG (audit trail — newest first, keep entries short)
- * 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/agents__llm-response-formatter.md
+ * 2026-12-28 19:05 UTC — Archive: docs/changelog/ai-agriculture-chat/agents__llm-response-formatter.md
  */
 // PHASE 5: LLM RESPONSE FORMATTER - RENDER-ONLY MODE
 

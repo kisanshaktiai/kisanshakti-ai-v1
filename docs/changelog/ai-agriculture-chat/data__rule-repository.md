@@ -35,3 +35,18 @@ Archived 2026-12-26; no code changed.
  *   `phi_warning_gate`; no row keeps the filter exactly as before. The snapshot preloads system_config before it builds the filter.
  * ═══════════════════════════════════════════════════════════════════════════
 ```
+
+## Moved 2026-12-28
+
+Change-log entries and dated fix notes moved out of the source file, word for word, to keep the function under the deploy size limit.
+
+In-code note that stood above `function scopeToTenant<T extends RawRuleRow>(rows: T[], tenantId?: string | null): T[] {`:
+
+```text
+// FIX 6 (2026-08-08) — TENANT SCOPING.
+// public.decision_rules carries `owner_tenant_id`: NULL = platform-global rule,
+// non-NULL = a rule authored by (and only valid for) that tenant. The snapshot
+// is shared across tenants for performance, so scoping MUST happen on read.
+// Callers that pass no tenantId receive GLOBAL rules only — fail-closed, so a
+// missing tenant can never leak another tenant's private agronomy.
+```

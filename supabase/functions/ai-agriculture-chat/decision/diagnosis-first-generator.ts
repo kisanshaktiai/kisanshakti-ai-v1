@@ -1,5 +1,5 @@
 // CHANGE LOG (newest first)
-// 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/decision__diagnosis-first-generator.md
+// 2026-12-28 19:05 UTC — Archive: docs/changelog/ai-agriculture-chat/decision__diagnosis-first-generator.md
 import type { CandidateHypothesis, HypothesisEvaluationOutput } from './hypothesis-evaluator.ts';
 // STATIC IMPORT: Required for Edge Functions (no dynamic imports allowed)
 import { translateToRegionalTerms, type FarmerLocation, type RegionalTranslation } from '../services/regional-translator.ts';
@@ -211,11 +211,6 @@ export const DIAGNOSIS_QUESTION_KEY_MULTIPLE = 'UI_DIAGNOSIS_QUESTION_MULTIPLE';
 
 const PHOTO_LABEL = { label: '📷 Send Photo', description: 'Send a crop photo for more accurate diagnosis' };
 
-// FIX 5 (2026-08-08) — i18n BY KEY, NOT BY ENGLISH SENTENCE.
-// These English strings are LAST-RESORT fallbacks. The question is resolved
-// through the DB translation cache using a stable i18n key so a Marathi or
-// Hindi farmer never receives an English sentence that the narration layer
-// then has to guess at.
 const DIAGNOSIS_QUESTION_FALLBACK = {
   single: '🔬 Your crop may be affected by {cause}. Which of these do you see?',
   multiple: '🔬 Your crop may have one of these issues. Select the closest match:'

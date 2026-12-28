@@ -139,3 +139,13 @@ Moved out of the source file on 2026-12-12, word for word, so the deployed funct
  * VERSION: 2.0.0 - Graph-Authorized Execution
  */
 ```
+
+## Moved 2026-12-28
+
+Change-log entries and dated fix notes moved out of the source file, word for word, to keep the function under the deploy size limit.
+
+```text
+ * 2026-12-25 UTC — loadAuthorizedRules reads decision_rules through the same two filters as the other lanes (data/rule-repository.ts
+ *   SERVABILITY_OR and phiInvariantOr). Before this the graph lane had no waiting-period filter, so a product rule withheld by the
+ *   snapshot and by the direct lane could still be loaded here.
+```

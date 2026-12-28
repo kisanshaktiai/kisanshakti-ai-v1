@@ -17,3 +17,18 @@ Moved out of the source file on 2026-12-23 08:15, word for word, so the deployed
  *   may legitimately fall back to `lands_cache` — logged, not errored. Existing
  *   lock invariants untouched; all additions are optional/nullable.
 ```
+
+## Moved 2026-12-28
+
+Change-log entries and dated fix notes moved out of the source file, word for word, to keep the function under the deploy size limit.
+
+```text
+ * 2026-12-11 — The builder reads the field names the orchestrator's land context
+ *   really carries: soil N/P/K as *_kg_per_ha, organic carbon as organic_carbon,
+ *   soil confidence as confidence_level, NDVI trend as ndvi_trend, longitude as
+ *   center_lon, and the turn's weather reading as current.temperature_c /
+ *   current.humidity_percent. Before, these stayed null in the frozen context
+ *   (and in ai_decision_log.context_snapshot) although the land had the data.
+ *   The 24-hour rain is not copied into rainfall_mm, whose window is not defined.
+ *   Contract shape unchanged.
+```

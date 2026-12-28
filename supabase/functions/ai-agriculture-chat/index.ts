@@ -1,5 +1,5 @@
 // CHANGE LOG (newest first)
-// 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/index.md
+// 2026-12-28 19:05 UTC — Archive: docs/changelog/ai-agriculture-chat/index.md
 const BUILD_TAG = "ai-agri-chat::canonical-context-exit::2026-08-04T18:40Z";
 console.log(`[ai-agriculture-chat] BOOT ${BUILD_TAG}`);
 // [GRAPH_GATE_BUILD] — grep marker so an uploaded log can prove whether the
@@ -1370,7 +1370,6 @@ serve(async (req) => {
       ? ((sessionState as any).confirmed_observation_keys as string[]).map((k) => String(k).trim().toLowerCase()).filter(Boolean)
       : [];
 
-    // FIX E2 (2026-07-28): Fresh-query state reset.
     {
       const _loadedPendingOptions =
         ((sessionState as any)?.pending_clarification_options?.length ?? 0) ||
@@ -1437,7 +1436,6 @@ serve(async (req) => {
         const _isSubsetOfAsked = _outKeys.length > 0 && _outKeys.every((k: string) => _askedSet.has(k));
         const _budgetExhausted = _clarificationRoundCounter >= _maxRounds;
 
-        // FIX B3 (2026-07-28): Round-0 override for repeat_subset false-positive.
         const _netNew = (Array.isArray(_outKeys) ? _outKeys : [])
           .map((k: any) => String(k ?? '').trim().toLowerCase())
           .filter((k: string) => !!k && !_askedSet.has(k));
@@ -3182,8 +3180,6 @@ serve(async (req) => {
     // Build decision tracking state
 
     // CRITICAL FIX 1: Store pending clarification options for next turn's option selection
-    // FIX C (2026-08-08) — PERSISTENCE ACCEPTANCE: any turn that actually ships
-    // options must persist them as pending, regardless of the type string.
     const isClarificationResponse = (orchestratorResponse.type as string) === 'CLARIFICATION_QUESTION' || 
                                     (orchestratorResponse.type as string) === 'CLARIFICATION_NEEDED' ||
                                     ((orchestratorResponse.question?.options?.length ?? 0) > 0);
@@ -4732,7 +4728,6 @@ async function getResponseContent(response: OrchestratorResponse, language: stri
       const fallbackAdvice = response.error?.fallback_advice || '';
       return generateHelpfulErrorResponse(lang, fallbackAdvice, __landCtx);
 
-    // SC-2 FIX (2026-07-25): DIAGNOSTIC_ESCALATION — emitted by
     case 'DIAGNOSTIC_ESCALATION' as any: {
       const commFull = (response.communication as any)?.main_message?.full_text as any;
       const commText = commFull?.[lang] || commFull?.en || '';

@@ -1,5 +1,5 @@
 // CHANGE LOG (newest first)
-// 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/runtime__runtime-trace-collector.md
+// 2026-12-28 19:05 UTC — Archive: docs/changelog/ai-agriculture-chat/runtime__runtime-trace-collector.md
 import { AsyncLocalStorage } from 'node:async_hooks';
 
 export const RUNTIME_VERSION  = '1.0.0';
@@ -263,9 +263,6 @@ export class RuntimeTraceCollector {
     };
   }
 
-  // FIX 7 (2026-08-08) — post-hoc stage span. Layers that were timed with
-  // plain Date.now() arithmetic (orchestrator layerTimings) can be folded into
-  // the trace without being wrapped in `stage()`.
   recordStage(name: StageName, owner: string, latencyMs: number, patch: Partial<StageRecord> = {}): void {
     try {
       if (!name) return;

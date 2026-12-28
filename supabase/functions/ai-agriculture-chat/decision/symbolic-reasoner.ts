@@ -13,10 +13,7 @@
  * - LLM is strictly prohibited from inventing treatments
  *
  * CHANGE LOG (newest first)
- * 2026-12-25 UTC — loadAuthorizedRules reads decision_rules through the same two filters as the other lanes (data/rule-repository.ts
- *   SERVABILITY_OR and phiInvariantOr). Before this the graph lane had no waiting-period filter, so a product rule withheld by the
- *   snapshot and by the direct lane could still be loaded here.
- * Change-log entries before 2026-12-01 for this file are kept in docs/changelog/ai-agriculture-chat/decision__symbolic-reasoner.md (moved 2026-12-12 to keep the function under the deploy size limit; no code changed).
+ * 2026-12-28 19:05 UTC — Archive: docs/changelog/ai-agriculture-chat/decision__symbolic-reasoner.md
  */
 import { createClient } from 'npm:@supabase/supabase-js@2.57.2';
 import type { AuthoritativeLandState } from './authoritative-state-loader.ts';

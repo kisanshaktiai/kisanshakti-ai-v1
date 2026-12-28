@@ -74,3 +74,13 @@ Archived 2026-12-26; no code changed.
  * 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/agents__biological-state.md; no code changed.
  * ═══════════════════════════════════════════════════════════════════════════
 ```
+
+## Moved 2026-12-28
+
+Change-log entries and dated fix notes moved out of the source file, word for word, to keep the function under the deploy size limit.
+
+In-code note that stood above `const evidenceSources: ReadonlyArray<string> = Object.freeze(`:
+
+```text
+  // FIX C1 (2026-07-28): removed setActiveCultivationMethod call —
+```

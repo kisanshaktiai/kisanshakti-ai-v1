@@ -1,9 +1,6 @@
 /**
  * CHANGE LOG (newest first)
- * 2026-12-27 UTC — buildNoCauseFoundReply: the honest reply when the farmer's signs lead to no cause the graph
- *   holds for this crop, stage and region and nothing more can be asked. Sentence from system_config
- *   no_cause_found_reply_<lang> (fallback _en), placeholders {signs} {crop}; sign wording from the database.
- * 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/decision__confirmed-cause-reply.md
+ * 2026-12-28 19:05 UTC — Archive: docs/changelog/ai-agriculture-chat/decision__confirmed-cause-reply.md
  */
 
 import { getConfigRaw } from '../utils/db-ssot/system-config-cache.ts';

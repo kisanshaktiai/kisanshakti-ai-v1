@@ -42,3 +42,20 @@ Archived 2026-12-26; no code changed.
  * 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/runtime__graph-runtime-state.md; no code changed.
  * ═══════════════════════════════════════════════════════════════════════════
 ```
+
+## Moved 2026-12-28
+
+Change-log entries and dated fix notes moved out of the source file, word for word, to keep the function under the deploy size limit.
+
+In-code note that stood above `private canon(code: unknown): string {`:
+
+```text
+  // FIX (2026-07-29) — EVIDENCE IDENTITY.
+```
+
+In-code note that stood above `const codes = Array.from(`:
+
+```text
+    // FIX (2026-07-29): fold through the canonical-code SSOT so the frozen
+    // round carries the SAME identities as the observation ledger.
+```

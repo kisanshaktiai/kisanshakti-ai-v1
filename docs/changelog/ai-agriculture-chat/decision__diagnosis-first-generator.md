@@ -22,3 +22,17 @@ Archived 2026-12-26; no code changed.
 // 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/decision__diagnosis-first-generator.md; no code changed.
 
 ```
+
+## Moved 2026-12-28
+
+Change-log entries and dated fix notes moved out of the source file, word for word, to keep the function under the deploy size limit.
+
+In-code note that stood above `const DIAGNOSIS_QUESTION_FALLBACK = {`:
+
+```text
+// FIX 5 (2026-08-08) — i18n BY KEY, NOT BY ENGLISH SENTENCE.
+// These English strings are LAST-RESORT fallbacks. The question is resolved
+// through the DB translation cache using a stable i18n key so a Marathi or
+// Hindi farmer never receives an English sentence that the narration layer
+// then has to guess at.
+```

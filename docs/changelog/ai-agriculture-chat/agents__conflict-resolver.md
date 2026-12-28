@@ -15,3 +15,19 @@ Archived 2026-12-26; no code changed.
 // 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/agents__conflict-resolver.md; no code changed.
 
 ```
+
+## Moved 2026-12-28
+
+Change-log entries and dated fix notes moved out of the source file, word for word, to keep the function under the deploy size limit.
+
+In-code note that stood above `if (!selectedAction) {`:
+
+```text
+  // CRITICAL FIX (Forensic 2026-06-28): If no viable action has a real action_type,
+```
+
+In-code note that stood above `if (validActions.length === 0) {`:
+
+```text
+  // CRITICAL FIX (Forensic 2026-06-28): When NO rule has a real action_type,
+```

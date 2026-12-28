@@ -29,3 +29,15 @@ Archived 2026-12-26; no code changed.
 //     worker cannot read each other's trace. No change to what is collected or persisted.
 
 ```
+
+## Moved 2026-12-28
+
+Change-log entries and dated fix notes moved out of the source file, word for word, to keep the function under the deploy size limit.
+
+In-code note that stood above `recordStage(name: StageName, owner: string, latencyMs: number, patch: Partial<StageRecord> = {}): vo`:
+
+```text
+  // FIX 7 (2026-08-08) — post-hoc stage span. Layers that were timed with
+  // plain Date.now() arithmetic (orchestrator layerTimings) can be folded into
+  // the trace without being wrapped in `stage()`.
+```

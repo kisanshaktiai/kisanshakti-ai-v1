@@ -1,21 +1,6 @@
 /**
  * CHANGE LOG (audit trail — newest first, keep entries short)
- * 2026-12-27 UTC (3) — WEATHER rows with window "since_sowing" (land-environment.ts): the land read covers the crop's
- *   life so far and the crop age is passed to the check.
- * 2026-12-27 UTC (2) — (a) STAGE rows: a cause with more than one STAGE row was judged by the first failing row,
- *   so a non-required row placed before a required row hid the required one (live data: a wheat cause that needs
- *   flowering stayed alive at seedling and tillering and was removed only at jointing). Every row is now checked and
- *   a failed required row decides. (b) A failed DAS_RANGE row marked is_required removes the cause when
- *   system_config hypothesis_required_das_gate is 1 (crop age comes from the sowing date); with no row it only lowers
- *   the cause, as before.
- * 2026-12-27 UTC — (1) ABSENT SIGNS COUNT. A sign of a cause that the farmer said is not there lowers that cause by
- *   system_config hypothesis_score_weights.denied × (weight of its denied signs ÷ weight of all its signs). With no
- *   `denied` value the score is as before. (2) DECISIVE-SIGN GUARD, system_config `decisive_sign_guard`
- *   {shared_sign_not_decisive, all_decisive_min_signs}: a matched sign marked is_discriminator does not count as
- *   decisive when another surviving cause of the same evaluation also has that sign, or when every sign of the cause
- *   (at least all_decisive_min_signs of them) is marked is_discriminator — a marking on every sign separates nothing.
- *   With no row the marking is used as before. Graph facts only; no agronomic value is read or changed.
- * 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/decision__hypothesis-graph-evaluator.md
+ * 2026-12-28 19:05 UTC — Archive: docs/changelog/ai-agriculture-chat/decision__hypothesis-graph-evaluator.md
  */
 // HYPOTHESIS GRAPH EVALUATOR — v1.0 (Step 8, graph-first)
 
@@ -1336,14 +1321,11 @@ function checkStageCondition(
     const allowed = extractStages(r.value_json);
     if (allowed.length === 0) continue;
     const compatibility = stageCompatibility(s, allowed, crop);
-    // FIX (2026-07-27): `crop_stage_graph` edges are ADJACENCY, not identity.
     const ok = compatibility.unknown ||
       compatibility.exact ||
       (r.is_required === true ? false : compatibility.family);
     if (!ok) {
       let failReason = `expected=[${allowed.join('|')}] got=${s}`;
-      // FIX (2026-07-08): Honor DB SSOT — is_required=true STAGE mismatch
-      // is a HARD elimination, not a soft penalty. See hypothesis_conditions.
       if (r.is_required === true) {
         if (compatibility.family) failReason += ' match=adjacent_only';
         return { pass: false, reason: failReason, required_fail: true };
@@ -1378,7 +1360,6 @@ function checkDasCondition(
       if (max != null && das > max) failReason = `das=${das}>lt_max=${max}`;
     }
     if (failReason) {
-      // FIX (2026-07-08): Hard-eliminate on is_required=true DAS_RANGE fail.
       return { pass: false, reason: failReason, required_fail: r.is_required === true };
     }
   }

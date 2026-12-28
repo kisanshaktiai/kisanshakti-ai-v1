@@ -62,3 +62,14 @@ Entries moved from the source header on 2026-12-26; no code changed.
  *     soil_health (the latest measured row of the land, else its latest row of any source).
  * ═══════════════════════════════════════════════════════════════════════════
 ```
+
+## Moved 2026-12-28
+
+Change-log entries and dated fix notes moved out of the source file, word for word, to keep the function under the deploy size limit.
+
+```text
+ * 2026-12-27 UTC — WEATHER rows: value_json.window_days may be "since_sowing" (every day from the sowing day to
+ *   today) besides 1..60. It needs the crop age; without it the row is NO_DATA and is skipped. The land read covers
+ *   the crop's whole life when such a row exists (environmentHistoryDays). Used for "never since sowing"
+ *   contradictions such as frost. Rows with a number of days behave as before.
+```

@@ -1,6 +1,6 @@
 // CONFLICT RESOLVER - Priority-Based Decision Resolution
 // CHANGE LOG (newest first)
-// 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/agents__conflict-resolver.md
+// 2026-12-28 19:05 UTC — Archive: docs/changelog/ai-agriculture-chat/agents__conflict-resolver.md
 import type {
   DecisionsByPriority,
   RuleResult,
@@ -100,7 +100,6 @@ export function resolveConflicts(decisions: DecisionsByPriority): ResolvedDecisi
   // STEP 6: SELECT BEST ACTION FIRST - then apply weather delay ONLY if it's spray
   const selectedAction = selectBestAction(viableActions);
 
-  // CRITICAL FIX (Forensic 2026-06-28): If no viable action has a real action_type,
   if (!selectedAction) {
     return {
       status: 'SUCCESS',
@@ -322,7 +321,6 @@ function selectBestAction(viableActions: RuleResult[]): RuleResult | null {
     return hasActionType;
   });
   
-  // CRITICAL FIX (Forensic 2026-06-28): When NO rule has a real action_type,
   if (validActions.length === 0) {
     console.warn(`⚠️ [selectBestAction] No rules with action_type - returning null (no actionable rule synthesis)`);
     return null;

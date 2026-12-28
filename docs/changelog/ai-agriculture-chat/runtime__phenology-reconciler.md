@@ -21,3 +21,12 @@ Moved out of the source file on 2026-12-23 08:15, word for word, so the deployed
  *   2026-07-29 — v8: DAS demoted to provisional; transition tier on to_stage_uuid/evaluated_at.
  *   2026-07-12 — v7: NULL cultivation_method rows excluded from GDD candidates.
 ```
+
+## Moved 2026-12-28
+
+Change-log entries and dated fix notes moved out of the source file, word for word, to keep the function under the deploy size limit.
+
+```text
+ * 2026-12-12 — the winning stage follows crop_stage_master.canonical_stage_id when its row is an operation or
+ *   an alternative name (same rule as public.resolve_crop_phenology); only with stage_operation_policy.enabled.
+```

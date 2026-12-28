@@ -2,8 +2,6 @@
  * ═══════════════════════════════════════════════════════════════════════════
  * PHENOLOGY RECONCILER — Runtime stage adjudication (authority first, confidence second)
  * ═══════════════════════════════════════════════════════════════════════════
- * 2026-12-12 — the winning stage follows crop_stage_master.canonical_stage_id when its row is an operation or
- *   an alternative name (same rule as public.resolve_crop_phenology); only with stage_operation_policy.enabled.
  * Runs BEFORE buildBiologicalState() locks the invariant.
  * Generic, crop-agnostic. No hardcoded agronomy. No DB writes.
  *
@@ -31,7 +29,7 @@
  *                            conflicts). A missing policy row => tier UNAVAILABLE (fail closed).
  * ═══════════════════════════════════════════════════════════════════════════
  * CHANGE LOG (newest first)
- * 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/runtime__phenology-reconciler.md; no code changed.
+ * 2026-12-28 19:05 UTC — Archive: docs/changelog/ai-agriculture-chat/runtime__phenology-reconciler.md
  * ═══════════════════════════════════════════════════════════════════════════
  */
 

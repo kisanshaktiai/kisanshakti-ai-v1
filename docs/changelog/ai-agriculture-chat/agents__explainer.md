@@ -34,3 +34,15 @@ Archived 2026-12-26; no code changed.
  * 2026-12-26 — numbersBacked: numbers that stand in the database fact text itself are backed.
  * 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/agents__explainer.md; no code changed.
 ```
+
+## Moved 2026-12-28
+
+Change-log entries and dated fix notes moved out of the source file, word for word, to keep the function under the deploy size limit.
+
+```text
+ * 2026-12-27 — Prompt: write in the language's own script and say every fact in the farmer's language. Two new checks
+ *   without word lists: a line left in the working language (untranslatedLines) and a word mixing two Indic scripts
+ *   (strayScriptWords); both ask for one rewrite, and a draft that still has them is kept, not replaced by the facts
+ *   card. A model reply with text around its JSON is read (parseJsonObject).
+ * 2026-12-26 — numbersBacked: numbers that stand in the database fact text itself are backed.
+```
