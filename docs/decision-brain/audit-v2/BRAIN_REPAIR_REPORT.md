@@ -78,7 +78,7 @@ Without files 5 and 6 the count question and the honest reply do not appear. Pes
 | Causes without an approved rule for a standing crop | 78: onion 11, cotton 10, potato 10, groundnut 10, soybean 9, rice 7, brinjal 6, maize 5, others 10 |
 | Jowar has almost no fertiliser, seed or general rules. Kidney bean has no causes | as before |
 | Brinjal and soybean have no ordinary "fertiliser now" rule at flowering, only shortage cures | |
-| Rice stem borer limit: 5% dead hearts in the rules, 10% in `etl_standards` | please decide |
+| Rice stem borer limit | decided by the owner on 28 December: 10% dead hearts in the three all-India rules (file 2). Punjab, Assam and Jammu and Kashmir rules keep the 5% of their own university |
 | Pest rules still without a limit, so the product stays held | 10, for example rats, maize pink borer, chilli murda |
 | Prices are from MSAMB, so Maharashtra only. No sugarcane price | |
 | Schemes: only crop insurance (PMFBY) is stored, for some crops | |

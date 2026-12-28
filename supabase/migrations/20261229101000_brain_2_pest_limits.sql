@@ -24,7 +24,7 @@
 --   RICE_PEST_HOPPER_BUPROFEZIN_DRAFT_002: 5-10 hoppers_per_hill  <- the limit written in this rule's own instruction text
 --   RICE_PEST_CASEWORM_001: 10 cases_per_sq_metre  <- public.etl_standards, pest_code CASE_WORM
 --   RICE_PEST_STEMBORER_LF_CTPR_GR_001: 10% dead hearts  <- public.etl_standards, pest_code STEM_BORER_RICE
---   RICE_PEST_STEMBORER_LF_CTPR_SC_DRAFT_002: 5% dead hearts OR 10% folded leaves  <- the limit written in this rule's own instruction text
+--   RICE_PEST_STEMBORER_LF_CTPR_SC_DRAFT_002: 10% dead hearts OR 10% folded leaves  <- dead hearts: owner's decision 2026-12-28, as public.etl_standards STEM_BORER_RICE; leaves: the rule's own text
 --   RICE_PEST_WHORL_MAGGOT_001: 25 percent_damaged_leaves  <- the limit written in this rule's own instruction text
 --   RICE_PEST_YSB_002: 5 percent_white_earheads  <- the limit written in this rule's own instruction text
 --   SC_PEST_ARMYWORM_MGMT_002: 4 larvae per square metre OR 10% leaf damage  <- the limit written in this rule's own instruction text
@@ -43,7 +43,9 @@
 --   TOMATO_PEST_TUTA_CHLOR_001: 4 mines_per_plant  <- public.etl_standards, pest_code TOMATO_TUTA
 --   TOMATO_PEST_TUTA_SPINETORAM_001: 4 mines_per_plant  <- public.etl_standards, pest_code TOMATO_TUTA
 --   TOMATO_PEST_WHITEFLY_DIAFEN_001: 5 adults_per_leaf  <- public.etl_standards, pest_code TOMATO_WHITEFLY
--- PLEASE CHECK: two stored sources disagree for rice stem borer: 5% dead hearts in the rice rules, 10% in etl_standards.
+-- RICE STEM BORER: the all-India rice rules said 5% dead hearts, etl_standards (ICAR-IIRR) says 10%. The owner chose 10% on
+-- 28 December 2026. The three all-India rules are changed below. State rules (Punjab, Assam, Jammu and Kashmir) keep the 5%
+-- of their own university. The 1 egg mass per square metre limit and the success signs are not changed.
 --
 -- No DELETE, no DROP. Only empty limits are filled. Safe to run twice. Undo: rule_versions keeps the row from before.
 -- Answers affected: pest answers for chilli, cotton, maize, pigeon pea, rice, sugarcane, soybean and tomato.
@@ -71,7 +73,7 @@ FROM (VALUES
   ('RICE_PEST_HOPPER_BUPROFEZIN_DRAFT_002', '5-10', 'hoppers_per_hill'),
   ('RICE_PEST_CASEWORM_001', '10', 'cases_per_sq_metre'),
   ('RICE_PEST_STEMBORER_LF_CTPR_GR_001', '10% dead hearts', NULL::text),
-  ('RICE_PEST_STEMBORER_LF_CTPR_SC_DRAFT_002', '5% dead hearts OR 10% folded leaves', NULL::text),
+  ('RICE_PEST_STEMBORER_LF_CTPR_SC_DRAFT_002', '10% dead hearts OR 10% folded leaves', NULL::text),
   ('RICE_PEST_WHORL_MAGGOT_001', '25', 'percent_damaged_leaves'),
   ('RICE_PEST_YSB_002', '5', 'percent_white_earheads'),
   ('SC_PEST_ARMYWORM_MGMT_002', '4 larvae per square metre OR 10% leaf damage', NULL::text),
@@ -92,6 +94,24 @@ FROM (VALUES
   ('TOMATO_PEST_WHITEFLY_DIAFEN_001', '5', 'adults_per_leaf')
 ) AS v(rule_id, etl_threshold, etl_unit)
 WHERE d.rule_id = v.rule_id AND coalesce(btrim(d.etl_threshold), '') = '';
+
+UPDATE public.decision_rules
+SET etl_threshold = '10% dead hearts OR 1 egg mass/m²',
+    action_text = replace(action_text, 'dead-heart ≥ 5%', 'dead-heart ≥ 10%'),
+    conditions_json = jsonb_set(conditions_json, '{etl_threshold}', '"10% dead heart or 1 egg mass/m2"')
+WHERE rule_id = 'RICE_PEST_YSB_001' AND etl_threshold = '5% dead hearts OR 1 egg mass/m²';
+
+UPDATE public.decision_rules
+SET action_text = replace(action_text, 'If dead hearts exceed 5%', 'If dead hearts exceed 10%')
+WHERE rule_id = 'RICE_PEST_STEMBORER_LF_CTPR_SC_DRAFT_002' AND action_text LIKE '%If dead hearts exceed 5\%%';
+
+UPDATE public.decision_rules
+SET conditions_json = jsonb_set(conditions_json, '{etl_threshold}', '"10% dead hearts"')
+WHERE rule_id = 'RICE_PEST_STEMBORER_LF_CTPR_GR_001' AND conditions_json ->> 'etl_threshold' = '5% dead hearts';
+
+-- Read-only check: all three rice rules must start with 10%.
+SELECT rule_id, etl_threshold, left(action_text, 60) AS text_starts_with FROM public.decision_rules
+WHERE rule_id IN ('RICE_PEST_YSB_001', 'RICE_PEST_STEMBORER_LF_CTPR_SC_DRAFT_002', 'RICE_PEST_STEMBORER_LF_CTPR_GR_001') ORDER BY rule_id;
 
 -- Read-only check: rules_with_limit must be 39.
 SELECT count(*) FILTER (WHERE coalesce(btrim(etl_threshold), '') <> '') AS rules_with_limit FROM public.decision_rules
