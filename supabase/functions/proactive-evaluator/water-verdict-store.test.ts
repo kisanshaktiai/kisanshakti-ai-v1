@@ -18,6 +18,7 @@ const khari: WaterVerdictContext = { ...kodoli, land_id: "L2", crop_code: "jowar
 const methods = {
   irrigation: { efficiency: { FLOOD: 0.45, default: 0.55 }, flow_rate_lph: { FLOOD: 30000, default: 20000 }, cycle_days: { default: 7 } },
   urgency: null, infiltration: { min_actionable_depth_mm: 8 }, satWater: { min_evidence_rank: 1 },
+  depthGuide: { depth_mm: { wheat: [40, 70] }, max_single_irrigation_mm: 80, surface_methods: ['flood', 'surface'] },
 // deno-lint-ignore no-explicit-any
 } as any;
 
@@ -46,9 +47,9 @@ Deno.test("one verdict per land with a crop: level, evidence and the amount of w
   assertEquals([n, written.length], [2, 2]);
   const a = written.find((r) => r.land_id === "L1")!;
   assertEquals([a.level, a.crop_signs, a.model_dry, a.high_priority, a.verdict_date, a.engine_as_of], ["CONFIRMED_STRESS", 2, true, true, TODAY, TODAY]);
-  // 85.69 mm / 0.45 = 190.42 mm applied; x 4047 L per acre-mm x 0.5 acre.
+  // The need is 85.69 / 0.45 = 190 mm; one irrigation of wheat is at most 70 mm: 70 x 4046.86 x 0.5 acre.
   const q = a.quantity as Record<string, unknown>;
-  assertEquals([q.water_liters_per_acre, q.water_liters_total, q.method], [Math.round((85.69 / 0.45) * 4047), Math.round(Math.round((85.69 / 0.45) * 4047) * 0.5), "FLOOD"]);
+  assertEquals([q.water_liters_per_acre, q.water_liters_total, q.method, q.per_application_mm, q.duration_hours], [283300, 141600, "FLOOD", 70, null]);
   const b = written.find((r) => r.land_id === "L2")!;
   assertEquals([b.level, b.model_dry, b.quantity, b.high_priority], ["NO_STRESS", false, null, false]);
 });

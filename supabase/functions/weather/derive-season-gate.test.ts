@@ -172,3 +172,28 @@ Deno.test("a field whose stored depletion is at the wilting point with no record
   assertEquals(p.root_depletion_mm, p.taw_mm);
   assertEquals((assumedWrites(writes)[0].payload as Record<string, unknown>).basis, "state_reset_no_irrigation_record");
 });
+
+// ---- 2026-12-29: the refill point follows the university's depth for the crop stage --------
+Deno.test("where the university prints the stage's depth, the watering is due when the field can take up that irrigation", async () => {
+  const methods = {
+    ...REGISTRY_FALLBACK,
+    IRRIGATION_METHOD_PARAMS: { method_id: "IRRIGATION_METHOD_PARAMS", version: "1.0", params: { efficiency: { SURFACE: 0.5, default: 0.55 } } },
+    IRRIGATION_DEPTH_GUIDE_IN: { method_id: "IRRIGATION_DEPTH_GUIDE_IN", version: "1.0", params: { surface_methods: ["surface"] } },
+  };
+  const tables = {
+    ...base, land_weather_state: stateAt(36), land_crop_season: [wheat],
+    crop_stage_master: [{ id: "st", growth_stage: "tillering", crop_code: "wheat" }],
+    decision_rules: [{ rule_id: "R1", crop_code: "wheat", stage_applicable: ["tillering"], region_code: "IN-MH", crop_cycle: null, cultivation_method_applicable: ["any"], irrigation_method_applicable: ["surface"], irrigation_depth_mm_min: 60, irrigation_depth_mm_max: 70, is_active: true }],
+  };
+  const run = async (irrigation_type: string) => {
+    const { db, writes } = fakeDb(tables);
+    const out = await deriveLandDaily(db, "run", { ...land, stage_uuid: "st", irrigation_type }, methods, log, rainTruth);
+    return { p: statePayload(writes)!, reasons: out.reasons, booked: assumedWrites(writes).length };
+  };
+  const surface = await run("surface");
+  assertEquals([surface.p.raw_mm, surface.p.irrigation_needed, surface.booked], [35, true, 1]); // 70 mm x 0.5
+  assert(surface.reasons.includes("REFILL_POINT_UNIVERSITY_DEPTH:R1"));
+  const drip = await run("drip"); // printed for surface irrigation only: FAO-56 RAW stands
+  assert((drip.p.raw_mm as number) > 40);
+  assertEquals([drip.p.irrigation_needed, drip.booked], [false, 0]);
+});

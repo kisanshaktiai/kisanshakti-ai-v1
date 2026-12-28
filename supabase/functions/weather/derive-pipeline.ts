@@ -140,6 +140,7 @@ import {
 } from "./water-reference.ts";
 import { classifySowingWindow, type SowingWindowRow } from "./sowing-window.ts";
 import { resolveCropCanonical } from "../_shared/crop-resolver.ts";
+import { DEPTH_GUIDE_METHOD_ID, isSurfaceMethod, loadStageDepthRules, methodEfficiency, refillPointMm, stageDepth } from "../_shared/irrigation-depth.ts";
 import {
   computeRunoffMm,
   cropUnresolvedReason,
@@ -463,6 +464,8 @@ interface CropWaterRows {
 
 /** Published water rows per crop code, read once per run. */
 const cropWaterRows = new Map<string, CropWaterRows>();
+/** Depths the universities print for a crop stage, read once per run. */
+let stageDepthRules: Record<string, unknown>[] | null = null;
 
 async function loadCropWaterRows(supabase: Sb, cropCode: string): Promise<CropWaterRows> {
   const cached = cropWaterRows.get(cropCode);
@@ -520,6 +523,7 @@ interface LandRow {
   /** 2026-12-24: owner and water source, for the assumed-irrigation event. */
   farmer_id?: string | null;
   water_source?: string | null;
+  irrigation_type?: string | null;
 }
 
 interface DeriveOutcome {
@@ -650,7 +654,8 @@ export async function deriveLandDaily(
     .map((e) => e.payload);
   const hadIrrigationLast21d = irrEvents.length > 0;
   const areaAcres = num(land.area_acres);
-  const irrig = summarizeIrrigationEvents(todayIrrigPayloads, areaAcres);
+  const applicationEfficiency = methodEfficiency(methodParams(methods, "IRRIGATION_METHOD_PARAMS"), land.irrigation_type ?? null);
+  const irrig = summarizeIrrigationEvents(todayIrrigPayloads, areaAcres, applicationEfficiency);
   out.reasons.push(...irrig.reasons);
   // The bucket takes the recorded depth plus the watering assumed at the end of the previous day.
   const irrigationMm = irrig.irrigationMm + assumedCarryMm;
@@ -791,11 +796,18 @@ export async function deriveLandDaily(
   let rootDepthDeveloping: number | null = null;
   let kcReference: KcReference | null = null;
   let kc: { kcStatic: number; kcAdjusted: number } | null = null;
+  let printedDepth: ReturnType<typeof stageDepth> = null;
   if (crop !== null && season !== null) {
     const waterRows = await loadCropWaterRows(supabase, crop);
     const policy = methodParams(methods, "KC_REFERENCE_POLICY");
     const { data: region } = await supabase.from("v_land_region").select("region_code").eq("land_id", land.id).maybeSingle();
     const regionCode = region?.region_code ? String(region.region_code) : null;
+    // An empty answer is read again for the next land: one failed read must not hide the depths for the run.
+    if (!stageDepthRules?.length) stageDepthRules = await loadStageDepthRules(supabase);
+    printedDepth = stageDepth(stageDepthRules, {
+      cropCode: crop, regionCode, growthStage: stage?.growth_stage ? String(stage.growth_stage) : null,
+      cropCycle: season.crop_cycle, cultivationMethod: season.cultivation_method, irrigationType: land.irrigation_type ?? null,
+    });
     const { data: sched } = season.reference_schedule_id
       ? await supabase.from("crop_schedules").select("total_duration_days").eq("id", season.reference_schedule_id).maybeSingle()
       : { data: null };
@@ -880,6 +892,15 @@ export async function deriveLandDaily(
   const tawRaw = tawBase
     ? (rootZone && depletionFraction !== null ? { ...tawBase, raw_mm: depletionFraction * tawBase.taw_mm } : tawBase)
     : null;
+  // 2026-12-29: the depletion at which the next irrigation is due. It is RAW, except where the university
+  // prints the depth of one irrigation for the crop's stage: then the field is due when it can take up
+  // what that irrigation delivers, so the day and the amount agree. The stress coefficient, SWSI and
+  // the stress episode keep the FAO-56 RAW.
+  const refillPoint = tawRaw
+    ? refillPointMm(tawRaw.raw_mm, printedDepth, applicationEfficiency,
+      isSurfaceMethod(methodParams(methods, DEPTH_GUIDE_METHOD_ID), land.irrigation_type ?? null))
+    : null;
+  if (tawRaw && printedDepth && refillPoint !== null && refillPoint < tawRaw.raw_mm) out.reasons.push(`REFILL_POINT_UNIVERSITY_DEPTH:${printedDepth.ruleId}`);
   // u_std(TAW) by symmetric perturbation through the pedotransfer, using the
   // SoilGrids per-land spread columns when measured fractions are present
   // (GUM finite-difference pattern, as in Prompt 2).
@@ -1120,7 +1141,7 @@ export async function deriveLandDaily(
     ndvi_source: ndviPick?.mode === "OPTICAL" ? ndviPick.satellite : null,
     etc_mm: r2(etc),
     taw_mm: tawRaw ? r2(tawRaw.taw_mm) : null,
-    raw_mm: tawRaw ? r2(tawRaw.raw_mm) : null,
+    raw_mm: r2(refillPoint),
     root_depletion_mm: r2(depletion),
     heat_stress_dh: heatDh,
     cold_stress_dh: coldDh,
@@ -1139,7 +1160,7 @@ export async function deriveLandDaily(
     // P0-3B: the ONLY irrigation authority — root-zone depletion vs RAW.
     // NULL (never false) when the computation is unavailable.
     // 2026-12-23: no open crop season -> no irrigation decision.
-    irrigation_needed: season === null ? null : rootZoneIrrigationDecision(depletion, tawRaw ? tawRaw.raw_mm : null),
+    irrigation_needed: season === null ? null : rootZoneIrrigationDecision(depletion, refillPoint),
     irrigation_urgency: season === null ? null : irrigationUrgencyFromDepletion(depletion, tawRaw ? tawRaw.taw_mm : null, methods),
     // Re-derived rows are fresh measurements again — clears the P0-6
     // 'pre_ratchet_fix' backfill mark on rows touched after the fix.
@@ -1169,7 +1190,7 @@ export async function deriveLandDaily(
     const irrigated = landSource && source && typeof source.is_irrigated === "boolean" ? source.is_irrigated : null;
     if (irrigated === null) out.reasons.push("WATER_REGIME_UNKNOWN_NO_ASSUMED_IRRIGATION");
     const assumed = assumedIrrigationForDay({
-      irrigated: irrigated === true, depletionMm: depletion, rawMm: tawRaw.raw_mm, tawMm: tawRaw.taw_mm,
+      irrigated: irrigated === true, depletionMm: depletion, rawMm: refillPoint ?? tawRaw.raw_mm, tawMm: tawRaw.taw_mm,
       recordedEventsToday: irrig.eventsUsed, alreadyBookedToday: assumedBookedToday,
     });
     if (assumed) {
@@ -1178,7 +1199,7 @@ export async function deriveLandDaily(
         schedule_id: season.reference_schedule_id, event_type: EVENT_IRRIGATION_ASSUMED,
         payload: {
           metric_date: day, applied_depth_mm: r2(assumed.netDepthMm), basis: assumed.basis,
-          root_depletion_mm: r2(depletion), raw_mm: r2(tawRaw.raw_mm), taw_mm: r2(tawRaw.taw_mm),
+          root_depletion_mm: r2(depletion), raw_mm: r2(refillPoint), taw_mm: r2(tawRaw.taw_mm),
           water_source: landSource, method: "SOIL_WATER_BALANCE_FAO56@1.0", season_id: season.id,
         },
       });
@@ -1535,6 +1556,7 @@ export async function runDailyDerive(
 ) {
   // 2026-12-23: published water rows are read fresh on every run (a warm instance must not keep old rows).
   cropWaterRows.clear();
+  stageDepthRules = null;
   // One measured-rain lookup per weather cell per run, shared by its lands.
   const rainByCell = new Map<string, Promise<RainTruth | null>>();
   const cellRain: RainTruthResolver | undefined = rainTruth
@@ -1548,7 +1570,7 @@ export async function runDailyDerive(
     }
     : undefined;
   let q = supabase.from("lands")
-    .select("id, tenant_id, cell_key, center_lat, center_lon, current_crop, soil_type, stage_uuid, crop_stage, current_gdd, elevation_meters, current_crop_variety_id, area_acres, farmer_id, water_source")
+    .select("id, tenant_id, cell_key, center_lat, center_lon, current_crop, soil_type, stage_uuid, crop_stage, current_gdd, elevation_meters, current_crop_variety_id, area_acres, farmer_id, water_source, irrigation_type")
     .eq("is_active", true).not("cell_key", "is", null);
   if (landIdFilter) q = q.eq("id", landIdFilter);
   const { data: lands, error } = await q;

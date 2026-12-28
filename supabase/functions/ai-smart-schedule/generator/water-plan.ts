@@ -5,7 +5,8 @@
 // crop stage. Order of authority for the depth of ONE irrigation:
 //   1. the depth the agricultural university prints for that stage (decision_rules.irrigation_depth_mm_*);
 //   2. otherwise the engine's refill depth (FAO-56 Ch. 8): the readily available water of the root zone
-//      on that day, divided by the system's efficiency, never above what the soil takes in one irrigation;
+//      on that day, divided by the system's efficiency, held to the depth the state or the national
+//      irrigation guide prints for the crop (../../_shared/irrigation-depth.ts, the same rule as the daily alert);
 //   3. on drip: crop use of the day x the days between two waterings.
 // Crop use in mm a day needs ET0, which exists only for the present. It is therefore stated only on the
 // card of the running (or next) stage. Later stages never carry an invented evaporation figure.
@@ -14,6 +15,7 @@ import { depletionFractionForDay, rootDepthForDay } from "../water/water-demand.
 import { computeTawRaw } from "../water/taw.ts";
 import { methodParams } from "../water/sci-methods.ts";
 import { litresForDepth, runTime, systemOutput } from "../../_shared/irrigation-system-output.ts";
+import { cropGuideDepth, DEPTH_GUIDE_METHOD_ID, type DepthBasis, isSurfaceMethod, methodEfficiency, oneIrrigation } from "../../_shared/irrigation-depth.ts";
 import type { WaterEngineData } from "../db/water-engine.ts";
 import type { BaselineTask } from "./baseline-generator.ts";
 
@@ -47,18 +49,10 @@ export function seasonWater(ctx: WaterPlanContext): SeasonWater {
 
 /** Share of the water given that reaches the root zone, for the farmer's own system (registry IRRIGATION_METHOD_PARAMS). */
 export function systemEfficiency(e: WaterEngineData): number | null {
-  const table = (methodParams(e.methods, "IRRIGATION_METHOD_PARAMS").efficiency ?? {}) as Record<string, unknown>;
-  const v = num(table[String(e.irrigationType ?? "").toUpperCase()] ?? table.default);
-  return v !== null && v > 0 && v <= 1 ? v : null;
+  return methodEfficiency(methodParams(e.methods, "IRRIGATION_METHOD_PARAMS"), e.irrigationType);
 }
 
-/** Most water the soil takes in one irrigation (registry SOIL_INFILTRATION_CAPS). */
-function singleApplicationCap(e: WaterEngineData): number | null {
-  const table = (methodParams(e.methods, "SOIL_INFILTRATION_CAPS").max_single_application_mm ?? {}) as Record<string, unknown>;
-  return num(table[e.soilType ?? ""] ?? table.default);
-}
-
-export interface RefillDepth { rootDepthM: number; tawMm: number; rawMm: number; appliedMm: number; netMm: number; efficiency: number; cappedBySoil: boolean }
+export interface RefillDepth { rootDepthM: number; tawMm: number; rawMm: number; appliedMm: number; netMm: number; efficiency: number; basis: DepthBasis }
 
 /** The engine's refill depth on one day after planting; null when soil or root data is missing or the rule does not hold for the crop. */
 export function refillDepth(ctx: WaterPlanContext, s: SeasonWater, dayAfterPlanting: number, etcMm: number | null): RefillDepth | null {
@@ -76,9 +70,14 @@ export function refillDepth(ctx: WaterPlanContext, s: SeasonWater, dayAfterPlant
   const p = etcMm !== null ? depletionFractionForDay(s.rootZone.depletionFractionP, etcMm) : s.rootZone.depletionFractionP;
   const raw = p * taw;
   if (!(raw > 0)) return null;
-  const cap = singleApplicationCap(e), gross = raw / efficiency;
-  const applied = cap !== null && gross > cap ? cap : gross;
-  return { rootDepthM: Number(depth.toFixed(2)), tawMm: r1(taw), rawMm: r1(raw), appliedMm: r1(applied), netMm: r1(applied * efficiency), efficiency, cappedBySoil: applied < gross };
+  const guide = methodParams(e.methods, DEPTH_GUIDE_METHOD_ID);
+  const one = oneIrrigation({
+    needNetMm: raw, efficiency, surface: isSurfaceMethod(guide, e.irrigationType),
+    stage: null, crop: cropGuideDepth(guide, { cropCode: e.cropCode, regionCode: e.regionCode, soilType: e.soilType }), maxSingleMm: num(guide.max_single_irrigation_mm),
+  });
+  if (!one) return null;
+  const applied = one.grossMm;
+  return { rootDepthM: Number(depth.toFixed(2)), tawMm: r1(taw), rawMm: r1(raw), appliedMm: r1(applied), netMm: r1(applied * efficiency), efficiency, basis: one.basis };
 }
 
 export interface DripPlan { intervalDays: number; etcFraction: number; divideByEfficiency: boolean; recCode: string | null }
@@ -140,10 +139,10 @@ export function waterForStage(ctx: WaterPlanContext, s: SeasonWater, from: numbe
     } else lines.push(`Run the drip ${every}. The litres change with the weather, so follow the water advice of that day in the app.`);
   } else if (printed) {
     perEvent = printed; basis = "university_stage_depth";
-    lines.push(`One irrigation on your field of ${field} is ${span(roundLitres(litresForDepth(printed.min, ctx.areaAcres)), roundLitres(litresForDepth(printed.max, ctx.areaAcres)))} litres (water ${span(printed.min / 10, printed.max / 10)} cm deep).`);
+    lines.push(`One irrigation on your field of ${field} is ${span(roundLitres(litresForDepth(printed.min, ctx.areaAcres)), roundLitres(litresForDepth(printed.max, ctx.areaAcres)))} litres (water ${span(r1(printed.min / 10), r1(printed.max / 10))} cm deep).`);
   } else if (refill) {
     perEvent = { min: refill.appliedMm, max: refill.appliedMm }; basis = "engine_refill_depth";
-    lines.push(`One irrigation on your field of ${field} is about ${roundLitres(litresForDepth(refill.appliedMm, ctx.areaAcres))} litres (water about ${r1(refill.appliedMm / 10)} cm deep), ${refill.cappedBySoil ? "the most this soil takes in at one time" : "worked out for your soil and the root depth at this stage"}.`);
+    lines.push(`One irrigation on your field of ${field} is about ${roundLitres(litresForDepth(refill.appliedMm, ctx.areaAcres))} litres (water about ${r1(refill.appliedMm / 10)} cm deep), ${refill.basis === "field_need_limited_to_one_irrigation" ? "the most to give at one time" : "worked out for your soil, your crop and the root depth at this stage"}.`);
   }
   if (etc !== null && !drip) {
     // The day of the next irrigation is the source's cadence and the daily engine's alert. The days one

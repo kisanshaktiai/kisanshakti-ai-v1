@@ -976,7 +976,7 @@ export async function generateBaseline(
   const answeredSpacingRules = spacingRulesAnsweredByLayout(rules, inputs.plantingLayout);
   for (const rule of rules) {
     if (answeredSpacingRules.has(rule.rule_id)) {
-      gaps.push(`national_spacing_rule_not_placed_farmer_layout_known:${rule.rule_id}`);
+      gaps.push(`spacing_rule_not_placed_farmer_layout_known:${rule.rule_id}`);
       continue;
     }
     if(isConditionalNutrientRule(rule,isDiagnosticCode)){

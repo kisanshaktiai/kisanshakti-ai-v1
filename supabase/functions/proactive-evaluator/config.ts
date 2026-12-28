@@ -16,6 +16,8 @@
 //   * alert_suppression_matrix    — safety-block suppression semantics
 // =====================================================
 
+import { DEPTH_GUIDE_METHOD_ID } from '../_shared/irrigation-depth.ts';
+
 export interface EvaluatorConfig {
   daily_alert_cap_per_farmer: number;
   default_cooldown_hours: number;
@@ -79,21 +81,23 @@ export interface MethodParams {
   urgency: Record<string, any> | null;      // ALERT_URGENCY_THRESHOLDS@approved
   infiltration: Record<string, any> | null; // SOIL_INFILTRATION_CAPS@approved
   satWater: Record<string, any> | null;     // SAT_WATER_CORROBORATION@approved
+  depthGuide: Record<string, any> | null;   // IRRIGATION_DEPTH_GUIDE_IN@approved (depth of one irrigation)
 }
 
 export async function loadApprovedMethodParams(supabase: any): Promise<MethodParams> {
   const { data } = await supabase
     .from('sci_method_registry')
     .select('method_id, version, params')
-    .in('method_id', ['IRRIGATION_METHOD_PARAMS', 'ALERT_URGENCY_THRESHOLDS', 'SOIL_INFILTRATION_CAPS', 'SAT_WATER_CORROBORATION'])
+    .in('method_id', ['IRRIGATION_METHOD_PARAMS', 'ALERT_URGENCY_THRESHOLDS', 'SOIL_INFILTRATION_CAPS', 'SAT_WATER_CORROBORATION', DEPTH_GUIDE_METHOD_ID])
     .eq('review_status', 'approved')
     .order('version', { ascending: false });
-  const out: MethodParams = { irrigation: null, urgency: null, infiltration: null, satWater: null };
+  const out: MethodParams = { irrigation: null, urgency: null, infiltration: null, satWater: null, depthGuide: null };
   for (const row of (data || [])) {
     if (row.method_id === 'IRRIGATION_METHOD_PARAMS' && !out.irrigation) out.irrigation = row.params;
     if (row.method_id === 'ALERT_URGENCY_THRESHOLDS' && !out.urgency) out.urgency = row.params;
     if (row.method_id === 'SOIL_INFILTRATION_CAPS' && !out.infiltration) out.infiltration = row.params;
     if (row.method_id === 'SAT_WATER_CORROBORATION' && !out.satWater) out.satWater = row.params;
+    if (row.method_id === DEPTH_GUIDE_METHOD_ID && !out.depthGuide) out.depthGuide = row.params;
   }
   return out;
 }

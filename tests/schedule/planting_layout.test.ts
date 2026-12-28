@@ -65,10 +65,10 @@ describe('planting layout', () => {
     expect(establishmentDescription(f)).toContain('pending');
     expect(establishmentDescription({ ...f, seedKg: 40, plantCountLine: line })).toContain('40 kg');
   });
-  it('only nationwide spacing rules are left out, and only when the layout is known', () => {
+  it('spacing rules, national and of the state, are left out, and only when the layout is known', () => {
     const rules = [{ rule_id: 'N', condition_code: 'spacing_query', region_code: null }, { rule_id: 'S', condition_code: 'spacing_query', region_code: 'IN-XX' }, { rule_id: 'O', condition_code: 'other', region_code: null }];
     const l = server.buildPlantingLayout({ rowGapFt: 5, plantGapFt: 2 }, [], method, 1);
-    expect([...server.spacingRulesAnsweredByLayout(rules, l)]).toEqual(['N']);
+    expect([...server.spacingRulesAnsweredByLayout(rules, l)]).toEqual(['N', 'S']);
     expect(server.spacingRulesAnsweredByLayout(rules, null).size).toBe(0);
   });
   it('a saved review draft keeps the answer, cleaned', () => {

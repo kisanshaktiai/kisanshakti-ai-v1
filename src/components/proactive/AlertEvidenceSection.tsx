@@ -120,7 +120,10 @@ export const AlertEvidenceSection = forwardRef<HTMLDivElement, AlertEvidenceSect
             <div className="grid grid-cols-2 gap-2">
               <Stat label={t('alerts.water.total', 'Total water')} value={`${Number(irrigation.water_liters_total).toLocaleString(numLocale)} L`} />
               <Stat label={t('alerts.water.per_acre', 'Per acre')} value={`${Number(irrigation.water_liters_per_acre).toLocaleString(numLocale)} L`} />
-              <Stat label={t('alerts.water.duration', 'Time')} value={t('alerts.water.hours', { value: irrigation.duration_hours, defaultValue: '{{value}} h' })} />
+              {/* Hours only when they come from the farmer's own pump or system. */}
+              {Number(irrigation.duration_hours) > 0 && (
+                <Stat label={t('alerts.water.duration', 'Time')} value={t('alerts.water.hours', { value: irrigation.duration_hours, defaultValue: '{{value}} h' })} />
+              )}
               <Stat label={t('alerts.water.method', 'Method')} value={t(`alerts.water.method_${String(irrigation.method).toUpperCase()}`, String(irrigation.method))} />
             </div>
           </div>

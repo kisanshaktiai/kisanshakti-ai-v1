@@ -1,4 +1,5 @@
 // CHANGE LOG
+// 2026-12-28 — Planting layout: a spacing rule of the land's own state is no longer placed beside the farmer's chosen layout.
 // 2026-12-28 — Water engine: the daily water engine's data for the field is read before the plan is built
 //   (inputs.waterEngine, db/water-engine.ts); a summary is saved under generation_params.water_engine.
 // 2026-12-28 — Planting layout: action=planting_layout_options returns the printed row and plant gaps for a crop

@@ -15,6 +15,8 @@ import { waterVerdict, type WaterVerdict } from '../_shared/waterVerdict.ts';
 import type { MethodParams } from './config.ts';
 import type { DerivedState, SatelliteWaterEvidence } from './env-derived.ts';
 import { calculateIrrigationForLand } from './irrigation.ts';
+import type { DepthRange } from '../_shared/irrigation-depth.ts';
+import type { IrrigationSetup } from '../_shared/irrigation-system-output.ts';
 
 export const WATER_VERDICT_TABLE = 'land_water_verdict';
 
@@ -31,6 +33,10 @@ export interface WaterVerdictContext {
   area_acres: number | null;
   derived: DerivedState;
   satellite_water: SatelliteWaterEvidence;
+  region_code?: string | null;
+  soil_type?: string | null;
+  stage_depth_mm?: DepthRange | null;
+  irrigation_setup?: IrrigationSetup | null;
 }
 
 /** What the daily farm state holds for one land: the canopy position and the stage's moisture flag. */

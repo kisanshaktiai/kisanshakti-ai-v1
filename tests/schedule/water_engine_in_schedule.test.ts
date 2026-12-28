@@ -10,7 +10,8 @@ import { AFTER_HARVEST_LINE, HARVEST_REVIEW_LINE, labelPlantingClock, markTiming
 const policy = REGISTRY_FALLBACK.KC_REFERENCE_POLICY.params as any;
 const methods: any = { ...REGISTRY_FALLBACK,
   IRRIGATION_METHOD_PARAMS: { method_id: 'IRRIGATION_METHOD_PARAMS', version: '1.0', params: { efficiency: { DRIP: 0.9, FLOOD: 0.45, default: 0.55 }, cycle_days: { DRIP: 1, default: 7 } } },
-  SOIL_INFILTRATION_CAPS: { method_id: 'SOIL_INFILTRATION_CAPS', version: '1.0', params: { max_single_application_mm: { black: 40, default: 60 } } } };
+  IRRIGATION_DEPTH_GUIDE_IN: { method_id: 'IRRIGATION_DEPTH_GUIDE_IN', version: '1.0', params: { depth_mm: { wheat: [40, 70] }, max_single_irrigation_mm: 80, surface_methods: ['flood', 'surface'],
+    states: { 'IN-MH': { soils: ['black'], other_crops_mm: [60, 60], other_crops_except: ['rice'] } } } } };
 const wheat = { crop_code: 'wheat', crop_cycle: 'plant', review_status: 'approved', kc_ini: 0.3, kc_mid: 1.15, kc_end: 0.3, l_ini_days: 15, l_dev_days: 25, l_mid_days: 50, l_late_days: 30 };
 const engine = (over: any = {}): any => ({ cropCode: 'wheat', regionCode: 'IN-MH', cropCycle: 'universal', season: 'rabi', cultivationMethod: 'direct_seeded', varietyName: null,
   rows: { equations: [], curves: [], stageMeasured: [], fao: [wheat], rootZone: [{ crop_code: 'wheat', is_active: true, review_status: 'approved', max_root_depth_min_m: 1, depletion_fraction_p: 0.55 }] },
@@ -26,10 +27,14 @@ describe('water engine on the irrigation card', () => {
     expect(w.litres).toEqual({ min: 121400, max: 161900 }); // 30 and 40 mm on 4046.86 m2, to the nearest 100
     expect(w.lines[0]).toContain('121400 to 161900 litres');
   });
-  it('works out the refill depth from soil and roots when none is printed, never above what the soil takes', () => {
+  it('holds the refill depth to what the state, or else the national guide, prints for the crop', () => {
     const c = ctx(); const w = waterForStage(c, seasonWater(c), 45, 59, null);
     expect(w.basis).toBe('engine_refill_depth');
-    expect(w.perEvent!.max).toBeLessThanOrEqual(40);
+    expect(w.perEvent).toEqual({ min: 60, max: 60 });               // black soil in Maharashtra
+    const red = ctx({}, { soilType: 'red' });
+    expect(waterForStage(red, seasonWater(red), 45, 59, null).perEvent!.max).toBe(70);  // national guide
+    const none = ctx({}, { methods: { ...methods, IRRIGATION_DEPTH_GUIDE_IN: undefined } });
+    expect(waterForStage(none, seasonWater(none), 45, 59, null).perEvent).not.toBeNull(); // no guide row: never blocked
   });
   it('states crop use only for the running stage and only with recent weather', () => {
     const c = ctx(), s = seasonWater(c);
@@ -120,5 +125,14 @@ describe('ratoon', () => {
     const t = card({ task_description: 'Walk the field once a week from DAS 36 to 90.' });
     labelPlantingClock([t], 'ratoon_stubble', false);
     expect(t.task_description).toContain('36 to 90 days after the earlier crop was cut');
+  });
+});
+
+describe('a university depth printed in lakh litres per acre', () => {
+  it('gives those litres for the field, and the depth to one decimal', () => {
+    // 3 and 4 lakh litres on one acre are 74.13 and 98.84 mm
+    const c = ctx({ areaAcres: 0.875 }); const w = waterForStage(c, seasonWater(c), 60, 179, { min: 74.13, max: 98.84 });
+    expect(w.litres).toEqual({ min: 262500, max: 350000 });
+    expect(w.lines[0]).toContain('water 7.4 to 9.9 cm deep');
   });
 });

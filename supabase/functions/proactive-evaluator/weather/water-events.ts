@@ -39,9 +39,14 @@ export const cropUnresolvedReason = (label: string) =>
   `CROP_CODE_UNRESOLVED:${label || "EMPTY"}`;
 export const kcUnresolvedReason = (crop: string) => `KC_UNRESOLVED:${crop}`;
 
+/** payload.basis of the "I watered this field" answer: its depth is the root-zone refill itself, already net. */
+export const BASIS_NET_REFILL = "full_watering_refills_root_zone";
+
 export interface IrrigationEventResolution {
   depthMm: number | null;
   reason: string | null;
+  /** True when the depth is what reached the root zone; false when it is the water given to the field. */
+  net?: boolean;
 }
 
 /**
@@ -60,7 +65,7 @@ export function resolveIrrigationEventDepthMm(
   const p = (payload ?? {}) as Record<string, unknown>;
 
   const depth = num(p.applied_depth_mm);
-  if (depth !== null && depth > 0) return { depthMm: depth, reason: null };
+  if (depth !== null && depth > 0) return { depthMm: depth, reason: null, net: p.basis === BASIS_NET_REFILL };
 
   let litres = num(p.volume_litres);
   if (litres === null || litres <= 0) {
@@ -95,10 +100,15 @@ export interface IrrigationSummary {
   reasons: string[];
 }
 
-/** Sum a day's irrigation event payloads into a total applied depth. */
+/**
+ * Sum a day's irrigation event payloads into the depth that reached the root zone.
+ * 2026-12-29: water measured at the pump or on the field loses a share on the way in, so it counts at the
+ * method's efficiency (FAO-56 Ch. 8: I is the net depth). Without an efficiency it counts in full, as before.
+ */
 export function summarizeIrrigationEvents(
   payloads: unknown[],
   areaAcres: number | null,
+  efficiency: number | null = null,
 ): IrrigationSummary {
   let irrigationMm = 0;
   let eventsUsed = 0;
@@ -106,7 +116,7 @@ export function summarizeIrrigationEvents(
   for (const payload of payloads ?? []) {
     const r = resolveIrrigationEventDepthMm(payload, areaAcres);
     if (r.depthMm !== null) {
-      irrigationMm += r.depthMm;
+      irrigationMm += r.net || efficiency === null ? r.depthMm : r.depthMm * efficiency;
       eventsUsed++;
     } else if (r.reason) {
       reasons.push(r.reason);
