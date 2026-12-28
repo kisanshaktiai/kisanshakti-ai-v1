@@ -60,3 +60,66 @@ Entries moved from the source header on 2026-12-26; no code changed.
  * 2026-07-29 10:30 UTC — LATENCY L3: converted-rule cache per crop (5min TTL);
  *   getAllRulesWithBundled no longer rebuilds every rule closure twice a turn.
 ```
+
+## Moved 2026-12-28 — older in-code dated notes
+
+In-code note that stood above `condition_code?: string | null;`:
+
+```text
+  /**
+   * 2026-08-17 — FIX 2: the DB match key (decision_rules.condition_code) is now
+   * carried on the converted rule so a confirmed observation can be matched to
+   * its rule WITHOUT an intent_code (condition_code is the decision path).
+   */
+```
+
+In-code note that stood above `const CONVERTED_RULE_TTL_MS = 5 * 60 * 1000;`:
+
+```text
+// LATENCY BATCH L3 (2026-07-29): converted-rule cache.
+```
+
+In-code note that stood above `const _rawConditionCode = String((bundled as any).conditionCode ?? '').trim();`:
+
+```text
+  // FIX 2 (2026-08-17): preserve the DB condition_code on the converted rule.
+  // loader.ts maps decision_rules.condition_code → conditionCode (default
+  // '() => true' when the column is null — that placeholder is not a code).
+```
+
+In-code note that stood above `const _known = isKnownStage(currentStage, stageCropCtx);`:
+
+```text
+              // FIX 2 (2026-08-29): "ontology known" = the (crop, stage) row
+              // exists in crop_stage_master — NOT "has ≥2 family members".
+              // The old test fail-opened the gate for every stage without an
+              // equivalence edge. When the cache is unavailable (null) we
+              // keep the legacy family-size heuristic so behaviour is
+              // unchanged in that degraded mode.
+```
+
+In-code note that stood above `const _ruleRegion = String((bundled as any).region_code ?? '').trim().toUpperCase();`:
+
+```text
+          // FIX 4 (2026-08-29) — REGION GATE. decision_rules.region_code was
+          // never read by this evaluator, so state-package rules (IN-KL,
+          // IN-TN, …) reached a Maharashtra land as secondary decisions
+          // (trace_mte7pl6m_krkiyr). Policy: region-scoped rules serve ONLY
+          // when the land region is resolved AND equal (FAIL-CLOSED when the
+          // land region is unknown). Global rules (region_code null) are
+          // unaffected. Codes are compared case-insensitively after trim.
+```
+
+In-code note that stood above `const _ruleMethods = (bundled as any).cultivation_method_applicable;`:
+
+```text
+          // FIX 5 (2026-08-29) — CULTIVATION METHOD GATE.
+          // decision_rules.cultivation_method_applicable was loaded but no
+          // eligibility gate consumed it, so a transplanted-only rule (39 such
+          // rules live) could serve a direct_seeded land. Lane resolution
+          // order: explicit state field → request-scoped lane bound by the
+          // orchestrator (runWithCultivationLane). Universal rules ({any}, the
+          // 1878-rule majority) are unaffected; fail-closed when a rule names
+          // methods and the land's method is unresolved, matching the FIX 6
+          // convention in decision/context-rule-selector.ts.
+```

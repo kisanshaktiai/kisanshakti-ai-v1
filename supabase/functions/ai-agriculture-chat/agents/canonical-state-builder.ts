@@ -2,7 +2,7 @@
  * ═══════════════════════════════════════════════════════════════════════════
  * CHANGE LOG (audit trail — newest first, keep entries short)
  * ───────────────────────────────────────────────────────────────────────────
- * 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/agents__canonical-state-builder.md
+ * 2026-12-28 19:15 UTC — Archive: docs/changelog/ai-agriculture-chat/agents__canonical-state-builder.md
  */
 // ============= CANONICAL STATE BUILDER =============
 
@@ -381,7 +381,6 @@ export interface CanonicalState {
   // Timestamps
   state_built_at: string;
   land_id?: string;
-  // FIX 4 (2026-08-29): land region ('IN-MH') for decision_rules.region_code gating; null = unresolved.
   region_code?: string | null;
   farmer_id?: string;
 }

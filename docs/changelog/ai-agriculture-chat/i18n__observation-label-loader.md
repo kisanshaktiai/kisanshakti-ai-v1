@@ -36,3 +36,11 @@ Archived 2026-12-26; no code changed.
 // 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/i18n__observation-label-loader.md; no code changed.
 
 ```
+
+## Moved 2026-12-28 — older in-code dated notes
+
+In-code note that stood above `export const DEFAULT_CLARIFICATION_CODES: string[] = [];`:
+
+```text
+// 2026-07-09 21:15 UTC — Neutralized DEFAULT_CLARIFICATION_CODES to [].
+```

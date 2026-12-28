@@ -1,6 +1,6 @@
 /**
  * CHANGE LOG
- * 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/runtime__contradiction-engine.md
+ * 2026-12-28 19:15 UTC — Archive: docs/changelog/ai-agriculture-chat/runtime__contradiction-engine.md
  */
 
 export type ContradictionKind =
@@ -103,7 +103,6 @@ export async function detectContradiction(
   if (!intentUpper || !cropLower || !stageLower || !supabase) return null;
 
   try {
-    // intent_assertion_pattern schema (as of 2026-07-04):
     const { data, error } = await supabase
       .from('intent_assertion_pattern')
       // 2026-09-07 — stage_compatibility / crop_compatibility / das_min / das_max were READ below but never

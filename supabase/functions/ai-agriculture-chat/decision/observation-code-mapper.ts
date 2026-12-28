@@ -1,7 +1,7 @@
 // OBSERVATION CODE MAPPER v2.0.0 (100% Deterministic, Crash-Proof)
 
 // CHANGE LOG (newest first)
-// 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/decision__observation-code-mapper.md
+// 2026-12-28 19:15 UTC — Archive: docs/changelog/ai-agriculture-chat/decision__observation-code-mapper.md
 import { ObservationKey } from './observation-ontology.ts';
 import type { SemanticExtraction } from '../agents/semantic-extractor.ts';
 import { createClient } from 'npm:@supabase/supabase-js@2.57.2';
@@ -233,7 +233,6 @@ export function mapToObservationCodes(
   let affectedPartCode = ObservationKey.AFFECTED_PART_UNKNOWN;
   let severityCode = ObservationKey.SEVERITY_MEDIUM;
 
-  // PRIMARY PATH — DB-SSOT intent → observations (scope-aware, 2026-07-09)
   if (intentCode && intentCode !== 'UNKNOWN_OBSERVATION') {
     if (!isObservationMappingLoaded()) {
       console.warn(`[OBS_MAPPING_CACHE_MISS] intent=${intentCode} reason=cache_not_loaded action=skip_intent_expansion`);
@@ -430,7 +429,6 @@ async function loadObservationAliases(supabaseClient?: any): Promise<Observation
     canonical_code: normalizeObsCode(r.canonical_code),
   }));
 
-  // P8 (2026-07-24): SHADOW-DIFF observation_aliases against shared index.
   if (_observationIndexReady()) {
     let checked = 0;
     for (const r of rows) {

@@ -1,3 +1,4 @@
+// 2026-12-28 19:15 UTC — Archive: docs/changelog/ai-agriculture-chat/decision__authoritative-state-loader.md
 // ✅ FORENSIC REFACTOR COMPLETE
 // Authority: SINGLE SOURCE OF TRUTH for NDVI interpretation, soil interpretation, and land state assembly
 
@@ -47,10 +48,6 @@ export enum NDVITrend {
 
 // INTERPRETATION THRESHOLDS - SINGLE SOURCE OF TRUTH
 
-// 2026-08-27 — NO agronomic constants in code. Thresholds come ONLY from
-// public.system_config rows (`ndvi_status_thresholds`, `soil_nutrient_thresholds`,
-// `water_stress_thresholds`). When a row is missing or the cache is cold the
-// interpretation is UNKNOWN (fail-closed) — never a value from this file.
 interface NdviThresholds { EXCELLENT: number; GOOD: number; MODERATE: number; POOR: number }
 interface NutrientBand { HIGH: number; ADEQUATE: number; LOW: number }
 interface SoilThresholds { NITROGEN: NutrientBand; PHOSPHORUS: NutrientBand; POTASSIUM: NutrientBand }
@@ -71,10 +68,6 @@ function validWaterStress(t: any): t is WaterStressThresholds {
     && isNum(t?.MODERATE?.ndvi_below) && isNum(t?.MODERATE?.rain_below_mm) && isNum(t?.MILD?.ndvi_below);
 }
 
-// F5 (2026-07-29): NOT externalized to system_config by design.
-// weather_current / weather_observations / weather_aggregates are the ONLY
-// weather SSOT — a second weather config source is forbidden. These are pure
-// staleness windows applied to the SSOT rows, kept in code.
 const FRESHNESS_THRESHOLDS = {
   WEATHER_HOURS: 6,
   SCHEDULE_DAYS: 365,
@@ -904,10 +897,7 @@ export async function loadAuthoritativeLandState(
         variety_id: (land as any)?.current_crop_variety_id ?? cropSchedule?.variety_id ?? null,
         variety_name: cropSchedule?.crop_variety ?? null,
         growth_stage: computedGrowthStage,
-        // F4 (2026-07-29): phenology RPC is the stage authority; lands.stage_uuid
-        // is only a persisted mirror and may lag a biological transition.
         stage_uuid: phenologyRow?.stage_uuid ?? (land as any)?.stage_uuid ?? null,
-        // F1 (2026-07-29): cultivation lane is part of the authoritative state.
         cultivation_method: (
           phenologyRow?.cultivation_method
           ?? (cropSchedule as any)?.cultivation_method

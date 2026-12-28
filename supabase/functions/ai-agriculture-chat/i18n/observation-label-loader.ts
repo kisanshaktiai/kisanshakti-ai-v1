@@ -1,5 +1,5 @@
 // CHANGE LOG (newest first)
-// 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/i18n__observation-label-loader.md
+// 2026-12-28 19:15 UTC — Archive: docs/changelog/ai-agriculture-chat/i18n__observation-label-loader.md
 export const OBSERVATION_LOADER_VERSION = '1.1.0';
 
 import { canonicalObsCode, canonicalCropCode } from '../utils/canonical-code.ts';
@@ -187,7 +187,6 @@ export function getObservationIcon(code: string): string {
   return OBSERVATION_ICONS[code.toUpperCase()] || '❓';
 }
 
-// 2026-07-09 21:15 UTC — Neutralized DEFAULT_CLARIFICATION_CODES to [].
 export const DEFAULT_CLARIFICATION_CODES: string[] = [];
 
 export default {

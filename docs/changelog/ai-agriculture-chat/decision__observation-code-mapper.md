@@ -18,3 +18,17 @@ Archived 2026-12-26; no code changed.
 // 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/decision__observation-code-mapper.md; no code changed.
 
 ```
+
+## Moved 2026-12-28 — older in-code dated notes
+
+In-code note that stood above `if (intentCode && intentCode !== 'UNKNOWN_OBSERVATION') {`:
+
+```text
+  // PRIMARY PATH — DB-SSOT intent → observations (scope-aware, 2026-07-09)
+```
+
+In-code note that stood above `if (_observationIndexReady()) {`:
+
+```text
+  // P8 (2026-07-24): SHADOW-DIFF observation_aliases against shared index.
+```

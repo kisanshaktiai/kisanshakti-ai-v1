@@ -59,3 +59,11 @@ In-code note that stood above `const codes = Array.from(`:
     // FIX (2026-07-29): fold through the canonical-code SSOT so the frozen
     // round carries the SAME identities as the observation ledger.
 ```
+
+## Moved 2026-12-28 — older in-code dated notes
+
+In-code note that stood above `const CANONICAL_OBS_ID_RE = /^[a-z0-9_]+$/;`:
+
+```text
+// 2026-07-26 (clarification state-machine repair) — OBSERVATION codes are
+```

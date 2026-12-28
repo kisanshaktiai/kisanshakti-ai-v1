@@ -1,5 +1,5 @@
 // CHANGE LOG (newest first)
-// 2026-12-28 19:05 UTC — Archive: docs/changelog/ai-agriculture-chat/runtime__runtime-trace-collector.md
+// 2026-12-28 19:15 UTC — Archive: docs/changelog/ai-agriculture-chat/runtime__runtime-trace-collector.md
 import { AsyncLocalStorage } from 'node:async_hooks';
 
 export const RUNTIME_VERSION  = '1.0.0';
@@ -362,12 +362,6 @@ export class RuntimeTraceCollector {
         return null;
       }
 
-      // GAP D (2026-08-07) — terminal-type derivation.
-      // ai_decision_log.decision_type was landing on 'unknown' for real turns.
-      // Map the TURN OUTCOME first (rules matched → prescription/monitoring,
-      // clarification returned → clarification, failure → safety_block/unknown),
-      // then fall back to the previous heuristics. All values below are members
-      // of AI_DECISION_LOG_TYPES, so the CHECK constraint cannot reject them.
       const _matchedRules: number = Number(
         this.rules?.matched_count ?? (Array.isArray(this.rules?.applied) ? this.rules.applied.length : 0),
       ) || 0;

@@ -1,8 +1,8 @@
+// 2026-12-28 19:15 UTC — Archive: docs/changelog/ai-agriculture-chat/utils__response-mode-renderer.md
 // RESPONSE MODE RENDERER v2.0.0 - CRASH-PROOF CONFIDENCE-DRIVEN OUTPUT
 
 import { ResponseMode } from '../decision/authority-types.ts';
 import { safePreviewText, safeTrim, hasTextContent } from './safe-string.ts';
-// FIX A (2026-08-16): brain-only text filter.
 import { farmerSafeActionText, isDifferentialText, oneLine } from './farmer-text-filter.ts';
 
 // Re-export for compatibility
@@ -343,7 +343,6 @@ function buildTreatmentMessage(
     parts.push(`🔍 Reason: ${oneLine(treatment.reason_text, 240)}`);
   }
   
-  // FIX A (2026-08-16): knowledge_text is internal scientific text — never rendered.
   
   return parts.length > 0 ? parts.join('\n') : MODE_TEMPLATES.TREATMENT;
 }

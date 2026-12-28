@@ -3,7 +3,7 @@
  * Lane B — CONTEXT rule selector (zero-observation advisory)
  * ───────────────────────────────────────────────────────────────────────────
  * CHANGE LOG (newest first)
- * 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/decision__context-rule-selector.md
+ * 2026-12-28 19:15 UTC — Archive: docs/changelog/ai-agriculture-chat/decision__context-rule-selector.md
  */
 import { SERVABILITY_OR, phiInvariantOr } from '../data/rule-repository.ts';
 import { preloadSystemConfig } from '../utils/db-ssot/system-config-cache.ts';
@@ -136,15 +136,6 @@ export async function selectContextRules(
     return empty;
   }
 
-  // AUDIT FIX (2026-08-28, live-DB verified): applicability semantics follow the
-  // AUTHORING of each row, generically. All 52 active CONTEXT rows author
-  // stage_applicable; 6 (all N-schedule rows incl. RICE_NUTR_N_TOP1/TOP2/BASAL,
-  // LCC, ORGANIC, LATE_N_BLOCK) ALSO author crop_age_days_min/max; 0 author DAS
-  // alone. The previous OR let a calendar-DAS window override a biological-stage
-  // mismatch (stage SSOT), e.g. a tillering-only top-dress offered at DAS 50
-  // while the field is at panicle_initiation. Rule: every authored dimension
-  // must pass — stage when authored, DAS window when authored; a dimension the
-  // author left empty does not constrain.
   const landRegion = String(q.regionCode ?? '').trim().toUpperCase();
   const droppedByRegion: string[] = [];
   const applicableRaw = rows.filter((r) => {
@@ -160,12 +151,6 @@ export async function selectContextRules(
     return true;
   });
 
-  // FIX 7 (2026-08-28): Lane B is DISCOVERY ONLY. This selector no longer
-  // suppresses by condition_code and no longer leads with blocks — there is
-  // exactly ONE context-decision authority (applyContextBlockGate). Only
-  // CONTEXT_SCHEDULE rows enter the candidate stream; CONTEXT_BLOCK rows are
-  // returned in `blocks` for telemetry and are injected (or not) by the gate
-  // under its G1–G4 contract.
   const blocks = applicableRaw.filter((r) => norm(r?.trigger_class) === 'context_block');
   const suppressed: any[] = [];
   const kept = applicableRaw
@@ -261,18 +246,6 @@ export function toMatchedResponse(row: any): any {
   };
 }
 
-/* ═══════════════════════════════════════════════════════════════════════════
- * FIX 6 (2026-08-27) — CONTEXT_BLOCK GATE (graph-authoritative rewrite)
- *
- * Invariant enforced here:
- *   A rule may override or suppress another rule only when the decision graph
- *   explicitly establishes the relationship and the overriding rule is
- *   semantically relevant to the farmer's turn. Everything else is advisory.
- *
- * Nothing agronomic is encoded: crops, nutrients, stages, hypotheses, intents
- * and every edge come from decision_rules / hypothesis_rule_mapping /
- * intent_observation_mapping / rule_conflict_matrix rows.
- * ═════════════════════════════════════════════════════════════════════════ */
 
 /** Turn-level semantic context the gate needs to prove relevance. */
 export interface ContextBlockTurnContext {
@@ -478,10 +451,6 @@ export async function selectContextBlocks(
     return rows.filter((r) =>
       // REGION GATE (2026-09-03): same rule as Lane B discovery.
       regionMatches(r, landRegion) &&
-      // AUDIT FIX (2026-08-28): same authored-dimension conjunction as Lane B
-      // discovery. A CONTEXT_BLOCK (e.g. RICE_NUTR_LATE_N_BLOCK_001, which
-      // authors BOTH stages and DAS 75-130) must not become applicable from a
-      // calendar-DAS window when the biological stage disagrees with the SSOT.
       ((): boolean => {
         const hasStage = !!norm(r?.growth_stage) || arr(r?.stage_applicable).length > 0;
         const hasDas = r?.crop_age_days_min != null || r?.crop_age_days_max != null;

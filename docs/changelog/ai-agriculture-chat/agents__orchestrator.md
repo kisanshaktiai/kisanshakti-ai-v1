@@ -410,3 +410,400 @@ In-code note that stood above `const invariantObsCount = Array.from(allObservati
 ```text
       // FORENSIC FIX (2026-06-28): Add confidence + observation-evidence guard
 ```
+
+## Moved 2026-12-28 — older in-code dated notes
+
+In-code note that stood above `export function requiresAgronomicReasoningIntent(intent: unknown): boolean {`:
+
+```text
+// 2026-08-27 — DB INTENT AUTHORITY. The in-code diagnostic intent list is REMOVED.
+// observation_intent_master.routing_target='SYMBOLIC_BRAIN' (phase1 cache) is the
+// only authority. Cold cache ⇒ FAIL-CLOSED (treated as diagnostic ⇒ observation
+// authority required); a DB DIRECT/0-round intent contract still bypasses via
+// intentMetaFromDB in the DIRECT_MODE gate below.
+```
+
+In-code note that stood above `export function isAdvisoryRoute(intentCode: string | null | undefined): boolean {`:
+
+```text
+// SYMBOLIC ROUTING CONTRACT (Fix 2 + Fix 7 + Fix 8)
+// P6 (2026-07-24): DIRECT-mode intents are DB-authoritative via
+// 2026-08-27 — DB INTENT AUTHORITY. In-code advisory/DIRECT intent list REMOVED.
+// observation_intent_master.clarification_mode='DIRECT' (phase1 cache) only.
+// Live DB check 2026-08-27: 28/30 former list entries are DIRECT in DB; the
+// remaining 2 (WEATHER_ADVISORY, CROP_HEALTH_DASHBOARD) are clarification_mode=NONE,
+// max_clarification_rounds=0 and are governed by their DB contract.
+```
+
+In-code note that stood above `const OBS_KEYS_ANNOTATION = /\[obs_keys?:\s*([^\]]+)\]/i;`:
+
+```text
+  // 2026-08-13 — recover the observation code from an "[obs_keys:code,...]"
+  // annotation embedded in the label. Rule-driven options can arrive with the
+  // farmer-visible label set to decision_rules.cause (English) and an EMPTY
+  // observation_key field, but the code may be present in this annotation.
+```
+
+In-code note that stood above `confirmedObservationKeys?: string[];`:
+
+```text
+    /** Cumulative evidence ledgers (2026-07-27) — survive across turns. */
+```
+
+In-code note that stood above `(this as any).__farmerLanguage = options?.language || 'en';`:
+
+```text
+    // 2026-08-13 — MULTI-TENANT SAFETY: warm singleton (getOrchestrator()) is
+    // reused across requests/tenants. Reset the F4 router stash so a prior
+    // request's observation candidates cannot leak into a later one.
+```
+
+In-code note that stood above `try {`:
+
+```text
+    // GAP B (2026-08-07) — PREPARED-CLARIFICATION RECOVERY INVARIANT.
+    // A non-blank fallback message with ZERO options is a dead end for the
+    // farmer. If clarification cards were prepared earlier in the turn and the
+    // symbolic brain matched nothing (or we degraded to a fallback), attach
+    // them here. Never overwrite options that already exist.
+```
+
+In-code note that stood above `try {`:
+
+```text
+    // EDIT 4 (2026-08-20) — DIRECT/0 advisory turns with zero farmer-text symptoms
+    // close with ONE non-blocking invitation line (never a clarification card).
+```
+
+In-code note that stood above `(this as any).__canonicalContextForExit = canonicalContext;`:
+
+```text
+      // 2026-08-04 — expose the frozen canonical context to the single orchestrate() exit so
+      // EVERY response type carries it, not just the 3 of 17 return sites that set it inline.
+```
+
+In-code note that stood above `(options.sessionState as any).pendingClarificationObservationKeys = [];`:
+
+```text
+            // FIX 3 (2026-08-26): stale pending observation keys (e.g. PHOTO_PROVIDED
+            // from an earlier turn) must not leak into this turn's evidence.
+```
+
+In-code note that stood above `const _askedObsKeysPrevTurn: string[] = (`:
+
+```text
+          // TERMINAL CLARIFICATION TRANSITION (2026-07-26)
+```
+
+In-code note that stood above `cultivation_method: (`:
+
+```text
+              // 2026-08-01: explicit lane precedence (ASL → SSOT → bio-state → land)
+```
+
+In-code note that stood above `session_ssot: (this as any)._sessionSSOT ?? null,`:
+
+```text
+                  // FIX 1 (2026-08-17): round-trip the SSOT so the TAP turn
+                  // inherits intent_code / crop / stage / das.
+```
+
+In-code note that stood above `cultivation_method: (`:
+
+```text
+              // 2026-08-01: explicit lane precedence (ASL → SSOT → bio-state → land)
+```
+
+In-code note that stood above `session_ssot: (this as any)._sessionSSOT ?? null,`:
+
+```text
+                  // FIX 1 (2026-08-17): round-trip the SSOT so the TAP turn
+                  // inherits intent_code / crop / stage / das.
+```
+
+In-code note that stood above `session_ssot: (this as any)._sessionSSOT ?? null`:
+
+```text
+              // FIX 1 (2026-08-17): keep the SSOT alive across the decision turn.
+```
+
+In-code note that stood above `secondary_decisions: buildSecondaryDecisions(`:
+
+```text
+                // 2026-08-20 — one advisory block per confirmed observation:
+                // every non-primary rule that fired becomes a secondary decision.
+```
+
+In-code note that stood above `const _up = (c: unknown) => String(c ?? '').trim().toUpperCase();`:
+
+```text
+      // SURGICAL FIX 1 (2026-08-19) — intent candidate-space is NOT evidence.
+      // Codes produced by intent_observation_mapping expansion are tagged
+      // `intent:<INTENT>→<CODE>` in patterns_matched. Everything that is NOT
+      // text-derived is candidate space and may never be authored as
+      // EXTRACTED/CONFIRMED.
+```
+
+In-code note that stood above `(this as any).__textOnlySymptomCount = Array.isArray((inductionResult as any)?.symptoms)`:
+
+```text
+      // 2026-08-20 — TEXT-ONLY SYMPTOM COUNTER. Only real observation symbols
+      // extracted from the farmer's own text count as symptoms for the DB
+      // intent contract. Candidate/IOM seeds must never inflate this.
+```
+
+In-code note that stood above `const intentCandidateCodes: string[] = expandedObservationCodes.filter(isIntentCandidateCode);`:
+
+```text
+      // SURGICAL FIX 1 (2026-08-19) — intent candidate-space stays OUT of the
+      // induction result (= out of the evidence ledger). It is handed to the
+      // clarification / hypothesis layers as candidates only.
+```
+
+In-code note that stood above `const __turnTextSymptomCount = Number((this as any).__textOnlySymptomCount ?? 0);`:
+
+```text
+      // 2026-08-20 — DB INTENT CONTRACT AUTHORITY. A DIRECT / 0-round intent whose
+      // turn produced ZERO farmer-text symptom extractions must never be forced
+      // into symptom clarification (seed, preempt or route veto).
+```
+
+In-code note that stood above `const { data } = await this.supabase`:
+
+```text
+                    // P3a hotfix (2026-07-22): system_config columns are
+```
+
+In-code note that stood above `{`:
+
+```text
+      // Phase H — Fix 1: Direct-mode VETO on symptom signal.
+      // 2026-08-26 — VETO input is EVIDENCE only (CONFIRMED/EXTRACTED authority).
+      // CANDIDATE/INFERRED codes are candidate space (questions to ask), never
+      // symptom signal: counting them vetoed DIRECT/0 advisory intents.
+```
+
+In-code note that stood above `if (directHardBypass && directContractNoSymptoms) {`:
+
+```text
+        // Fix F: For DIRECT-hard intents (e.g. GENERAL_CROP_INFO), seed the rule
+        // EDIT 1 (2026-08-20) — IOM rows for DIRECT/0 intents are rule-candidate
+        // hints, NOT evidence. Seeding them made the authority derive DIAGNOSIS
+        // mode with zero confirmed observations and forced a symptom questionnaire
+        // onto pure advisory questions (e.g. FERTILIZER_SCHEDULE).
+```
+
+In-code note that stood above `try {`:
+
+```text
+          // P0 EVIDENCE GATE (2026-08-27, rev 2): the trusted-evidence contract lives in
+          // decision/symbolic-reasoner.ts::deriveTrustedEvidence — CONFIRMED (any source)
+          // + EXTRACTED from deterministic farmer-text extractors only. INFERRED /
+          // SYNTHETIC / CANDIDATE (IOM space) / LLM-sourced EXTRACTED never enter.
+```
+
+In-code note that stood above `cultivation_method: (`:
+
+```text
+              // 2026-08-01: explicit lane precedence (ASL → SSOT → bio-state → land)
+```
+
+In-code note that stood above `const __directContractBypassNow =`:
+
+```text
+      // EDIT 3 (2026-08-20) — a DB-declared DIRECT/0 intent with no farmer-text
+      // symptoms keeps its symptom-free exemption; authority mode alone may not
+      // veto it. SYMPTOM_DRIVEN intents are unaffected.
+```
+
+In-code note that stood above `let finalClarificationOptionObjects: Array<{ label: string; observation_key?: string; [k: string]: a`:
+
+```text
+        // 2026-08-14 — keep the TRANSLATED option OBJECTS (farmer-language label
+        // + recovered observation_key). The render below must ship these, not the
+        // raw English rule options (which also lose observation_key).
+```
+
+In-code note that stood above `trace_id: traceId,`:
+
+```text
+              // 2026-08-04 — thread the cultivation lane + context so the
+              // applicability gate can enforce (was blind → transplant-only
+              // hypotheses survived on direct-seeded fields).
+```
+
+In-code note that stood above `const _xlObsState = await translateClarificationOptions(`:
+
+```text
+            // 2026-08-13 — route observation-state candidates through the same
+            // farmer-language translation gate as the rule-driven branch.
+```
+
+In-code note that stood above `options: finalClarificationOptionObjects.length > 0`:
+
+```text
+              // 2026-08-14 — render the TRANSLATED objects (farmer-language label +
+              // observation_key). Raw rule options are English and key-less.
+```
+
+In-code note that stood above `(this as any).__preparedClarification = pendingClarificationResponse;`:
+
+```text
+        // GAP B (2026-08-07) — stash a reference so the SINGLE EXIT POINT can
+        // recover the prepared cards when the turn degrades to a fallback and
+        // ships zero options. Production case: 111-char STAGE_FALLBACK message
+        // with options=0 while 9 prepared cards existed.
+```
+
+In-code note that stood above `{`:
+
+```text
+        // FIX 2 (2026-08-26): biological_state is an input to GraphTruth,
+        // not a post-freeze writer. CanonicalState must never be rewritten here.
+        // GraphTruth already owns stage + DAS and projection below enforces it.
+```
+
+In-code note that stood above `const _graphEdgeCount = Array.isArray((this as any)._graphHypothesisRuleIds)`:
+
+```text
+        // GRAPH AUTHORITY / LATENCY GATE (2026-08-28, forensic trace_mtcqvkbf):
+        // the full RuleRepo snapshot (~2k rules + 11k aliases) cost 12.1s in-request
+        // and was loaded even when the hypothesis engine produced ZERO rule edges
+        // (HYP_TO_RULE candidate_rules=[]) and the layered lane then evaluated 0
+        // rules. Load the corpus ONLY when some authority can consume it: a
+        // hypothesis rule scope, an engine request for full scope, graph edges,
+        // or confirmed observation evidence for the biotic pre-filter lane.
+```
+
+In-code note that stood above `const _scopeSet = new Set(hypothesisRuleScope!.map((rid) => canonicalSymbolCode(rid)).filter(Boolean`:
+
+```text
+          // CANONICAL-CODE CONTRACT (2026-07-26): rule identity is `id` on
+```
+
+In-code note that stood above `try {`:
+
+```text
+        // ── FIX 2 (2026-08-17) — CONDITION_CODE RECOVERY LANE ────────────────
+        // intent_code is a clarification-phase ROUTING HINT. Once an observation
+        // is CONFIRMED, decision_rules.condition_code is the decision path and
+        // must not be gated by a missing/degraded intent or by empty graph
+        // edges. Only fail-close when there is neither a confirmed observation
+        // nor any candidate rule.
+```
+
+In-code note that stood above `try {`:
+
+```text
+        // ── LANE B (2026-08-20) — CONTEXT-DRIVEN RULE SELECTION ──────────────
+        // Zero-observation advisory turns (symptom-free route + DIRECT/0 intent)
+        // select decision_rules by trigger_class + crop/stage/DAS/cultivation,
+        // with NO observation filter. Lane A is untouched.
+```
+
+In-code note that stood above `const existing = Array.isArray(layeredRuleResult?.matched_responses)`:
+
+```text
+              // FIX 7 (2026-08-28): Lane B is ADDITIVE. Context rules never
+              // replace the canonical candidate stream and never overwrite
+              // primary_decision, prescriptions, diagnoses or observations.
+              // They lead only when the canonical stream is EMPTY (the
+              // zero-observation advisory turn Lane B exists for).
+```
+
+In-code note that stood above `try {`:
+
+```text
+        // ── FIX 6 (2026-08-27) — CONTEXT_BLOCK GATE (graph-authoritative) ────
+        // Replaces FIX 5. A CONTEXT_BLOCK row is admitted only when it is
+        // (G1) context-eligible AND (G2) semantically relevant to this turn
+        // (hypothesis edge / intent→observation mapping / observation / same
+        // condition_code as a candidate). It suppresses a candidate only via an
+        // EXPLICIT graph edge (G3). Safety blocks may lead only when
+        // is_safety_block=true (G4); non-safety BLOCK constraints remain
+        // constraints/advisories and cannot become primary without a valid
+        // graph-backed decision.
+```
+
+In-code note that stood above `const unifiedObservationStream: string[] = (() => {`:
+
+```text
+        // 2026-07-27 — SINGLE AUTHORITATIVE OBSERVATION STREAM (read-path only)
+```
+
+In-code note that stood above `let authoritativeLandState: AuthoritativeLandState | null = null;`:
+
+```text
+            // F2 (2026-07-29): use the REAL authoritative state loader (SSOT).
+            // The hand-built literal below is now only a degraded fallback used
+            // when the loader fails (no land row / RPC error). It is tagged so
+            // downstream confidence penalties are attributable.
+```
+
+In-code note that stood above `cultivation_method:`:
+
+```text
+                // F1 (2026-07-29): cultivation lane must survive the fallback path
+```
+
+In-code note that stood above `[...unifiedObservationStream]`:
+
+```text
+              // 2026-07-27: was `[...allObservationsForPreAuth]` — the second,
+```
+
+In-code note that stood above `const symbolicResult = await symbolicReasoner.executeRules(symbolicFacts, authoritativeLandState, {`:
+
+```text
+            // Execute symbolic rules
+            // P0 GRAPH AUTHORITY (2026-08-27): only surviving hypothesis→rule edges may fire.
+```
+
+In-code note that stood above `if (!decisionOutput.secondary_decisions?.length) {`:
+
+```text
+          // 2026-08-20 — one advisory block per confirmed observation.
+```
+
+In-code note that stood above `if (!decisionOutput.secondary_decisions?.length && decisionOutput.matched_responses?.length) {`:
+
+```text
+        // 2026-08-20 — one advisory block per confirmed observation (immediate path).
+```
+
+In-code note that stood above `const rawCropForFallback =`:
+
+```text
+        // CANONICAL-CODE CONTRACT (2026-07-26): decision_rules.crop_code is stored
+```
+
+In-code note that stood above `private fetchComprehensiveLandContext(landId: string, farmerId: string): Promise<any> {`:
+
+```text
+  // CRITICAL FIX: Fetch comprehensive land context including soil, NDVI history, and crop schedule
+  // LATENCY BATCH L5 (2026-07-29): per-turn memoized wrapper.
+```
+
+In-code note that stood above `try {`:
+
+```text
+        // F3 (2026-07-29): bind the cultivation lane AS SOON AS the biological
+        // state is locked — every stage-cache lookup made during context
+        // assembly must already resolve inside the correct lane. The later
+        // SessionSSOT binding re-enters the same lane (idempotent).
+```
+
+In-code note that stood above `private buildDataAudit(landContext: any, weatherData: any, language?: string): DataAudit {`:
+
+```text
+  // Build data audit object for debugging - shows what data was found/missing
+  // 2026-08-17 — i18n: farmer-visible chips/labels come from ui_translations
+  // (data_audit.*) in the farmer's language. Never hardcode English here.
+```
+
+In-code note that stood above `private fetchWeatherData(sessionId: string, landId?: string): Promise<any> {`:
+
+```text
+  // Fetch weather data - NOW CONNECTED TO REAL DATA
+  // LATENCY BATCH L5 (2026-07-29): per-turn memoized wrapper (see land ctx above).
+```

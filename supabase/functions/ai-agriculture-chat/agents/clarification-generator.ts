@@ -1,3 +1,4 @@
+// 2026-12-28 19:15 UTC — Archive: docs/changelog/ai-agriculture-chat/agents__clarification-generator.md
 // PHASE-15: CLARIFICATION GENERATOR (DYNAMIC CONTEXT-AWARE)
 
 import type { ObservationExtraction } from './observation-extractor.ts';
@@ -207,9 +208,6 @@ export async function generateScopedClarification(
           max: 4,
           // Rule 2: never re-ask evidence the farmer has already confirmed.
           confirmed: conversationState?.confirmed ?? [],
-          // 2026-08-04 — thread cultivation lane + context into the gate.
-          // This function holds no orchestrator locals: trace_id/session_ssot
-          // are unavailable here, biological_state is read off canonicalContext.
           trace_id: (canonicalContext as any)?.trace_id ?? null,
           cultivation_method: (
             (canonicalContext as any)?.cultivation_method

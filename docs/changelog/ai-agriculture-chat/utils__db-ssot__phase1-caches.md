@@ -64,3 +64,23 @@ Archived 2026-12-26; no code changed.
  * ───────────────────────────────────────────────────────────────────────────
  * ═══════════════════════════════════════════════════════════════════════════
 ```
+
+## Moved 2026-12-28 — older in-code dated notes
+
+In-code note that stood above `export function findBannedChemicalMention(`:
+
+```text
+// P4b (2026-07-24): safety-guardian emergency-branch helper. Scans a free-text
+```
+
+In-code note that stood above `export function getEmergencyObsCodes(legacyFallback: readonly string[] = []): Set<string> {`:
+
+```text
+// Phase 3b promotion (2026-07-24): emergency observation codes are SAFETY
+```
+
+In-code note that stood above `export function isAdvisoryDirectIntent(`:
+
+```text
+// P6 (2026-07-24): advisory DIRECT-mode intents from observation_intent_master.
+```

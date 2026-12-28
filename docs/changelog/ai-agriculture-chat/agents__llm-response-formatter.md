@@ -47,3 +47,17 @@ Change-log entries and dated fix notes moved out of the source file, word for wo
 ```text
 // 2026-10-06 10:05 UTC — rewrite instruction no longer uses officer persona.
 ```
+
+## Moved 2026-12-28 — older in-code dated notes
+
+In-code note that stood above `import { getUiString } from '../i18n/ui-strings.ts';`:
+
+```text
+// FIX A (2026-08-16): brain-only text filter (diagnosis/differential/knowledge).
+```
+
+In-code note that stood above `const NARRATION_BUDGET_MS = 14_000;`:
+
+```text
+  // LATENCY BATCH L1 (2026-07-29): narration budget capped.
+```

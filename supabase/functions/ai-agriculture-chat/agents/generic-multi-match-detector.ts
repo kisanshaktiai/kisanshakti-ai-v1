@@ -1,5 +1,5 @@
 // CHANGE LOG
-// 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/agents__generic-multi-match-detector.md
+// 2026-12-28 19:15 UTC — Archive: docs/changelog/ai-agriculture-chat/agents__generic-multi-match-detector.md
 import { createClient } from 'npm:@supabase/supabase-js@2.57.2';
 import { getUiString } from '../i18n/ui-strings.ts';
 
@@ -155,8 +155,6 @@ export async function detectCompetingMatches(
     return [];
   }
 
-  // 2026-08-15 — resolve farmer-language observation labels from each rule's
-  // condition_code (global table, no tenant coupling, no hardcoded codes).
   const condCodes = Array.from(new Set(
     (dbRules as any[]).map((r: any) => r.condition_code).filter(Boolean).map(String),
   ));
@@ -218,17 +216,6 @@ export function generateDifferentialClarificationFromRules(
 
   const options: ClarificationOption[] = [];
 
-  // FIX-V18 (P0-UI, 2026-08-09): a rule with NO farmer-observable
-  // characteristics must not fabricate a UI option. Previously such rules fell
-  // through buildDescriptionFromCharacteristics with empty parts and received
-  // the hardcoded pest base-noun — four distinct nutrient-deficiency rules all
-  // rendered as "🐛 insects" (verified: RICE_NUTR_{N,K,P,FE}_DEFICIT_001 have
-  // observable_characteristics=NULL in live DB; stored turn metadata showed
-  // 4× identical labels). Policy mirrors decision/hypothesis-evaluator.ts:1027.
-  // Rules without characteristics still participate as competitors — their
-  // option label comes from the rule's own DB `cause` text (real, distinct,
-  // no invented agronomy). Duplicate labels are deduped (the exact regression
-  // class seen in production). Nothing in the output contract changes.
   const hasFarmerObservableChars = (c: ObservableCharacteristics | null | undefined): boolean =>
     !!c && (
       (Array.isArray(c.color) && c.color.length > 0) ||
@@ -257,9 +244,6 @@ export function generateDifferentialClarificationFromRules(
       };
       obsKeys = extractObservationKeys(chars);
     } else {
-      // 2026-08-15 — prefer the rule's farmer-observable observation label in the
-      // farmer's language (observation_translations). English `cause` is a
-      // last-resort fallback only.
       const lang = String(language || 'mr').toLowerCase();
       const obsMap = match.observation_label || null;
       const obsLabel = (obsMap && (obsMap[lang] || obsMap['en'])) || '';

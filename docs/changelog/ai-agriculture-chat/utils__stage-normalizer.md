@@ -41,3 +41,11 @@ Archived 2026-12-26; no code changed.
  *
  * ═══════════════════════════════════════════════════════════════════════════
 ```
+
+## Moved 2026-12-28 — older in-code dated notes
+
+In-code note that stood above `const STAGE_DB_MAP: Record<string, string> = {`:
+
+```text
+// NOTE (2026-07-27): the hardcoded SEEDLING/PRE_SOWING/VEGETATIVE/REPRODUCTIVE/
+```

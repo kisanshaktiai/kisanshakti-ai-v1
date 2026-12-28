@@ -41,3 +41,51 @@ Entries moved from the source header on 2026-12-26; no code changed.
  *   before enforcing empty DECISION_PROVIDED/CLARIFICATION contracts, and pass
  *   those confirmed codes into the hypothesis clarification builder.
 ```
+
+## Moved 2026-12-28 — older in-code dated notes
+
+In-code note that stood above `observationCandidateCodes?: ReadonlyArray<string> | null;`:
+
+```text
+  // 2026-08-12 — codes the F4 OBS_TO_HYP_GAP hard-router computed via
+  // getObservationsForIntent (IOM). Previously stashed on the orchestrator as
+  // write-only __observationCandidateCodes and never rendered (candidate_options=9
+  // → options=0 dead end). Threaded here so the rescue renders them when the
+  // hypothesis-graph path yields 0 options.
+```
+
+In-code note that stood above `perceivedObservationCodes?: ReadonlyArray<string> | null;`:
+
+```text
+  // RC-1 (2026-07-26) — codes the perception layer grounded this turn but the
+```
+
+In-code note that stood above `cultivation_method?: string | null;`:
+
+```text
+  // 2026-08-04 — lane/context threading for the applicability gate.
+```
+
+In-code note that stood above `const routerCodes = (ctx.observationCandidateCodes ?? [])`:
+
+```text
+    // 2026-08-12 — FIX (candidate_options=N → options=0 dead end). When the
+    // hypothesis-graph path yields nothing (F4 OBS_TO_HYP_GAP: confirmed obs
+    // has no hypothesis edge), render the router's IOM candidate codes instead
+    // of returning []. Fail-closed: only ever ADDS options where there were 0.
+```
+
+In-code note that stood above `async function renderObservationCodeOptions(`:
+
+```text
+// 2026-08-12 — Render a fixed list of observation codes into farmer-facing
+// options. Mirrors loadIntentGroupOptions exactly (same tables, same
+// farmer-lang→en labels, [OBS_LABEL_MISSING] drop, label dedupe, photo option)
+// — only the code source differs: the F4 router's IOM candidates.
+```
+
+In-code note that stood above `async function loadIntentGroups(`:
+
+```text
+// Track A (2026-07-27) — `clarification_fallback_questions` retired.
+```

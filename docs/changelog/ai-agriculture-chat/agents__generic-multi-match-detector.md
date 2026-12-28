@@ -20,3 +20,36 @@ Archived 2026-12-26; no code changed.
 // 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/agents__generic-multi-match-detector.md; no code changed.
 
 ```
+
+## Moved 2026-12-28 — older in-code dated notes
+
+In-code note that stood above `const condCodes = Array.from(new Set(`:
+
+```text
+  // 2026-08-15 — resolve farmer-language observation labels from each rule's
+  // condition_code (global table, no tenant coupling, no hardcoded codes).
+```
+
+In-code note that stood above `const hasFarmerObservableChars = (c: ObservableCharacteristics | null | undefined): boolean =>`:
+
+```text
+  // FIX-V18 (P0-UI, 2026-08-09): a rule with NO farmer-observable
+  // characteristics must not fabricate a UI option. Previously such rules fell
+  // through buildDescriptionFromCharacteristics with empty parts and received
+  // the hardcoded pest base-noun — four distinct nutrient-deficiency rules all
+  // rendered as "🐛 insects" (verified: RICE_NUTR_{N,K,P,FE}_DEFICIT_001 have
+  // observable_characteristics=NULL in live DB; stored turn metadata showed
+  // 4× identical labels). Policy mirrors decision/hypothesis-evaluator.ts:1027.
+  // Rules without characteristics still participate as competitors — their
+  // option label comes from the rule's own DB `cause` text (real, distinct,
+  // no invented agronomy). Duplicate labels are deduped (the exact regression
+  // class seen in production). Nothing in the output contract changes.
+```
+
+In-code note that stood above `const lang = String(language || 'mr').toLowerCase();`:
+
+```text
+      // 2026-08-15 — prefer the rule's farmer-observable observation label in the
+      // farmer's language (observation_translations). English `cause` is a
+      // last-resort fallback only.
+```

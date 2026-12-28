@@ -41,3 +41,16 @@ In-code note that stood above `recordStage(name: StageName, owner: string, laten
   // plain Date.now() arithmetic (orchestrator layerTimings) can be folded into
   // the trace without being wrapped in `stage()`.
 ```
+
+## Moved 2026-12-28 — older in-code dated notes
+
+In-code note that stood above `const _matchedRules: number = Number(`:
+
+```text
+      // GAP D (2026-08-07) — terminal-type derivation.
+      // ai_decision_log.decision_type was landing on 'unknown' for real turns.
+      // Map the TURN OUTCOME first (rules matched → prescription/monitoring,
+      // clarification returned → clarification, failure → safety_block/unknown),
+      // then fall back to the previous heuristics. All values below are members
+      // of AI_DECISION_LOG_TYPES, so the CHECK constraint cannot reject them.
+```

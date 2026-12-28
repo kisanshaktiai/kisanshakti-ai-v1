@@ -1,6 +1,6 @@
 /**
  * CHANGE LOG (audit trail — newest first, keep entries short)
- * 2026-12-28 19:05 UTC — Archive: docs/changelog/ai-agriculture-chat/agents__llm-response-formatter.md
+ * 2026-12-28 19:15 UTC — Archive: docs/changelog/ai-agriculture-chat/agents__llm-response-formatter.md
  */
 // PHASE 5: LLM RESPONSE FORMATTER - RENDER-ONLY MODE
 
@@ -33,7 +33,6 @@ import {
   renderSecondaryRuleBlocksPlain,
   buildOrganicTailBlock,
 } from './deterministic-response-builder.ts';
-// FIX A (2026-08-16): brain-only text filter (diagnosis/differential/knowledge).
 import { getUiString } from '../i18n/ui-strings.ts';
 // 2026-09-11 — MODEL SSOT. The formatter had `model: 'gpt-4o-mini'` + legacy `max_tokens`/`temperature` while the
 // project standard (_shared/aiConfig.ts) is gpt-5.6-luna with `max_completion_tokens` and no custom temperature.
@@ -585,7 +584,6 @@ export async function formatRecommendationsWithLLM(
   let aiModelUsed = '';
   let tokensUsed = 0;  // NEW: Track token usage
   
-  // LATENCY BATCH L1 (2026-07-29): narration budget capped.
   const NARRATION_BUDGET_MS = 14_000;
   const narrationStart = Date.now();
 

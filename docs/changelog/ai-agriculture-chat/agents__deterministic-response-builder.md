@@ -42,3 +42,49 @@ Change-log entries and dated fix notes moved out of the source file, word for wo
 ```text
 // 2026-12-27 — buildSecondaryDecisions: other treatment rules of the same confirmed cause as the primary are not listed again.
 ```
+
+## Moved 2026-12-28 — older in-code dated notes
+
+In-code note that stood above `import { farmerSafeActionText, isDiagnosisRule, isDifferentialText, oneLine } from '../utils/farmer-`:
+
+```text
+// FIX A (2026-08-16): diagnosis/differential/knowledge text is brain-only.
+```
+
+In-code note that stood above `farming_preference?: 'unset' | 'conventional' | 'organic' | 'integrated';`:
+
+```text
+    // FIX 2 (2026-08-15): farmer farming_preference-driven render control.
+```
+
+In-code note that stood above `import { getMaxDosePerHa as _getMaxDosePerHaDb } from '../utils/db-ssot/phase1-caches.ts';`:
+
+```text
+// MAX SAFE DOSES — DB-SSOT (Tier 1 V1 cutover, 2026-07-24)
+```
+
+In-code note that stood above `const organicText = (ruleData.organic_alternative || '').trim();`:
+
+```text
+  // Section 5: Organic/IPM — farming-mode aware (2026-08-15 response matrix)
+  // Content is ALWAYS verbatim from decision_rules.organic_alternative; the
+  // mode only decides ordering / collapse. Never invent an option.
+  //   conventional (fertilizer_pesticide) → chemical primary + COLLAPSED teaser
+  //   integrated   (organic_fertilizer)   → chemical primary + expanded organic
+  //   organic      (organic_only)         → organic primary, chemical on request
+```
+
+In-code note that stood above `const leadWithOrganic = (farmingPreference === 'organic' || farmingPreference === 'integrated')`:
+
+```text
+  // 2026-08-20 — organic-leaning modes (organic_only AND organic_fertilizer)
+  // both lead with the organic block; chemical follows as labelled secondary.
+```
+
+In-code note that stood above `const action = farmerSafeActionText(resp?.action_text, resp);`:
+
+```text
+    // 2026-08-20 — a secondary finding is a CONFIRMED observation with its own
+    // DB rule, so it gets its own full advisory text (and its own dose), not a
+    // one-line teaser. Provenance stays 1 rule = 1 block: nothing is merged.
+```

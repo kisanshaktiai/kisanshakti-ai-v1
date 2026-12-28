@@ -1,5 +1,5 @@
 // CHANGE LOG (newest first)
-// 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/layers__rule-evaluation-layer.md
+// 2026-12-28 19:15 UTC — Archive: docs/changelog/ai-agriculture-chat/layers__rule-evaluation-layer.md
 import { SymbolicReasoner, type SymbolicFact, type InferenceResult } from '../decision/symbolic-reasoner.ts';
 import { FactExtractor } from '../decision/fact-extractor.ts';
 import type { AuthoritativeLandState } from '../decision/authoritative-state-loader.ts';
@@ -189,15 +189,8 @@ export async function evaluateRules(input: RuleEvaluationInput): Promise<RuleEva
   
   // 2. Determine fuzzy matching options
   const fuzzyOptions = {
-    // FIX-B4a (P1, 2026-08-09): fuzzy matching is now explicit opt-in only.
-    // Previously low understanding-confidence (<0.7) auto-enabled fuzzy rule
-    // matching — loosening evidence requirements exactly when the farmer was
-    // LEAST understood. Correct behaviour for low understanding confidence is
-    // clarification, not looser matching. ROLLBACK: restore `?? ((input.
-    // understanding?.confidence ?? 0) < 0.7)`.
     allowFuzzyMatch: input.options?.allowFuzzyMatch ?? false,
     minFuzzyScore: input.options?.minFuzzyScore ?? 0.5,
-    // P0 (2026-08-27): urgency NEVER enables fuzzy matching.
     urgencyOverride: false
   };
   

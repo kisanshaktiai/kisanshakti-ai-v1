@@ -88,3 +88,61 @@ In-code note that stood above `cultivation_method?: string | null;`:
 ```text
   // FIX D1 (2026-07-28) — per-request cultivation lane (e.g. 'direct_seeded',
 ```
+
+## Moved 2026-12-28 — older in-code dated notes
+
+In-code note that stood above `perceived_observations?: ReadonlyArray<unknown>;`:
+
+```text
+  // RC-1 (2026-07-26) — observations the perception layer grounded THIS turn
+```
+
+In-code note that stood above `canonical_context?: any;`:
+
+```text
+  /** 2026-08-01 — canonical field-twin used by the generic applicability gate. */
+```
+
+In-code note that stood above `const { data } = await supabase`:
+
+```text
+    // P3a hotfix (2026-07-22): system_config columns are `config_key`/`config_value`,
+```
+
+In-code note that stood above `const cultivationMethod =`:
+
+```text
+  // 2026-08-01 — explicit lane precedence chain (NO module-scope state).
+```
+
+In-code note that stood above `const perceivedIn = Array.isArray((input as any).perceived_observations)`:
+
+```text
+  // RC-1 (2026-07-26) — IOM IS A WEIGHT, NEVER A FILTER.
+```
+
+In-code note that stood above `if (hypothesisIds.length === 0 && crop && stage) {`:
+
+```text
+  // Step 4 (2026-07-26) — STAGE-SCOPED DIFFERENTIAL RECOVERY.
+```
+
+In-code note that stood above `const condsByHyp = new Map<string, ConditionRow[]>();`:
+
+```text
+  // 2026-08-01 — GENERIC APPLICABILITY GATE at the clarification surface.
+  // Same DB-driven gate the main graph runs; reuses the rows already in memory.
+```
+
+In-code note that stood above `const emittedLabels = new Map<string, string>(); // normalized label → owning code`:
+
+```text
+  // Track D (2026-07-27) — one card must never carry two identical labels.
+```
+
+In-code note that stood above `const undiscriminable = hypothesisIds.filter((h) => !optionsByHypothesis[h]);`:
+
+```text
+  // Track B step 4 (2026-07-27) — a candidate hypothesis that contributed no
+  // UI-eligible option can never be confirmed or ruled out in the field.
+```

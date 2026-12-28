@@ -36,3 +36,31 @@ In-code note that stood above `const DIAGNOSIS_QUESTION_FALLBACK = {`:
 // Hindi farmer never receives an English sentence that the narration layer
 // then has to guess at.
 ```
+
+## Moved 2026-12-28 — older in-code dated notes
+
+In-code note that stood above `export const DIAGNOSIS_FIRST_VERSION = '2.2.0';  // v2.0.0: DB-driven i18n, removed hardcoded CAUSE_`:
+
+```text
+// 2026-08-12 — v2.2.0 — Fail-closed farmer options (forensic audit fix):
+//   (a) formatForClarificationUI renders the OBSERVATION label (visible symptom)
+//       as the farmer chip, never the English decision_rules.cause;
+//   (b) options whose observation label is missing/synthetic are DROPPED with
+//       [OPTION_DROPPED_NO_OBSERVATION] (verified: RICE_NUTR_*_DEFICIT_001 are
+//       rule ids absent from observation_master — exactly the bad card seen);
+//   (c) language-leak lock: non-English session options must contain native
+//       script or are dropped with [LANGUAGE_LEAK];
+//   (d) DiagnosisFirstOutput.language carries session language into the
+//       formatter. Depends on observation-label-loader v1.1.0 (is_fallback).
+```
+
+In-code note that stood above `const _i18nKeyMissSeen = new Set<string>();`:
+
+```text
+// GAP A (2026-08-07) — KEY-FIRST CAUSE TRANSLATION.
+// Previously the cause label was resolved by feeding the English sentence into
+// translateCause(), which produced one production warning per sentence per
+// option. decision_rules.i18n_key is populated for 1,817 rules, so the key is
+// the authority: look it up first, and only fall back to the sentence when the
+// row carries no key or the key has no translation row.
+```

@@ -12,3 +12,17 @@ Entries moved from the source header on 2026-12-26; no code changed.
 // ARCHITECTURAL ROLE:
 
 ```
+
+## Moved 2026-12-28 — older in-code dated notes
+
+In-code note that stood above `if (keywordMatches.length > 0) {`:
+
+```text
+      // HARD AUTHORITY BOUNDARY (2026-08-28, forensic trace_mtcqvkbf): keyword
+      // similarity is retrieval, never agronomic authority. On the live trace
+      // this lane matched 50 cross-crop rules (incl. sugarcane rotation rules)
+      // for a rice irrigation query AFTER the decision graph returned zero
+      // authoritative edges. Keyword matches are TELEMETRY ONLY - never merged
+      // into decision buckets. Only graph-authorized rules, Lane B context
+      // rules and DB safety gates may decide.
+```

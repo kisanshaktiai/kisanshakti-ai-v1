@@ -1,5 +1,5 @@
 // CHANGE LOG
-// 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/agents__canonical-observation-loader.md
+// 2026-12-28 19:15 UTC — Archive: docs/changelog/ai-agriculture-chat/agents__canonical-observation-loader.md
 import { createClient } from 'npm:@supabase/supabase-js@2.57.2';
 import { ObservationKey } from '../decision/observation-ontology.ts';
 import { loadObservationLabels } from '../i18n/observation-label-loader.ts';
@@ -36,7 +36,6 @@ export interface ClarificationOption {
   label: string;
 }
 
-// STAGE-WISE KEY PRIORITIES — DB-SSOT (P7, 2026-07-25)
 
 const STAGE_PRIORITY_CACHE_TTL_MS = 5 * 60 * 1000;
 const _stagePriorityCache = new Map<string, { at: number; codes: string[] }>();
@@ -246,7 +245,6 @@ export async function getCategoryObservationKeys(
 
 // STAGE NORMALIZATION
 
-// 2026-07-26 (forensic audit F2): the hardcoded `STAGE_SYNONYM_GROUPS` map was
 function expandStageSynonyms(stage: string, crop?: string | null, cultivationMethod?: string | null): string[] {
   const key = canonicalStageKey(stage);
   if (!key) return ['all'];
@@ -429,6 +427,5 @@ export default {
   getCategoryObservationKeys,
   loadObservationKeysFromDB,
   getClarificationOptions,
-  // STAGE_KEY_PRIORITIES removed (P7, 2026-07-25) — DB-SSOT only.
   CANONICAL_LOADER_VERSION
 };

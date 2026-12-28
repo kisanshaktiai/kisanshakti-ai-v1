@@ -1,6 +1,6 @@
 /**
  * CHANGE LOG (newest first)
- * 2026-12-28 19:05 UTC — Archive: docs/changelog/ai-agriculture-chat/data__rule-repository.md
+ * 2026-12-28 19:15 UTC — Archive: docs/changelog/ai-agriculture-chat/data__rule-repository.md
  */
 
 import { createClient } from 'npm:@supabase/supabase-js@2.57.2';
@@ -151,8 +151,6 @@ interface CacheState {
   loadingPromise?: Promise<RuleSnapshot>;
 }
 
-// FIX 4 (2026-08-19): 30 min backstop — warm invocations skip the 15s rule load.
-// A3 (2026-08-20): TTL now configurable via env RULE_SNAPSHOT_TTL_MS.
 const SNAPSHOT_TTL_MS = (() => {
   const raw = Deno.env.get('RULE_SNAPSHOT_TTL_MS');
   const n = raw != null ? Number(raw) : NaN;
@@ -193,8 +191,6 @@ function buildSnapshot(rows: RawRuleRow[], fingerprint: string): RuleSnapshot {
   return { rows, byCrop, byCropGroup, byRuleId, versionFingerprint: fingerprint, loadedAt: Date.now() };
 }
 
-// A3 (2026-08-20): fingerprint = count(*) + max(updated_at) over active rules.
-// max(version_hash) missed edits to non-hashed columns; any mismatch forces a reload.
 async function readVersionFingerprint(sb: any): Promise<string> {
   try {
     const [countRes, latestRes] = await Promise.all([

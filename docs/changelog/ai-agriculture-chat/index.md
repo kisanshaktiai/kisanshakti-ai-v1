@@ -130,3 +130,190 @@ In-code note that stood above `case 'DIAGNOSTIC_ESCALATION' as any: {`:
 ```text
     // SC-2 FIX (2026-07-25): DIAGNOSTIC_ESCALATION — emitted by
 ```
+
+## Moved 2026-12-28 — older in-code dated notes
+
+In-code note that stood above `import { farmerSafeActionText, oneLine } from './utils/farmer-text-filter.ts';`:
+
+```text
+// FIX A (2026-08-16): brain-only text filter (diagnosis/differential/knowledge).
+```
+
+In-code note that stood above `function getOrchestrator(): AIAgentOrchestrator {`:
+
+```text
+// FIX-1 P0-1 (restored 2026-08-14): per-request orchestrator instance.
+// The orchestrator stashes per-turn state on `this` (__conversationState,
+// __graphRuntimeState, __embeddedConfirmed*, __lockedStageCtx,
+// __canonicalContextForExit, __observationCandidateCodes, ...) across many
+// await boundaries. A module-level singleton lets concurrent farmer requests
+// interleave and overwrite each other's state (cross-farmer/tenant
+// contamination). NEVER reintroduce a shared instance.
+```
+
+In-code note that stood above `session_ssot?: Record<string, unknown> | null;`:
+
+```text
+      // FIX 1 (2026-08-17): persisted SessionSSOT so the TAP turn inherits
+      // intent_code / crop / stage / das instead of fail-closing.
+```
+
+In-code note that stood above `{`:
+
+```text
+    // ─────────────────────────────────────────────────────────────────────
+    // FARMING-MODE CHIP / SHEET TAP (land-scoped, 2026-08-15).
+    // The badge sheet sends the mode i18n key; we persist on land_crops
+    // (tenant + land scoped) and confirm once. One code path for the sheet
+    // and for the voice/text PREFERENCE_UPDATE confirmation chip.
+    // ─────────────────────────────────────────────────────────────────────
+```
+
+In-code note that stood above `confirmedObservationKeys: (sessionState as any).confirmed_observation_keys || [],`:
+
+```text
+          // CUMULATIVE EVIDENCE LEDGERS (2026-07-27) — survive across turns so
+          // prior farmer selections are never re-offered / re-asked.
+```
+
+In-code note that stood above `session_ssot: (sessionState as any).session_ssot ?? null,`:
+
+```text
+          // FIX 1 (2026-08-17): the key the orchestrator TAP path already reads.
+```
+
+In-code note that stood above `cultivation_method:`:
+
+```text
+        // 2026-08-04 — lane + context threading so the applicability gate can enforce.
+        // Mirrors the resolution chain used at orchestrator.ts:3486.
+```
+
+In-code note that stood above `observationCandidateCodes:`:
+
+```text
+        // 2026-08-12 — F4 router IOM candidate codes: rendered by the rescue
+        // when the hypothesis-graph path yields 0 options (fail-closed).
+```
+
+In-code note that stood above `let _clarificationRoundCounter = Number((sessionState as any)?.clarification_round_counter ?? 0);`:
+
+```text
+    // CLARIFICATION LOOP GUARD (2026-07-27)
+```
+
+In-code note that stood above `const _preparedForEscalation =`:
+
+```text
+          // 2026-08-15: never emit a 0-option escalation. Reuse the options that
+          // were already built + translated for this turn (farmer-language label
+          // + real observation_key). Photo fallback only if genuinely empty.
+```
+
+In-code note that stood above `if (_preparedForEscalation.length < 2) {`:
+
+```text
+          // FIX 3 (2026-08-26): never emit an escalation card with <2 real
+          // options — fall through to the advisory / rule path instead.
+```
+
+In-code note that stood above `cultivation_method:`:
+
+```text
+                  // 2026-08-04 — lane + context threading so the applicability gate can enforce.
+                  // Mirrors the resolution chain used at orchestrator.ts:3486.
+```
+
+In-code note that stood above `const _escOptionCount =`:
+
+```text
+            // Mark orchestrator response as DIAGNOSTIC_ESCALATION for frontend,
+            // FIX 3 (2026-08-26): only when the card actually carries >=2 options.
+```
+
+In-code note that stood above `cultivation_method:`:
+
+```text
+              // 2026-08-04 — lane + context threading so the applicability gate can enforce.
+              // Mirrors the resolution chain used at orchestrator.ts:3486.
+```
+
+In-code note that stood above `observationCandidateCodes:`:
+
+```text
+                // 2026-08-12 — F4 router IOM candidate codes (see site 1).
+```
+
+In-code note that stood above `cultivation_method:`:
+
+```text
+            // 2026-08-04 — lane + context threading so the applicability gate can enforce.
+            // Mirrors the resolution chain used at orchestrator.ts:3486.
+```
+
+In-code note that stood above `{`:
+
+```text
+    // FIX 3 (2026-08-26) — SAFETY NET: a clarification / escalation response with
+    // fewer than 2 real options is a dead-end card. Demote it to an advisory
+    // response so the rule/advisory content is what the farmer receives.
+```
+
+In-code note that stood above `if (lockedCropContextForSession && landId) {`:
+
+```text
+    // SURGICAL FIX 2 (2026-08-19) — days_since_sowing is NEVER preserved from the
+    // session. Recompute it from crop_schedules.sowing_date on every turn and
+    // overwrite whatever the session carried.
+```
+
+In-code note that stood above `const _ssotForSession =`:
+
+```text
+    // ── FIX 1 (2026-08-17) — SSOT PERSISTENCE ────────────────────────────────
+    // Chain: orchestrator._sessionSSOT / session_state_update.session_ssot
+    //        → decision_tracking.session_ssot
+    //        → next turn options.sessionState.session_ssot (TAP path).
+```
+
+In-code note that stood above `function verifyTranslationFidelity(`:
+
+```text
+/**
+ * SAFETY GATE (restored 2026-08-14): deterministic post-check on LLM language
+ * rewrites. Every dosage-like token (number + unit) and every symbolic product
+ * name present before the rewrite MUST survive it verbatim. If anything is
+ * dropped or mutated, the caller falls back to the untranslated, fully-gated
+ * advisory rather than shipping an altered dose to the farmer.
+ */
+```
+
+In-code note that stood above `export interface FallbackLandCtx {`:
+
+```text
+/**
+ * 2026-08-20 — CONTEXT-AWARE FALLBACKS. A land-scoped room already knows the
+ * crop / stage / DAS. No farmer-visible fallback may ask for them again.
+ */
+```
+
+In-code note that stood above `const ctxText = buildContextAwareFallback(landCtx, lang);`:
+
+```text
+  // 2026-08-20 — when the land-scoped canonical context already knows the crop,
+  // never ask the farmer what the crop is. Localized, context-aware prompt.
+```
+
+In-code note that stood above `const legacyPayload = transformOrchestratorResponse(response, language, sessionId, startTime);`:
+
+```text
+  // For other types, delegate to the original function
+  // 2026-08-20 — the persisted, translated content is authoritative for every
+  // turn: whatever the client sees must equal what ai_chat_messages stored.
+```
+
+In-code note that stood above `case 'DIAGNOSTIC_ESCALATION' as any: {`:
+
+```text
+    // 2026-08-20 — DIAGNOSTIC_ESCALATION must never fall through to default.
+```

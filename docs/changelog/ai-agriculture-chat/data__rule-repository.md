@@ -50,3 +50,19 @@ In-code note that stood above `function scopeToTenant<T extends RawRuleRow>(rows
 // Callers that pass no tenantId receive GLOBAL rules only — fail-closed, so a
 // missing tenant can never leak another tenant's private agronomy.
 ```
+
+## Moved 2026-12-28 — older in-code dated notes
+
+In-code note that stood above `const SNAPSHOT_TTL_MS = (() => {`:
+
+```text
+// FIX 4 (2026-08-19): 30 min backstop — warm invocations skip the 15s rule load.
+// A3 (2026-08-20): TTL now configurable via env RULE_SNAPSHOT_TTL_MS.
+```
+
+In-code note that stood above `async function readVersionFingerprint(sb: any): Promise<string> {`:
+
+```text
+// A3 (2026-08-20): fingerprint = count(*) + max(updated_at) over active rules.
+// max(version_hash) missed edits to non-hashed columns; any mismatch forces a reload.
+```

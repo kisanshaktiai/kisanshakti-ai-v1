@@ -61,3 +61,36 @@ Archived 2026-12-26; no code changed.
  * ═══════════════════════════════════════════════════════════════════════════
  */
 ```
+
+## Moved 2026-12-28 — older in-code dated notes
+
+In-code note that stood above `const HYP_EVAL_MEMO_TTL_MS = 120_000;`:
+
+```text
+// ───────────────────────────────────────────────────────────────────────────
+// FIX 4 (2026-08-19) — TURN-SCOPED MEMO
+// The candidate set was evaluated TWICE per turn (graph path + legacy path),
+// duplicating the full rule scan. Memoize by trace_id + the authoritative
+// inputs so the second caller reuses the first evaluation. The legacy path
+// itself is untouched.
+// ───────────────────────────────────────────────────────────────────────────
+```
+
+In-code note that stood above `let effectiveObsChars = observableChars;`:
+
+```text
+      // CLARIFICATION ONTOLOGY CONTRACT:
+      // 2026-08-13 — condition_code fallback. Verified against live DB: 1,140
+      // decision_rules (including every RICE_NUTR_*_DEFICIT_001) have
+      // observable_characteristics = null, while their condition_code IS the
+      // canonical farmer-observable observation code (e.g. n_deficiency_rice),
+      // present in observation_master (is_farmer_observable=true) and
+      // observation_translations (mr/hi labels). Without this, the rule yields
+      // ZERO farmer-facing options and the clarification layer falls back to the
+      // English `cause` sentence. Deriving the observation from condition_code
+      // lets each option carry a real observation_key: the farmer-observable
+      // gate below still validates it, and the orchestrator's
+      // translateClarificationOptions resolves the farmer-language label from
+      // observation_translations. No hardcoded codes — condition_code is read
+      // from the rule row (rule-repository loads decision_rules with SELECT *).
+```

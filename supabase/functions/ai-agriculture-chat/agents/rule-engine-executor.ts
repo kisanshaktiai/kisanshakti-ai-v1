@@ -1,5 +1,5 @@
 // CHANGE LOG (newest first)
-// 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/agents__rule-engine-executor.md
+// 2026-12-28 19:15 UTC — Archive: docs/changelog/ai-agriculture-chat/agents__rule-engine-executor.md
 import type {
   RuleExecutionInput,
   DecisionOutput,
@@ -352,13 +352,6 @@ export class RuleEngineExecutor {
         disease_code: input.pest_disease_state.disease_code
       });
       
-      // HARD AUTHORITY BOUNDARY (2026-08-28, forensic trace_mtcqvkbf): keyword
-      // similarity is retrieval, never agronomic authority. On the live trace
-      // this lane matched 50 cross-crop rules (incl. sugarcane rotation rules)
-      // for a rice irrigation query AFTER the decision graph returned zero
-      // authoritative edges. Keyword matches are TELEMETRY ONLY - never merged
-      // into decision buckets. Only graph-authorized rules, Lane B context
-      // rules and DB safety gates may decide.
       if (keywordMatches.length > 0) {
         const ids = keywordMatches.slice(0, 10).map((m: any) => String(m?.rule_id ?? m?.id ?? '?'));
         console.warn('[LEGACY_RULE_SUPPRESSION] suppressed_keyword_matches=' + keywordMatches.length +

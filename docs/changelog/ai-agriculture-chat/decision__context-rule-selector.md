@@ -82,3 +82,56 @@ Archived 2026-12-26; no code changed.
  *   the gate exactly as before.
  * Change-log entries before 2026-12-01 for this file are kept in docs/changelog/ai-agriculture-chat/decision__context-rule-selector.md (moved 2026-12-12 to keep the function under the deploy size limit; no code changed).
 ```
+
+## Moved 2026-12-28 — older in-code dated notes
+
+In-code note that stood above `const landRegion = String(q.regionCode ?? '').trim().toUpperCase();`:
+
+```text
+  // AUDIT FIX (2026-08-28, live-DB verified): applicability semantics follow the
+  // AUTHORING of each row, generically. All 52 active CONTEXT rows author
+  // stage_applicable; 6 (all N-schedule rows incl. RICE_NUTR_N_TOP1/TOP2/BASAL,
+  // LCC, ORGANIC, LATE_N_BLOCK) ALSO author crop_age_days_min/max; 0 author DAS
+  // alone. The previous OR let a calendar-DAS window override a biological-stage
+  // mismatch (stage SSOT), e.g. a tillering-only top-dress offered at DAS 50
+  // while the field is at panicle_initiation. Rule: every authored dimension
+  // must pass — stage when authored, DAS window when authored; a dimension the
+  // author left empty does not constrain.
+```
+
+In-code note that stood above `const blocks = applicableRaw.filter((r) => norm(r?.trigger_class) === 'context_block');`:
+
+```text
+  // FIX 7 (2026-08-28): Lane B is DISCOVERY ONLY. This selector no longer
+  // suppresses by condition_code and no longer leads with blocks — there is
+  // exactly ONE context-decision authority (applyContextBlockGate). Only
+  // CONTEXT_SCHEDULE rows enter the candidate stream; CONTEXT_BLOCK rows are
+  // returned in `blocks` for telemetry and are injected (or not) by the gate
+  // under its G1–G4 contract.
+```
+
+In-code note that stood above `export interface ContextBlockTurnContext {`:
+
+```text
+/* ═══════════════════════════════════════════════════════════════════════════
+ * FIX 6 (2026-08-27) — CONTEXT_BLOCK GATE (graph-authoritative rewrite)
+ *
+ * Invariant enforced here:
+ *   A rule may override or suppress another rule only when the decision graph
+ *   explicitly establishes the relationship and the overriding rule is
+ *   semantically relevant to the farmer's turn. Everything else is advisory.
+ *
+ * Nothing agronomic is encoded: crops, nutrients, stages, hypotheses, intents
+ * and every edge come from decision_rules / hypothesis_rule_mapping /
+ * intent_observation_mapping / rule_conflict_matrix rows.
+ * ═════════════════════════════════════════════════════════════════════════ */
+```
+
+In-code note that stood above `((): boolean => {`:
+
+```text
+      // AUDIT FIX (2026-08-28): same authored-dimension conjunction as Lane B
+      // discovery. A CONTEXT_BLOCK (e.g. RICE_NUTR_LATE_N_BLOCK_001, which
+      // authors BOTH stages and DAS 75-130) must not become applicable from a
+      // calendar-DAS window when the biological stage disagrees with the SSOT.
+```

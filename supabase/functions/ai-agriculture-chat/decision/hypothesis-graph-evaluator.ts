@@ -1,6 +1,6 @@
 /**
  * CHANGE LOG (audit trail — newest first, keep entries short)
- * 2026-12-28 19:05 UTC — Archive: docs/changelog/ai-agriculture-chat/decision__hypothesis-graph-evaluator.md
+ * 2026-12-28 19:15 UTC — Archive: docs/changelog/ai-agriculture-chat/decision__hypothesis-graph-evaluator.md
  */
 // HYPOTHESIS GRAPH EVALUATOR — v1.0 (Step 8, graph-first)
 
@@ -37,7 +37,6 @@ export interface GraphHypothesisInput {
 /** v5-P8 — graph-math fallback used when `system_config` key is missing. */
 const DEFAULT_BIO_STAGE_HARD_GATE_THRESHOLD = 0.6;
 
-// S2 (2026-07-28) — GENERIC APPLICABILITY GATE
 interface ApplicabilityDimension {
   readonly conditionType: string;
   readonly contextField: string;
@@ -284,7 +283,6 @@ type CanonicalCodeMap = Map<string, string>;
 
 // PUBLIC API
 
-// LATENCY BATCH L2 (2026-07-29): single graph traversal per turn.
 const GRAPH_MEMO_TTL_MS = 20_000;
 const graphMemo = new Map<string, { at: number; result: Promise<GraphHypothesisResult> }>();
 
@@ -295,9 +293,6 @@ function graphMemoKey(input: GraphHypothesisInput): string {
   const conf = typeof input.predicted_stage_confidence === 'number'
     ? input.predicted_stage_confidence.toFixed(2)
     : 'na';
-  // 2026-07-30 — the S2 applicability gate reads these fields off
-  // canonical_context, so they MUST be part of the cache identity. Without them
-  // a DSR farmer could inherit a transplanted-rice farmer's eliminated set.
   const applicability = APPLICABILITY_DIMENSIONS
     .map((d) => `${d.contextField}=${_readCanonicalContextField(input.canonical_context, d.contextField) ?? ''}`)
     .join(',');
@@ -511,7 +506,6 @@ async function evaluateHypothesisGraphUncached(
         })()
       : stagePassRaw;
 
-    // ── S2 — APPLICABILITY GATE (2026-07-28) ──────────────────────────────
     const _applicabilityGate = checkApplicabilityConditions(conds, applicabilityContext);
     if (_applicabilityGate.eliminated) {
       const _reason =
@@ -832,7 +826,6 @@ async function evaluateHypothesisGraphUncached(
     }
   }
 
-  // ── RULE/STAGE COHERENCE INVARIANT (2026-07-27) ─────────────────────────
   {
     const allRuleIds = Array.from(
       new Set(candidates.flatMap((c) => c.candidate_rule_ids ?? []).map(String)),
@@ -914,7 +907,6 @@ async function evaluateHypothesisGraphUncached(
 
   // ── GRAPH DEATH INVARIANT ─────────────────────────────────────────────
   const CONTRADICTION_REASONS = new Set(['CONTRADICTORY_OBSERVATION', 'NO_REQUIRED_MATCH']);
-  // S2 (2026-07-28): applicability mismatch is a true agronomic contradiction —
   const CONTRADICTION_PREFIXES = ['IMPOSSIBLE_CROP', 'APPLICABILITY_MISMATCH', 'ENV_RULED_OUT'];
   const DB_REQUIRED_GATE_PREFIXES = ['REQUIRED_STAGE_FAILED', 'REQUIRED_DAS_FAILED'];
   const isDbRequiredGateElimination = (r?: string) =>
@@ -1014,11 +1006,6 @@ async function queryAnchorHypotheses(
   crop?: string | null,
 ): Promise<string[]> {
   try {
-    // SURGICAL FIX 3 (2026-08-19) — crop scoping at the SOURCE.
-    // Previously every OBSERVATION condition row (565+) was scanned, so a
-    // generic key like `leaf_yellowing` anchored wheat/sugarcane hypotheses on
-    // a rice field. Restrict to the crop's own hypotheses (+ universal ones)
-    // inside the query itself.
     let cropHypIds: string[] | null = null;
     const cropKey = String(crop ?? '').trim().toLowerCase();
     if (cropKey) {

@@ -129,3 +129,53 @@ In-code note that stood above `return { pass: false, reason: failReason, require
 ```text
       // FIX (2026-07-08): Hard-eliminate on is_required=true DAS_RANGE fail.
 ```
+
+## Moved 2026-12-28 — older in-code dated notes
+
+In-code note that stood above `interface ApplicabilityDimension {`:
+
+```text
+// S2 (2026-07-28) — GENERIC APPLICABILITY GATE
+```
+
+In-code note that stood above `const GRAPH_MEMO_TTL_MS = 20_000;`:
+
+```text
+// LATENCY BATCH L2 (2026-07-29): single graph traversal per turn.
+```
+
+In-code note that stood above `const applicability = APPLICABILITY_DIMENSIONS`:
+
+```text
+  // 2026-07-30 — the S2 applicability gate reads these fields off
+  // canonical_context, so they MUST be part of the cache identity. Without them
+  // a DSR farmer could inherit a transplanted-rice farmer's eliminated set.
+```
+
+In-code note that stood above `const _applicabilityGate = checkApplicabilityConditions(conds, applicabilityContext);`:
+
+```text
+    // ── S2 — APPLICABILITY GATE (2026-07-28) ──────────────────────────────
+```
+
+In-code note that stood above `{`:
+
+```text
+  // ── RULE/STAGE COHERENCE INVARIANT (2026-07-27) ─────────────────────────
+```
+
+In-code note that stood above `const CONTRADICTION_PREFIXES = ['IMPOSSIBLE_CROP', 'APPLICABILITY_MISMATCH', 'ENV_RULED_OUT'];`:
+
+```text
+  // S2 (2026-07-28): applicability mismatch is a true agronomic contradiction —
+```
+
+In-code note that stood above `let cropHypIds: string[] | null = null;`:
+
+```text
+    // SURGICAL FIX 3 (2026-08-19) — crop scoping at the SOURCE.
+    // Previously every OBSERVATION condition row (565+) was scanned, so a
+    // generic key like `leaf_yellowing` anchored wheat/sugarcane hypotheses on
+    // a rice field. Restrict to the crop's own hypotheses (+ universal ones)
+    // inside the query itself.
+```

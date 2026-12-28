@@ -1,3 +1,4 @@
+// 2026-12-28 19:15 UTC — Archive: docs/changelog/ai-agriculture-chat/utils__crop-code-normalizer.md
 // ═══════════════════════════════════════════════════════════════════════════
 // CROP CODE NORMALIZER — Single Source of Truth  (v2.0.0, 2026-08-08)
 // ═══════════════════════════════════════════════════════════════════════════
@@ -42,11 +43,6 @@
 
 export const CROP_CODE_NORMALIZER_VERSION = '2.0.0';
 
-// ─────────────────────────────────────────────────────────────────────────
-// CANONICAL CODES — every value below verified present & active in
-// public.crops.value on 2026-08-08. Do NOT add codes here without a
-// corresponding crops-master row.
-// ─────────────────────────────────────────────────────────────────────────
 const CANONICAL_CODES = new Set<string>([
   'sugarcane', 'cotton', 'soybean', 'rice', 'wheat', 'maize',
   'tomato', 'onion', 'chilli', 'potato', 'brinjal',
@@ -61,11 +57,6 @@ const CANONICAL_CODES = new Set<string>([
 // decision_rules 'all', observation_translations 'universal').
 const SCOPE_TOKENS = new Set<string>(['all', 'universal', 'general', '*']);
 
-// ─────────────────────────────────────────────────────────────────────────
-// ALIAS MAP: any input spelling → canonical crops.value
-// Sections: canonical passthrough · English · legacy v1 SHORT codes ·
-// Marathi (verified vs crops.label_mr 2026-08-08) · Hindi.
-// ─────────────────────────────────────────────────────────────────────────
 const ALIAS_TO_CANONICAL: Record<string, string> = {
   // English full names & common variants
   'SUGARCANE': 'sugarcane', 'SUGAR_CANE': 'sugarcane', 'CANE': 'sugarcane', 'GANNA': 'sugarcane',
@@ -109,7 +100,6 @@ const ALIAS_TO_CANONICAL: Record<string, string> = {
   'SFL': 'sunflower', 'BRN': 'brinjal', 'CAB': 'cabbage', 'CFL': 'cauliflower',
   'POT': 'potato',
 
-  // Marathi — every mapping verified against crops.label_mr (2026-08-08)
   'कापूस': 'cotton', 'सोयाबीन': 'soybean', 'सोयाबिन': 'soybean',
   'भात': 'rice', 'तांदूळ': 'rice',
   'गहू': 'wheat', 'ऊस': 'sugarcane', 'मका': 'maize',
@@ -137,10 +127,6 @@ const ALIAS_TO_CANONICAL: Record<string, string> = {
   'बंदगोभी': 'cabbage', 'फूलगोभी': 'cauliflower',
 };
 
-// Crops the app receives as input but which have NO row in public.crops
-// (verified absent 2026-08-08). Per the no-fabrication rule they resolve to
-// '' (unknown → clarification). To support them: INSERT into public.crops
-// first, then move the alias into ALIAS_TO_CANONICAL.
 export const UNREGISTERED_CROPS: Record<string, string> = {
   'TURMERIC': 'no crops.value row (v1 invented TUR_C)',
   'HALDI': 'no crops.value row',

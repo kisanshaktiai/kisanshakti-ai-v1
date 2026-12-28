@@ -1,7 +1,7 @@
 /**
  * ═══════════════════════════════════════════════════════════════════════════
  * CHANGE LOG (newest first)
- * 2026-12-28 19:05 UTC — Archive: docs/changelog/ai-agriculture-chat/decision__hypothesis-clarification-builder.md
+ * 2026-12-28 19:15 UTC — Archive: docs/changelog/ai-agriculture-chat/decision__hypothesis-clarification-builder.md
  */
 
 import { loadIOMAllowed } from './iom-gate.ts';
@@ -28,7 +28,6 @@ export interface HypothesisClarificationInput {
   language?: string | null;
   max?: number;
   confirmed_observations?: ReadonlyArray<unknown>;
-  // RC-1 (2026-07-26) — observations the perception layer grounded THIS turn
   perceived_observations?: ReadonlyArray<unknown>;
   // FIX 3 — observation keys that are already pending farmer confirmation
   pending_obs_keys?: ReadonlyArray<string>;
@@ -36,7 +35,6 @@ export interface HypothesisClarificationInput {
   /** R3b — canonical SessionSSOT (Layer 3 lock) as primary context source. */
   session_ssot?: SessionSSOT | null;
   cultivation_method?: string | null;
-  /** 2026-08-01 — canonical field-twin used by the generic applicability gate. */
   canonical_context?: any;
   /** Locked BiologicalState (fallback lane source when SSOT is null). */
   biological_state?: any;
@@ -110,7 +108,6 @@ export async function readTunables(supabase: any, renderMaxFromCaller: number): 
     separation_bonus: 0,
   };
   try {
-    // P3a hotfix (2026-07-22): system_config columns are `config_key`/`config_value`,
     const { data } = await supabase
       .from('system_config')
       .select('config_key, config_value')
@@ -154,7 +151,6 @@ export async function buildHypothesisClarificationOptions(
   const stage = input.crop_stage ?? _ssot?.growth_stage ?? input.land_context?.growth_stage ?? null;
   const das = input.DAS ?? _ssot?.days_since_sowing ?? input.land_context?.days_since_sowing ?? null;
   const lang = String(input.language || _ssot?.language || 'en').toLowerCase();
-  // 2026-08-01 — explicit lane precedence chain (NO module-scope state).
   const cultivationMethod =
     (input as any).cultivation_method
     ?? (input as any).canonical_context?.cultivation_method
@@ -201,7 +197,6 @@ export async function buildHypothesisClarificationOptions(
     .map((r) => r.canonical_observation_code)
     .filter((x): x is string => !!x);
 
-  // RC-1 (2026-07-26) — IOM IS A WEIGHT, NEVER A FILTER.
   const perceivedIn = Array.isArray((input as any).perceived_observations)
     ? ((input as any).perceived_observations as unknown[])
     : [];
@@ -314,7 +309,6 @@ export async function buildHypothesisClarificationOptions(
     hypothesisIds = Array.from(new Set(graphOut.candidates.map((c) => c.hypothesis_id)));
   }
 
-  // Step 4 (2026-07-26) — STAGE-SCOPED DIFFERENTIAL RECOVERY.
   if (hypothesisIds.length === 0 && crop && stage) {
     try {
       const stageKey = canonicalObsCode(normalizeStageForDB(stage, crop, cultivationMethod) || stage);
@@ -369,8 +363,6 @@ export async function buildHypothesisClarificationOptions(
 
   const conditionsAll = await loadConditions(input.supabase, hypothesisIds);
 
-  // 2026-08-01 — GENERIC APPLICABILITY GATE at the clarification surface.
-  // Same DB-driven gate the main graph runs; reuses the rows already in memory.
   const condsByHyp = new Map<string, ConditionRow[]>();
   for (const c of conditionsAll) {
     const k = String(c.hypothesis_id);
@@ -591,7 +583,6 @@ export async function buildHypothesisClarificationOptions(
   const options: HypothesisClarificationOption[] = [];
   const optionsByHypothesis: Record<string, number> = {};
   const labelSources: string[] = [];
-  // Track D (2026-07-27) — one card must never carry two identical labels.
   const emittedLabels = new Map<string, string>(); // normalized label → owning code
 
   const emitBucket = (b: CodeBucket, primary: string) => {
@@ -687,8 +678,6 @@ export async function buildHypothesisClarificationOptions(
     );
   }
 
-  // Track B step 4 (2026-07-27) — a candidate hypothesis that contributed no
-  // UI-eligible option can never be confirmed or ruled out in the field.
   const undiscriminable = hypothesisIds.filter((h) => !optionsByHypothesis[h]);
   if (undiscriminable.length > 0) {
     console.warn(

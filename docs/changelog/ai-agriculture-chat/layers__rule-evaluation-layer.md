@@ -17,3 +17,22 @@ Archived 2026-12-26; no code changed.
 //   2026-12-04 12:30 UTC — Legacy fact builder: missing 24-hour rain gives recent_rain=false and soil_moisture_estimated='UNKNOWN' instead of treating it as 0 mm ('DRY').
 
 ```
+
+## Moved 2026-12-28 — older in-code dated notes
+
+In-code note that stood above `allowFuzzyMatch: input.options?.allowFuzzyMatch ?? false,`:
+
+```text
+    // FIX-B4a (P1, 2026-08-09): fuzzy matching is now explicit opt-in only.
+    // Previously low understanding-confidence (<0.7) auto-enabled fuzzy rule
+    // matching — loosening evidence requirements exactly when the farmer was
+    // LEAST understood. Correct behaviour for low understanding confidence is
+    // clarification, not looser matching. ROLLBACK: restore `?? ((input.
+    // understanding?.confidence ?? 0) < 0.7)`.
+```
+
+In-code note that stood above `urgencyOverride: false`:
+
+```text
+    // P0 (2026-08-27): urgency NEVER enables fuzzy matching.
+```

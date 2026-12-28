@@ -18,3 +18,36 @@ Entries moved from the source header on 2026-12-26; no code changed.
 
 // Canonical NDVI status - SSOT interpretation
 ```
+
+## Moved 2026-12-28 — older in-code dated notes
+
+In-code note that stood above `interface NdviThresholds { EXCELLENT: number; GOOD: number; MODERATE: number; POOR: number }`:
+
+```text
+// 2026-08-27 — NO agronomic constants in code. Thresholds come ONLY from
+// public.system_config rows (`ndvi_status_thresholds`, `soil_nutrient_thresholds`,
+// `water_stress_thresholds`). When a row is missing or the cache is cold the
+// interpretation is UNKNOWN (fail-closed) — never a value from this file.
+```
+
+In-code note that stood above `const FRESHNESS_THRESHOLDS = {`:
+
+```text
+// F5 (2026-07-29): NOT externalized to system_config by design.
+// weather_current / weather_observations / weather_aggregates are the ONLY
+// weather SSOT — a second weather config source is forbidden. These are pure
+// staleness windows applied to the SSOT rows, kept in code.
+```
+
+In-code note that stood above `stage_uuid: phenologyRow?.stage_uuid ?? (land as any)?.stage_uuid ?? null,`:
+
+```text
+        // F4 (2026-07-29): phenology RPC is the stage authority; lands.stage_uuid
+        // is only a persisted mirror and may lag a biological transition.
+```
+
+In-code note that stood above `cultivation_method: (`:
+
+```text
+        // F1 (2026-07-29): cultivation lane is part of the authoritative state.
+```

@@ -1,9 +1,8 @@
 // CHANGE LOG (newest first)
-// 2026-12-28 19:05 UTC — Archive: docs/changelog/ai-agriculture-chat/agents__deterministic-response-builder.md
+// 2026-12-28 19:15 UTC — Archive: docs/changelog/ai-agriculture-chat/agents__deterministic-response-builder.md
 import { loadObservationLabels } from '../i18n/observation-label-loader.ts';
 import { getTranslation, initializeTranslationCache } from '../i18n/translation-loader.ts';
 import { getUiString } from '../i18n/ui-strings.ts';
-// FIX A (2026-08-16): diagnosis/differential/knowledge text is brain-only.
 import { farmerSafeActionText, isDiagnosisRule, isDifferentialText, oneLine } from '../utils/farmer-text-filter.ts';
 
 // TYPE: Rich Rule Data (all columns from decision_rules used in response)
@@ -179,7 +178,6 @@ export interface StructuredFarmerResponse {
     biological_group?: string;
     ipm_level?: number;
     ipm_label?: string;
-    // FIX 2 (2026-08-15): farmer farming_preference-driven render control.
     farming_preference?: 'unset' | 'conventional' | 'organic' | 'integrated';
     lead_with_organic?: boolean;   // preference='organic' AND organic text present
     suppress_organic?: boolean;    // conventional AND no organic text at all
@@ -249,7 +247,6 @@ export interface StructuredFarmerResponse {
   safety_warnings: string[];
 }
 
-// MAX SAFE DOSES — DB-SSOT (Tier 1 V1 cutover, 2026-07-24)
 
 import { getMaxDosePerHa as _getMaxDosePerHaDb } from '../utils/db-ssot/phase1-caches.ts';
 
@@ -657,12 +654,6 @@ export function buildDeterministicResponse(
     safety_score: safetyScore,
   };
   
-  // Section 5: Organic/IPM — farming-mode aware (2026-08-15 response matrix)
-  // Content is ALWAYS verbatim from decision_rules.organic_alternative; the
-  // mode only decides ordering / collapse. Never invent an option.
-  //   conventional (fertilizer_pesticide) → chemical primary + COLLAPSED teaser
-  //   integrated   (organic_fertilizer)   → chemical primary + expanded organic
-  //   organic      (organic_only)         → organic primary, chemical on request
   const organicText = (ruleData.organic_alternative || '').trim();
   const organicSame = /^same\b/i.test(organicText);
   const organicSameReason = organicSame
@@ -670,8 +661,6 @@ export function buildDeterministicResponse(
     : undefined;
   const organicTeaser = farmingPreference === 'conventional' && !!organicText && !organicSame;
   const suppressOrganic = farmingPreference === 'conventional' && !organicText;
-  // 2026-08-20 — organic-leaning modes (organic_only AND organic_fertilizer)
-  // both lead with the organic block; chemical follows as labelled secondary.
   const leadWithOrganic = (farmingPreference === 'organic' || farmingPreference === 'integrated')
     && !!organicText && !organicSame;
   const noOrganicAvailable = farmingPreference === 'organic' && !organicText;
@@ -1351,9 +1340,6 @@ export function collectSecondaryRuleBlocks(
       console.log(`[FARMER_TEXT_FILTER] secondary diagnosis rule skipped rule=${rid}`);
       continue;
     }
-    // 2026-08-20 — a secondary finding is a CONFIRMED observation with its own
-    // DB rule, so it gets its own full advisory text (and its own dose), not a
-    // one-line teaser. Provenance stays 1 rule = 1 block: nothing is merged.
     const action = farmerSafeActionText(resp?.action_text, resp);
     const reason = farmerSafeActionText(resp?.reason_text, resp);
     if (!action && !reason) continue;

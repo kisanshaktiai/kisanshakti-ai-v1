@@ -1,6 +1,6 @@
 /**
  * CHANGE LOG (newest first)
- * 2026-12-28 19:05 UTC — Archive: docs/changelog/ai-agriculture-chat/runtime__graph-runtime-state.md
+ * 2026-12-28 19:15 UTC — Archive: docs/changelog/ai-agriculture-chat/runtime__graph-runtime-state.md
  */
 
 import type { CanonicalContext } from '../decision/canonical-context-contract.ts';
@@ -10,7 +10,6 @@ export type CanonicalContextContract = CanonicalContext;
 // CANONICAL ID INVARIANT — only [A-Z0-9_]+ allowed for codes carried on
 const CANONICAL_ID_RE = /^[A-Z0-9_]+$/;
 
-// 2026-07-26 (clarification state-machine repair) — OBSERVATION codes are
 const CANONICAL_OBS_ID_RE = /^[a-z0-9_]+$/;
 
 export class SymbolicIdLeakError extends Error {
