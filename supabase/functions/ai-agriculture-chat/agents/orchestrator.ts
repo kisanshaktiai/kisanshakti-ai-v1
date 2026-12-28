@@ -680,7 +680,7 @@ import { resolveHypothesesFromObservations } from '../decision/observation-hypot
 import { buildPlainTextReply, readConfigText } from '../decision/config-reply-text.ts';
 import { buildCountQuestion, countAnswerFor, COUNT_CODES, numberOnlyReply, openCountQuestionRule, readTypedCount } from '../decision/threshold-question.ts';
 import { expertBlocks } from '../decision/expert-answer.ts';
-import { answerQuestion, factsAreEnough, isQuestionIntent, scheduleRuleDueNow } from '../decision/question-lane.ts';
+import { answerQuestion, factsAreEnough, isQuestionIntent, questionMinFit, scheduleRuleDueNow } from '../decision/question-lane.ts';
 import { loadCauseName } from '../decision/confirmed-cause-reply.ts';
 import { matchEmergency, readEmergencyGate } from '../decision/emergency-gate.ts';
 import { isDiagnosisRule } from '../utils/farmer-text-filter.ts';
@@ -4546,8 +4546,7 @@ export class AIAgentOrchestrator {
             const _hasSign = ((_signs?.accepted?.length ?? 0) + (_signs?.to_confirm?.length ?? 0)) > 0;
             console.log(`[QUESTION_LANE_ENTRY] trace=${traceId} intent=${_qIntent} states_a_sign=${_hasSign} schedule_rule_due=${_due}`);
             if (!_hasSign && !_due) {
-              const { loadDecisionPolicy } = await import('../decision/decision-policy.ts');
-              const _read = await answerQuestion(_qIn, loadDecisionPolicy().sign_accept_confidence);
+              const _read = await answerQuestion(_qIn, questionMinFit());
               const _own = _read && _read.blocks.length > 0 ? _read : null;
               // no approved rule answers it: the app's own checked answer comes first, the live facts after it
               const _expert = _own && (_own.rule_ids.length > 0 || factsAreEnough(_qIntent)) ? []

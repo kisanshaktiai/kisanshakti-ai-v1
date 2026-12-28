@@ -111,3 +111,33 @@ In steps 1 to 4 the AI also words and translates the text. A translation that ch
 The 26 without an answer are the data to add next: waiting period (all 7 crops), intercropping, next crop, schemes, insurance, organic pest control, and several jowar questions.
 
 **Data faults seen:** 50 rice stage notes are stored as codes (`apply_carbendazim_2g_per_kg_seed_treatment`) and need real sentences. Some cause texts are short scientific notes ("RH>80%, 20-30°C") and need farmer words. Stage notes of 13 crops (and one rice stage) are not yet reviewed by an agronomist. The library covers only soybean, rice, sugarcane and some oilseeds, and its keyword search function `rag_search_bm25` is not in the live database.
+
+## Third round, 29 December: the 26 questions without an answer
+
+Most of the data was already there. The chat could not reach it.
+
+| Cause | Questions | Repair |
+|---|---|---|
+| Verified waiting days exist in the approved rules, but nothing read them | waiting period, 7 crops | new reader `waiting_period` in `decision/field-facts.ts`. Rows that name several products are left out |
+| The answer existed, but was marked "time has passed" for the crop's age | insurance, schemes, price, next crop | setting `question_any_time_types` |
+| `INTERCROPPING_QUERY` was allowed only for sett-planted cane | intercropping, every other crop | one value in `observation_intent_master` |
+| The AI's fit score had no fixed meaning, so the result changed from run to run | organic control, next crop | the scale is explained in the prompt, with its own limit `question_pick_min_fit` (0.6) |
+| Data really missing | jowar, rice intercrop, insurance and schemes | 21 rules with 33 source links (file 6, `20261229105000_brain_6_missing_answers.sql`) |
+
+| 168 questions (offline, picks by a small AI model) | Round 2 | Now |
+|---|---|---|
+| Approved rules or live tables | 89 | 131 |
+| Live field data only | 18 | 15 |
+| Stored facts | 13 | 4 |
+| AI text with label | 22 | 17 |
+| No exact answer | 26 | 1 (wheat intercrop: Krishi Darshani 2026 prints none and no official recommendation was found) |
+
+"Answered" is not the same as "fully answered": 38 of the picks answer only a part. Two of them miss the question (cost of tomato, cost of brinjal). Disease and pest results did not change (340 of 362). The 63 critical turns did not change. Unit tests: 181 pass, the same 31 older tests fail.
+
+**State first:** in Maharashtra the jowar doses come from MPKV Rahuri, Krishi Darshani 2026 (printed pages 36 and 40 to 43, read from the page images). Kharif jowar gets 40 kg nitrogen per hectare there, ICAR prints 80. ICAR figures stay for other states. A state rule replaces the national one through `supersedes_rule_id`.
+
+**Old facts corrected from PIB releases:** support prices of paddy, soybean, maize, cotton and wheat, sugarcane FRP (Rs 340 to Rs 365), tomato insurance share. These prices change every year and must be renewed.
+
+**Not checked by an agronomist.** All 21 new rules have `expert_approved = false`. Six carry fertiliser doses.
+
+**To decide:** Krishi Darshani 2026 (page 36) gives 5% affected tillers or one egg mass per square metre as the rice stem borer limit. The all-India rules were set to 10% on 28 December.

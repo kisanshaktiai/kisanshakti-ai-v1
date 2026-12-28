@@ -1,5 +1,8 @@
 /**
  * CHANGE LOG (newest first)
+ * 2026-12-29 UTC — For question types in `question_any_time_types` (insurance, schemes, price, next crop) the crop's age does not matter.
+ *   The fit scale is explained to the AI, and its limit is a setting of its own (question_pick_min_fit).
+ *   A state rule that names a national rule in `supersedes_rule_id` replaces it in that state.
  * 2026-12-28 UTC (2) — factsAreEnough: for which question types a live fact is the whole answer (question_facts_enough).
  * 2026-12-28 UTC — New. Answers a question that reports no problem on the crop ("which variety", "when to spray", "what is
  * the price", "how do I treat the seed"). Before, most of these ended in one fixed sentence.
@@ -15,7 +18,7 @@
  */
 import { callAITask } from '../../_shared/aiConfig.ts';
 import { aiRegistryClient } from '../utils/db-ssot/ai-registry-client.ts';
-import { getConfigJson, preloadSystemConfig } from '../utils/db-ssot/system-config-cache.ts';
+import { getConfigJson, getConfigRaw, preloadSystemConfig } from '../utils/db-ssot/system-config-cache.ts';
 import { phiInvariantOr, SERVABILITY_OR } from '../data/rule-repository.ts';
 import { farmerSafeActionText, isDiagnosisRule } from '../utils/farmer-text-filter.ts';
 import { stageCompatibility } from './stage-symbol-resolver.ts';
@@ -61,13 +64,16 @@ export function timingOf(row: any, land: { stage: string | null; das: number | n
   return { when: 'earlier', from_day: from };
 }
 
+/** Question types whose answer does not depend on the crop's age: no "time has passed", and no task that is due today takes their place. */
+export const isAnyTimeType = (intent: string): boolean => getConfigJson<string[]>('question_any_time_types', []).includes(intent);
+
 async function loadOptions(q: QuestionInput): Promise<RuleOption[]> {
   await preloadSystemConfig(q.supabase); // the waiting-period filter reads system_config
   const crop = low(q.cropCode), method = low(q.cultivationMethod), region = String(q.regionCode ?? '').trim().toUpperCase();
   const [scope, rules, stages, causes] = await Promise.all([
     q.supabase.from('direct_intent_rule_scope').select('rule_category').eq('intent_code', q.intent).eq('is_active', true),
     q.supabase.from('decision_rules')
-      .select('rule_id, category, cause, action_text, reason_text, action_type, rule_intent, trigger_class, growth_stage, stage_applicable, crop_age_days_min, crop_age_days_max, cultivation_method_applicable, region_code, priority, active_ingredient, input_class, etl_applicable')
+      .select('rule_id, category, cause, action_text, reason_text, action_type, rule_intent, trigger_class, supersedes_rule_id, growth_stage, stage_applicable, crop_age_days_min, crop_age_days_max, cultivation_method_applicable, region_code, priority, active_ingredient, input_class, etl_applicable')
       .eq('is_active', true).or(SERVABILITY_OR).or(phiInvariantOr()).in('crop_code', [crop, crop.toUpperCase()]).limit(1000),
     q.supabase.from('crop_stage_master').select('growth_stage, das_min, cultivation_method, crop_cycle, is_active').eq('crop_code', crop).limit(200),
     q.supabase.from('hypothesis_master').select('*').eq('crop_code', crop).eq('is_active', true).limit(200),
@@ -88,18 +94,23 @@ async function loadOptions(q: QuestionInput): Promise<RuleOption[]> {
     if (s.is_active === false || s.das_min === null || s.crop_cycle === 'ratoon' || (!ANY.includes(m) && m !== method)) continue;
     const k = low(s.growth_stage); if (!start.has(k) || s.das_min < start.get(k)!) start.set(k, Number(s.das_min));
   }
+  const anyTime = isAnyTimeType(q.intent);
   const gate = readSprayGate();
   const out: RuleOption[] = [];
+  // a rule that names the rule it replaces takes its place, but only where it applies itself (state dose instead of the national one)
+  const inRegion = (r: any) => !r.region_code || String(r.region_code).trim().toUpperCase() === region;
+  const replaced = new Set((rules?.data ?? []).filter(inRegion).map((r: any) => String(r.supersedes_rule_id ?? '')).filter(Boolean));
   for (const r of (rules?.data ?? [])) {
+    if (replaced.has(String(r.rule_id))) continue;
     const category = low(r.category);
     const text = farmerSafeActionText(r.action_text, r);
     if (!text || isDiagnosisRule(r) || /gate|governance|system|clarification|data_quality/.test(category)) continue;
     if (/BLOCK|AVOID/.test(String(r.action_type ?? '').toUpperCase()) || low(r.rule_intent) === 'block' || r.trigger_class === 'CONTEXT_BLOCK') continue;
     if (wanted.size > 0 && !wanted.has(category)) continue;
-    if (r.region_code && String(r.region_code).trim().toUpperCase() !== region) continue;
+    if (!inRegion(r)) continue;
     const methods = list(r.cultivation_method_applicable);
     if (methods.length > 0 && !methods.some((m) => ANY.includes(m) || m === method)) continue;
-    const t = timingOf(r, { stage: q.growthStage, das: q.das, crop }, start);
+    const t: ReturnType<typeof timingOf> = anyTime ? { when: 'any_time', from_day: null } : timingOf(r, { stage: q.growthStage, das: q.das, crop }, start);
     if (isChemicalRow(r, gate) || hasFormulation(text)) { if (category !== 'weed' || t.when !== 'now') continue; }
     // a pest or disease rule with a dose in its words but no product column: the checks cannot see its product, so it waits for the cause
     if (/^(pest|disease)$/.test(category) && hasDoseWords(text)) continue;
@@ -119,7 +130,11 @@ const SYSTEM =
   'A text whose "about" names a shortage, pest or disease is such a treatment too. Never choose one for a general question about fertiliser, water or work to do. ' +
   'Prefer texts marked now over later, and later over earlier. Return at most 3 numbers, the best first. ' +
   'When no text answers the question, return an empty list. That is a correct and common result. ' +
-  'Do not answer the question yourself. Answer with JSON only: {"answers":[{"n":1,"fit":0.0}]} where fit is from 0 to 1.';
+  'Do not answer the question yourself. Answer with JSON only: {"answers":[{"n":1,"fit":0.0}]} where fit is: ' +
+  '0.9 = it answers the question directly; 0.7 = it answers part of it, or answers a general question for one common case; ' +
+  '0.4 = same subject, but not what he asked; 0.1 = something else. ' +
+  'A general question about controlling pests or diseases is answered in part by each text that controls a common one. ' +
+  'A question about the next crop is answered by a text about crop rotation.';
 
 /** Pure. Keeps only numbers from the list with enough fit. */
 export function readPicks(answer: unknown, options: ReadonlyArray<RuleOption>, minFit: number): RuleOption[] {
@@ -155,6 +170,9 @@ export function ruleBlock(o: RuleOption, das: number | null): string {
   return o.text;
 }
 
+/** The lowest fit that is shown: a text that answers at least a part of the question. */
+export const questionMinFit = (): number => { const n = Number(getConfigRaw<unknown>('question_pick_min_fit', 0.6)); return n > 0 && n <= 1 ? n : 0.6; };
+
 /** Facts and approved rules that answer the question. blocks is empty when nothing answers it; null = it could not be checked. Never throws. */
 export async function answerQuestion(q: QuestionInput, minFit: number): Promise<QuestionAnswer | null> {
   try {
@@ -180,6 +198,7 @@ export async function answerQuestion(q: QuestionInput, minFit: number): Promise<
 
 /** True when a schedule rule of this question type is due on the land today: the existing schedule lane then answers with its card. */
 export async function scheduleRuleDueNow(q: QuestionInput): Promise<boolean> {
+  if (isAnyTimeType(q.intent)) return false;
   const { data } = await q.supabase.from('direct_intent_rule_scope').select('rule_category').eq('intent_code', q.intent).eq('is_active', true);
   const cats = new Set(list((data ?? []).map((r: any) => r.rule_category)));
   if (cats.size === 0) return false;

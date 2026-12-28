@@ -1,5 +1,6 @@
 /**
  * CHANGE LOG (newest first)
+ * 2026-12-29 UTC — waiting_period: days between spraying and harvest, from the verified rows of decision_rules.
  * 2026-12-28 UTC — New. Facts a farmer asks for that are already in the database: mandi price, weather forecast, varieties,
  * crop stage, harvest date, satellite view of the field. Each reader returns plain English lines made only of table
  * values, with their date and source, or [] when the table has nothing for this land. No advice and no rule is made here.
@@ -148,7 +149,31 @@ async function fieldView(q: FactQuery): Promise<string[]> {
     ' It shows how green the field is. It does not show the cause of a problem.'];
 }
 
-const READERS: Record<string, (q: FactQuery) => Promise<string[]>> = { price, forecast, variety, stage, harvest_date: harvestDate, field_view: fieldView };
+/** Pure. One line per product: the longest verified waiting period stored for it. Rows that name several products are left out,
+ * because their number belongs to one of them only. */
+export function waitingPeriods(rules: ReadonlyArray<any>): { product: string; days: number }[] {
+  const by = new Map<string, { product: string; days: number }>();
+  for (const r of rules) {
+    const product = String(r.active_ingredient ?? '').replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim();
+    const days = num(r.phi_days);
+    if (!product || days === null || days <= 0 || /[|/]|\bOR\b|\b(?:pre|post)-em/.test(product)) continue;
+    const key = product.toLowerCase().replace(/[^a-z0-9.+]/g, '');
+    const old = by.get(key);
+    if (!old) by.set(key, { product, days }); else if (days > old.days) old.days = days;
+  }
+  return [...by.values()].sort((a, b) => a.product.localeCompare(b.product));
+}
+async function waitingPeriod(q: FactQuery): Promise<string[]> {
+  const got = await rows(q.supabase.from('decision_rules').select('active_ingredient, phi_days').eq('is_active', true).eq('is_farmer_servable', true)
+    .eq('phi_status', 'PHI_REQUIRED_VERIFIED').in('crop_code', [q.cropCode, q.cropCode.toUpperCase()]).gt('phi_days', 0).limit(300));
+  const list = waitingPeriods(got);
+  const label = 'the number of waiting days printed on its label for this crop';
+  if (list.length === 0) return [`No waiting period is stored for products on ${word(q.cropCode)}. After the last spray, wait for ${label}, and only then harvest.`];
+  return [`Days to wait from the last spray to harvest on ${word(q.cropCode)}:\n${list.map((x) => `- ${x.product}: ${x.days} days`).join('\n')}`,
+    `Find the product you sprayed. If you used more than one, wait for the longest. If your product is not on this list, wait for ${label}.`];
+}
+
+const READERS: Record<string, (q: FactQuery) => Promise<string[]>> = { price, forecast, variety, stage, harvest_date: harvestDate, field_view: fieldView, waiting_period: waitingPeriod };
 
 /** The facts set up for this question type. A reader that fails is logged and gives nothing. */
 export async function readQuestionFacts(intent: string, q: FactQuery): Promise<{ blocks: string[]; sources: string[]; asked: string[] }> {
