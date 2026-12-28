@@ -1,4 +1,5 @@
 // CHANGE LOG (newest first)
+// 2026-12-29 UTC — The pest limit of the land's state is used for the count question, a typed number and the card (pest_limit_by_region).
 // 2026-12-28 UTC (3) — THE APP ANSWERS ITSELF. Where no approved rule fits, decision/expert-answer.ts shows stored facts from
 //   the cause table, the stage notes and the library that the AI picked by number, without dose or product. No reply sends the farmer away.
 // 2026-12-28 UTC (2) — QUESTION LANE: a question that reports no problem is answered from approved rules and live tables
@@ -679,6 +680,7 @@ const CARD_PROTOCOL_SELECT_ALL = 'hypothesis_graph_v1_select_all';
 import { resolveHypothesesFromObservations } from '../decision/observation-hypothesis-resolver.ts';
 import { buildPlainTextReply, readConfigText } from '../decision/config-reply-text.ts';
 import { buildCountQuestion, countAnswerFor, COUNT_CODES, numberOnlyReply, openCountQuestionRule, readTypedCount } from '../decision/threshold-question.ts';
+import { landRegionForLimits } from '../decision/spray-gate.ts';
 import { expertBlocks } from '../decision/expert-answer.ts';
 import { answerQuestion, factsAreEnough, isQuestionIntent, questionMinFit, scheduleRuleDueNow } from '../decision/question-lane.ts';
 import { loadCauseName } from '../decision/confirmed-cause-reply.ts';
@@ -1215,7 +1217,7 @@ export class AIAgentOrchestrator {
 
   /** The cards of the open question, shown again as they were: same labels, same sign codes, nothing newly asked. */
   private async openCardsAgain(a: {
-    sessionState: any; language: string; farmerMessage: string; cropName?: string; sessionId: string; traceId: string;
+    sessionState: any; landId?: string | null; language: string; farmerMessage: string; cropName?: string; sessionId: string; traceId: string;
     startTime: number; lockedCropContext?: unknown;
   }): Promise<any> {
     const ss = a.sessionState ?? {};
@@ -1243,6 +1245,7 @@ export class AIAgentOrchestrator {
     const countHyp = String(cards[0]?.hypothesis_id ?? '');
     const countText = countRule ? (await buildCountQuestion({
       supabase: this.supabase, ruleId: countRule, hypothesisId: countHyp, causeName: await loadCauseName(this.supabase, countHyp, lang), language: lang, traceId: a.traceId,
+      region: await landRegionForLimits(this.supabase, a.landId),
     }).catch(() => null))?.text : null;
     const text = countText || await this.clarificationIntroWithAck(
       lang, a.farmerMessage, a.cropName,
@@ -2619,7 +2622,7 @@ export class AIAgentOrchestrator {
           const _codes = Object.values(COUNT_CODES) as string[];
           let _code = (((this as any).__embeddedConfirmedObs ?? []) as string[]).map((k) => String(k).toLowerCase()).find((k) => _codes.includes(k)) ?? null;
           const _typed = numberOnlyReply(safeFarmerMessage);
-          if (!_code && _typed !== null) _code = await readTypedCount(this.supabase, _askedRule, _typed);
+          if (!_code && _typed !== null) _code = await readTypedCount(this.supabase, _askedRule, _typed, await landRegionForLimits(this.supabase, options.landId));
           if (!_code && _typed === null) {
             const _m = matchFarmerResponseToOption(safeFarmerMessage, _ssC?.pendingClarificationOptions ?? []);
             const _k = _m.matched && _m.option_index != null
@@ -3964,6 +3967,7 @@ export class AIAgentOrchestrator {
             // limit: ask whether the limit is reached before deciding. After the answer the same path decides with it.
             const _countAns = (this as any).__countAnswer as { rule_id: string; code: string } | null;
             const _hasBlock = (ruleResult.matched_responses ?? []).some((r: any) => /BLOCK/.test(String(r?.action_type ?? '').toUpperCase()));
+            if (primaryDecisionObject?.rule_id) primaryDecisionObject.land_region = await landRegionForLimits(this.supabase, options.landId); // read by advisor-card.ts
             if (primaryDecisionObject?.rule_id && _pickDecision.outcome === 'ALLOW') {
               const _answer = countAnswerFor(primaryDecisionObject.rule_id, _countAns ? [_countAns.code] : [], _countAns?.rule_id ?? null);
               const _waiting = _answer === 'NOT_COUNTED';
@@ -3973,6 +3977,7 @@ export class AIAgentOrchestrator {
                 const _cq = await buildCountQuestion({
                   supabase: this.supabase, ruleId: primaryDecisionObject.rule_id, hypothesisId: String(_winHyp?.hypothesis_id ?? ''),
                   causeName: await loadCauseName(this.supabase, _winHyp?.hypothesis_id, _cLang), language: _cLang, traceId, waiting: _waiting,
+                  region: primaryDecisionObject.land_region,
                 });
                 if (_cq) {
                   // while the count is open: how to look for the pest and what helps without a pesticide
@@ -4321,7 +4326,7 @@ export class AIAgentOrchestrator {
           
           // 2026-12-27 — the same cards again, each with its real sign code, and the question sentence of the database.
           return await this.openCardsAgain({
-            sessionState: options.sessionState, language: options.language || 'mr', farmerMessage, cropName: landContext?.current_crop,
+            sessionState: options.sessionState, landId: options.landId, language: options.language || 'mr', farmerMessage, cropName: landContext?.current_crop,
             sessionId, traceId, startTime, lockedCropContext,
           });
         }
@@ -4502,7 +4507,7 @@ export class AIAgentOrchestrator {
             (_unclear || (_openIntent !== '' && _nowIntent === _openIntent))) {
           (this as any).__staleClarificationClearedThisTurn = false;
           return await this.openCardsAgain({
-            sessionState: (this as any).__openCardsSnapshot, language: options.language || 'mr', farmerMessage,
+            sessionState: (this as any).__openCardsSnapshot, landId: options.landId, language: options.language || 'mr', farmerMessage,
             cropName: landContext?.current_crop, sessionId, traceId, startTime, lockedCropContext,
           });
         }

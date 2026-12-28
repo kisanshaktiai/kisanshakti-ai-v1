@@ -1,5 +1,7 @@
 /**
  * CHANGE LOG (newest first)
+ * 2026-12-29 UTC — PEST LIMIT OF A STATE. `pest_limit_by_region` {region: {rule_id: limit}} replaces the rule's own limit on land in that
+ *   region, for the question, the typed number and the card alike. Without a known region the rule's own limit counts.
  * 2026-12-27 UTC — New. A pesticide is not shown as ready to use before its checks are done.
  *
  * Checks for one rule, all from the rule's own row:
@@ -84,8 +86,24 @@ export function hasDoseWords(text: unknown): boolean {
     || /\d\s*(?:g|gm|kg|ml|l|litres?|liters?)\s*(?:\/|per\b)/i.test(s);
 }
 
-/** The rows of these rules; empty map when the read fails (the caller then holds the product). */
-export async function loadRuleGateRows(supabase: any, ruleIds: ReadonlyArray<unknown>): Promise<Map<string, RuleGateRow>> {
+/** Pure. The rule's row with the limit that its state recommends, when one is stored. */
+export function withRegionLimit(row: RuleGateRow, region: string | null | undefined, limits: unknown): RuleGateRow {
+  const own = (limits as any)?.[String(region ?? '').trim().toUpperCase()]?.[String(row.rule_id).toUpperCase()];
+  return typeof own === 'string' && own.trim() ? { ...row, etl_threshold: own.trim(), etl_value_min: null, etl_value_max: null } : row;
+}
+
+/** The region of a land ("IN-MH"); null when unknown. Read only when a state limit is stored at all. */
+export async function landRegionForLimits(supabase: any, landId: unknown): Promise<string | null> {
+  if (!landId || !supabase || !getConfigRaw<unknown>('pest_limit_by_region', null)) return null;
+  try {
+    const { data, error } = await supabase.from('v_land_region').select('region_code').eq('land_id', String(landId)).maybeSingle();
+    if (error) throw new Error(error.message);
+    return String(data?.region_code ?? '').trim() || null;
+  } catch (e) { console.error(`[SPRAY_GATE] land region lookup failed err=${(e as Error).message}`); return null; }
+}
+
+/** The rows of these rules; empty map when the read fails (the caller then holds the product). `region` puts the state's own limit in. */
+export async function loadRuleGateRows(supabase: any, ruleIds: ReadonlyArray<unknown>, region?: string | null): Promise<Map<string, RuleGateRow>> {
   const out = new Map<string, RuleGateRow>();
   const ids = Array.from(new Set((ruleIds ?? []).map((x) => String(x ?? '').trim()).filter(Boolean)));
   if (!supabase || ids.length === 0) return out;
@@ -94,7 +112,7 @@ export async function loadRuleGateRows(supabase: any, ruleIds: ReadonlyArray<unk
       .select('rule_id, category, action_text, active_ingredient, input_class, etl_applicable, etl_threshold, etl_value_min, etl_value_max, etl_unit_type, etl_unit')
       .in('rule_id', Array.from(new Set(ids.flatMap((i) => [i, i.toUpperCase()]))));
     if (error) throw new Error(error.message);
-    for (const r of (Array.isArray(data) ? data : [])) out.set(String((r as any).rule_id).toUpperCase(), r as RuleGateRow);
+    for (const r of (Array.isArray(data) ? data : [])) out.set(String((r as any).rule_id).toUpperCase(), withRegionLimit(r as RuleGateRow, region, getConfigRaw<unknown>('pest_limit_by_region', null)));
   } catch (e) {
     console.error(`[SPRAY_GATE] rule rows lookup failed err=${(e as Error).message}`);
   }

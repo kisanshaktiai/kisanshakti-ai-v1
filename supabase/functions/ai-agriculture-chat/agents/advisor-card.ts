@@ -285,7 +285,8 @@ export async function buildAdvisorCard(opts: {
     const sGate = readSprayGate();
     if (sGate.enabled) {
       const rows = await loadRuleGateRows(opts.supabase, [
-        f.rule_id, ...f.extras.map((e) => e.rule_id), ...(opts.decision?.matched_responses ?? []).map((r: any) => r?.rule_id)]);
+        f.rule_id, ...f.extras.map((e) => e.rule_id), ...(opts.decision?.matched_responses ?? []).map((r: any) => r?.rule_id)],
+        opts.decision?.primary_decision?.land_region ?? opts.landContext?.region_code ?? null);
       const row = (id: unknown) => rows.get(String(id ?? '').toUpperCase()) ?? null;
       const blockRule = (opts.decision?.matched_responses ?? []).find((r: any) =>
         /BLOCK/.test(String(r?.action_type ?? '').toUpperCase()) && String(r?.rule_id ?? '') !== String(f.rule_id ?? ''));

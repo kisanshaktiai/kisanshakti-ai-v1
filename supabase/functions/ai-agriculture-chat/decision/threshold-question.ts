@@ -68,8 +68,8 @@ export function numberOnlyReply(message: string): number | null {
 }
 
 /** A typed count against the rule's limit; null when the limit is not one number. */
-export async function readTypedCount(supabase: any, ruleId: string, count: number): Promise<string | null> {
-  const row = (await loadRuleGateRows(supabase, [ruleId])).get(ruleId.toUpperCase());
+export async function readTypedCount(supabase: any, ruleId: string, count: number, region?: string | null): Promise<string | null> {
+  const row = (await loadRuleGateRows(supabase, [ruleId], region)).get(ruleId.toUpperCase());
   const own = String(row?.etl_threshold ?? '').trim();
   const limit = /^[\d.]+$/.test(own) ? Number(own) : (!own && row?.etl_value_min != null ? Number(row.etl_value_min) : NaN);
   if (!Number.isFinite(limit)) return null;
@@ -81,9 +81,11 @@ export async function buildCountQuestion(a: {
   supabase: any; ruleId: string; hypothesisId: string; causeName: string; language: string; traceId: string;
   /** the farmer has said he has not counted yet: how to count, and the two answers stay open */
   waiting?: boolean;
+  /** the land's region, for a state's own limit */
+  region?: string | null;
 }): Promise<{ text: string; options: any[] } | null> {
   const gate = readSprayGate();
-  const row = (await loadRuleGateRows(a.supabase, [a.ruleId])).get(a.ruleId.toUpperCase());
+  const row = (await loadRuleGateRows(a.supabase, [a.ruleId], a.region)).get(a.ruleId.toUpperCase());
   if (sprayHoldReason(row, gate) !== 'THRESHOLD_NOT_CHECKED') return null;
   const limit = thresholdInLanguage(row, a.language, { reviewedOnly: true });
   const q = readConfigText(a.waiting ? 'spray_threshold_text' : 'threshold_question', a.language, a.traceId);

@@ -140,4 +140,4 @@ Most of the data was already there. The chat could not reach it.
 
 **Not checked by an agronomist.** All 21 new rules have `expert_approved = false`. Six carry fertiliser doses.
 
-**To decide:** Krishi Darshani 2026 (page 36) gives 5% affected tillers or one egg mass per square metre as the rice stem borer limit. The all-India rules were set to 10% on 28 December.
+**Rice stem borer limit (owner, 29 December):** 5% dead hearts or one egg mass per square metre in Maharashtra (Krishi Darshani 2026, page 36), 10% in all other states. The setting `pest_limit_by_region` holds a state's own limit (file 7, `20261229106000_brain_7_rice_borer_limit_maharashtra.sql`). The question, a typed number and the card use the same limit. When the region of a land is not known, the 10% limit counts. Tested on one rice field as Maharashtra and as another state: every question showed 5 and 10.
