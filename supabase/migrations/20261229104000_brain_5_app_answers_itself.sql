@@ -43,6 +43,7 @@ WHERE public.system_config.config_value::text ~* 'officer|agriculture assistant|
 UPDATE public.system_config SET config_value = jsonb_set(config_value, '{warning}', '"Waiting period before harvest: not published for this product on this crop. Read the product label before you buy, and do not spray close to harvest."'::jsonb), updated_at = now()
 WHERE config_key = 'phi_warning_gate' AND config_value ->> 'warning' ~* 'officer';
 
+-- READ THIS LIST AS: rule, OLD words that are searched and REMOVED, NEW words. The farmer never sees the old words after the run.
 UPDATE public.decision_rules d SET action_text = replace(d.action_text, v.old_words, v.new_words)
 FROM (VALUES
   ('GROUNDNUT_DIS_HEXACONAZOLE_FORMULATION_WARNING_001', 'ask your extension officer to confirm the product''s own label first.', 'first read on the product''s own label that groundnut is listed.'),

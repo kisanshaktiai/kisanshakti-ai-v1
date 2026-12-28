@@ -130,6 +130,7 @@ JOIN public.decision_rules d ON d.rule_id = e.rule_id
 WHERE NOT EXISTS (SELECT 1 FROM public.rule_source_evidence x WHERE x.rule_id = e.rule_id AND x.source_id = k.id);
 
 -- 3 old facts
+-- READ EACH LINE BELOW AS: replace(text, OLD words that are searched and REMOVED, NEW words). The farmer never sees the old words after the run.
 UPDATE public.decision_rules SET action_text = replace(action_text, 'AGRONOMIST ESCALATION mandatory before other treatments.', 'Give no treatment before the cause is known. Send a clear photo in this chat.')
 WHERE rule_id = 'CHILI_STRESS_NDVI_COLLAPSE_001' AND position('AGRONOMIST ESCALATION mandatory before other treatments.' IN action_text) > 0;
 
