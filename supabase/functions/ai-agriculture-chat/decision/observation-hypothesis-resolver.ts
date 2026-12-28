@@ -42,6 +42,8 @@ export interface ObservationHypothesisResolution {
   /** 2026-12-26 — matched signs whose graph row is marked as identifying the cause alone. */
   decisive_matches?: string[];
   eliminated_reason?: string | null;
+  /** 2026-12-28 — why the cause may not be confirmed on this turn (hypothesis-graph-evaluator.ts) */
+  confirm_blocked?: string | null;
 }
 
 export type ObservationEdgeResult = 'MATCHED' | 'PARTIAL_MATCH_ONLY' | 'NO_MATCH';
@@ -88,6 +90,7 @@ const toResolution = (c: any): ObservationHypothesisResolution => ({
   candidate_treatment_rule_ids: Array.isArray(c.candidate_treatment_rule_ids) ? c.candidate_treatment_rule_ids : [],
   decisive_matches: Array.isArray(c.decisive_matches) ? c.decisive_matches : [],
   eliminated_reason: c.eliminated_reason ?? null,
+  confirm_blocked: c.confirm_blocked ?? null,
 });
 
 export async function resolveHypothesesFromObservations(

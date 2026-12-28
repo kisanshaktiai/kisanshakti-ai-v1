@@ -1,4 +1,7 @@
 // CHANGE LOG (newest first)
+// 2026-12-28 UTC — (1) The field's sowing method reaches the rule engine on every path; rules written for one method were
+//   dropped. (2) A chosen rule of any kind is served; `rules_matched` counted only two kinds. (3) PEST COUNT: a clear
+//   cause whose treatment has a limit is followed by one question, and the answer decides (decision/threshold-question.ts).
 // 2026-12-27 UTC — STEP 0 SAFETY FIXES (docs/decision-brain/audit-v2/PLAN.md). (1) Poisoning check before every other step. (2) Land without a running
 //   crop: an honest reply that asks for crop and sowing date. (3) A message typed while cards are open is read by the AI, never
 //   matched to a card by words. (4) A confirmed cause gets only its own rules; when none fits today the farmer is told so.
@@ -671,6 +674,8 @@ import { buildHypothesisClarificationOptions, loadSignLabels as _loadSignLabels,
 const CARD_PROTOCOL_SELECT_ALL = 'hypothesis_graph_v1_select_all';
 import { resolveHypothesesFromObservations } from '../decision/observation-hypothesis-resolver.ts';
 import { buildPlainTextReply, readConfigText } from '../decision/config-reply-text.ts';
+import { buildCountQuestion, countAnswerFor, COUNT_CODES, numberOnlyReply, openCountQuestionRule, readTypedCount } from '../decision/threshold-question.ts';
+import { loadCauseName } from '../decision/confirmed-cause-reply.ts';
 import { matchEmergency, readEmergencyGate } from '../decision/emergency-gate.ts';
 import { isDiagnosisRule } from '../utils/farmer-text-filter.ts';
 import { canonicalObsCode, canonicalIntentCode, canonicalCropCode, canonicalSymbolCode } from '../utils/canonical-code.ts';
@@ -1161,6 +1166,15 @@ export class AIAgentOrchestrator {
       console.warn(`[NO_CAUSE_FOUND] non-fatal: ${e instanceof Error ? e.message : String(e)}`);
       return null;
     }
+  }
+
+  /** The sowing / planting method of the land's running crop, from the first source that knows it; null = not known. */
+  private landCultivationMethod(landContext: any): string | null {
+    return (this as any)._aslPreloaded?.crop?.cultivation_method
+      ?? (this as any)._sessionSSOT?.cultivation_method
+      ?? landContext?.biological_state?.cultivation_method
+      ?? landContext?.cultivation_method
+      ?? null;
   }
 
   /** The signs the farmer states, may mean or denies in this message (agents/stated-sign-grounder.ts). Null when it failed. */
@@ -1836,6 +1850,7 @@ export class AIAgentOrchestrator {
     (this as any).__typedReplySigns = null;
     (this as any).__typedReplyToOpenCards = null;
     (this as any).__openCardsSnapshot = null;
+    (this as any).__countAnswer = null; // 2026-12-28 — answer to the pest-count question (decision/threshold-question.ts)
     // The "cards cleared" mark belongs to one turn; it was never taken back, so it leaked into every later turn. The
     // inner call that answers on stated signs keeps it, because index.ts reads it after the turn.
     if ((options as any).__evidenceReentry !== true) (this as any).__staleClarificationClearedThisTurn = false;
@@ -2575,6 +2590,32 @@ export class AIAgentOrchestrator {
       let pendingOptionsCount = options.sessionState?.pendingClarificationOptions?.length || 0;
       const clarificationTurnCount = options.sessionState?.turnCount || 0;
       
+      // 2026-12-28 — ANSWER TO THE COUNT QUESTION. A tapped card or a typed number says whether the pest limit is reached.
+      // It is not a crop sign: the turn is judged again on the signs the farmer gave before, plus this answer.
+      {
+        const _ssC: any = options.sessionState ?? null;
+        const _askedRule = openCountQuestionRule(_ssC?.pendingClarificationOptionsStructured);
+        if (_askedRule && pendingOptionsCount > 0) {
+          const _codes = Object.values(COUNT_CODES) as string[];
+          let _code = (((this as any).__embeddedConfirmedObs ?? []) as string[]).map((k) => String(k).toLowerCase()).find((k) => _codes.includes(k)) ?? null;
+          const _typed = numberOnlyReply(safeFarmerMessage);
+          if (!_code && _typed !== null) _code = await readTypedCount(this.supabase, _askedRule, _typed);
+          if (!_code && _typed === null) {
+            const _m = matchFarmerResponseToOption(safeFarmerMessage, _ssC?.pendingClarificationOptions ?? []);
+            const _k = _m.matched && _m.option_index != null
+              ? String(_ssC.pendingClarificationOptionsStructured?.[_m.option_index]?.observation_key ?? '').toLowerCase() : '';
+            if (_codes.includes(_k)) _code = _k;
+          }
+          const _given = Array.from(new Set(((_ssC?.confirmedObservationKeys ?? []) as unknown[]).map((k) => canonicalObsCode(String(k ?? '').trim()))
+            .filter((k) => k && k !== 'photo_upload' && k !== 'none_of_these')));
+          if (_code && _given.length > 0) {
+            (this as any).__countAnswer = { rule_id: _askedRule, code: _code };
+            (this as any).__embeddedConfirmedObs = _given;
+            console.log(`[COUNT_ANSWER] trace=${traceId} rule=${_askedRule} answer=${_code} typed=${_typed ?? 'no'} judged_on=[${_given.join(',')}]`);
+          }
+        }
+      }
+
       // PHASE 1.2: NEW QUERY DETECTOR (FAIL-OPEN TO NLU)
       if (pendingOptionsCount > 0) {
         const pendingOptions = options.sessionState?.pendingClarificationOptions || [];
@@ -2673,6 +2714,9 @@ export class AIAgentOrchestrator {
         
         // PATCH 2: NULL-SAFE option matching
         let matchResult = matchFarmerResponseToOption(safeFarmerMessage, pendingOptions);
+        if ((this as any).__countAnswer && pendingOptions[0]) {
+          matchResult = { ...matchResult, matched: true, matched_option: pendingOptions[0], option_index: 0, match_confidence: 1 };
+        }
         
         // FIX 1 (2026-08-29) — MULTI-OBSERVATION COLLAPSE. FIX A (above) already
         // harvested EVERY `[obs_keys:…]` marker with matchAll() into
@@ -3144,6 +3188,7 @@ export class AIAgentOrchestrator {
               confidence: Number(h.confidence_score) || 0,
               matched_signs: Array.isArray(h.matched_conditions) ? h.matched_conditions.length : 0,
               decisive_signs: Array.isArray((h as any).decisive_matches) ? (h as any).decisive_matches.length : 0,
+              confirm_blocked: (h as any).confirm_blocked ?? null,
             })),
             _pickPolicy,
           );
@@ -3557,6 +3602,9 @@ export class AIAgentOrchestrator {
             winning_hypothesis_treatment_rule_ids: _winningHypothesisConfirmed &&
               Array.isArray((optionGraphResolution.hypotheses[0] as any)?.candidate_treatment_rule_ids)
               ? [...(optionGraphResolution.hypotheses[0] as any).candidate_treatment_rule_ids] : [],
+            // 2026-12-28 — the field's sowing method. It was not passed here, so every rule written for one method
+            // (for example direct seeded) was dropped on the card path although the method is known.
+            cultivation_method: this.landCultivationMethod(landContextForOptionSelection ?? landContext),
             // the stage came from the land / locked context, not from the 'VEGETATIVE' default above
             stage_is_authoritative: hasAuthorativeStage,
           };
@@ -3702,8 +3750,9 @@ export class AIAgentOrchestrator {
           const _farmerRules = (ruleResult.matched_responses ?? []).filter((r: any) => r?.rule_id && r?.action_type &&
             !isDiagnosisRule({ rule_id: r.rule_id, category: r.category ?? r.rule_category }));
           const _onlyBrainRules = !ruleResult.primary_decision?.rule_id && _farmerRules.length === 0;
-          // If we got rule matches, return them for LLM formatting
-          if (!_onlyBrainRules && ruleResult.rules_matched > 0 && (ruleResult.diagnoses.length > 0 || ruleResult.prescriptions.length > 0 || hasMatchedResponses)) {
+          // 2026-12-28 — a chosen rule counts by itself. `rules_matched` counts only diagnoses and prescriptions, so a winning
+          // rule of another kind (monitor, manage, correct the soil) was thrown away here and the farmer read "no advice".
+          if (!_onlyBrainRules && (!!ruleResult.primary_decision?.rule_id || ruleResult.diagnoses.length > 0 || ruleResult.prescriptions.length > 0 || hasMatchedResponses)) {
             // FIX: Build dataAudit for OPTION_SELECTED path to preserve land context
             const dataAuditForOption = this.buildDataAudit(landContextForOptionSelection, null);
             
@@ -3891,6 +3940,45 @@ export class AIAgentOrchestrator {
               console.error(`   🚨 OPTION_SELECTED: Failed to build primary_decision - no eligible source found`);
             }
             
+            // 2026-12-28 — THE ONE MISSING FACT IS THE COUNT. The cause is clear and its treatment is a pesticide with a
+            // limit: ask whether the limit is reached before deciding. After the answer the same path decides with it.
+            const _countAns = (this as any).__countAnswer as { rule_id: string; code: string } | null;
+            const _hasBlock = (ruleResult.matched_responses ?? []).some((r: any) => /BLOCK/.test(String(r?.action_type ?? '').toUpperCase()));
+            if (primaryDecisionObject?.rule_id && _pickDecision.outcome === 'ALLOW') {
+              const _answer = countAnswerFor(primaryDecisionObject.rule_id, _countAns ? [_countAns.code] : [], _countAns?.rule_id ?? null);
+              if (_answer) {
+                primaryDecisionObject.count_answer = _answer;
+              } else if (!_hasBlock) {
+                const _cLang = String(options.language || 'en').toLowerCase().split('-')[0];
+                const _cq = await buildCountQuestion({
+                  supabase: this.supabase, ruleId: primaryDecisionObject.rule_id, hypothesisId: String(_winHyp?.hypothesis_id ?? ''),
+                  causeName: await loadCauseName(this.supabase, _winHyp?.hypothesis_id, _cLang), language: _cLang, traceId,
+                });
+                if (_cq) {
+                  return {
+                    type: 'CLARIFICATION_QUESTION', session_id: sessionId,
+                    question: {
+                      question_id: `count_${Date.now()}`, text_en: _cq.text, [`text_${_cLang}`]: _cq.text,
+                      options: _cq.options, scope: 'GRAPH_KNOWLEDGE_GAP', source: 'hypothesis_graph',
+                    },
+                    communication: { options: _cq.options },
+                    dataAudit: this.buildDataAudit(landContextForOptionSelection, null),
+                    metadata: {
+                      orchestrator_type: 'CLARIFICATION_QUESTION', observation_source: 'hypothesis_graph', graph_reason: 'PEST_COUNT_NEEDED',
+                      real_observations: optionEvidence.real_codes, confidence: _answerConfidence, trace_id: traceId,
+                      agents_used: [...agentsUsed, 'COUNT_QUESTION'], selectionType: 'SINGLE_CHOICE', processing_time_ms: Date.now() - startTime,
+                      count_question: true, // read by index.ts: not a round of sign cards
+                      lockedCropContext: finalLockedCropContext,
+                      session_state_update: {
+                        decision_state: 'awaiting_clarification', pending_options: _cq.options.length, pending_action: false,
+                        session_ssot: (this as any)._sessionSSOT ?? null,
+                      },
+                    },
+                  } as any;
+                }
+              }
+            }
+
             // CRITICAL FIX: SESSION STATE TRANSITION - Decision state MUST be updated
             const sessionStateUpdate = {
               decision_state: 'decision_in_progress',  // NOT 'awaiting_clarification'
@@ -6000,6 +6088,7 @@ export class AIAgentOrchestrator {
                 confidence: Number(h.confidence_score) || 0,
                 matched_signs: Array.isArray(h.matched_conditions) ? h.matched_conditions.length : 0,
                 decisive_signs: Array.isArray((h as any).decisive_matches) ? (h as any).decisive_matches.length : 0,
+                confirm_blocked: (h as any).confirm_blocked ?? null,
               })),
               _policy,
             );
@@ -9650,6 +9739,7 @@ export class AIAgentOrchestrator {
           // 2026-09-03 — DECISION COHERENCE inputs (winning hypothesis edge set)
           winning_hypothesis_id: (this as any).__winningHypothesisId ?? null,
           winning_hypothesis_rule_ids: (this as any).__winningHypothesisRuleIds ?? [],
+          cultivation_method: this.landCultivationMethod(landContext), // 2026-12-28 — same as on the card path
         };
         
         // PRODUCTION FIX: Pass PrescriptionGate override signal to confidence gate

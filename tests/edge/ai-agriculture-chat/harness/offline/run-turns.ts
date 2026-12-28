@@ -57,7 +57,11 @@ for (const c of cases) {
     await new Promise((r) => setTimeout(r, 30));
     const options = json?.metadata?.options ?? json?.clarification_options ?? json?.options ?? json?.metadata?.clarification_options ?? json?.clarification?.options ?? [];
     turns.push({ text, status: res.status, ms: Math.round(performance.now() - t0), options, reply: json, log: lines.slice(mark), llm: be.log.llm.slice(llm0).map((x) => ({ task: x.task, in_chars: x.system.length + x.user.length, failed: x.answer === null, user: x.user.slice(0, 3000) })), writes: be.log.writes.slice(w0) });
-    if (c.oracle && plan.length < (c.max_turns ?? 5) && json?.metadata?.type === 'clarification' && i === plan.length - 1) {
+    // the pest-count question: the farmer answers with the case's `count` (reached unless the case says below or not_done)
+    const countKey = `context_count_${c.count ?? 'reached'}`;
+    if (c.oracle && json?.metadata?.type === 'clarification' && i === plan.length - 1 && options.some((o: any) => o.observation_key === countKey)) {
+      plan.push({ pick_key: countKey, intent: t.intent });
+    } else if (c.oracle && plan.length < (c.max_turns ?? 5) && json?.metadata?.type === 'clarification' && i === plan.length - 1) {
       const hit = options.find((o: any) => c.oracle.includes(String(o.observation_key).toLowerCase()) && !told.has(String(o.observation_key).toLowerCase()));
       const next = hit ?? options.find((o: any) => /none/.test(String(o.observation_key)));
       if (next) { told.add(String(next.observation_key).toLowerCase()); plan.push({ pick_key: next.observation_key, intent: t.intent }); }

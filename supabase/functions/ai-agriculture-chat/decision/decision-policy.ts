@@ -1,4 +1,5 @@
 // CHANGE LOG (newest first)
+// 2026-12-28 UTC — A cause with evidence against it is never confirmed (confirm_blocked).
 // 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/decision__decision-policy.md
 import { getConfigJson } from '../utils/db-ssot/system-config-cache.ts';
 
@@ -66,6 +67,8 @@ export interface DecisionCandidate {
   readonly matched_signs: number;
   /** How many of those matched signs the graph marks as identifying this cause alone (absent = none). */
   readonly decisive_signs?: number;
+  /** 2026-12-28 — set when something speaks against confirming this cause today (counter-evidence, stage). */
+  readonly confirm_blocked?: string | null;
 }
 
 export type DecisionOutcome = 'ALLOW' | 'ASK';
@@ -77,7 +80,8 @@ export interface BrainDecision {
     | 'NO_SURVIVING_CAUSE'
     | 'TOP_CAUSE_BELOW_CONFIDENCE'
     | 'SECOND_CAUSE_TOO_CLOSE'
-    | 'TOO_FEW_MATCHED_SIGNS';
+    | 'TOO_FEW_MATCHED_SIGNS'
+    | 'EVIDENCE_AGAINST_TOP_CAUSE';
   readonly top_hypothesis_id: string | null;
   readonly top_confidence: number;
   readonly lead: number | null;
@@ -102,6 +106,7 @@ export function decideOutcome(candidates: ReadonlyArray<DecisionCandidate>, poli
   const lead = sorted.length > 1 ? topConfidence - num(sorted[1].confidence, 0) : null;
   const meets = topConfidence >= policy.allow_min_confidence;
   const base = { top_hypothesis_id: top.hypothesis_id, top_confidence: topConfidence, lead, top_meets_confidence: meets };
+  if (top.confirm_blocked) return { outcome: 'ASK', reason: 'EVIDENCE_AGAINST_TOP_CAUSE', ...base, top_meets_confidence: false };
   if (!meets) return { outcome: 'ASK', reason: 'TOP_CAUSE_BELOW_CONFIDENCE', ...base };
   const enoughSigns = num(top.matched_signs, 0) >= policy.allow_min_matched_signs ||
     (policy.allow_on_decisive_sign === true && num(top.decisive_signs, 0) >= 1);

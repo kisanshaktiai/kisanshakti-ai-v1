@@ -1,5 +1,9 @@
 /**
  * CHANGE LOG (audit trail — newest first, keep entries short)
+ * 2026-12-28 UTC — (1) COUNTER-EVIDENCE: rows of hypothesis_contradictions lower a cause and it cannot be confirmed
+ *   (counter-evidence.ts). (2) A CAUSE IS NOT DELETED BECAUSE ITS RULE IS FOR ANOTHER STAGE. When its rules do not fit
+ *   today it stays when no other cause is left, or when it explains more of the farmer's signs than every other cause.
+ *   Unless its own stage or age row fits today, it is lowered (hypothesis_score_weights.rule_scope) and not confirmed.
  * 2026-12-27 UTC (3) — WEATHER rows with window "since_sowing" (land-environment.ts): the land read covers the crop's
  *   life so far and the crop age is passed to the check.
  * 2026-12-27 UTC (2) — (a) STAGE rows: a cause with more than one STAGE row was judged by the first failing row,
@@ -30,6 +34,7 @@ import {
   withLandRegion,
   type HypothesisEnvironmentResult,
  environmentHistoryDays } from './land-environment.ts';
+import { counterHits, loadCounterRows } from './counter-evidence.ts';
 import { getConfigJson, getConfigNumber } from '../utils/db-ssot/system-config-cache.ts';
 
 export interface GraphHypothesisInput {
@@ -259,6 +264,8 @@ export interface GraphHypothesisCandidate {
   selected_rule_id: null;        // populated later by rule evaluator
   eliminated: boolean;
   eliminated_reason?: HypothesisEliminationReason | string;
+  /** 2026-12-28 — why this cause may be named as likely but not as confirmed on this turn; null = no objection. */
+  confirm_blocked?: 'COUNTER_EVIDENCE' | 'NOT_KNOWN_FOR_THIS_STAGE' | null;
   /** 2026-12-16 — land weather / soil checks (structured rows only); null when the cause has none. */
   environment?: HypothesisEnvironmentResult | null;
 }
@@ -441,6 +448,15 @@ async function evaluateHypothesisGraphUncached(
   const requiredDasGate = Number(getConfigNumber('hypothesis_required_das_gate', 0)) >= 1;
   // 2026-12-27 — weight of the farmer's "not there" answers; 0 (no row value) keeps the earlier score.
   const scoreWeightDenied = _weightOf('denied', 0);
+  // 2026-12-28 — evidence against a cause, and a cause whose rules are all for another stage (see change log).
+  const scoreWeightCounter = _weightOf('counter_evidence', 0.3);
+  const scoreWeightRuleScope = _weightOf('rule_scope', 0.25);
+  const counterRows = await loadCounterRows(input.supabase, anchorHypIds);
+  const counterCanonical = await buildCanonicalCodeMap(
+    input.supabase, Array.from(counterRows.values()).flat().filter((r) => r.contradiction_type === 'OBSERVATION').map((r) => String(r.contradiction_value ?? '')),
+  );
+  /** Causes whose own STAGE or DAS_RANGE row fits today. */
+  const _ownStageFits = new Set<string>();
   // 2026-12-27 — guard on the is_discriminator marking (see change log). No row: marking used as stored.
   const _decisiveGuardRow = getConfigJson<Record<string, unknown>>('decisive_sign_guard', {});
   const guardSharedSign = (_decisiveGuardRow as any)?.shared_sign_not_decisive === true;
@@ -755,6 +771,18 @@ async function evaluateHypothesisGraphUncached(
       }
       if (deniedWeight > 0) confidence -= scoreWeightDenied * (deniedWeight / buckets.positive_weight_total);
     }
+    const _against = counterHits(counterRows.get(String(hid)) ?? [], {
+      observedKeys: observed.keys, ownSignKeys: new Set(buckets.positive_weight_by_key.keys()),
+      keyOf: (code) => normalizeObservationCode(canonicalizeWithMap(code, counterCanonical))?.matchKey ?? null,
+      stage: input.growth_stage, crop: input.crop_code ?? input.crop_group ?? null,
+    });
+    if (_against.length > 0) {
+      confidence -= scoreWeightCounter;
+      warnings.push(`COUNTER_EVIDENCE(${_against.map((h) => `${h.type}:${h.value}`).join(',')})`);
+      console.log(`[COUNTER_EVIDENCE] trace=${trace} cause=${hid} against=[${_against.map((h) => `${h.type}:${h.value}`).join(',')}] lowered_by=${scoreWeightCounter}`);
+    }
+    if ((hasStageCondition(conds) && stagePass.pass && stagePass.reason !== 'STAGE_UNKNOWN') ||
+        (hasDasCondition(conds) && dasPass.pass && dasPass.reason !== 'DAS_UNKNOWN')) _ownStageFits.add(String(hid));
     confidence = Math.max(0, Math.min(1, confidence));
     _signKeysByCause.set(String(hid), new Set(buckets.positive_weight_by_key.keys()));
     if (
@@ -792,6 +820,7 @@ async function evaluateHypothesisGraphUncached(
       candidate_rule_link_priority: ruleLinkOrder === 1 ? (ruleEdges.priority.get(hid) ?? {}) : {},
       candidate_treatment_rule_ids: ruleEdges.treatment.get(hid) ?? [],
       selected_rule_id: null,
+      confirm_blocked: _against.length > 0 ? 'COUNTER_EVIDENCE' : null,
       eliminated: false,
       environment: envResult,
     };
@@ -871,11 +900,26 @@ async function evaluateHypothesisGraphUncached(
         }
         return true;
       };
+      // 2026-12-28 — see change log (2): most signs explained by a cause that has a rule for today.
+      const ruleFits = (c: GraphHypothesisCandidate): boolean => {
+        const rids = (c.candidate_rule_ids ?? []).map(String);
+        return rids.length === 0 || rids.some(admits);
+      };
+      const signsOfFitting = candidates.filter(ruleFits).reduce((m, c) => Math.max(m, c.positive_matches.length), 0);
       for (let i = candidates.length - 1; i >= 0; i--) {
         const c = candidates[i];
         const rids = (c.candidate_rule_ids ?? []).map(String);
-        if (rids.length === 0) continue;
-        if (rids.some(admits)) continue;
+        if (ruleFits(c)) continue;
+        if (c.positive_matches.length > signsOfFitting) {
+          if (!_ownStageFits.has(String(c.hypothesis_id))) {
+            c.confidence = Math.max(0, c.confidence - scoreWeightRuleScope);
+            c.confirm_blocked = c.confirm_blocked ?? 'NOT_KNOWN_FOR_THIS_STAGE';
+          }
+          c.warnings.push('NO_RULE_FOR_THIS_STAGE');
+          console.log(`[HYP_RULE_STAGE_INCOHERENT] trace=${trace} hypothesis=${c.hypothesis_id} stage=${curStage} das=${curDas} ` +
+            `action=kept own_stage_fits=${_ownStageFits.has(String(c.hypothesis_id))} confirm_blocked=${c.confirm_blocked ?? 'no'}`);
+          continue;
+        }
         console.warn(
           `[HYP_RULE_STAGE_INCOHERENT] trace=${trace} hypothesis=${c.hypothesis_id} ` +
             `stage=${curStage} das=${curDas} rules=[${rids.slice(0, 5).join(',')}] ` +

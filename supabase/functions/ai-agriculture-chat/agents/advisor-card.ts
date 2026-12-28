@@ -1,4 +1,6 @@
 // CHANGE LOG (newest first)
+// 2026-12-28 UTC — The farmer's count answer releases or withholds the product; a held card keeps the care steps that
+//   name no pesticide, and the limit is shown in the farmer's language.
 // 2026-12-27 UTC — STEP 0 SAFETY FIXES (docs/decision-brain/audit-v2/PLAN.md). Unclear cause: no product, dose, fertiliser, organic option or note of
 //   another rule is shown. Clear cause: a pesticide waits while its threshold is not checked or a block rule applies. A held
 //   card takes the name of the cause from hypothesis_master, because rule texts often name the product. A denied sign is not
@@ -16,7 +18,9 @@
 import { explainDecision, type FactFrame, type Fact } from './explainer.ts';
 import { readPhiWarningGate } from '../data/rule-repository.ts';
 import { getConfigRaw } from '../utils/db-ssot/system-config-cache.ts';
-import { hasDoseWords, loadRuleGateRows, readSprayGate, sprayHoldReason, thresholdWords } from '../decision/spray-gate.ts';
+import { hasDoseWords, hasFormulation, isChemicalRow, loadRuleGateRows, readSprayGate, sprayHoldReason } from '../decision/spray-gate.ts';
+import { thresholdInLanguage } from '../decision/threshold-question.ts';
+import { isDiagnosisRule } from '../utils/farmer-text-filter.ts';
 import { loadCauseName } from '../decision/confirmed-cause-reply.ts';
 import { readConfigText } from '../decision/config-reply-text.ts';
 import { loadSignLabels } from '../decision/hypothesis-clarification-builder.ts';
@@ -278,23 +282,40 @@ export async function buildAdvisorCard(opts: {
     const isDoNot = f.kind === 'DO_NOT';
     const sGate = readSprayGate();
     if (sGate.enabled) {
-      const rows = await loadRuleGateRows(opts.supabase, [f.rule_id, ...f.extras.map((e) => e.rule_id)]);
+      const rows = await loadRuleGateRows(opts.supabase, [
+        f.rule_id, ...f.extras.map((e) => e.rule_id), ...(opts.decision?.matched_responses ?? []).map((r: any) => r?.rule_id)]);
       const row = (id: unknown) => rows.get(String(id ?? '').toUpperCase()) ?? null;
       const blockRule = (opts.decision?.matched_responses ?? []).find((r: any) =>
         /BLOCK/.test(String(r?.action_type ?? '').toUpperCase()) && String(r?.rule_id ?? '') !== String(f.rule_id ?? ''));
       const own = row(f.rule_id);
       // the row could not be read: the product is held, because nothing says its checks are done
-      const reason = isDoNot ? null : f.product && !own ? 'THRESHOLD_NOT_CHECKED' : sprayHoldReason(own, sGate, { blockRuleMatched: !!blockRule });
+      const held = isDoNot ? null : f.product && !own ? 'THRESHOLD_NOT_CHECKED' : sprayHoldReason(own, sGate, { blockRuleMatched: !!blockRule });
+      // 2026-12-28 — the farmer's answer to the count question for this rule (decision/threshold-question.ts)
+      const count = opts.decision?.primary_decision?.count_answer ?? null;
+      const reason = held === 'THRESHOLD_NOT_CHECKED' && count === 'REACHED' ? null : held;
+      if (held && !reason) console.log(`[SPRAY_RELEASED] trace=${opts.traceId ?? 'n/a'} rule_id=${f.rule_id ?? 'n/a'} count=reached`);
       // a note of another rule is shown only when that rule's own checks pass; beside a "do not" advice no pesticide note is shown
       f.extras = f.extras.filter((e) => !e.rule_id || (row(e.rule_id) !== null && sprayHoldReason(row(e.rule_id), sGate, { blockRuleMatched: isDoNot }) === null));
       if (reason) {
+        // what the farmer can do now without a pesticide: the notes that passed their own checks and the other rules of this
+        // turn that name no product
+        const heldIds = new Set<string>((opts.decision?.held_note_rule_ids ?? []).map((x: unknown) => String(x)));
+        const others = (opts.decision?.matched_responses ?? []).filter((r: any) => {
+          const id = String(r?.rule_id ?? '');
+          return id && id !== String(f.rule_id ?? '') && !heldIds.has(id) && !f.extras.some((e) => e.rule_id === id) && String(r?.action_text ?? '').trim() &&
+            !/BLOCK|AVOID/.test(String(r?.action_type ?? '').toUpperCase()) && row(id) !== null && !isChemicalRow(row(id), sGate) &&
+            !isDiagnosisRule({ rule_id: id, category: r.category ?? r.rule_category });
+        }).map((r: any) => ({ title: String(r.cause ?? ''), text: String(r.action_text), rule_id: String(r.rule_id) }));
+        const careNotes = reason === 'THRESHOLD_NOT_CHECKED'
+          ? [...f.extras, ...others].filter((e) => !hasFormulation(e.text) && !(count === 'BELOW' && hasDoseWords(e.text))).slice(0, 3) : [];
         await holdAll();
-        const limit = thresholdWords(own);
+        f.extras = careNotes;
+        const limit = thresholdInLanguage(own, lang);
         const raw = blockRule ? String(blockRule.action_text ?? '').trim() : '';
         // some "do not spray" rows also carry a product and a dose in the same text; that text is not shown
         const blockText = hasDoseWords(raw) ? '' : raw;
         const line = own?.etl_applicable === true || !own || !blockText
-          ? readConfigText(limit ? 'spray_threshold_text' : 'spray_threshold_unknown_text', lang, opts.traceId) : null;
+          ? readConfigText(limit && count === 'BELOW' ? 'threshold_below_text' : limit ? 'spray_threshold_text' : 'spray_threshold_unknown_text', lang, opts.traceId) : null;
         f.action_text = [line?.text.split('{threshold}').join(limit), blockText].filter(Boolean).join('\n')
           // the texts are not in the database yet: the "do not spray yet" line of the evidence gate is used
           || parseEvidenceCautionGate(getConfigRaw<unknown>('evidence_caution_gate', null)).withheld_action || null;

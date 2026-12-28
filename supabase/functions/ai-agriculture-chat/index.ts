@@ -1435,7 +1435,7 @@ serve(async (req) => {
 
       const _isClarif = (orchestratorResponse.type as string) === 'CLARIFICATION_QUESTION' ||
         (orchestratorResponse.type as string) === 'CLARIFICATION_NEEDED';
-      if ((orchestratorResponse.metadata as any)?.clarification_reminder === true) {
+      if ((orchestratorResponse.metadata as any)?.clarification_reminder === true || (orchestratorResponse.metadata as any)?.count_question === true) {
         // 2026-12-27 — the same cards shown again: no new round, and never turned into an escalation
       } else if (_isClarif) {
         const { getConfigNumber } = await import('./utils/db-ssot/system-config-cache.ts');
