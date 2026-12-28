@@ -99,7 +99,7 @@ The owner found that replies ended in "ask your agriculture officer". That was a
 |---|---|---|
 | 168 other questions: real answer | 126 | 168 (89 from rules and live tables, 79 with the expert answer) |
 | 38 crop problems without a ready treatment: practical steps given | not available | 38 |
-| Replies in these 206 that send the farmer away | 80 or more | 0 (one approved rule gives the soil laboratory address) |
+| Replies in these 206 that send the farmer away | about 70 (counted from the old reply texts, not a separate run) | 0 (one approved rule gives the soil laboratory address) |
 | Right cause and its rule (362 causes) | 340 | 340 |
 
 The answers in this test were written by a small AI model from the chat's real instructions, not by the live models. The agronomy in them was not checked by an agronomist.
