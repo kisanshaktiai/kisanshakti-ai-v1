@@ -1,6 +1,7 @@
 // 2026-10-06 10:05 UTC — rewrite instruction no longer uses officer persona.
 /**
  * CHANGE LOG (audit trail — newest first, keep entries short)
+ * 2026-12-28 UTC — A stored dose times the land area is no longer refused as an invented number.
  * 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/agents__llm-response-formatter.md
  */
 // PHASE 5: LLM RESPONSE FORMATTER - RENDER-ONLY MODE
@@ -749,7 +750,7 @@ export async function formatRecommendationsWithLLM(
   // Any measured number in the narration must exist in the rule data supplied to
   // the LLM. Invented dosages/percentages (the bio-insecticide incident) are a
   // safety defect → fall back to deterministic rendering of the raw fields.
-  const drift = detectNarrationNumericDrift(formattedResponse, `${userPrompt}\n${systemPrompt}`);
+  const drift = detectNarrationNumericDrift(formattedResponse, `${userPrompt}\n${systemPrompt}`, Number(input.land_context?.area_acres));
   if (drift.length > 0) {
     console.error(`🚫 [NARRATION_NUMERIC_DRIFT] trace=${input.trace_id || 'n/a'} invented values: ${drift.join(', ')}`);
     return buildTemplateFallback(input, startTime);
@@ -1104,7 +1105,7 @@ function validateLLMOutput(
  * the rule data given to the LLM. Only unit-bearing numbers are checked
  * (%, g, kg, ml, l, ppm) so day counts / area multiplications stay allowed.
  */
-function detectNarrationNumericDrift(narration: string, sourceData: string): string[] {
+function detectNarrationNumericDrift(narration: string, sourceData: string, areaAcres = NaN): string[] {
   if (!narration || !sourceData) return [];
   // Normalize Devanagari digits so transliterated numerals compare correctly.
   const deva = '०१२३४५६७८९';
@@ -1113,6 +1114,11 @@ function detectNarrationNumericDrift(narration: string, sourceData: string): str
   const out = norm(narration);
 
   const UNIT_NUMBER = /(\d+(?:\.\d+)?)\s*(%|ppm|ml|मिली|ली|लिटर|g|ग्रॅम|ग्राम|kg|किलो|l\b|लि)/gi;
+  // 2026-12-28 — the prompt asks for "dose per acre × land area", so a stored number times the area is not invented
+  // (43 kg on 1.02 acre = 43.86 kg was refused and the whole wording was thrown away).
+  const stored = [...new Set((src.match(/\d+(?:\.\d+)?/g) ?? []).map(Number))];
+  const isScaled = (n: number) => Number.isFinite(areaAcres) && areaAcres > 0 &&
+    stored.some((q) => [0, 1, 2].some((dp) => Math.abs(Number((q * areaAcres).toFixed(dp)) - n) < 1e-9));
   const violations: string[] = [];
   const seen = new Set<string>();
   let m: RegExpExecArray | null;
@@ -1123,7 +1129,7 @@ function detectNarrationNumericDrift(narration: string, sourceData: string): str
     // Number must appear somewhere in the supplied rule data (unit may differ
     // after transliteration, so the numeric token alone is the anchor).
     const anchored = new RegExp(`(^|[^\\d.])${value.replace('.', '\\.')}([^\\d]|$)`);
-    if (!anchored.test(src)) violations.push(m[0].trim());
+    if (!anchored.test(src) && !isScaled(Number(value))) violations.push(m[0].trim());
   }
   return violations;
 }

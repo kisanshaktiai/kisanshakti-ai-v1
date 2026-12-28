@@ -1,6 +1,6 @@
 # Plan after your approval
 
-27 December 2026. **Step 0 is written and tested on the branch. It is not deployed.** Steps 1 to 6 have not started. Each step ends with proof you can check.
+27 December 2026. **Step 0 is written and tested on the branch. It is not deployed.** On 28 December you asked for the brain itself to be repaired in the present code: see `BRAIN_REPAIR_REPORT.md`. Steps 1 to 6 below are the older plan. Each step ends with proof you can check.
 
 I work on the code, tests and SQL files. **You run every SQL file and approve every deploy.** The slow part is agronomy data, because an expert must review it. So data work runs beside the code, crop by crop.
 

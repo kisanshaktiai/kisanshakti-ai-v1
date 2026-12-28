@@ -1,4 +1,5 @@
 // CHANGE LOG (newest first)
+// 2026-12-28 UTC — Time limit: 5 s for one model, 10 s for the route, so the second model gets a turn.
 // 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/agents__stated-sign-grounder.md
 import { callAITask } from '../../_shared/aiConfig.ts';
 import { aiRegistryClient } from '../utils/db-ssot/ai-registry-client.ts';
@@ -212,8 +213,8 @@ export async function understandStatedSigns(input: UnderstandSignsInput): Promis
       ],
       maxOutputTokens: 500,
       temperature: 0.1,
-      attemptTimeoutMs: 4000,
-      timeoutMs: 4000,
+      attemptTimeoutMs: 5000, // 2026-12-28 — one try of 4 s lost the farmer's signs when it timed out; now the next model of the route gets a turn
+      timeoutMs: 10000,
       metadata: { caller: 'understandStatedSigns' },
     });
     if (!r.ok) {

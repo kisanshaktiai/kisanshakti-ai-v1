@@ -1,5 +1,6 @@
 /**
  * CHANGE LOG (audit trail — newest first, keep entries short)
+ * 2026-12-28 UTC — Time limit: 5 s for one model, 10 s for the route, so the second model gets a turn.
  * 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/agents__nlu-agent.md
  */
 // ARCHITECTURAL CONTRACT — PURE NLU PERCEPTION LAYER
@@ -152,8 +153,8 @@ ABSOLUTELY FORBIDDEN - NEVER OUTPUT THESE:
       ],
       maxOutputTokens: 300,
       temperature: 0.1,
-      attemptTimeoutMs: 4000,
-      timeoutMs: 4000,
+      attemptTimeoutMs: 5000, // 2026-12-28 — one try of 4 s lost the farmer's signs when it timed out; now the next model of the route gets a turn
+      timeoutMs: 10000,
       metadata: { caller: 'callAIForPerception' },
     });
     if (!r.ok) {

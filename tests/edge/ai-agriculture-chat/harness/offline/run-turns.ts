@@ -15,6 +15,7 @@ const lines: string[] = []; for (const k of ['log', 'warn', 'error', 'info', 'de
 const print = (s: string) => Deno.stdout.writeSync(new TextEncoder().encode(s + '\n'));
 await import('../../../../../supabase/functions/ai-agriculture-chat/index.ts');
 const handler = (globalThis as any).__chatHandler as (r: Request) => Promise<Response>;
+const picksFile: Record<string, number[]> = Deno.env.get('OFFLINE_PICKS') ? JSON.parse(Deno.readTextFileSync(Deno.env.get('OFFLINE_PICKS')!)) : {};
 const cases = JSON.parse(Deno.readTextFileSync(casesFile)); const results: any[] = [];
 for (const c of cases) {
   // `land` names a kind of land, so test files carry no farm ids: "crop:<code>" = first land with a running crop of that kind, "no_crop:<text>" = a land whose crop name holds <text> and that has no running season.
@@ -45,6 +46,13 @@ for (const c of cases) {
       if (t.llm_fail?.includes(task)) return null;
       if (task === 'classify') return JSON.stringify({ intent_code: t.intent ?? 'GENERAL_CROP_INFO', confidence: t.intent_conf ?? 0.95, execution_mode: t.mode ?? 'DECISION', knowledge_subject: 'NONE' });
       if (task === 'signs') return JSON.stringify({ stated: (t.signs ?? []).map((s: any) => typeof s === 'string' ? { code: s, confidence: 0.95, words: text } : s), denied: (t.denied ?? []).map((s: string) => ({ code: s, confidence: 0.95, words: text })) });
+      // question lane: which approved texts answer the question. t.picks = [numbers], or OFFLINE_PICKS = file {"crop|question": [numbers]}.
+      // Prompts without an answer are written to OFFLINE_PROMPTS, so a reader outside this script can answer them.
+      if (task === 'question') {
+        const key = `${c.state?.crop ?? c.id}|${t.text}`; const known = t.picks ?? picksFile[key];
+        if (!known && Deno.env.get('OFFLINE_PROMPTS')) Deno.writeTextFileSync(Deno.env.get('OFFLINE_PROMPTS')!, JSON.stringify({ key, user }) + '\n', { append: true });
+        return JSON.stringify({ answers: (known ?? []).map((n: number) => ({ n, fit: 0.9 })) });
+      }
       if (task === 'perception') return JSON.stringify({ language: c.language, observations: [text], confidence: 0.9, safety_flags: [], urgency: 'MEDIUM', emotional_state: 'NEUTRAL' });
       return t.words ?? null; // wording fails unless scripted, so the reply shows what the brain itself produced
     };

@@ -1,0 +1,406 @@
+[
+ {
+  "id": "Q_wheat_FERT",
+  "land": "crop:wheat",
+  "language": "mr",
+  "state": {
+   "stage": "tillering",
+   "das": 37
+  },
+  "turns": [
+   {
+    "text": "आता कोणते खत द्यावे?",
+    "intent": "FERTILIZER_SCHEDULE",
+    "picks": [
+     2
+    ]
+   }
+  ]
+ },
+ {
+  "id": "Q_wheat_WATER",
+  "land": "crop:wheat",
+  "language": "mr",
+  "state": {
+   "stage": "tillering",
+   "das": 37
+  },
+  "turns": [
+   {
+    "text": "पाणी कधी द्यावे?",
+    "intent": "IRRIGATION_SCHEDULING_QUERY",
+    "picks": [
+     1
+    ]
+   }
+  ]
+ },
+ {
+  "id": "Q_wheat_WEED",
+  "land": "crop:wheat",
+  "language": "mr",
+  "state": {
+   "stage": "tillering",
+   "das": 37
+  },
+  "turns": [
+   {
+    "text": "तण खूप झाले आहे, काय करू?",
+    "intent": "WEED_PROBLEM",
+    "picks": [
+     1
+    ]
+   }
+  ]
+ },
+ {
+  "id": "Q_wheat_HARV",
+  "land": "crop:wheat",
+  "language": "mr",
+  "state": {
+   "stage": "tillering",
+   "das": 37
+  },
+  "turns": [
+   {
+    "text": "काढणी कधी करावी?",
+    "intent": "HARVEST_TIMING",
+    "picks": [
+     4
+    ]
+   }
+  ]
+ },
+ {
+  "id": "Q_wheat_PRICE",
+  "land": "crop:wheat",
+  "language": "mr",
+  "state": {
+   "stage": "tillering",
+   "das": 37
+  },
+  "turns": [
+   {
+    "text": "आज बाजारभाव काय आहे?",
+    "intent": "MARKET_PRICE_QUERY",
+    "picks": []
+   }
+  ]
+ },
+ {
+  "id": "Q_wheat_SCHEME",
+  "land": "crop:wheat",
+  "language": "mr",
+  "state": {
+   "stage": "tillering",
+   "das": 37
+  },
+  "turns": [
+   {
+    "text": "सरकारी अनुदान योजना कोणती आहे?",
+    "intent": "SUBSIDY_SCHEME_INFO",
+    "picks": []
+   }
+  ]
+ },
+ {
+  "id": "Q_wheat_INSUR",
+  "land": "crop:wheat",
+  "language": "mr",
+  "state": {
+   "stage": "tillering",
+   "das": 37
+  },
+  "turns": [
+   {
+    "text": "पीक विमा कसा काढायचा?",
+    "intent": "CROP_INSURANCE",
+    "picks": [
+     6
+    ]
+   }
+  ]
+ },
+ {
+  "id": "Q_wheat_VAR",
+  "land": "crop:wheat",
+  "language": "mr",
+  "state": {
+   "stage": "tillering",
+   "das": 37
+  },
+  "turns": [
+   {
+    "text": "कोणते वाण चांगले आहे?",
+    "intent": "VARIETY_SELECTION_QUERY",
+    "picks": []
+   }
+  ]
+ },
+ {
+  "id": "Q_wheat_SPRAYT",
+  "land": "crop:wheat",
+  "language": "mr",
+  "state": {
+   "stage": "tillering",
+   "das": 37
+  },
+  "turns": [
+   {
+    "text": "फवारणी कधी करावी, सकाळी की संध्याकाळी?",
+    "intent": "SPRAY_TIMING_QUERY",
+    "picks": [
+     1
+    ]
+   }
+  ]
+ },
+ {
+  "id": "Q_wheat_WEATHER",
+  "land": "crop:wheat",
+  "language": "mr",
+  "state": {
+   "stage": "tillering",
+   "das": 37
+  },
+  "turns": [
+   {
+    "text": "पुढच्या आठवड्यात पाऊस पडेल का?",
+    "intent": "WEATHER_ADVISORY",
+    "picks": []
+   }
+  ]
+ },
+ {
+  "id": "Q_wheat_NEXT",
+  "land": "crop:wheat",
+  "language": "mr",
+  "state": {
+   "stage": "tillering",
+   "das": 37
+  },
+  "turns": [
+   {
+    "text": "यानंतर कोणते पीक घ्यावे?",
+    "intent": "NEXT_CROP_RECOMMENDATION",
+    "picks": []
+   }
+  ]
+ },
+ {
+  "id": "Q_wheat_HEALTH",
+  "land": "crop:wheat",
+  "language": "mr",
+  "state": {
+   "stage": "tillering",
+   "das": 37
+  },
+  "turns": [
+   {
+    "text": "माझे पीक कसे आहे?",
+    "intent": "CROP_HEALTH_DASHBOARD",
+    "picks": []
+   }
+  ]
+ },
+ {
+  "id": "Q_wheat_TODO",
+  "land": "crop:wheat",
+  "language": "mr",
+  "state": {
+   "stage": "tillering",
+   "das": 37
+  },
+  "turns": [
+   {
+    "text": "या आठवड्यात काय काम करायचे?",
+    "intent": "PROACTIVE_SCHEDULE_QUERY",
+    "picks": []
+   }
+  ]
+ },
+ {
+  "id": "Q_wheat_YIELD",
+  "land": "crop:wheat",
+  "language": "mr",
+  "state": {
+   "stage": "tillering",
+   "das": 37
+  },
+  "turns": [
+   {
+    "text": "किती उत्पादन येईल?",
+    "intent": "YIELD_FORECAST_QUERY",
+    "picks": []
+   }
+  ]
+ },
+ {
+  "id": "Q_wheat_SOIL",
+  "land": "crop:wheat",
+  "language": "mr",
+  "state": {
+   "stage": "tillering",
+   "das": 37
+  },
+  "turns": [
+   {
+    "text": "माती परीक्षण कधी करावे?",
+    "intent": "SOIL_TESTING_QUERY",
+    "picks": []
+   }
+  ]
+ },
+ {
+  "id": "Q_wheat_ORG",
+  "land": "crop:wheat",
+  "language": "mr",
+  "state": {
+   "stage": "tillering",
+   "das": 37
+  },
+  "turns": [
+   {
+    "text": "सेंद्रिय पद्धतीने कीड नियंत्रण कसे करावे?",
+    "intent": "ORGANIC_FARMING_QUERY",
+    "picks": []
+   }
+  ]
+ },
+ {
+  "id": "Q_wheat_COST",
+  "land": "crop:wheat",
+  "language": "mr",
+  "state": {
+   "stage": "tillering",
+   "das": 37
+  },
+  "turns": [
+   {
+    "text": "खर्च किती येईल?",
+    "intent": "COST_ESTIMATION_QUERY",
+    "picks": [
+     1
+    ]
+   }
+  ]
+ },
+ {
+  "id": "Q_wheat_SEED",
+  "land": "crop:wheat",
+  "language": "mr",
+  "state": {
+   "stage": "tillering",
+   "das": 37
+  },
+  "turns": [
+   {
+    "text": "बीजप्रक्रिया कशी करावी?",
+    "intent": "SEED_SETT_TREATMENT",
+    "picks": [
+     21
+    ]
+   }
+  ]
+ },
+ {
+  "id": "Q_wheat_GEN",
+  "land": "crop:wheat",
+  "language": "mr",
+  "state": {
+   "stage": "tillering",
+   "das": 37
+  },
+  "turns": [
+   {
+    "text": "माहिती द्या",
+    "intent": "GENERAL_CROP_INFO",
+    "picks": []
+   }
+  ]
+ },
+ {
+  "id": "Q_wheat_STAGE",
+  "land": "crop:wheat",
+  "language": "mr",
+  "state": {
+   "stage": "tillering",
+   "das": 37
+  },
+  "turns": [
+   {
+    "text": "पीक कोणत्या अवस्थेत आहे?",
+    "intent": "CROP_STAGE_IDENTIFICATION",
+    "picks": []
+   }
+  ]
+ },
+ {
+  "id": "Q_wheat_STORE",
+  "land": "crop:wheat",
+  "language": "mr",
+  "state": {
+   "stage": "tillering",
+   "das": 37
+  },
+  "turns": [
+   {
+    "text": "धान्य कसे साठवावे?",
+    "intent": "POST_HARVEST_HANDLING",
+    "picks": [
+     3
+    ]
+   }
+  ]
+ },
+ {
+  "id": "Q_wheat_INTER",
+  "land": "crop:wheat",
+  "language": "mr",
+  "state": {
+   "stage": "tillering",
+   "das": 37
+  },
+  "turns": [
+   {
+    "text": "आंतरपीक कोणते घ्यावे?",
+    "intent": "INTERCROPPING_QUERY",
+    "picks": []
+   }
+  ]
+ },
+ {
+  "id": "Q_wheat_PHI",
+  "land": "crop:wheat",
+  "language": "mr",
+  "state": {
+   "stage": "tillering",
+   "das": 37
+  },
+  "turns": [
+   {
+    "text": "फवारणीनंतर किती दिवसांनी काढणी करावी?",
+    "intent": "PHI_SAFETY_QUERY",
+    "picks": []
+   }
+  ]
+ },
+ {
+  "id": "Q_wheat_PREV",
+  "land": "crop:wheat",
+  "language": "mr",
+  "state": {
+   "stage": "tillering",
+   "das": 37
+  },
+  "turns": [
+   {
+    "text": "कीड येऊ नये म्हणून काय करावे?",
+    "intent": "IPM_STRATEGY_QUERY",
+    "picks": [
+     4
+    ]
+   }
+  ]
+ }
+]

@@ -1,4 +1,4 @@
--- DECISION BRAIN, FILE 1 of 3. Safe before or after the ai-agriculture-chat deploy.
+-- DECISION BRAIN, FILE 1 of 4. Safe before or after the ai-agriculture-chat deploy.
 --
 -- Why: a cause and its rules are linked in hypothesis_rule_mapping, but only 99 of 2,267 links said "this rule treats this
 -- cause". For the other links the brain compared the rule's own sign list with the farmer's sign, and often gave no advice
@@ -585,6 +585,50 @@ FROM (VALUES
   ('WH_WATERLOGGING_STRESS', 'WHEAT_IRRIGATION_WATERLOGGING_BLOCK_001')
 ) AS v(hypothesis_id, rule_id)
 WHERE m.hypothesis_id = v.hypothesis_id AND m.rule_id = v.rule_id AND m.link_role IS NULL;
+
+-- 34 more links found by reading the rule texts for causes that had no usable treatment ("Nitrogen deficiency" had no link to the
+-- approved rule "N deficiency confirmed by yellowing of older leaves"). Each was proposed by one review and checked by a second.
+INSERT INTO public.hypothesis_rule_mapping (hypothesis_id, rule_id, priority, context_notes, link_role)
+SELECT v.hypothesis_id, v.rule_id, 1, 'Link found 2026-12-28 from the rule text', 'treatment'
+FROM (VALUES
+  ('CT_GREY_MILDEW_HYP', 'COTTON_DISEASE_GREY_MILDEW_001'),
+  ('CT_JASSID', 'COTTON_PEST_JASSID_TREATMENT_001'),
+  ('CT_TERMITE', 'COTTON_ORG_TERMITE_BIO_001'),
+  ('HYP_BRINJAL_BORON_DEFICIT_001', 'BRINJAL_NUT_BCA_FLOWER_001'),
+  ('HYP_BRINJAL_N_DEFICIT_001', 'BRINJAL_NUT_N_RESCUE_001'),
+  ('HYP_CHILI_CA_DEFICIT_001', 'CHILI_IRRIG_FRUIT_SET_CRITICAL_001'),
+  ('HYP_CHILI_FUSARIUM_WILT_001', 'CHILI_ORGANIC_TRICHODERMA_001'),
+  ('HYP_CHILI_PHYTOPHTHORA_BLIGHT_001', 'CHILI_IRRIG_WATERLOG_BLOCK_001'),
+  ('HYP_CHILI_TERMITE_001', 'CHILI_ORG_TERMITE_BIO_001'),
+  ('HYP_GROUNDNUT_RKN_001', 'GROUNDNUT_PEST_RKN_CULTURAL_NIPHM_001'),
+  ('HYP_GROUNDNUT_WHITE_GRUB_001', 'GN_PEST_WHITE_GRUB_CULTURAL_DRAFT_001'),
+  ('HYP_GROUNDNUT_WHITE_GRUB_001', 'GROUNDNUT_PEST_WHITEGRUB_BEETLE_COLLECTION_NIPHM_001'),
+  ('HYP_MAIZE_CHARCOAL_ROT_001', 'MAIZE_DIS_CHARCOAL_ROT_001'),
+  ('HYP_MAIZE_DAMPING_OFF_001', 'MAIZE_DIS_DAMPING_OFF_001'),
+  ('HYP_MAIZE_DOWNY_MILDEW_001', 'MAIZE_DIS_DOWNY_METALAXYL_001'),
+  ('HYP_ONION_BULB_MITES_001', 'ONION_PEST_BULB_MITE_CULTURAL_NIPHM_001'),
+  ('HYP_ONION_DROUGHT_001', 'ONION_IRR_TUBER_INIT_CRITICAL_001'),
+  ('HYP_ONION_DROUGHT_001', 'ONION_STRWX_DROUGHT_TRIGGER_001'),
+  ('HYP_ONION_SOFT_ROT_001', 'ONION_ORG_BORDEAUX_001'),
+  ('HYP_POTATO_BROWN_ROT_001', 'POTATO_DIS_BROWN_ROT_DRAINAGE_001'),
+  ('HYP_POTATO_BROWN_ROT_001', 'POTATO_ORG_PSEUDOMONAS_BIOCONTROL_001'),
+  ('HYP_POTATO_POWDERY_SCAB_001', 'POTATO_DIS_POWDERY_SCAB_001'),
+  ('HYP_POTATO_RKN_001', 'POTATO_PEST_RKN_CULTURAL_NIPHM_001'),
+  ('HYP_RICE_FALSE_SMUT_001', 'RICE_DISEASE_FALSE_SMUT_LATE_001'),
+  ('HYP_RICE_ROOT_GRUB_001', 'RICE_PEST_ROOT_GRUB_NATURAL_ENEMIES_TNAU_001'),
+  ('HYP_RICE_ROOT_INJURY_PULLING_001', 'RICE_IRRIG_ESTABLISH_MH_DRAFT_001'),
+  ('HYP_RICE_TRANSPLANT_SHOCK_001', 'RICE_IRRIG_ESTABLISH_MH_DRAFT_001'),
+  ('HYP_RICE_WATERLOGGING_SHOCK_001', 'RICE_IRRIG_ESTABLISH_MH_DRAFT_001'),
+  ('HYP_RICE_WATERLOGGING_SHOCK_001', 'RICE_IRRIG_WATERLOG_001'),
+  ('HYP_SOYBEAN_CHARCOAL_ROT_001', 'SOYBEAN_DIS_CHARCOAL_ROT_001'),
+  ('SC_BROWN_SPOT', 'SC_DISEASE_BROWN_SPOT_001'),
+  ('SC_EYE_SPOT', 'SC_DISEASE_EYE_SPOT_001'),
+  ('SC_POKKAH_BOENG', 'SC_DISEASE_POKKAH_BOENG_001'),
+  ('SC_RING_SPOT', 'SC_DISEASE_RING_SPOT_001')
+) AS v(hypothesis_id, rule_id)
+JOIN public.hypothesis_master h ON h.hypothesis_id = v.hypothesis_id
+JOIN public.decision_rules d ON d.rule_id = v.rule_id
+ON CONFLICT (hypothesis_id, rule_id) DO UPDATE SET link_role = 'treatment' WHERE public.hypothesis_rule_mapping.link_role IS NULL;
 
 -- Read-only check: treatment_links must be at least 568.
 SELECT count(*) FILTER (WHERE link_role = 'treatment') AS treatment_links, count(*) AS all_links FROM public.hypothesis_rule_mapping;

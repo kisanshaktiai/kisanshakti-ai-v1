@@ -1,4 +1,6 @@
 // CHANGE LOG (newest first)
+// 2026-12-28 UTC (2) — QUESTION LANE: a question that reports no problem is answered from approved rules and live tables
+//   (decision/question-lane.ts). The word pattern for field facts is used only after the AI has read the question type.
 // 2026-12-28 UTC — (1) The field's sowing method reaches the rule engine on every path; rules written for one method were
 //   dropped. (2) A chosen rule of any kind is served; `rules_matched` counted only two kinds. (3) PEST COUNT: a clear
 //   cause whose treatment has a limit is followed by one question, and the answer decides (decision/threshold-question.ts).
@@ -675,6 +677,7 @@ const CARD_PROTOCOL_SELECT_ALL = 'hypothesis_graph_v1_select_all';
 import { resolveHypothesesFromObservations } from '../decision/observation-hypothesis-resolver.ts';
 import { buildPlainTextReply, readConfigText } from '../decision/config-reply-text.ts';
 import { buildCountQuestion, countAnswerFor, COUNT_CODES, numberOnlyReply, openCountQuestionRule, readTypedCount } from '../decision/threshold-question.ts';
+import { answerQuestion, isQuestionIntent, scheduleRuleDueNow } from '../decision/question-lane.ts';
 import { loadCauseName } from '../decision/confirmed-cause-reply.ts';
 import { matchEmergency, readEmergencyGate } from '../decision/emergency-gate.ts';
 import { isDiagnosisRule } from '../utils/farmer-text-filter.ts';
@@ -2521,7 +2524,10 @@ export class AIAgentOrchestrator {
         } : null
       });
       
-      if (staticGateResult.handled) {
+      // 2026-12-28 — a word pattern may suggest that the farmer asks a fact of the field (stage, area, sowing date), but the
+      // AI reads the question first: "in this field the crop is turning yellow" matched the pattern for "which crop".
+      // The fact is given further down, only when the question type is not a crop problem.
+      const _fieldFactReply: (() => any) | null = !staticGateResult.handled ? null : () => {
         console.log(`✅ [${traceId}] Static Data Gate HANDLED query in ${staticGateResult.processing_time_ms.toFixed(1)}ms`);
         console.log(`   💰 SAVED: 1 NLU AI call + 0-1 LLM call = $0.0001-0.001`);
         console.log(`   ⚡ LATENCY: ${staticGateResult.processing_time_ms.toFixed(1)}ms vs typical 2000-5000ms`);
@@ -2582,7 +2588,7 @@ export class AIAgentOrchestrator {
             trace_id: traceId
           }
         };
-      }
+      };
       
       console.log(`⏭️ [${traceId}] Static gate passed - continuing to AI pipeline`);
       
@@ -4392,6 +4398,14 @@ export class AIAgentOrchestrator {
       );
       agentsUsed.push('SEMANTIC_EXTRACTOR');
       
+      {
+        const _ffIntent = String(semanticExtraction?.intent_code ?? '').trim();
+        if (_fieldFactReply && (!_ffIntent || /^UNKNOWN/.test(_ffIntent) || !requiresAgronomicReasoningIntent(_ffIntent))) {
+          console.log(`[FIELD_FACT] trace=${traceId} intent=${_ffIntent || 'n/a'} fact=${staticGateResult.response_type}`);
+          return _fieldFactReply();
+        }
+      }
+
       // STEP 2: Deterministic mapper converts English → ObservationKeys.
       const mappedCodes: MappedObservationCodes = mapToObservationCodes(semanticExtraction, {
         crop_code: landContext?.current_crop ?? null,
@@ -4476,6 +4490,54 @@ export class AIAgentOrchestrator {
             semanticExtraction = { ...semanticExtraction, intent_code: _openIntent } as SemanticExtraction;
           }
           console.log(`[TYPED_REPLY] trace=${traceId} open=${_openIntent || 'n/a'} now=${_nowIntent || 'n/a'} → ${_otherProblem ? 'new_problem' : 'same_problem'}`);
+        }
+      }
+      // 2026-12-28 — A QUESTION THAT REPORTS NO PROBLEM (which variety, what price, when to spray) is answered from approved
+      // rules and live tables (decision/question-lane.ts). A message that also states a sign goes to the cause graph, and a
+      // schedule rule that is due today is still shown by the schedule lane with its card.
+      {
+        const _qIntent = String(semanticExtraction?.intent_code ?? '').trim().toUpperCase();
+        const _qCrop = canonicalCropCode((landContext as any)?.biological_state?.crop_code) || unifiedNormalizeCropCode(String((landContext as any)?.current_crop ?? '')).toLowerCase();
+        if (_qIntent && _qCrop && (options as any).__evidenceReentry !== true && (this as any).__typedReplyToOpenCards !== 'SIGNS' && !options.photoDiagnosisId) {
+          const { data: _qMeta } = await this.supabase.from('observation_intent_master').select('clarification_mode, routing_target').eq('intent_code', _qIntent).maybeSingle();
+          if (isQuestionIntent(_qIntent, (_qMeta as any)?.clarification_mode)) {
+            const _qIn = {
+              supabase: this.supabase, question: farmerMessage, intent: _qIntent, cropCode: String(_qCrop).toLowerCase(),
+              growthStage: (landContext as any)?.biological_state?.growth_stage ?? (landContext as any)?.growth_stage ?? null,
+              das: typeof (landContext as any)?.days_since_sowing === 'number' ? (landContext as any).days_since_sowing : null,
+              cultivationMethod: this.landCultivationMethod(landContext), regionCode: (landContext as any)?.region_code ?? null,
+              landId: (options.landId ?? (landContext as any)?.land_id ?? (landContext as any)?.id ?? null) as string | null,
+              language: options.language || 'mr', traceId,
+            };
+            const [_signs, _due] = await Promise.all([
+              (this as any).__typedReplySigns ?? this.readStatedSigns(farmerMessage, landContext, canonicalContext, options.language, traceId),
+              String((_qMeta as any)?.clarification_mode ?? '').toUpperCase() === 'DIRECT' ? scheduleRuleDueNow(_qIn).catch(() => false) : false,
+            ]);
+            (this as any).__typedReplySigns = _signs;
+            const _hasSign = ((_signs?.accepted?.length ?? 0) + (_signs?.to_confirm?.length ?? 0)) > 0;
+            console.log(`[QUESTION_LANE_ENTRY] trace=${traceId} intent=${_qIntent} states_a_sign=${_hasSign} schedule_rule_due=${_due}`);
+            if (!_hasSign && !_due) {
+              const { loadDecisionPolicy } = await import('../decision/decision-policy.ts');
+              const _read = await answerQuestion(_qIn, loadDecisionPolicy().sign_accept_confidence);
+              const _ans = _read && _read.blocks.length > 0 ? _read : null;
+              const _none = _ans || _qIntent === 'GENERAL_CROP_INFO' ? null
+                : readConfigText(_read ? 'question_no_data_reply' : 'could_not_check_reply', options.language || 'mr', traceId);
+              const _text = _ans ? _ans.blocks.join('\n\n') : _none?.text;
+              if (_text) {
+                const _qr = buildPlainTextReply({
+                  text: _text, language: options.language || 'mr', sessionId, farmerId, traceId, agentsUsed, startTime,
+                  source: _ans ? 'QUESTION_LANE' : 'QUESTION_NO_DATA', lockedCropContext,
+                });
+                _qr.metadata.intent_code = _qIntent;
+                _qr.metadata.rules_applied = _ans?.rule_ids.length ?? 0;
+                _qr.metadata.text_blocks = _ans?.blocks ?? null; // index.ts puts each block into the farmer's language
+                _qr.decision_output.metadata = { ..._qr.decision_output.metadata, question_rule_ids: _ans?.rule_ids ?? [], question_facts: _ans?.facts ?? [],
+                  ...(_ans ? {} : { graph_gap: _read ? 'QUESTION_WITHOUT_APPROVED_DATA' : 'QUESTION_NOT_CHECKED', question_intent: _qIntent }) };
+                _qr.dataAudit = this.buildDataAudit(landContext, null);
+                return _qr;
+              }
+            }
+          }
         }
       }
       const currentIntentForGate = semanticExtraction?.intent_code || 'UNKNOWN';

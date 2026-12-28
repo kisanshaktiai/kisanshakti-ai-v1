@@ -15,4 +15,5 @@ The audit changed no app code. Step 0 (safety fixes) changes the chat code on th
 | Owner's approval of Step 0 | given on 27 December 2026 |
 | Step 0: code, SQL files, tests (`STEP0_REPORT.md`) | done on the branch, not deployed |
 | Step 0: run SQL files, approve the first-aid text, deploy | waiting for the owner |
-| Steps 1 to 6 | not started. Each needs its own approval |
+| Decision brain repair in the present code (`BRAIN_REPAIR_REPORT.md`), asked for on 28 December 2026 | done on the branch, not deployed |
+| Steps 1 to 6 of `PLAN.md` | most of steps 1, 2 and 4 is now done inside the present code instead of a new path. The rest is not started |

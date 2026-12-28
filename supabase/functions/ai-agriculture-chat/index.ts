@@ -1,4 +1,6 @@
 // CHANGE LOG (newest first)
+// 2026-12-28 UTC — Question lane texts are put into the farmer's language block by block; a translation that adds a number is
+//   refused; stored-text replies skip the invented-advice word check; a one-card question keeps its state.
 // 2026-12-27 UTC — STEP 0 SAFETY FIXES (docs/decision-brain/audit-v2/PLAN.md). When the card holds advice back, the reply text, structured_advisory, the
 //   returned actions and the saved message hold it back too. A card that could not be built no longer lets a product through.
 // 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/index.md
@@ -2696,6 +2698,17 @@ serve(async (req) => {
     } catch (_wcErr) {
       console.warn(`[FIELD_WATER_CHECK_SKIP][${traceId}] err=${(_wcErr as Error).message}`);
     }
+    // 2026-12-28 — question lane: every block is put into the farmer's language on its own and kept only when its numbers survive.
+    {
+      const _qb = (orchestratorResponse.metadata as any)?.text_blocks;
+      if (Array.isArray(_qb) && _qb.length > 0) {
+        const _ql = (detectedLanguage || 'en').toLowerCase();
+        const _qt = await Promise.all(_qb.map((b: string) => translateBlockChecked(b, _ql, { db: supabase, farmerId: finalFarmerId, traceId }, 'QUESTION_LANE')));
+        responseContent = _qt.join('\n\n');
+        _schedulePositionDbText = _qb.join('\n\n');
+        try { (orchestratorResponse as any)._skipForceTranslate = true; } catch { /* noop */ }
+      }
+    }
     try {
       const _zc: any = orchestratorResponse as any;
       const _noActions = !Array.isArray(actions_returned) || actions_returned.length === 0;
@@ -2732,7 +2745,10 @@ serve(async (req) => {
             // it gets the same honest reply with the field facts, never the "not understood" text.
             const _intentKnown = String(_zs.intent_code).trim().toUpperCase() !== 'UNKNOWN';
             if (_pos.in_scope || _intentKnown) {
-              const _blocks = buildSchedulePositionReply(_zs, _pos);
+              // 2026-12-28 — nothing before and nothing after: say honestly that there is no checked information
+              const { readConfigText: _rct } = await import('./decision/config-reply-text.ts');
+              const _honest = _pos.previous.length === 0 && _pos.next.length === 0 && !_waterCheck ? _rct('question_no_data_reply', _lang, traceId) : null;
+              const _blocks = _honest ? [_honest.text] : buildSchedulePositionReply(_zs, _pos);
               // English-only text — forceTranslateResponse() handles localization. Each block is
               // translated on its own (in parallel) and kept only when every number survives as a
               // whole token; a failed block is retried once, then left in English.
@@ -2807,7 +2823,10 @@ serve(async (req) => {
     
     let validationResult = { passed: true, errors: [] as string[] };
     
-    if (isDecisionResponse && !isClarificationOrPhotoResponse && !isKnowledgePlaneResponse) {
+    // 2026-12-28 — a reply made of stored texts only (decision/config-reply-text.ts) is not an AI text: the word checks for
+    // invented advice rejected correct stored advice that only mentions harvest.
+    const isStoredTextReply = !!(orchestratorResponse.metadata as any)?.fixed_text_source;
+    if (isDecisionResponse && !isClarificationOrPhotoResponse && !isKnowledgePlaneResponse && !isStoredTextReply) {
       // Only validate actual decision/treatment responses. Knowledge Plane
       // responses are fact answers with zero action rows by design.
       validationResult = validateResponseBeforeSave({
@@ -3190,7 +3209,8 @@ serve(async (req) => {
       const _isCard = _finalType === 'CLARIFICATION_QUESTION' ||
         _finalType === 'CLARIFICATION_NEEDED' ||
         _finalType === 'DIAGNOSTIC_ESCALATION';
-      if (_isCard && _finalOptions.length < 2 && _metaOptions.length < 2) {
+      // 2026-12-28 — one card is a real question ("send a photo"): the farmer gets it, so its state must be saved too.
+      if (_isCard && _finalOptions.length < 1 && _metaOptions.length < 1) {
         console.warn(
           `[ZERO_OPTION_CARD_SUPPRESSED] type=${_finalType} options=${_finalOptions.length} ` +
           `meta_options=${_metaOptions.length} action=demote_to_advisory`,
@@ -3857,6 +3877,13 @@ function verifyKnowledgeTranslationFidelity(original: string, translated: string
       console.error(`[KNOWLEDGE_TRANSLATION_FIDELITY] numeric token lost: ${token}`);
       return false;
     }
+  }
+  // 2026-12-28 — a number that is not in the source text is refused too: "2000 g" came back as "2000 g (200 g per acre)".
+  const known = new Set(numberTokens);
+  const added = [...translatedNumbers].filter((n) => !known.has(n));
+  if (added.length > 0) {
+    console.error(`[KNOWLEDGE_TRANSLATION_FIDELITY] numeric token added: ${added.join(',')}`);
+    return false;
   }
   return true;
 }

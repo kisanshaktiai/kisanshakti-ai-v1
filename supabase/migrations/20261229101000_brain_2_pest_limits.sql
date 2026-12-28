@@ -1,4 +1,4 @@
--- DECISION BRAIN, FILE 2 of 3. Run before the ai-agriculture-chat deploy.
+-- DECISION BRAIN, FILE 2 of 4. Run before the ai-agriculture-chat deploy.
 --
 -- Why: these pest rules had no treatment limit in their columns, so the brain cannot ask "is the limit reached?" and holds
 -- the product back. The limit exists already: in the rule's own approved text, or in public.etl_standards with its ICAR source.
