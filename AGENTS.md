@@ -9,6 +9,7 @@
 - Soil source versions must match the operator-verified engine configuration; never invent a fallback version. Why: queued jobs and cached evidence are version-bound.
 
 ## Edge-function type checking
+- Edge-function tests live in tests/edge/ as `*_test.ts`, never in supabase/functions/_shared. Why: shared files count toward every function's deploy size, and `npm test` picks up `.test.ts`.
 - The preview build runs `deno check` across the whole ai-agriculture-chat function graph. The graph must stay at ZERO type errors (`deno check index.ts` from `supabase/functions/ai-agriculture-chat` exits 0). Why: a single bad type import in one file cascades hundreds of TS2339/never errors and fails the platform build, even though deploys ignore type errors.
 - When extending type contracts for DB/JSONB-populated values, add optional fields to the interface in the shared type file rather than scattering casts.
 
