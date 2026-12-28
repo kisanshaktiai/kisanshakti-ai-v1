@@ -9,10 +9,10 @@
 //   3. on drip: crop use of the day x the days between two waterings.
 // Crop use in mm a day needs ET0, which exists only for the present. It is therefore stated only on the
 // card of the running (or next) stage. Later stages never carry an invented evaporation figure.
-import { dayOfMaxRootDepth, kcForSeasonDay, kcReferencesForSeason, rootZoneForCrop, type KcReference, type RootZone } from "../../weather/water-reference.ts";
-import { depletionFractionForDay, rootDepthForDay } from "../../weather/water-demand.ts";
-import { computeTawRaw } from "../../weather/agricultural-calculations.ts";
-import { methodParams } from "../../weather/sci-methods.ts";
+import { dayOfMaxRootDepth, kcForSeasonDay, kcReferencesForSeason, rootZoneForCrop, type KcReference, type RootZone } from "../water/water-reference.ts";
+import { depletionFractionForDay, rootDepthForDay } from "../water/water-demand.ts";
+import { computeTawRaw } from "../water/taw.ts";
+import { methodParams } from "../water/sci-methods.ts";
 import { litresForDepth, runTime, systemOutput } from "../../_shared/irrigation-system-output.ts";
 import type { WaterEngineData } from "../db/water-engine.ts";
 import type { BaselineTask } from "./baseline-generator.ts";

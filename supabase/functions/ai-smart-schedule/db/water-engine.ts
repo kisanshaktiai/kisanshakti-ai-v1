@@ -9,9 +9,9 @@
 // Every read is tolerant: a missing table, column or row leaves that part empty and says so in `gaps`.
 // A schedule is never blocked by missing water data.
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.57.2";
-import { loadSciMethods, methodParams, type MethodsMap } from "../../weather/sci-methods.ts";
-import type { KcPolicyTier } from "../../weather/water-reference.ts";
-import { SOIL_TEXTURE_DEFAULTS } from "../../weather/soil-texture-defaults.ts";
+import { loadSciMethods, methodParams, type MethodsMap } from "../water/sci-methods.ts";
+import type { KcPolicyTier } from "../water/water-reference.ts";
+import { SOIL_TEXTURE_DEFAULTS } from "../water/soil-texture-defaults.ts";
 import type { IrrigationSetup } from "../../_shared/irrigation-system-output.ts";
 import type { ResolvedInputs } from "./resolve-inputs.ts";
 
