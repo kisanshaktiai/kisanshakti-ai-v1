@@ -110,4 +110,4 @@ In steps 1 to 4 the AI also words and translates the text. A translation that ch
 
 The 26 without an answer are the data to add next: waiting period (all 7 crops), intercropping, next crop, schemes, insurance, organic pest control, and several jowar questions.
 
-**Data faults seen:** 50 rice stage notes are stored as codes (`apply_carbendazim_2g_per_kg_seed_treatment`) and need real sentences. Some cause texts are short scientific notes ("RH>80%, 20-30°C") and need farmer words. Stage notes of 12 crops are not yet reviewed by an agronomist. The library covers only soybean, rice, sugarcane and some oilseeds, and its keyword search function `rag_search_bm25` is not in the live database.
+**Data faults seen:** 50 rice stage notes are stored as codes (`apply_carbendazim_2g_per_kg_seed_treatment`) and need real sentences. Some cause texts are short scientific notes ("RH>80%, 20-30°C") and need farmer words. Stage notes of 13 crops (and one rice stage) are not yet reviewed by an agronomist. The library covers only soybean, rice, sugarcane and some oilseeds, and its keyword search function `rag_search_bm25` is not in the live database.
