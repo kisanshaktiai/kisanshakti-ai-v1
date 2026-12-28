@@ -16,6 +16,7 @@ const print = (s: string) => Deno.stdout.writeSync(new TextEncoder().encode(s + 
 await import('../../../../../supabase/functions/ai-agriculture-chat/index.ts');
 const handler = (globalThis as any).__chatHandler as (r: Request) => Promise<Response>;
 const picksFile: Record<string, number[]> = Deno.env.get('OFFLINE_PICKS') ? JSON.parse(Deno.readTextFileSync(Deno.env.get('OFFLINE_PICKS')!)) : {};
+const expertFile: Record<string, any> = Deno.env.get('OFFLINE_EXPERT') ? JSON.parse(Deno.readTextFileSync(Deno.env.get('OFFLINE_EXPERT')!)) : {};
 const cases = JSON.parse(Deno.readTextFileSync(casesFile)); const results: any[] = [];
 for (const c of cases) {
   // `land` names a kind of land, so test files carry no farm ids: "crop:<code>" = first land with a running crop of that kind, "no_crop:<text>" = a land whose crop name holds <text> and that has no running season.
@@ -52,6 +53,12 @@ for (const c of cases) {
         const key = `${c.state?.crop ?? c.id}|${t.text}`; const known = t.picks ?? picksFile[key];
         if (!known && Deno.env.get('OFFLINE_PROMPTS')) Deno.writeTextFileSync(Deno.env.get('OFFLINE_PROMPTS')!, JSON.stringify({ key, user }) + '\n', { append: true });
         return JSON.stringify({ answers: (known ?? []).map((n: number) => ({ n, fit: 0.9 })) });
+      }
+      // expert answer (decision/expert-answer.ts): t.expert, or OFFLINE_EXPERT = file {"case id": {"answer":[...]}}; prompts without an answer go to OFFLINE_PROMPTS.
+      if (task === 'expert') {
+        const known = t.expert ?? expertFile[c.id];
+        if (!known && Deno.env.get('OFFLINE_PROMPTS')) Deno.writeTextFileSync(Deno.env.get('OFFLINE_PROMPTS')!, JSON.stringify({ key: c.id, system, user }) + '\n', { append: true });
+        return known ? JSON.stringify(known) : null;
       }
       if (task === 'perception') return JSON.stringify({ language: c.language, observations: [text], confidence: 0.9, safety_flags: [], urgency: 'MEDIUM', emotional_state: 'NEUTRAL' });
       return t.words ?? null; // wording fails unless scripted, so the reply shows what the brain itself produced

@@ -494,7 +494,7 @@ export class DiagnosticFlowController {
     return {
       action: 'ESCALATE',
       emergency_type: nlu.safety_alerts.emergency_type,
-      message_en: '⚠️ This is a serious situation. Please contact your nearest agriculture officer.',
+      message_en: '⚠️ This is a serious situation. Please send a clear photo of the affected plants now and tell me what you see.',
       emergency_contacts: this.getEmergencyContacts(),
       session_state: this.session
     };
@@ -710,7 +710,7 @@ export class DiagnosticFlowController {
           'Manual watering if critical'
         ];
       default:
-        return ['Contact agriculture officer'];
+        return ['Send a clear photo of the affected plants'];
     }
   }
   

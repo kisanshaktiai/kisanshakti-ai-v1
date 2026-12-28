@@ -142,7 +142,7 @@ export function installOfflineBackend(dbDir: string, base: string, script: { fn:
     if (/chat\/completions/.test(url.pathname)) {
       const b = JSON.parse(bodyText); const text = (m: any) => typeof m?.content === 'string' ? m.content : JSON.stringify(m?.content);
       const system = b.messages.filter((m: any) => m.role === 'system').map(text).join('\n'); const user = b.messages.filter((m: any) => m.role !== 'system').map(text).join('\n');
-      const task = /intent classifier|JSON-only classifier/i.test(system) ? 'classify' : /say which field signs/.test(system) ? 'signs' : /match a farmer's question to approved advice/i.test(system) ? 'question' : /Extract observations from/.test(user) ? 'perception' : 'words';
+      const task = /intent classifier|JSON-only classifier/i.test(system) ? 'classify' : /say which field signs/.test(system) ? 'signs' : /match a farmer's question to approved advice/i.test(system) ? 'question' : /crop adviser inside a farming app/.test(system) ? 'expert' : /Extract observations from/.test(user) ? 'perception' : 'words';
       const answer = script.fn({ task, caller: '', system, user }); log.llm.push({ task, system, user, answer });
       if (answer === null) return json({ error: { message: 'offline: scripted failure' } }, 500);
       return json({ choices: [{ message: { content: answer } }], usage: { prompt_tokens: Math.round((system.length + user.length) / 4), completion_tokens: Math.round(answer.length / 4) } });

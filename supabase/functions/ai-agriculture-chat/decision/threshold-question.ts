@@ -1,5 +1,6 @@
 /**
  * CHANGE LOG (newest first)
+ * 2026-12-28 UTC (2) — "Not counted yet" keeps the two answer cards open (waiting), so the farmer can come back with the count.
  * 2026-12-28 UTC — New. When the cause is clear and its treatment is a pesticide with a threshold, the one missing fact is
  * the farmer's count. The brain asks for it instead of ending with "count first", and decides on the answer:
  *   at or above the limit → the rule's product is released;  below → no pesticide now;  not counted → held, as before.
@@ -78,15 +79,18 @@ export async function readTypedCount(supabase: any, ruleId: string, count: numbe
 /** The question with its cards, or null when this rule needs none (no limit stored, texts missing, gate off). */
 export async function buildCountQuestion(a: {
   supabase: any; ruleId: string; hypothesisId: string; causeName: string; language: string; traceId: string;
+  /** the farmer has said he has not counted yet: how to count, and the two answers stay open */
+  waiting?: boolean;
 }): Promise<{ text: string; options: any[] } | null> {
   const gate = readSprayGate();
   const row = (await loadRuleGateRows(a.supabase, [a.ruleId])).get(a.ruleId.toUpperCase());
   if (sprayHoldReason(row, gate) !== 'THRESHOLD_NOT_CHECKED') return null;
   const limit = thresholdInLanguage(row, a.language, { reviewedOnly: true });
-  const q = readConfigText('threshold_question', a.language, a.traceId);
+  const q = readConfigText(a.waiting ? 'spray_threshold_text' : 'threshold_question', a.language, a.traceId);
   if (!limit || !q || !a.causeName) return null;
   const options: any[] = [];
   for (const k of ['reached', 'below', 'not_counted'] as const) {
+    if (a.waiting && k === 'not_counted') continue;
     const label = readConfigText(`threshold_option_${k}`, a.language, a.traceId)?.text;
     if (!label) return null;
     options.push({

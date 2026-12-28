@@ -1,4 +1,6 @@
 // CHANGE LOG (newest first)
+// 2026-12-28 UTC (3) — THE APP ANSWERS ITSELF. Where no approved rule fits, decision/expert-answer.ts writes a checked answer from
+//   the cause table, the stage notes, the library and the AI's farming knowledge, without dose or product. No reply sends the farmer away.
 // 2026-12-28 UTC (2) — QUESTION LANE: a question that reports no problem is answered from approved rules and live tables
 //   (decision/question-lane.ts). The word pattern for field facts is used only after the AI has read the question type.
 // 2026-12-28 UTC — (1) The field's sowing method reaches the rule engine on every path; rules written for one method were
@@ -677,7 +679,8 @@ const CARD_PROTOCOL_SELECT_ALL = 'hypothesis_graph_v1_select_all';
 import { resolveHypothesesFromObservations } from '../decision/observation-hypothesis-resolver.ts';
 import { buildPlainTextReply, readConfigText } from '../decision/config-reply-text.ts';
 import { buildCountQuestion, countAnswerFor, COUNT_CODES, numberOnlyReply, openCountQuestionRule, readTypedCount } from '../decision/threshold-question.ts';
-import { answerQuestion, isQuestionIntent, scheduleRuleDueNow } from '../decision/question-lane.ts';
+import { expertBlocks } from '../decision/expert-answer.ts';
+import { answerQuestion, factsAreEnough, isQuestionIntent, scheduleRuleDueNow } from '../decision/question-lane.ts';
 import { loadCauseName } from '../decision/confirmed-cause-reply.ts';
 import { matchEmergency, readEmergencyGate } from '../decision/emergency-gate.ts';
 import { isDiagnosisRule } from '../utils/farmer-text-filter.ts';
@@ -1114,7 +1117,7 @@ export class AIAgentOrchestrator {
   private async noCauseFoundResponse(a: {
     signCodes: ReadonlyArray<string>; cropCode: string | null | undefined; language: string;
     sessionId: string; farmerId: string; traceId: string; startTime: number; agentsUsed: string[];
-    dataAudit?: unknown; sessionStateUpdate?: Record<string, unknown>; lockedCropContext?: unknown;
+    dataAudit?: unknown; sessionStateUpdate?: Record<string, unknown>; lockedCropContext?: unknown; growthStage?: string | null; das?: number | null;
   }): Promise<any | null> {
     try {
       const { buildNoCauseFoundReply } = await import('../decision/confirmed-cause-reply.ts');
@@ -1129,6 +1132,10 @@ export class AIAgentOrchestrator {
       const langKey = String(a.language || 'en').toLowerCase().split('-')[0];
       const photo = await _buildPhotoOption(this.supabase, langKey);
       if (!photo) return null;
+      const expert = await expertBlocks({
+        supabase: this.supabase, mode: 'no_cause', question: '', cropCode: String(a.cropCode ?? ''), growthStage: a.growthStage ?? null, das: a.das ?? null,
+        signs: await _loadSignLabels(this.supabase, codes, 'en').catch(() => []), traceId: a.traceId,
+      }, a.language);
       const photoCard = {
         label: photo.label, value: photo.value, observation_key: photo.observation_key, observation_id: photo.observation_id,
         observation_code: photo.observation_code, hypothesis_id: photo.hypothesis_id,
@@ -1153,6 +1160,7 @@ export class AIAgentOrchestrator {
           orchestrator_type: 'CLARIFICATION_QUESTION',
           observation_source: 'hypothesis_graph',
           graph_reason: 'NO_CAUSE_FOUND',
+          ...(expert.length > 0 ? { text_blocks: [reply.text, ...expert] } : {}),
           real_observations: codes,
           trace_id: a.traceId,
           agents_used: [...a.agentsUsed],
@@ -1230,7 +1238,13 @@ export class AIAgentOrchestrator {
       });
     }
     const lang = String(a.language || 'en').toLowerCase().split('-')[0];
-    const text = await this.clarificationIntroWithAck(
+    // open pest-count cards: the count is asked again, not the signs
+    const countRule = openCountQuestionRule(cards);
+    const countHyp = String(cards[0]?.hypothesis_id ?? '');
+    const countText = countRule ? (await buildCountQuestion({
+      supabase: this.supabase, ruleId: countRule, hypothesisId: countHyp, causeName: await loadCauseName(this.supabase, countHyp, lang), language: lang, traceId: a.traceId,
+    }).catch(() => null))?.text : null;
+    const text = countText || await this.clarificationIntroWithAck(
       lang, a.farmerMessage, a.cropName,
       ((ss.confirmedObservationKeys ?? []) as unknown[]).map((k) => String(k ?? '')).filter(Boolean),
     );
@@ -3952,15 +3966,20 @@ export class AIAgentOrchestrator {
             const _hasBlock = (ruleResult.matched_responses ?? []).some((r: any) => /BLOCK/.test(String(r?.action_type ?? '').toUpperCase()));
             if (primaryDecisionObject?.rule_id && _pickDecision.outcome === 'ALLOW') {
               const _answer = countAnswerFor(primaryDecisionObject.rule_id, _countAns ? [_countAns.code] : [], _countAns?.rule_id ?? null);
-              if (_answer) {
-                primaryDecisionObject.count_answer = _answer;
-              } else if (!_hasBlock) {
+              const _waiting = _answer === 'NOT_COUNTED';
+              if (_answer) primaryDecisionObject.count_answer = _answer; // used when no question can be built
+              if ((!_answer || _waiting) && !_hasBlock) {
                 const _cLang = String(options.language || 'en').toLowerCase().split('-')[0];
                 const _cq = await buildCountQuestion({
                   supabase: this.supabase, ruleId: primaryDecisionObject.rule_id, hypothesisId: String(_winHyp?.hypothesis_id ?? ''),
-                  causeName: await loadCauseName(this.supabase, _winHyp?.hypothesis_id, _cLang), language: _cLang, traceId,
+                  causeName: await loadCauseName(this.supabase, _winHyp?.hypothesis_id, _cLang), language: _cLang, traceId, waiting: _waiting,
                 });
                 if (_cq) {
+                  // while the count is open: how to look for the pest and what helps without a pesticide
+                  const _cHelp = _waiting ? await expertBlocks({
+                    supabase: this.supabase, mode: 'pest_wait', question: '', cropCode: String(cropCodeForRules ?? ''), growthStage,
+                    das: landContextForOptionSelection?.days_since_sowing ?? null, regionCode: (landContextForOptionSelection as any)?.region_code ?? null,
+                    causeId: String(_winHyp?.hypothesis_id ?? ''), traceId }, _cLang) : [];
                   return {
                     type: 'CLARIFICATION_QUESTION', session_id: sessionId,
                     question: {
@@ -3974,6 +3993,7 @@ export class AIAgentOrchestrator {
                       real_observations: optionEvidence.real_codes, confidence: _answerConfidence, trace_id: traceId,
                       agents_used: [...agentsUsed, 'COUNT_QUESTION'], selectionType: 'SINGLE_CHOICE', processing_time_ms: Date.now() - startTime,
                       count_question: true, // read by index.ts: not a round of sign cards
+                      ...(_cHelp.length > 0 ? { text_blocks: [_cq.text, _cHelp[0]] } : {}),
                       lockedCropContext: finalLockedCropContext,
                       session_state_update: {
                         decision_state: 'awaiting_clarification', pending_options: _cq.options.length, pending_action: false,
@@ -4200,6 +4220,13 @@ export class AIAgentOrchestrator {
               });
               if (__cc) {
                 agentsUsed.push('CONFIRMED_CAUSE_NO_ADVICE');
+                // what the cause is and what the farmer can do now without a product
+                const __ccExpert = await expertBlocks({
+                  supabase: this.supabase, mode: _causeIsClear ? 'cause' : 'likely_cause', question: '', cropCode: String(cropCodeForRules ?? ''), growthStage,
+                  das: landContextForOptionSelection?.days_since_sowing ?? null, regionCode: (landContextForOptionSelection as any)?.region_code ?? null,
+                  causeId: String(_winHyp.hypothesis_id), signs: await _loadSignLabels(this.supabase, optionConfirmed, 'en').catch(() => []), traceId,
+                }, __ccLang);
+                const __ccFull = [__cc.text, ...__ccExpert].join('\n\n');
                 console.log(
                   `[CONFIRMED_CAUSE_NO_ADVICE] trace=${traceId} clear=${_causeIsClear} hypothesis=${__cc.hypothesis_id} crop=${cropCodeForRules} ` +
                   `stage=${growthStage} linked_rules=${optionGraphRuleIds.length} matched=0 lang=${__cc.lang_used}`,
@@ -4211,7 +4238,7 @@ export class AIAgentOrchestrator {
                   communication: {
                     message_id: crypto.randomUUID(), decision_id: `confirmed_cause_${Date.now()}`, session_id: sessionId, farmer_id: farmerId,
                     language: __ccLang, format: 'RICH_TEXT', tone: 'FRIENDLY', created_at: new Date().toISOString(),
-                    main_message: { full_text: { [__ccLang]: __cc.text, en: __cc.text } },
+                    main_message: { full_text: { [__ccLang]: __ccFull, en: __ccFull } },
                     quick_actions: [],
                     metadata: { word_count: __cc.text.split(/\s+/).length, reading_time_seconds: 10, confidence_score: _answerConfidence ?? 0, source: 'CONFIRMED_CAUSE_NO_ADVICE', response_type: 'INFORMATION' },
                   } as any,
@@ -4235,6 +4262,7 @@ export class AIAgentOrchestrator {
                     pendingClarificationScope: undefined,
                     lockedCropContext: finalLockedCropContextNoRules,
                     session_state_update: sessionStateUpdateNoRules,
+                    ...(__ccExpert.length > 0 ? { text_blocks: [__cc.text, ...__ccExpert] } : {}),
                   },
                 } as any;
               }
@@ -4249,6 +4277,7 @@ export class AIAgentOrchestrator {
           if (optionGraphResolution.hypotheses.length === 0 && optionEvidence.real_symptom_count > 0) {
             const _ncReply = await this.noCauseFoundResponse({
               signCodes: optionConfirmed, cropCode: cropCodeForRules, language: String(options.language || 'en'),
+              growthStage, das: landContextForOptionSelection?.days_since_sowing ?? null,
               sessionId, farmerId, traceId, startTime, agentsUsed, dataAudit: dataAuditNoRules,
               sessionStateUpdate: sessionStateUpdateNoRules, lockedCropContext: finalLockedCropContextNoRules,
             });
@@ -4519,20 +4548,26 @@ export class AIAgentOrchestrator {
             if (!_hasSign && !_due) {
               const { loadDecisionPolicy } = await import('../decision/decision-policy.ts');
               const _read = await answerQuestion(_qIn, loadDecisionPolicy().sign_accept_confidence);
-              const _ans = _read && _read.blocks.length > 0 ? _read : null;
+              const _own = _read && _read.blocks.length > 0 ? _read : null;
+              // no approved rule answers it: the app's own checked answer comes first, the live facts after it
+              const _expert = _own && (_own.rule_ids.length > 0 || factsAreEnough(_qIntent)) ? []
+                : await expertBlocks({ supabase: this.supabase, mode: 'question', question: farmerMessage, cropCode: _qIn.cropCode, growthStage: _qIn.growthStage,
+                  das: _qIn.das, regionCode: _qIn.regionCode, traceId }, options.language || 'mr');
+              const _ans = _own || _expert.length > 0
+                ? { rule_ids: _own?.rule_ids ?? [], facts: _own?.facts ?? [], blocks: [..._expert.slice(0, 1), ...(_own?.blocks ?? []), ..._expert.slice(1)] } : null;
               const _none = _ans || _qIntent === 'GENERAL_CROP_INFO' ? null
                 : readConfigText(_read ? 'question_no_data_reply' : 'could_not_check_reply', options.language || 'mr', traceId);
               const _text = _ans ? _ans.blocks.join('\n\n') : _none?.text;
               if (_text) {
                 const _qr = buildPlainTextReply({
                   text: _text, language: options.language || 'mr', sessionId, farmerId, traceId, agentsUsed, startTime,
-                  source: _ans ? 'QUESTION_LANE' : 'QUESTION_NO_DATA', lockedCropContext,
+                  source: _expert.length > 0 ? 'EXPERT_ANSWER' : _ans ? 'QUESTION_LANE' : 'QUESTION_NO_DATA', lockedCropContext,
                 });
                 _qr.metadata.intent_code = _qIntent;
                 _qr.metadata.rules_applied = _ans?.rule_ids.length ?? 0;
                 _qr.metadata.text_blocks = _ans?.blocks ?? null; // index.ts puts each block into the farmer's language
                 _qr.decision_output.metadata = { ..._qr.decision_output.metadata, question_rule_ids: _ans?.rule_ids ?? [], question_facts: _ans?.facts ?? [],
-                  ...(_ans ? {} : { graph_gap: _read ? 'QUESTION_WITHOUT_APPROVED_DATA' : 'QUESTION_NOT_CHECKED', question_intent: _qIntent }) };
+                  ...(_own && _expert.length === 0 ? {} : { graph_gap: _read ? 'QUESTION_WITHOUT_APPROVED_DATA' : 'QUESTION_NOT_CHECKED', question_intent: _qIntent }) };
                 _qr.dataAudit = this.buildDataAudit(landContext, null);
                 return _qr;
               }
@@ -6244,6 +6279,7 @@ export class AIAgentOrchestrator {
               if (!_typedDecision.top_hypothesis_id) {
                 const _ncTyped = await this.noCauseFoundResponse({
                   signCodes: _turnEvidence, cropCode: _cropNow, language: String(options.language || 'en'),
+                  growthStage: (landContext as any)?.growth_stage ?? null, das: landContext?.days_since_sowing ?? null,
                   sessionId, farmerId, traceId, startTime, agentsUsed,
                 });
                 if (_ncTyped) {

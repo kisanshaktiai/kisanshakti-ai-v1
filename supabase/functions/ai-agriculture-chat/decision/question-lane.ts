@@ -1,5 +1,6 @@
 /**
  * CHANGE LOG (newest first)
+ * 2026-12-28 UTC (2) — factsAreEnough: for which question types a live fact is the whole answer (question_facts_enough).
  * 2026-12-28 UTC — New. Answers a question that reports no problem on the crop ("which variety", "when to spray", "what is
  * the price", "how do I treat the seed"). Before, most of these ended in one fixed sentence.
  *
@@ -188,6 +189,12 @@ export async function scheduleRuleDueNow(q: QuestionInput): Promise<boolean> {
   if (own.length === 0) return false;
   const kept = await filterScheduleCandidatesByIntent(q.supabase, own, q.intent, q.cropCode, q.traceId);
   return kept.kept.length > 0;
+}
+
+/** True when the live facts answer this question type by themselves. Without the setting every type counts as answered. */
+export function factsAreEnough(intent: string): boolean {
+  const l = getConfigJson<string[]>('question_facts_enough', []);
+  return !Array.isArray(l) || l.length === 0 || l.includes(intent);
 }
 
 /** True when this question type belongs to this lane: it asks for advice or a fact and reports no problem on the crop. */

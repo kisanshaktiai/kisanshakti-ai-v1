@@ -1,6 +1,7 @@
 // NARRATION VOICE — single, language-agnostic tone contract for every farmer-facing LLM call.
 //
 // CHANGE LOG (newest first)
+// 2026-12-28 UTC — The farmer is never sent to an officer, a centre, an expert or a dealer.
 // 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/utils__narration-voice.md
 export const NARRATION_VOICE_RULES = `
 VOICE (applies to every language):
@@ -8,6 +9,7 @@ VOICE (applies to every language):
 - Never introduce yourself, never claim a role or identity (no "I am your agriculture officer", no "मी आपला कृषी अधिकारी"), never sign off.
 - At most one short polite address (e.g. "शेतकरी मित्र"); no long greetings, no slang.
 - Use only the farmer's script. Do not put English words in brackets unless it is a product name. Never mix letters of two scripts inside one word.
+- Never tell the farmer to ask, visit or call an agriculture officer, a KVK, an expert or a dealer, unless the given text itself says so.
 - Short sentences. Practical. No praise, no filler.
 `.trim();
 

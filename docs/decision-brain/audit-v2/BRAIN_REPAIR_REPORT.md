@@ -83,3 +83,27 @@ Without files 5 and 6 the count question and the honest reply do not appear. Pes
 | Prices are from MSAMB, so Maharashtra only. No sugarcane price | |
 | Schemes: only crop insurance (PMFBY) is stored, for some crops | |
 | 72 weather and pattern rows of `hypothesis_contradictions` have no common format | not used |
+
+## Second round, 28 December: the app answers itself
+
+The owner found that replies ended in "ask your agriculture officer". That was a design fault. A farmer who opens the app must get his answer in the app.
+
+- **New last step:** `decision/expert-answer.ts`. It runs only where no approved rule fits: a question without a rule, a cause without a treatment, a likely cause, signs without a cause, and a pest that is not counted yet.
+- **What it uses:** the biology of the cause (`hypothesis_master`), the stage notes (`crop_stage_knowledge`), the document library, and the AI's own farming knowledge where these are silent.
+- **What code removes from it, sentence by sentence:** doses, pesticide names and advice, waiting periods, numbers that are not in the sources, other causes, "ask an officer", and "I cannot".
+- **All reply texts and 13 rule texts** that sent the farmer away are changed (file 5, `20261229104000_brain_5_app_answers_itself.sql`, after file 4 and before the deploy).
+- **Pest count:** after "not counted yet" the two answer cards stay open. The farmer can come back with a tap or a number.
+- **Kept on purpose:** medical help for poisoning, the soil laboratory address, CCI and Cotton Mission service points, reporting a zero-tolerance cane disease.
+
+| Test (offline) | Before | Now |
+|---|---|---|
+| 168 other questions: real answer | 126 | 168 (89 from rules and live tables, 79 with the expert answer) |
+| 38 crop problems without a ready treatment: practical steps given | not available | 38 |
+| Replies in these 206 that send the farmer away | 80 or more | 0 (one approved rule gives the soil laboratory address) |
+| Right cause and its rule (362 causes) | 340 | 340 |
+
+The answers in this test were written by a small AI model from the chat's real instructions, not by the live models. The agronomy in them was not checked by an agronomist.
+
+**Rule to confirm:** about a third of the sentences came from the AI's general knowledge and have no published source. The earlier rule asked for an Indian source for every fact. To go back to it, set `allow_general_knowledge` to `false` in the `system_config` row `expert_answer`.
+
+**Gaps:** the library holds documents only for soybean, rice, sugarcane and some oilseeds. Its keyword search function `rag_search_bm25` is not in the live database, so only the meaning search runs. The stage notes are still marked "pending agronomist review". Unit tests over the whole folder: 176 pass, and the same 31 fail with and without this change.

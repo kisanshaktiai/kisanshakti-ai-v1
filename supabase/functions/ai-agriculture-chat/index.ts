@@ -1,4 +1,5 @@
 // CHANGE LOG (newest first)
+// 2026-12-28 UTC (2) — No text sends the farmer to an officer or a centre; an empty schedule position is answered by decision/expert-answer.ts.
 // 2026-12-28 UTC — Question lane texts are put into the farmer's language block by block; a translation that adds a number is
 //   refused; stored-text replies skip the invented-advice word check; a one-card question keeps its state.
 // 2026-12-27 UTC — STEP 0 SAFETY FIXES (docs/decision-brain/audit-v2/PLAN.md). When the card holds advice back, the reply text, structured_advisory, the
@@ -2748,7 +2749,9 @@ serve(async (req) => {
               // 2026-12-28 — nothing before and nothing after: say honestly that there is no checked information
               const { readConfigText: _rct } = await import('./decision/config-reply-text.ts');
               const _honest = _pos.previous.length === 0 && _pos.next.length === 0 && !_waterCheck ? _rct('question_no_data_reply', _lang, traceId) : null;
-              const _blocks = _honest ? [_honest.text] : buildSchedulePositionReply(_zs, _pos);
+              const _own = _honest ? await (await import('./decision/expert-answer.ts')).expertBlocks({ supabase, mode: 'question', question: userMessageContent,
+                cropCode: String(_zs.crop_code), growthStage: _zs.growth_stage ?? null, das: _zs.days_since_sowing ?? null, regionCode: (_regRow as any)?.region_code ?? null, traceId }, _lang) : [];
+              const _blocks = _own.length > 0 ? _own : _honest ? [_honest.text] : buildSchedulePositionReply(_zs, _pos);
               // English-only text — forceTranslateResponse() handles localization. Each block is
               // translated on its own (in parallel) and kept only when every number survives as a
               // whole token; a failed block is retried once, then left in English.
@@ -4282,7 +4285,7 @@ function generateValidationFailureFallback(
       if (validSecondaryActions.length === 0) {
         // NO valid actions at all - use technical issue fallback
         console.log(`   ⚠️ No valid actions found in actionsReturned, using technical fallback`);
-        const fallbackText = `🌾 Hello Farmer Friend!\n\nI encountered a technical issue. Please try again or describe your problem in more detail.\n\n📞 For urgent help: Contact your nearest KVK.`;
+        const fallbackText = `🌾 Hello Farmer Friend!\n\nI encountered a technical issue. Please try again or describe your problem in more detail.`;
         return fallbackText;
       }
       
@@ -4322,9 +4325,7 @@ I encountered a technical issue while preparing recommendations. Please provide 
 2. What is the current problem?
 3. What is the crop stage?
 
-With this information, I can provide you proper guidance.
-
-📞 For urgent help: Contact your nearest Krishi Vigyan Kendra (KVK).`;
+With this information, I can provide you proper guidance.`;
 }
 
 // Generate response when ALL actions were filtered
@@ -4368,7 +4369,7 @@ function generateAllActionsFilteredResponse(
   });
   
   // Suggestion
-  parts.push('\n💡 **What to do next:**\n1. Wait for weather conditions to improve\n2. Ask again when crop stage changes\n3. Contact your local agricultural officer');
+  parts.push('\n💡 **What to do next:**\n1. Wait for weather conditions to improve\n2. Ask again when crop stage changes\n3. Send a clear photo of the crop');
   
   return parts.join('\n');
 }

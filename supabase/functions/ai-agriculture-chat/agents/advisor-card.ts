@@ -1,4 +1,5 @@
 // CHANGE LOG (newest first)
+// 2026-12-28 UTC (2) — A held card with no care step of its own gets steps without a pesticide from decision/expert-answer.ts.
 // 2026-12-28 UTC — The farmer's count answer releases or withholds the product; a held card keeps the care steps that
 //   name no pesticide, and the limit is shown in the farmer's language.
 // 2026-12-27 UTC — STEP 0 SAFETY FIXES (docs/decision-brain/audit-v2/PLAN.md). Unclear cause: no product, dose, fertiliser, organic option or note of
@@ -21,6 +22,7 @@ import { getConfigRaw } from '../utils/db-ssot/system-config-cache.ts';
 import { hasDoseWords, hasFormulation, isChemicalRow, loadRuleGateRows, readSprayGate, sprayHoldReason } from '../decision/spray-gate.ts';
 import { thresholdInLanguage } from '../decision/threshold-question.ts';
 import { isDiagnosisRule } from '../utils/farmer-text-filter.ts';
+import { expertAnswer, type ExpertMode } from '../decision/expert-answer.ts';
 import { loadCauseName } from '../decision/confirmed-cause-reply.ts';
 import { readConfigText } from '../decision/config-reply-text.ts';
 import { loadSignLabels } from '../decision/hypothesis-clarification-builder.ts';
@@ -322,6 +324,16 @@ export async function buildAdvisorCard(opts: {
         console.log(`[SPRAY_HELD] trace=${opts.traceId ?? 'n/a'} rule_id=${f.rule_id ?? 'n/a'} reason=${reason} threshold=${limit || 'none stored'} block_rule=${blockRule?.rule_id ?? 'none'}`);
       }
     }
+  }
+
+  // 2026-12-28 — THE CARD NEVER ENDS IN "WAIT" ONLY. Advice is held and no rule gives a step without a product.
+  if (_productWithheld && f.extras.length === 0 && opts.supabase && opts.evidence?.top_hypothesis_id) {
+    const causeId = String(opts.evidence.top_hypothesis_id);
+    const { data: c } = await opts.supabase.from('hypothesis_master').select('crop_code').eq('hypothesis_id', causeId).maybeSingle();
+    const mode: ExpertMode = _likely ? 'likely_cause' : 'pest_wait';
+    const help = await expertAnswer({ supabase: opts.supabase, mode, question: '', cropCode: String((c as any)?.crop_code ?? ''), growthStage: f.stage ?? null,
+      das: f.das ?? null, regionCode: opts.landContext?.region_code ?? null, causeId, traceId: opts.traceId ?? 'n/a' });
+    if (help) f.extras = [{ title: '', text: help.text }];
   }
 
   const frame = toFactFrame(f);
