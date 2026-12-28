@@ -4,6 +4,7 @@
  * ═══════════════════════════════════════════════════════════════════════════
  *
  * CHANGE LOG (newest first)
+ * 2026-12-28 — SOIL_TEXTURE_DEFAULTS moved unchanged to soil-texture-defaults.ts, so the crop schedule reads the same table.
  * 2026-12-24 — The water balance no longer waits for the farmer to report an irrigation:
  *   A land with an open crop season and an irrigated water source (water_sources.is_irrigated) is taken to be
  *   irrigated the way FAO-56 schedules it (Ch. 8): on the day the root-zone depletion reaches the readily
@@ -125,6 +126,7 @@ import {
 } from "./agricultural-calculations.ts";
 import { resolveNdviQuality, type NdviCandidateRow } from "./ndvi-resolver.ts";
 import { methodParam, methodParams } from "./sci-methods.ts";
+import { SOIL_TEXTURE_DEFAULTS } from "./soil-texture-defaults.ts";
 import { depletionFractionForDay, rootDepthForDay, waterStressKs } from "./water-demand.ts";
 import { assumedIrrigationForDay, EVENT_IRRIGATION_APPLIED, EVENT_IRRIGATION_ASSUMED } from "./assumed-irrigation.ts";
 import {
@@ -289,28 +291,6 @@ export const REASON_RAIN_UNVERIFIED = "RAIN_UNVERIFIED";
 let engineSourceId: string | null = null;
 let sourceCodeMap: Record<string, string> | null = null;
 let propertyBounds: Record<string, { min: number | null; max: number | null }> | null = null;
-
-/**
- * Representative sand/clay fractions per soil_type, used ONLY when soil_health
- * has no measured texture. Indicative NBSS&LUP / FAO textural class centroids.
- * TODO: move to sci_method_registry as SOIL_TEXTURE_CLASS_DEFAULTS@1.0.
- */
-const SOIL_TEXTURE_DEFAULTS: Record<string, { sand: number; clay: number; om: number }> = {
-  black: { sand: 0.20, clay: 0.50, om: 0.7 },
-  black_cotton: { sand: 0.20, clay: 0.50, om: 0.7 },
-  vertisol: { sand: 0.20, clay: 0.50, om: 0.7 },
-  clay: { sand: 0.20, clay: 0.55, om: 0.8 },
-  clayey: { sand: 0.20, clay: 0.55, om: 0.8 },
-  red: { sand: 0.55, clay: 0.25, om: 0.5 },
-  laterite: { sand: 0.55, clay: 0.25, om: 0.5 },
-  alfisol: { sand: 0.55, clay: 0.25, om: 0.5 },
-  sandy: { sand: 0.85, clay: 0.05, om: 0.3 },
-  sandy_loam: { sand: 0.70, clay: 0.12, om: 0.5 },
-  entisol: { sand: 0.80, clay: 0.08, om: 0.3 },
-  alluvial: { sand: 0.45, clay: 0.22, om: 0.7 },
-  loamy: { sand: 0.42, clay: 0.20, om: 0.9 },
-  inceptisol: { sand: 0.45, clay: 0.22, om: 0.7 },
-};
 
 /**
  * Effective rooting depth (m) per crop. FAO-56 Table 22 (max rooting depth,

@@ -325,7 +325,16 @@ export async function getSeedRate(
   return null;
 }
 
-export interface FertilizerPlan { n_kg_ha:number|null;p2o5_kg_ha:number|null;k2o_kg_ha:number|null;splits:Array<Record<string,unknown>>;gaps:string[];provenance:Provenance;cultivation_context:string|null;basis:FertilizerBasis; }
+export interface FertilizerPlan { n_kg_ha:number|null;p2o5_kg_ha:number|null;k2o_kg_ha:number|null;splits:Array<Record<string,unknown>>;gaps:string[];provenance:Provenance;cultivation_context:string|null;basis:FertilizerBasis; /** Bulk manure the same recommendation prints (tonnes per hectare) and how it is given. */ manure?:{tPerHa:number;note:string|null}|null; /** The weekly schedule the source prints for drip fertigation. */ fertigation?:FertigationSchedule|null; }
+export interface FertigationPeriod { week_from:number;week_to:number;doses:number;N:number;P2O5:number;K2O:number; }
+/** Nutrient in kg per acre for each printed period (not per dose). */
+export interface FertigationSchedule { periods:FertigationPeriod[]; source:string|null; }
+function parseFertigation(v:unknown):FertigationSchedule|null{
+  const o=(typeof v==="string"?(()=>{try{return JSON.parse(v);}catch{return null;}})():v) as {periods?:unknown;source?:unknown}|null;
+  const periods=(Array.isArray(o?.periods)?o!.periods as Array<Record<string,unknown>>:[]).map(p=>({week_from:Number(p.week_from),week_to:Number(p.week_to),doses:Number(p.doses),N:Number(p.N??0),P2O5:Number(p.P2O5??0),K2O:Number(p.K2O??0)}));
+  if(!periods.length||periods.some(p=>Object.values(p).some(x=>!Number.isFinite(x)||x<0)||p.week_from<1||p.week_to<p.week_from||p.doses<1)) return null;
+  return {periods,source:o?.source!=null?String(o.source):null};
+}
 import { selectFertilizerRow, type FertilizerBasis, type FertilizerRow } from "../generator/fertilizer-selection.ts";
 export async function getFertilizerPlan(supabase:SupabaseClient,cropCode:string,regionCode:string|null,fertilityClass:string|null,methodTokens:string[]=[],cropCycle:string|null=null,waterRegime:string|null=null,sowingClass:string|null=null,season:string|null=null,varietyId:string|null=null,universityCode:string|null=null):Promise<FertilizerPlan|null>{
   // select("*"): variety_id is read when the column exists and is simply absent before it does.
@@ -344,7 +353,7 @@ export async function getFertilizerPlan(supabase:SupabaseClient,cropCode:string,
   if(!selection)return null;
   const best=selection.row as Record<string,unknown>;const gaps:string[]=[...selection.gaps];let splitParsed:unknown=best.split_schedule;
   if(typeof splitParsed==="string"){const trimmed=splitParsed.trim();if(!trimmed)splitParsed=null;else{try{splitParsed=JSON.parse(trimmed);}catch{splitParsed=null;gaps.push("fertilizer_split_schedule_unparseable");}}}
-  const splits=Array.isArray(splitParsed)?splitParsed:splitParsed&&typeof splitParsed==="object"?Object.values(splitParsed):[];return{n_kg_ha:best.n_kg_ha!=null?Number(best.n_kg_ha):null,p2o5_kg_ha:best.p2o5_kg_ha!=null?Number(best.p2o5_kg_ha):null,k2o_kg_ha:best.k2o_kg_ha!=null?Number(best.k2o_kg_ha):null,splits:splits as Array<Record<string,unknown>>,gaps,basis:selection.basis,provenance:{table:"fertilizer_recommendation_master",row_id:String(best.id),source:(best.source as string)??null,authority:(best.authority as string)??null,confidence:best.confidence!=null?Number(best.confidence):null},cultivation_context:best.cultivation_context!=null?String(best.cultivation_context):null};
+  const splits=Array.isArray(splitParsed)?splitParsed:splitParsed&&typeof splitParsed==="object"?Object.values(splitParsed):[];return{n_kg_ha:best.n_kg_ha!=null?Number(best.n_kg_ha):null,p2o5_kg_ha:best.p2o5_kg_ha!=null?Number(best.p2o5_kg_ha):null,k2o_kg_ha:best.k2o_kg_ha!=null?Number(best.k2o_kg_ha):null,splits:splits as Array<Record<string,unknown>>,gaps,basis:selection.basis,provenance:{table:"fertilizer_recommendation_master",row_id:String(best.id),source:(best.source as string)??null,authority:(best.authority as string)??null,confidence:best.confidence!=null?Number(best.confidence):null},cultivation_context:best.cultivation_context!=null?String(best.cultivation_context):null,manure:Number(best.organic_manure_t_ha)>0?{tPerHa:Number(best.organic_manure_t_ha),note:best.organic_manure_note!=null?String(best.organic_manure_note).trim()||null:null}:null,fertigation:parseFertigation(best.fertigation_schedule)};
 }
 
 /** Clock-origin names used by this crop's stage graphs (e.g. the values of clock_reference/das_reference). DB-derived; no crop-specific list. */

@@ -337,12 +337,13 @@ function ruleTask(rule: Record<string, unknown>, stage: StageRow, das: number, d
   };
 }
 
-export async function buildAgronomicEvidencePack(supabase: SupabaseClient, inputs: ResolvedInputs, stages: StageRow[], existingTasks: BaselineTask[]): Promise<AgronomicEvidencePack> {
+export async function buildAgronomicEvidencePack(supabase: SupabaseClient, inputs: ResolvedInputs, stages: StageRow[], existingTasks: BaselineTask[], leftOutRuleIds: readonly string[] = []): Promise<AgronomicEvidencePack> {
   const gaps: string[] = [];
   const candidates: HarnessCandidate[] = [];
   // Exclude only rules that already became a baseline ACTION task. Scouting tasks reference
   // OBSERVATION rule_ids as threshold text; that must not hide the treatment those rules carry.
-  const existingRuleIds = new Set(existingTasks.filter((t) => t.task_type !== "monitoring").flatMap((t) => t.rule_ids));
+  // 2026-12-28: a rule the baseline left out by its typed schedule settings is not added back here.
+  const existingRuleIds = new Set([...leftOutRuleIds, ...existingTasks.filter((t) => t.task_type !== "monitoring").flatMap((t) => t.rule_ids)]);
   const transplantOffset = computeTransplantOffset(stages, inputs.sowingDate, inputs.transplantDate);
   const programmePresent = baselineCarriesFertilizerProgramme(existingTasks);
 

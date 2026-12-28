@@ -51,7 +51,29 @@ export function labelStageClock(tasks: BaselineTask[], order: StagePosition[], t
 
 export type TimingConfidence = "verified" | "indicative" | "unknown";
 export const HARVEST_REVIEW_LINE = "The harvest date of this variety is not verified. Decide the harvest from the crop's maturity signs in the field, not from the calendar.";
-const WINDOW_LINE = /\b(?:DAS \d+ to \d+|\d+ to \d+ days after (?:sowing|transplanting))\b/;
+export const AFTER_HARVEST_LINE = "This work starts after your own harvest. Its date moves with the day you harvest.";
+const WINDOW_LINE = /\b(?:DAS \d+ to \d+|\d+ to \d+ days after (?:sowing|planting|transplanting|the earlier crop was cut))\b/;
+
+/**
+ * 2026-12-28 — A crop put in the ground as setts, tubers or cuttings is planted, not sown. The day
+ * numbers are the same; only the word a farmer reads changes. The material is
+ * cultivation_method_master.propagation_material; seed crops and unknown material are left as they are.
+ */
+export function labelPlantingClock(tasks: BaselineTask[], propagationMaterial: string | null, nurseryRaised: boolean): number {
+  const material = lower(propagationMaterial);
+  if (!material || material === "seed" || material === "any" || nurseryRaised) return 0;
+  let relabelled = 0;
+  const after = material.startsWith("ratoon") ? "days after the earlier crop was cut" : "days after planting";
+  const onClock = (line: string) => String(line)
+    .replace(DAS_RANGE, `$1 to $2 ${after}`).replace(DAS_POINT, `$1 ${after}`);
+  for (const t of tasks) {
+    const before = JSON.stringify([t.task_description, t.instructions]);
+    t.task_description = onClock(t.task_description ?? "");
+    t.instructions = (t.instructions ?? []).map(onClock);
+    if (before !== JSON.stringify([t.task_description, t.instructions])) relabelled += 1;
+  }
+  return relabelled;
+}
 
 /**
  * How far each card's date can be trusted, as data on the card (resources.timing):
@@ -72,8 +94,11 @@ export function markTimingConfidence(tasks: BaselineTask[], order: StagePosition
     if (!maturityVerified && harvestStageIds.has(p.stage.id)) {
       confidence = "unknown"; review.push("VARIETY_MATURITY_CLOCK_NOT_VERIFIED");
       const stripped = (t.instructions ?? []).filter((l) => !WINDOW_LINE.test(String(l)));
-      if (WINDOW_LINE.test(String(t.task_description ?? ""))) t.task_description = HARVEST_REVIEW_LINE;
-      t.instructions = stripped.includes(HARVEST_REVIEW_LINE) || t.task_description === HARVEST_REVIEW_LINE ? stripped : [...stripped, HARVEST_REVIEW_LINE];
+      // The review sentence belongs on the harvest card, once. The cards after it say what they wait for.
+      const isHarvest = t.task_type === "harvest";
+      const line = isHarvest ? HARVEST_REVIEW_LINE : AFTER_HARVEST_LINE;
+      if (WINDOW_LINE.test(String(t.task_description ?? "")) || !String(t.task_description ?? "").trim()) t.task_description = line;
+      t.instructions = stripped.includes(line) || t.task_description === line || !isHarvest ? stripped : [...stripped, line];
       harvestReview += 1;
     } else if (derived) indicative += 1;
     t.resources = { ...resOf(t), timing: { confidence, basis: p.stage.variety_window_source ?? "crop_stage_master", calendar_reliability: p.stage.variety_window_reliability ?? null }, ...(review.length ? { review_required: review } : {}) };

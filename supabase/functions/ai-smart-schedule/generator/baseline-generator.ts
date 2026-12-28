@@ -1,4 +1,12 @@
 // CHANGE LOG
+// 2026-12-28 — WATER ENGINE ON THE SCHEDULE, and faults found by reading the sugarcane schedule card by card:
+//   irrigation cards carry litres for the field (generator/water-plan.ts calls the daily water engine's own
+//   functions); rules are chosen by water system and by nearest authority (db/rule-schedule-settings.ts, typed
+//   database settings); farmyard manure and drip fertigation come from the fertilizer recommendation row
+//   (generator/fertilizer-extras.ts); "planting" no longer reads as "pre planting"; the planting-day dose sits on
+//   the planting stage; a day in a fertilizer programme counts from transplanting for nursery-raised crops; seed and
+//   setts are treated on planting day; no drainage or crop walk before planting; harvest cards keep their practice;
+//   rule priority is read on its 1-10 scale. Nothing is specific to one crop.
 // 2026-12-24 — REGIONAL IRRIGATION AUTHORITY (replay: wheat, Maharashtra, schedule 8b14bdc6). The
 //   irrigation events came from the crop-wide guideline rows (national source, no region), while the
 //   farmer's own state university rules for the same crop were only folded in as extra lines: the
@@ -102,6 +110,9 @@ import { validateBaseline } from "./validate-schedule.ts";
 import { isConditionalNutrientRule, isTransplantClockWording, stagesUseTransplantClock, isBiologicalHarvestStage, biologicalHarvestStages } from "./agronomy-scientific-contract.ts";
 import { resolveRuleTiming } from "./rule-timing.ts";
 import { plantingLayoutLine, spacingRulesAnsweredByLayout } from "../db/planting-layout.ts";
+import { getRuleScheduleSettings, rulesForSchedule } from "../db/rule-schedule-settings.ts";
+import { applyStageWater, dripPlan, seasonWater, waterForStage, type WaterPlanContext } from "./water-plan.ts";
+import { fertigationTasks, manureTask } from "./fertilizer-extras.ts";
 import {
   getStages,
   getSeedRate,
@@ -121,7 +132,7 @@ import {
   type StageRow,
 } from "../db/agronomy-repo.ts";
 
-export const GENERATOR_VERSION = "baseline-db-ssot@1.9.0-provisional-release";
+export const GENERATOR_VERSION = "baseline-db-ssot@1.10.0-water-engine";
 
 /** Canonical task_type vocabulary — mirrors schedule_tasks_task_type_check. */
 const CANONICAL_TASK_TYPES = new Set([
@@ -194,7 +205,7 @@ export interface BaselineTask {
   quantity: { value: number; unit: string } | null;
   /** Field water volume derived from depth x land area (1 mm over 1 m2 = 1 L). Pumps and drip
    *  lines are set in litres, so the farmer gets the volume as well as the agronomic depth. */
-  water_volume?: { stage_total_liters: number; per_event_liters: number | null; events: number | null; basis: string; field_area_m2: number } | null;
+  water_volume?: { stage_total_liters: number; per_event_liters: number | null; per_event_liters_min?: number; per_event_liters_max?: number; events: number | null; basis: string; field_area_m2: number } | null;
   estimated_cost: number | null;
   rule_ids: string[];
   confidence: number | null;
@@ -218,6 +229,9 @@ export interface BaselineTask {
     expected_events: number;
   } | null;
 }
+
+/** A card's own practice sentence, kept when the card is folded into another (2026-12-28: it was dropped on harvest cards). */
+const practiceLine = (t: BaselineTask): string[] => t.resources?.stage_window_card === true || !String(t.task_description ?? "").trim() ? [] : [t.task_description];
 
 /** Task names are labels, never prose. Long DB action_text belongs in the description. */
 const MAX_TASK_NAME = 60;
@@ -259,12 +273,16 @@ export interface BaselineResult {
   };
   provenance: Provenance[];
   generator_version: string;
+  /** Rules left out on purpose (typed schedule settings); the evidence step must not add them back. */
+  left_out_rule_ids?: string[];
   /** 2026-11-13 — the crop's biological stages on the schedule's days-after-sowing axis (null where a boundary cannot be placed). */
   stage_timeline?: Array<{ order: number; stage_key: string | null; stage_name: string | null; das_from: number | null; das_to: number | null }>;
 }
 
-const priorityFromRule = (p: number | null): string =>
-  p == null ? "medium" : p >= 90 ? "critical" : p >= 70 ? "high" : p >= 40 ? "medium" : "low";
+// 2026-12-28: decision_rules.priority is 1 to 10 (database check constraint). It was compared with a
+// 0-100 scale, so every rule card of every crop was marked "low".
+export const priorityFromRule = (p: number | null): string =>
+  p == null ? "medium" : p >= 9 ? "critical" : p >= 7 ? "high" : p >= 4 ? "medium" : "low";
 
 function stageOrderOf(stages: StageRow[], stageCode: string | null): number {
   if (!stageCode) return 0;
@@ -318,14 +336,24 @@ export function toDas(stage: StageRow, d: number | null, transplantOffset: numbe
   return Number(d) + transplantOffset;
 }
 
-function stageForDas(stages: StageRow[], das: number, transplantOffset: number | null): StageRow | null {
-  return (
-    stages.find((s) => {
-      const min = toDas(s, s.das_min, transplantOffset);
-      const max = toDas(s, s.das_max, transplantOffset);
-      return min != null && max != null && das >= min && das <= max;
-    }) || null
-  );
+/** Stages whose work IS putting the crop in the ground (canonical stage names, as in the quality gates). */
+const isEstablishmentStage = (s: StageRow): boolean => /^(sowing|planting)$/i.test(String(s.growth_stage ?? "").trim());
+
+/**
+ * The stage a day belongs to. On a boundary day two stages hold the same day; the one that STARTS there is
+ * the running one, not the one ending there (2026-12-28: the day-0 fertilizer dose was put under
+ * pre-planting, a stage that ends on day 0). Same start: the planting stage, then the shorter one.
+ */
+export function stageForDas(stages: StageRow[], das: number, transplantOffset: number | null): StageRow | null {
+  let best: { s: StageRow; from: number; to: number } | null = null;
+  for (const s of stages) {
+    const from = toDas(s, s.das_min, transplantOffset), to = toDas(s, s.das_max, transplantOffset);
+    if (from == null || to == null || das < from || das > to) continue;
+    const better = !best || from > best.from ||
+      (from === best.from && (Number(isEstablishmentStage(s)) - Number(isEstablishmentStage(best.s)) || best.to - to) > 0);
+    if (better) best = { s, from, to };
+  }
+  return best?.s ?? null;
 }
 
 /**
@@ -341,6 +369,22 @@ function stageMatchesToken(stage: StageRow, token: string): boolean {
   return code === t || growth === t || (!!code && code.endsWith(`_${t}`));
 }
 
+/**
+ * The stages a rule names. A token that is itself a stage name of this graph means that stage only:
+ * the suffix match alone also read "planting" as "pre planting" and "post planting", and "harvest" as
+ * "post harvest" (2026-12-28: planting-day practice was printed 15 days before planting).
+ */
+export function stagesNamed(stages: StageRow[], tokens: string[]): StageRow[] {
+  const hit = new Set<string>();
+  for (const token of tokens) {
+    const t = String(token ?? "").trim().toLowerCase();
+    if (!t) continue;
+    const exact = stages.filter((s) => (s.growth_stage || "").toLowerCase() === t || (s.stage_code || "").toLowerCase() === t);
+    for (const s of exact.length ? exact : stages.filter((s) => stageMatchesToken(s, t))) hit.add(s.id);
+  }
+  return stages.filter((s) => hit.has(s.id));
+}
+
 /** Read a DAS anchor out of a DB split-schedule entry without assuming any agronomy. */
 function dasFromSplit(
   split: Record<string, unknown>,
@@ -352,7 +396,10 @@ function dasFromSplit(
   for (const k of dasKeys) {
     const v = split[k];
     if (v != null && !isNaN(Number(v))) {
-      const das = Number(v);
+      // A day in a fertilizer programme counts from the crop's establishment in the field. For a crop
+      // raised in a nursery that is transplanting, not nursery sowing (2026-12-28: the planting dose of
+      // sugarcane seedlings was dated on the day the nursery was sown).
+      const das = Number(v) + (transplantOffset != null && stages.some(isTransplantClock) ? transplantOffset : 0);
       return { das, stage: stageForDas(stages, das, transplantOffset) };
     }
   }
@@ -372,7 +419,7 @@ function dasFromSplit(
 }
 
 /** decision_rules.application_method says the input is applied to the seed (seed_treatment, seed_treatment_slurry, …). */
-export const isSeedApplied = (applicationMethod: unknown): boolean => /^seed[_ ]?treatment/i.test(String(applicationMethod ?? "").trim());
+export const isSeedApplied = (applicationMethod: unknown): boolean => /^(?:seed[_ ]?treatment|sett[_ ]?(?:dip|treatment))/i.test(String(applicationMethod ?? "").trim());
 
 export async function generateBaseline(
   supabase: SupabaseClient,
@@ -486,7 +533,7 @@ export async function generateBaseline(
     // 2026-12-24: the sowing card belongs to the stage that holds day 0 and starts latest. The old
     // pick was the first stage starting on or before day 0, which is land preparation (-180 to -15)
     // on any crop that has pre-sowing stages, so the gate reported "day 0 not in -180--15".
-    const sowStage = stageHoldingDayZero(stages.map((s) => ({ stage: s, from: das0(s, s.das_min), to: das0(s, s.das_max) }))) || stages[0] || null;
+    const sowStage = stages.find((s) => isEstablishmentStage(s) && das0(s, s.das_min) === 0) || stageHoldingDayZero(stages.map((s) => ({ stage: s, from: das0(s, s.das_min), to: das0(s, s.das_max) }))) || stages[0] || null;
     // 2026-09-03: seed.rationale is a DERIVATION string ("150 plants/m2 x 18.0 g TGW,
     // corrected for 90% germination, 98% purity …") — audit evidence, not farmer text.
     // The farmer line is built from the same DB numbers in plain words.
@@ -503,7 +550,7 @@ export async function generateBaseline(
     if (seed && seed.basisCode && !broadcastLine) gaps.push(`seed_rate_broadcast_band_missing:${seed.basisCode}`);
     // 2026-11-13: the day-0 card names the crop, the variety the farmer selected and the growth
     // stage it belongs to (all database labels) instead of saying "the crop".
-    const sowDescription = establishmentDescription({ cropLabel: inputs.cropLabel, cropCode: inputs.cropCode, varietyName: inputs.varietyName, stageLabel: sowStage?.growth_stage ?? null, seedKg, areaAcres, plantCountLine });
+    const sowDescription = establishmentDescription({ cropLabel: inputs.cropLabel, cropCode: inputs.cropCode, varietyName: inputs.varietyName, stageLabel: sowStage && !isEstablishmentStage(sowStage) ? String(sowStage.growth_stage ?? "").replace(/_/g, " ") || null : null, seedKg, areaAcres, plantCountLine, regrowsFromStubble: String(inputs.cropCycle ?? "").trim().toLowerCase() === "ratoon" });
     const sowInstructions: string[] = [];
     // Say plainly which seed rate this is, so a standard or an estimate is never shown as if it were
     // a verified figure for the farmer's own variety. Names are DB labels; the composer translates.
@@ -560,7 +607,7 @@ export async function generateBaseline(
 
   // ── Fertilizer split tasks ─────────────────────────────────────────────────
   const fert = await getFertilizerPlan(supabase, inputs.cropCode, inputs.regionCode, inputs.soilFertilityClass, [inputs.cultivationMethod, inputs.stageClockMethod].filter(Boolean) as string[], inputs.cropCycle ?? null, inputs.waterRegime ?? null, inputs.sowingClass ?? null, inputs.sowingSeason ?? null, inputs.varietyId ?? null, inputs.universityCode ?? null);
-  coverage.fertilizer = !!fert && fert.splits.length > 0;
+  coverage.fertilizer = !!fert && (fert.splits.length > 0 || (inputs.waterEngine?.irrigationType === "drip" && !!fert.fertigation));
   // Clock-origin names of this crop (DB) and the establishment stage of THIS graph: the stage at
   // day 0 of the schedule clock. Used only to re-anchor a split written against another method's
   // establishment event; every such re-anchor is recorded as a gap.
@@ -583,7 +630,16 @@ export async function generateBaseline(
       kKg = fert.k2o_kg_ha != null ? Number((fert.k2o_kg_ha * areaHa).toFixed(2)) : null;
     }
     if (fert.gaps?.length) gaps.push(...fert.gaps);
-    if (!fert.splits.length) gaps.push("fertilizer_split_schedule_missing");
+    // 2026-12-28: bulk manure of the same recommendation row, and its drip schedule when the land is on drip.
+    const manure = manureTask(fert, stages, das0, areaHa, areaAcres);
+    if (manure) tasks.push(manure);
+    const drip = inputs.waterEngine?.irrigationType === "drip" ? fertigationTasks(fert, stages, stageForDas, transplantOffset != null && needsTransplantOffset ? transplantOffset : 0, transplantOffset, areaAcres) : null;
+    if (drip) {
+      tasks.push(...drip.tasks);
+      ({ n: nKg, p: pKg, k: kKg } = drip.totals);
+      fert.splits = [];
+      gaps.push(`fertilizer_programme_through_drip:${drip.doses}_weekly_doses`);
+    } else if (!fert.splits.length) gaps.push("fertilizer_split_schedule_missing");
 
     for (const split of fert.splits) {
       if (!split || typeof split !== "object" || Array.isArray(split)) {
@@ -719,7 +775,14 @@ export async function generateBaseline(
   // 2026-12-24: the field-action rules are read here (they were read just below) so the irrigation
   // section can see whether the farmer's region has its own irrigation rules.
   const ruleScope = await scopeRulesToUniversity(supabase, inputs.cropCode, inputs.universityCode, await getFieldActionRules(supabase, inputs.cropCode, inputs.regionCode, applicMethods));
-  const rules = ruleScope.rows;
+  // 2026-12-28: typed schedule settings of the rules (irrigation method, what a state rule replaces, printed depth).
+  const ruleSettings = await getRuleScheduleSettings(supabase, ruleScope.rows.map((r) => r.rule_id));
+  const irrigationType = inputs.waterEngine?.irrigationType ?? null;
+  const scheduled = rulesForSchedule(ruleScope.rows, ruleSettings, irrigationType);
+  // The farmer's own state first, then the rule's priority: the first practice leads a merged card.
+  const ownRegion = (r: { region_code?: string | null }) => String(r.region_code ?? "").trim() !== "" && String(r.region_code).trim() === String(inputs.regionCode ?? "").trim() ? 1 : 0;
+  const rules = [...scheduled.rules].sort((a, b) => ownRegion(b) - ownRegion(a) || Number(b.priority ?? 0) - Number(a.priority ?? 0) || a.rule_id.localeCompare(b.rule_id));
+  gaps.push(...scheduled.gaps);
   for (const s of ruleScope.superseded) gaps.push(`rules_of_own_university_used:${inputs.universityCode}:${s.practice}:${s.count}_rules_of_other_universities_not_placed`);
   const regionalIrrigationRuleIds = regionalIrrigationRules(rules, inputs.regionCode);
   let supersededGuidelineRows = 0;
@@ -730,7 +793,20 @@ export async function generateBaseline(
   /** One irrigation task per window start; overlapping rows keep the narrowest window. */
   const irrigationByStart = new Map<number, { task: BaselineTask; width: number }>();
   let irrigationOverlap = false;
+  // ── The daily water engine for this field and season (2026-12-28) ──────────
+  const water: WaterPlanContext | null = inputs.waterEngine && areaAcres != null && areaAcres > 0 ? {
+    engine: inputs.waterEngine, areaAcres, totalDays: durationDays,
+    plantingOffset: needsTransplantOffset ? transplantOffset ?? 0 : 0,
+    todayDas: inputs.sowingDate ? Math.round((Date.parse(inputs.waterEngine.todayIso) - Date.parse(String(inputs.sowingDate).slice(0, 10))) / 86400000) : null,
+    singleRowGapFt: inputs.plantingLayout && inputs.plantingLayout.pair_gap_ft == null ? Number(inputs.plantingLayout.row_gap_ft) : null,
+  } : null;
+  const waterSeason = water ? seasonWater(water) : null;
+  if (inputs.waterEngine) gaps.push(...inputs.waterEngine.gaps);
+  if (waterSeason && !waterSeason.references.length) gaps.push("water_engine_no_kc_for_crop_season");
+  const onDrip = !!(water && waterSeason?.references.length && dripPlan(water));
   for (const g of irrigation) {
+    // A cadence of many days is a furrow or flood cadence; on drip the water engine sets the turns.
+    if (onDrip && Number(g.intervalDays) >= 1) { gaps.push(`irrigation_row_for_surface_irrigation_not_used_on_drip:${g.growthStage}`); continue; }
     if (regionalIrrigationRuleIds.length && Number(g.intervalDays) >= 1) { supersededGuidelineRows++; continue; }
     if (g.waterMm != null) waterMm += g.waterMm;
     if (g.dasStart == null || g.dasEnd == null) continue;
@@ -787,6 +863,9 @@ export async function generateBaseline(
       continue;
     }
     const isWithdrawal = step < 1;
+    // Before the crop is in the ground there is no irrigation to stop and no field to drain
+    // (2026-12-28: "let the field drain" stood on the land preparation and pre-planting cards).
+    if (isWithdrawal && dasEnd <= 0) { gaps.push(`irrigation_withdrawal_before_planting_not_placed:${g.growthStage}`); continue; }
     if (isWithdrawal) {
       irrigationInstructions.unshift("No irrigation in this window — let the field drain.");
     } else {
@@ -914,7 +993,8 @@ export async function generateBaseline(
     // calendar, a dose-bearing nutrition rule card would be a second application of the same
     // nutrient. Without a programme the expert-approved rule card is the nutrient guidance
     // (the old "no soil test => no nutrition rule" skip left such farmers with nothing).
-    if(coverage.fertilizer && String(rule.category??"").toLowerCase()==="nutrition"){
+    // A culture put on the seed or sett is a seed treatment filed under nutrition, not a second dose.
+    if(coverage.fertilizer && String(rule.category??"").toLowerCase()==="nutrition" && !isSeedApplied(rule.application_method)){
       gaps.push(`nutrition_rule_not_scheduled_fertilizer_programme_present:${rule.rule_id}`);
       continue;
     }
@@ -956,13 +1036,18 @@ export async function generateBaseline(
     // ONE task per rule. A rule whose stage token matches several stages (rice matched
     // both the transplanted and the DSR tillering rows) was emitted once per match —
     // the farmer saw N_TOP1 twice and would have applied double nitrogen.
-    const matched = stages
-      .filter((s) => stageList.some((sa) => stageMatchesToken(s, sa)))
+    let matched = stagesNamed(stages, stageList)
       .map((s) => ({ stage: s, das: das0(s, s.das_min) }))
       .filter((m) => m.das != null)
       .sort((a, b) => (a.das as number) - (b.das as number) ||
         String(a.stage.stage_code ?? "").localeCompare(String(b.stage.stage_code ?? "")));
     if (!matched.length) continue;
+    // Seed and setts are treated just before they are planted: of the stages the rule names, the one
+    // that holds the planting day is used when the rule states no day of its own.
+    if (isSeedApplied(rule.application_method) && rule.crop_age_days_min == null && rule.crop_age_days_max == null) {
+      const atPlanting = matched.filter((m) => m.das === 0);
+      if (atPlanting.length) matched = atPlanting;
+    }
 
     {
       // 2026-11-12: event-relative rules are anchored, not dropped (generator/rule-timing.ts).
@@ -1034,7 +1119,7 @@ export async function generateBaseline(
         stage_uuid: stage.id || null,
         stage_name: stage.growth_stage,
         stage_order: stageOrderOf(stages, stage.stage_code),
-        priority: priorityFromRule(rule.priority),
+        priority: taskType === "irrigation" ? (stage.is_moisture_critical ? "critical" : "high") : priorityFromRule(rule.priority),
         weather_dependent: true,
         nutrient: null,
         quantity: null,
@@ -1135,7 +1220,7 @@ export async function generateBaseline(
         : r.stage_applicable
           ? [String(r.stage_applicable)]
           : [];
-      const matched = stages.filter((s) => stageList.some((sa) => stageMatchesToken(s, sa)));
+      const matched = stagesNamed(stages, stageList);
       for (const stage of matched) {
         const entry = byStage.get(stage.id) || { stage, refs: [], priority: null };
         const p = r.priority != null ? Number(r.priority) : null;
@@ -1145,6 +1230,8 @@ export async function generateBaseline(
       }
     }
     const WEEK = 7;
+    const cutStages = biologicalHarvestStages(stages);
+    const firstCut = cutStages.length === 1 ? das0(cutStages[0], cutStages[0].das_min) : null;
     // v1.5.0: ONE recurring scouting task per stage window (was one clone per week —
     // 26 identical "Field scouting" cards on a single rice schedule). Overlapping
     // stage windows merge on the window start, keeping the narrowest window.
@@ -1156,6 +1243,10 @@ export async function generateBaseline(
         gaps.push("monitoring_stage_das_range_missing");
         continue;
       }
+      // No crop stands in the field before planting, so there is no weekly crop walk (it printed "-15 to 0 days").
+      if (end <= 0) { gaps.push(`scouting_before_planting_not_placed:${stage.stage_code || stage.growth_stage}`); continue; }
+      // A crop cut once is not walked after its harvest has begun; a crop picked many times still is.
+      if (firstCut != null && start >= firstCut) { gaps.push(`scouting_after_harvest_not_placed:${stage.stage_code || stage.growth_stage}`); continue; }
       const width = end - start;
       const label = stageLabel(stage);
       const task: BaselineTask = {
@@ -1170,7 +1261,8 @@ export async function generateBaseline(
         stage_uuid: stage.id || null,
         stage_name: stage.growth_stage,
         stage_order: stageOrderOf(stages, stage.stage_code),
-        priority: priorityFromRule(priority),
+        // A weekly walk is routine work, whatever the rank of the problem it looks for.
+        priority: "medium",
         weather_dependent: false,
         nutrient: null,
         quantity: null,
@@ -1276,6 +1368,61 @@ export async function generateBaseline(
 
 
 
+  // ── Water of the field on every irrigation card (2026-12-28) ───────────────
+  if (water && waterSeason) {
+    const windowOf = (t: BaselineTask): [number, number] => {
+      const st = t.stage_uuid ? stages.find((x) => x.id === t.stage_uuid) : null;
+      return [t.recurrence?.window_start ?? t.days_from_sowing, t.recurrence?.window_end ?? (st ? das0(st, st.das_max) : null) ?? t.days_from_sowing];
+    };
+    const harvestStages = stages.filter((s) => isBiologicalHarvestStage(s.growth_stage)).map((s) => das0(s, s.das_min)).filter((d): d is number => d != null);
+    const firstHarvest = harvestStages.length ? Math.min(...harvestStages) : null;
+    const inField = water.plantingOffset;
+    const own = tasks.filter((t) => t.task_type === "irrigation");
+    if (waterSeason.references.length && (onDrip || (!own.length && water.engine.irrigated !== false && water.engine.irrigationType))) {
+      // One card per crop stage in the field; a stage that lies inside a longer one adds no card.
+      const inCrop = stages.map((s) => ({ s, from: das0(s, s.das_min), to: das0(s, s.das_max) }))
+        .filter((x): x is { s: StageRow; from: number; to: number } => x.from != null && x.to != null && x.from >= inField && (firstHarvest == null || x.from < firstHarvest))
+        .map((x) => ({ ...x, to: firstHarvest != null ? Math.min(x.to, firstHarvest - 1) : x.to })).filter((x) => x.to > x.from)
+        // The biological stage speaks for its days; an operational stage over the same days adds no card.
+        .sort((a, b) => Number(b.s.phenology_index != null) - Number(a.s.phenology_index != null));
+      const outer = inCrop.filter((x, i) => !inCrop.some((y, j) => j !== i && y.from <= x.from && y.to >= x.to && (y.to - y.from > x.to - x.from || j < i)));
+      const step = dripPlan(water)?.intervalDays ?? null;
+      for (const x of outer) {
+        const last = x.to;
+        tasks.push({
+          task_name: shortName(`Irrigation — ${stageLabel(x.s)}`), task_type: "irrigation", task_description: "",
+          days_from_sowing: x.from, anchor_type: "STAGE", anchor_stage: x.s.stage_code || x.s.growth_stage, gdd_target: x.s.gdd_min ?? null,
+          stage_key: x.s.stage_code, stage_uuid: x.s.id, stage_name: x.s.growth_stage, stage_order: stageOrderOf(stages, x.s.stage_code),
+          priority: x.s.is_moisture_critical ? "critical" : "high", weather_dependent: true, nutrient: null, quantity: null, estimated_cost: null,
+          rule_ids: [], confidence: null, source_refs: [{ table: "sci_method_registry", row_id: "KC_REFERENCE_POLICY", source: "daily water engine" }],
+          instructions: [], precautions: [],
+          recurrence: step != null ? { interval_days: step, window_start: x.from, window_end: last, expected_events: Math.floor((last - x.from) / step) + 1 } : null,
+          resources: { requirement_semantics: "BASELINE" },
+        });
+      }
+      coverage.irrigation = true;
+    }
+    // One amount per stage and day: the card whose rule prints a depth speaks for the stage.
+    const byDay = new Map<string, BaselineTask[]>();
+    for (const t of tasks) if (t.task_type === "irrigation" && t.resources?.requirement_semantics !== "BASELINE_WITHDRAWAL" && t.days_from_sowing >= inField) {
+      const key = `${t.stage_uuid ?? t.stage_key}|${t.days_from_sowing}`;
+      (byDay.get(key) ?? byDay.set(key, []).get(key)!).push(t);
+    }
+    for (const group of byDay.values()) {
+      const depthOf = (t: BaselineTask) => t.rule_ids.map((id) => ruleSettings.get(id)?.depthMm).find(Boolean) ?? null;
+      const card = group.find((t) => depthOf(t)) ?? group[0];
+      const [from, to] = windowOf(card);
+      const w = waterForStage(water, waterSeason, from, to, depthOf(card));
+      if (!w.lines.length) {
+        // A card made only to carry the engine's amount says nothing without one (rice in standing water, unknown soil).
+        if (!card.rule_ids.length && !card.task_description) { gaps.push(`water_engine_no_amount_for_stage:${card.stage_key}`); tasks = tasks.filter((t) => t !== card); }
+        continue;
+      }
+      applyStageWater(card, w);
+      if (!card.task_description) { card.task_description = card.instructions[0]; card.instructions = card.instructions.slice(1); }
+    }
+  }
+
   // ── Costing (only from priced DB rows) ─────────────────────────────────────
   const labor = await getLaborRate(supabase, inputs.state, null);
   coverage.labor_rate = !!labor;
@@ -1332,7 +1479,7 @@ export async function generateBaseline(
       const primary = harvestTasks.reduce((a, b) => (Math.abs(a.days_from_sowing - maturityDas) <= Math.abs(b.days_from_sowing - maturityDas) ? a : b));
       for (const t of harvestTasks) {
         if (t === primary) continue;
-        primary.instructions = [...new Set([...primary.instructions, ...t.instructions])];
+        primary.instructions = [...new Set([...primary.instructions, ...practiceLine(t), ...t.instructions])];
         primary.precautions = [...new Set([...primary.precautions, ...t.precautions])];
         primary.technical_details = [...new Set([...(primary.technical_details ?? []), ...(t.technical_details ?? [])])];
         primary.rule_ids = [...new Set([...primary.rule_ids, ...t.rule_ids])];
@@ -1433,7 +1580,7 @@ export async function generateBaseline(
         const primary=harvestTasks.find(t=>t.stage_uuid===harvestStage.id)??harvestTasks[0];
         for(const old of harvestTasks){
           if(old===primary)continue;
-          primary.instructions=[...new Set([...primary.instructions,...old.instructions])];
+          primary.instructions=[...new Set([...primary.instructions,...practiceLine(old),...old.instructions])];
           primary.rule_ids=[...new Set([...primary.rule_ids,...old.rule_ids])];
           primary.source_refs.push(...old.source_refs);
         }
@@ -1590,6 +1737,7 @@ export async function generateBaseline(
     },
     provenance,
     generator_version: GENERATOR_VERSION,
+    left_out_rule_ids: scheduled.leftOut,
     stage_timeline: stages
       .map((st) => ({ stage_key: st.stage_code || null, stage_name: st.growth_stage || null, das_from: das0(st, st.das_min), das_to: das0(st, st.das_max) }))
       .sort((a, b) => (a.das_from ?? Number.MAX_SAFE_INTEGER) - (b.das_from ?? Number.MAX_SAFE_INTEGER) || (a.das_to ?? Number.MAX_SAFE_INTEGER) - (b.das_to ?? Number.MAX_SAFE_INTEGER))

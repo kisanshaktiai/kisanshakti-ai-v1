@@ -101,10 +101,13 @@ export function buildScheduleTaskPresentation(
     // The dedicated column is not written by the atomic persist RPC, so read the computed value too
     // — otherwise a farmer sees a watering card with no quantity even though litres were computed.
     // Per-event is what he sets the pump to; the stage total is the fallback.
-    const wv = (resources.water_volume ?? null) as { per_event_liters?: number | null; stage_total_liters?: number | null } | null;
+    const wv = (resources.water_volume ?? null) as { per_event_liters?: number | null; per_event_liters_min?: number | null; per_event_liters_max?: number | null; stage_total_liters?: number | null } | null;
+    // 2026-12-28: the source prints a low and a high depth for one irrigation, so both are shown.
+    const range = wv?.per_event_liters_min != null && wv?.per_event_liters_max != null
+      ? `${wv.per_event_liters_min === wv.per_event_liters_max ? '' : `${wv.per_event_liters_min} - `}${wv.per_event_liters_max} litres` : null;
     pushAmount(
       'schedule.amount.water',
-      task.water_required_liters ?? resources.water_required_liters ?? resources.water_liters ?? wv?.per_event_liters ?? wv?.stage_total_liters,
+      range ?? task.water_required_liters ?? resources.water_required_liters ?? resources.water_liters ?? wv?.per_event_liters ?? wv?.stage_total_liters,
     );
   }
   else {

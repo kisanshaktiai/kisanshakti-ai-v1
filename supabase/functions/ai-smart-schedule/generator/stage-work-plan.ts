@@ -98,11 +98,15 @@ function merge(group: WorkGroup, members: BaselineTask[]): BaselineTask {
   } else {
     let ownSteps = anchor.instructions ?? [];
     const folded: string[] = [];
-    for (const t of others) folded.push(text(t.task_description), ...(t.instructions ?? []));
+    // An "irrigation stops" note closes the card; it does not open it (it stood first on harvest cards).
+    const last = (t: BaselineTask) => res(t).requirement_semantics === "BASELINE_WITHDRAWAL" || res(t).manure != null ? 1 : 0;
+    for (const t of [...others].sort((a, b) => last(a) - last(b))) folded.push(text(t.task_description), ...(t.instructions ?? []));
     if (isWindowCard(anchor) && uniq(folded).length) {
       const windowLine = description;
-      description = uniq(folded)[0];
-      ownSteps = ownSteps.filter((l) => text(l) !== windowLine);
+      // Practice first: a folded practice, else practice the card already holds, else the closing note.
+      const practice = uniq(others.filter((t) => !last(t)).flatMap((t) => [text(t.task_description), ...(t.instructions ?? [])]));
+      const own = uniq(ownSteps).filter((l) => l !== windowLine);
+      if (practice.length || own.length) { description = practice[0] ?? own[0]; ownSteps = own; }
     }
     instructions = uniq([...ownSteps, ...folded]).filter((l) => l !== description);
   }
