@@ -6,6 +6,8 @@
 import React, { forwardRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCropNames } from '@/hooks/useCropNames';
+import { useYieldUnits } from '@/hooks/useYieldUnits';
+import { inYieldUnit } from '@/lib/yieldUnit';
 import { cn } from '@/lib/utils';
 import { Wallet, Sprout, Droplets, TestTube, CheckCircle2, Eye, TrendingUp, TrendingDown, Minus, AlertTriangle } from 'lucide-react';
 import type { LandAnalytics, ExplanationItem } from '@/lib/analytics/reportEngine';
@@ -113,6 +115,8 @@ export function MoneyHarvestCard({ a }: { a: LandAnalytics }) {
   const e = a.economics;
   const locale = latnLocale(i18n.language);
   const hasEstimate = e?.predicted_total_qtl != null;
+  const unit = useYieldUnits()(e?.crop_code);
+  const harvest = (q: number | null | undefined) => (q == null ? null : inYieldUnit(q, unit));
   const trend = e?.explanation?.find((x) => x.code.startsWith('trend_'))?.code;
   const TrendIcon = trend === 'trend_up' ? TrendingUp : trend === 'trend_down' ? TrendingDown : Minus;
 
@@ -150,8 +154,8 @@ export function MoneyHarvestCard({ a }: { a: LandAnalytics }) {
             <p className="lf-cap text-muted-foreground">{t('analytics.economics.expected_harvest', 'Expected harvest')}</p>
             <div className="flex items-baseline gap-2">
               <p className="lf-head text-foreground">
-                {formatRange(e.predicted_total_low_qtl, e.predicted_total_high_qtl, 1, locale)}{' '}
-                <span className="lf-cap font-medium text-muted-foreground">{t('analytics.units.quintal', 'q')}</span>
+                {formatRange(harvest(e.predicted_total_low_qtl), harvest(e.predicted_total_high_qtl), 1, locale)}{' '}
+                <span className="lf-cap font-medium text-muted-foreground">{t(`analytics.units.${unit}`)}</span>
               </p>
               {trend && <TrendIcon className={cn('h-5 w-5', trend === 'trend_down' ? 'text-destructive' : 'text-primary')} />}
             </div>

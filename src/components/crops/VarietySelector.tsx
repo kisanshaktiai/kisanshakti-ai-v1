@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react';
 import { Loader2, Search, Sparkles, X, Plus, Check, ChevronRight, Clock, TrendingUp, MapPin, SlidersHorizontal, ShieldCheck } from 'lucide-react';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
+import { useYieldUnits } from '@/hooks/useYieldUnits';
+import { yieldFigure } from '@/lib/yieldUnit';
 import { useCropVarieties, useVarietyResistanceSummary, type CropVariety } from '@/hooks/useCropVarieties';
 import VarietyDetailSheet from '@/components/crops/VarietyDetailSheet';
 import VarietySubmitDialog from '@/components/crops/VarietySubmitDialog';
@@ -38,6 +40,7 @@ export function VarietySelector({
 }: VarietySelectorProps) {
   const { t, i18n } = useTranslation();
   const { varieties, loading } = useCropVarieties(cropId);
+  const yieldUnit = useYieldUnits()(cropId);
   const [search, setSearch] = useState('');
   const [previewId, setPreviewId] = useState<string | null>(null);
   const [submitOpen, setSubmitOpen] = useState(false);
@@ -125,6 +128,8 @@ export function VarietySelector({
     return sharedLead > 0 && local.trim().endsWith(english) ? english : local.trim();
   };
 
+  const yieldText = (quintals: number) =>
+    t(yieldUnit === 'tonne' ? 'schedule.variety.yield_value_tonne' : 'schedule.variety.yield_value', { value: yieldFigure(quintals, yieldUnit) });
   const durationText = (v: CropVariety) => {
     const min = v.maturity_days_min, max = v.maturity_days_max;
     if (!min && !max) return null;
@@ -241,7 +246,7 @@ export function VarietySelector({
                   className="rounded-[var(--lf-r)] border border-border bg-card px-3 py-2.5 text-left active:bg-muted">
                   <span className="lf-cap flex items-center gap-1 text-muted-foreground"><TrendingUp className="h-4 w-4" aria-hidden />{t('schedule.variety.pick_highest')}</span>
                   <span className="lf-lab block break-words text-foreground">{chipName(picks.highest)}</span>
-                  <span className="lf-cap block font-semibold text-primary">{t('schedule.variety.yield_value', { value: Math.round(picks.highest.yield_potential_qtl_per_acre!) })}</span>
+                  <span className="lf-cap block font-semibold text-primary">{yieldText(picks.highest.yield_potential_qtl_per_acre!)}</span>
                 </button>
               )}
             </div>
@@ -304,7 +309,7 @@ export function VarietySelector({
                             <span className="relative h-2 overflow-hidden rounded-full bg-muted" aria-hidden>
                               {yBar != null && <span className="absolute inset-y-0 left-0 rounded-full bg-primary" style={{ width: `${yBar}%` }} />}
                             </span>
-                            <span className="lf-cap font-semibold tabular-nums text-foreground">{t('schedule.variety.yield_value', { value: Math.round(v.yield_potential_qtl_per_acre) })}</span>
+                            <span className="lf-cap font-semibold tabular-nums text-foreground">{yieldText(v.yield_potential_qtl_per_acre)}</span>
                           </span>
                         )}
                       </span>
@@ -454,6 +459,7 @@ export function VarietySelector({
         onSelect={(v) => onChange(v)}
         range={range}
         regionState={regionState}
+        yieldUnit={yieldUnit}
       />
 
       <VarietySubmitDialog

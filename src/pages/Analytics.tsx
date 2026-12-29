@@ -7,6 +7,8 @@ import { useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useCropNames } from '@/hooks/useCropNames';
+import { useYieldUnits } from '@/hooks/useYieldUnits';
+import { harvestTotals } from '@/lib/yieldUnit';
 import { ArrowLeft, RefreshCw, Layers, Wallet, TrendingUp, ChevronRight, Eye } from 'lucide-react';
 import { CropImage } from '@/components/crops/CropImage';
 import { Button } from '@/components/ui/button';
@@ -31,6 +33,7 @@ const RANGES: DateRange[] = ['7d', '30d', 'season', '1y'];
 export default function Analytics() {
   const { t, i18n } = useTranslation();
   const cropNameOf = useCropNames();
+  const unitOf = useYieldUnits();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const [range, setRange] = useState<DateRange>(RANGES.includes(params.get('range') as DateRange) ? params.get('range') as DateRange : '30d');
@@ -68,9 +71,9 @@ export default function Analytics() {
     && !!s.actual_harvest_date && s.actual_harvest_date >= (scopeStart ?? '') && s.actual_harvest_date <= (data?.until ?? ''));
   const updated = scope ? scope.economics?.computed_at : data?.computedAt;
 
-  const harvestValue = scope
-    ? formatRange(scope.economics?.predicted_total_low_qtl, scope.economics?.predicted_total_high_qtl, 1, locale)
-    : formatRange(aggregate.predictedTotalLowQtl, aggregate.predictedTotalHighQtl, 1, locale);
+  const harvestText = (lands: typeof perLand) => harvestTotals(lands.map(({ economics: e }) => ({
+    low: e?.predicted_total_low_qtl ?? null, high: e?.predicted_total_high_qtl ?? null, unit: unitOf(e?.crop_code),
+  }))).map((h) => `${formatRange(h.low, h.high, 1, locale)} ${t(`analytics.units.${h.unit}`)}`).join(' + ') || '—';
   const incomeValue = scope
     ? (scope.economics?.income_low != null ? `${formatMoney(scope.economics.income_low, locale)} – ${formatMoney(scope.economics.income_high, locale)}` : '—')
     : (aggregate.incomeLow != null ? `${formatMoney(aggregate.incomeLow, locale)} – ${formatMoney(aggregate.incomeHigh, locale)}` : '—');
@@ -117,7 +120,7 @@ export default function Analytics() {
         {!scope && (aggregate.landsWithEstimate > 0 ? (
           <div className="grid grid-cols-2 gap-2">
             <KpiTile wide icon={<TrendingUp className="h-5 w-5" aria-hidden />} label={t('analytics.economics.expected_harvest', 'Expected harvest')}
-              value={`${harvestValue} ${t('analytics.units.quintal', 'q')}`} />
+              value={harvestText(perLand)} />
             <KpiTile wide icon={<Wallet className="h-5 w-5" aria-hidden />} label={t('analytics.economics.expected_income', 'Expected income')}
               value={incomeValue === '—' ? t('analytics.economics.price_not_available', 'price not available yet') : incomeValue} />
             <p className="col-span-2 lf-cap text-muted-foreground">{t('analytics.business.coverage', { count: aggregate.landsWithEstimate, total: perLand.length })}</p>
@@ -178,7 +181,7 @@ export default function Analytics() {
                   {e?.predicted_total_qtl != null && (
                     <p className="mt-2.5 flex flex-wrap items-baseline justify-between gap-x-2 rounded-2xl bg-primary/5 px-3 py-2">
                       <span className="lf-cap text-muted-foreground">{t('analytics.economics.expected_harvest', 'Expected harvest')}</span>
-                      <span className="lf-lab text-foreground">{formatRange(e.predicted_total_low_qtl, e.predicted_total_high_qtl, 1, locale)} {t('analytics.units.quintal', 'q')}</span>
+                      <span className="lf-lab text-foreground">{harvestText([a])}</span>
                     </p>
                   )}
                   {a.ndviTrend.length > 1 && (

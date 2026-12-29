@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 
+export interface YieldByCondition { when: string; low: number; high: number }
+
 export interface CropVariety {
   id: string;
   name: string;
@@ -11,6 +13,10 @@ export interface CropVariety {
   maturity_days_min: number | null;
   maturity_days_max: number | null;
   yield_potential_qtl_per_acre: number | null;
+  yield_irrigated_qtl_per_acre: number | null;
+  yield_rainfed_qtl_per_acre: number | null;
+  /** Printed yield for each planting season or water condition, in quintal per acre. */
+  yield_by_condition: YieldByCondition[] | null;
   released_by: string | null;
   is_featured: boolean | null;
   label_hi: string | null;
@@ -72,7 +78,7 @@ async function fetchVarieties(cropId: string): Promise<CropVariety[]> {
     const { data, error } = await supabase
       .from('master_products')
       .select(
-        'id,name,variety_code,brand,season,variety_class,maturity_days_min,maturity_days_max,yield_potential_qtl_per_acre,released_by,is_featured,label_hi,label_mr,parentage,seed_rate_kg_per_acre,spacing,state_suitability,agro_ecological_suitability,data_confidence_score,variety_completeness_score,disease_resistance,pest_tolerance,description'
+        'id,name,variety_code,brand,season,variety_class,maturity_days_min,maturity_days_max,yield_potential_qtl_per_acre,yield_irrigated_qtl_per_acre,yield_rainfed_qtl_per_acre,yield_by_condition:metadata->yield_by_condition,released_by,is_featured,label_hi,label_mr,parentage,seed_rate_kg_per_acre,spacing,state_suitability,agro_ecological_suitability,data_confidence_score,variety_completeness_score,disease_resistance,pest_tolerance,description' as string
       )
       .eq('product_type', 'seed')
       .eq('status', 'active')
@@ -85,7 +91,7 @@ async function fetchVarieties(cropId: string): Promise<CropVariety[]> {
       inflightVarieties.delete(cropId);
       return [];
     }
-    const rows = (data ?? []) as CropVariety[];
+    const rows = (data ?? []) as unknown as CropVariety[];
     varietyCache.set(cropId, rows);
     inflightVarieties.delete(cropId);
     return rows;

@@ -89,6 +89,8 @@ async function variety(q: FactQuery): Promise<string[]> {
   const got = await rows(q.supabase.from('v_crop_varieties')
     .select('name, label_mr, label_hi, maturity_days_min, maturity_days_max, yield_potential_qtl_per_acre, season, recommended_regions, released_by, status, visibility, popularity_score')
     .eq('crop_code', q.cropCode).eq('status', 'active').eq('visibility', 'global').limit(200));
+  // yields are stored in quintals; the crop's own row says when farmers count it in tonnes
+  const tonnes = (await rows(q.supabase.from('crops').select('metadata').eq('value', q.cropCode).limit(1)))[0]?.metadata?.yield_unit === 'tonne';
   const filled = (v: any) => (num(v.maturity_days_min) ? 1 : 0) + (num(v.yield_potential_qtl_per_acre) ? 1 : 0);
   const mine = got.filter((v) => (Array.isArray(v.recommended_regions) ? v.recommended_regions : []).some((r: unknown) => names.includes(String(r ?? '').trim().toLowerCase())))
     .sort((a, b) => filled(b) - filled(a) || (num(b.popularity_score) ?? 0) - (num(a.popularity_score) ?? 0) || String(a.name).localeCompare(String(b.name)));
@@ -96,14 +98,14 @@ async function variety(q: FactQuery): Promise<string[]> {
   const line = (v: any) => {
     const p: string[] = [];
     if (num(v.maturity_days_min) && num(v.maturity_days_max)) p.push(`${v.maturity_days_min} to ${v.maturity_days_max} days`);
-    if (num(v.yield_potential_qtl_per_acre)) p.push(`yield potential ${num(v.yield_potential_qtl_per_acre)} quintal per acre`);
+    if (num(v.yield_potential_qtl_per_acre)) p.push(tonnes ? `yield about ${Math.round(num(v.yield_potential_qtl_per_acre)! / 10)} tonnes per acre` : `yield about ${num(v.yield_potential_qtl_per_acre)} quintal per acre`);
     if (v.season) p.push(word(v.season));
     if (v.released_by) p.push(String(v.released_by));
     const lang = q.language.toLowerCase().split('-')[0];
     return `- ${v[`label_${lang}`] || v.name}${p.length ? `: ${p.join(', ')}` : ''}`;
   };
   return [`${word(q.cropCode)} varieties recorded for ${l?.state ?? st?.name}:\n${mine.slice(0, VARIETIES_SHOWN).map(line).join('\n')}`,
-    'Yield potential is what the variety can give in good conditions. It is not a promise for your field.'];
+    'Yield is what is printed for the variety under good care. It is not a promise for your field.'];
 }
 
 async function stageRows(q: FactQuery): Promise<any[]> {
