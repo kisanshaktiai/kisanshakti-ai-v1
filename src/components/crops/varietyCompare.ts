@@ -5,7 +5,7 @@
  * (master_products.maturity_days_min/max, yield_potential_qtl_per_acre, variety_resistance.resistance_level).
  * No agronomic value is added, and nothing is compared across crops.
  */
-import type { CropVariety } from '@/hooks/useCropVarieties';
+import type { CropVariety, YieldByCondition } from '@/hooks/useCropVarieties';
 
 export interface CropRange {
   /** Shortest and longest duration among this crop's varieties; null when fewer than two differ. */
@@ -46,6 +46,14 @@ export function yieldBar(v: CropVariety, range: CropRange): number | null {
   const y = v.yield_potential_qtl_per_acre;
   if (y == null || !range.yield) return null;
   return Math.max(6, Math.min(100, (y / range.yield.hi) * 100));
+}
+
+/** The yields printed for each season or water condition; the irrigated and rainfed columns when no list is stored. */
+export function yieldConditions(v: CropVariety): YieldByCondition[] {
+  if (Array.isArray(v.yield_by_condition) && v.yield_by_condition.length > 0) return v.yield_by_condition;
+  const irrigated = v.yield_irrigated_qtl_per_acre, rainfed = v.yield_rainfed_qtl_per_acre;
+  if (irrigated == null || rainfed == null || irrigated === rainfed) return [];
+  return [{ when: 'irrigated', low: irrigated, high: irrigated }, { when: 'rainfed', low: rainfed, high: rainfed }];
 }
 
 /** Lower, middle or upper third of the crop's own range. */

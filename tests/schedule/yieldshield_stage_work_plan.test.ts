@@ -52,11 +52,14 @@ describe("stage-wise work plan", () => {
       task({ task_name: "Scouting", task_type: "monitoring", task_description: "Walk the field weekly.", resources: { watch_list: watch }, recurrence: { interval_days: 7, window_start: 50, window_end: 88, expected_events: 6 } }),
       task({ task_name: "Water stress", task_type: "monitoring", task_description: "Check standing water.", priority: "critical", resources: { critical_stage: true } }),
     ]);
-    expect(out.tasks).toHaveLength(1);
-    expect(out.tasks[0]).toMatchObject({ task_type: "monitoring", priority: "critical", task_description: "Walk the field weekly." });
-    expect((out.tasks[0].resources as { watch_list: unknown }).watch_list).toBe(watch);
-    expect(out.tasks[0].recurrence?.interval_days).toBe(7);
-    expect(out.tasks[0].instructions).toEqual(["Close old burrows on the bunds.", "Check standing water."]);
+    // 2026-12-29: work against a pest is a job of its own, not a line of the weekly walk.
+    expect(out.tasks).toHaveLength(2);
+    const walk = out.tasks.find((t) => t.task_type === "monitoring")!;
+    expect(out.tasks.find((t) => t.task_type === "pest_management")?.task_description).toBe("Close old burrows on the bunds.");
+    expect(walk).toMatchObject({ priority: "critical", task_description: "Walk the field weekly." });
+    expect((walk.resources as { watch_list: unknown }).watch_list).toBe(watch);
+    expect(walk.recurrence?.interval_days).toBe(7);
+    expect(walk.instructions).toEqual(["Check standing water."]);
   });
   it("different stages and different kinds of work are never merged, and a card with no stage is untouched", () => {
     const loose = task({ task_name: "loose", stage_uuid: null, stage_key: null, anchor_stage: null });
@@ -83,7 +86,7 @@ describe("stage-wise work plan", () => {
     const tasks = shape.flatMap(([stage, type, n], si) => Array.from({ length: n }, (_, i) => task({ task_name: `${stage}-${type}-${i}`, task_type: type, stage_uuid: stage, stage_key: stage, stage_order: stageDay.get(stage)!, days_from_sowing: stageDay.get(stage)! })));
     expect(tasks).toHaveLength(41);
     const out = consolidateByStage(tasks);
-    expect(out.after).toBe(29);
+    expect(out.after).toBe(30); // the pest work of the nursery stands on its own card (2026-12-29)
     const keys = out.tasks.map((t) => `${t.stage_uuid}|${workGroupOf(t.task_type)}`);
     expect(new Set(keys).size).toBe(keys.length);
     expect(out.tasks.flatMap((t) => ((t.resources as { stage_work?: { members: unknown[] } } | undefined)?.stage_work?.members ?? [t]))).toHaveLength(41);
@@ -167,11 +170,12 @@ describe("crop check stays observation only", () => {
     expect(monitoringViolations(scout)).toEqual([]);
     expect(out.tasks.find((t) => t.task_type === "pest_management")!.quantity).toEqual({ value: 1, unit: "l" });
   });
-  it("undosed crop-check cards of one day still fold into one scouting card", () => {
+  it("crop-check cards of one day fold into one scouting card; pest and disease work of that day keeps its own card", () => {
     const out = consolidateByStage([
       task({ task_name: "scout", task_type: "monitoring", days_from_sowing: 30 }),
-      task({ task_name: "look", task_type: "disease_management", days_from_sowing: 30, task_description: "Look at the leaves." }),
+      task({ task_name: "look", task_type: "monitoring", days_from_sowing: 30, task_description: "Look at the leaves." }),
+      task({ task_name: "traps", task_type: "pest_management", days_from_sowing: 30, task_description: "Put up the traps." }),
     ]);
-    expect(out.tasks).toHaveLength(1);
+    expect(out.tasks).toHaveLength(2);
   });
 });

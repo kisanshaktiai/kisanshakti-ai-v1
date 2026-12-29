@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { CropVariety } from '@/hooks/useCropVarieties';
-import { cropRange, daysBar, yieldBar, standing, quickPicks, numbersFirst, resistanceGrade } from '../varietyCompare';
+import { cropRange, daysBar, yieldBar, standing, quickPicks, numbersFirst, resistanceGrade, yieldConditions } from '../varietyCompare';
 
 const v = (id: string, min: number | null, max: number | null, y: number | null) =>
   ({ id, name: id, maturity_days_min: min, maturity_days_max: max, yield_potential_qtl_per_acre: y } as unknown as CropVariety);
@@ -55,5 +55,13 @@ describe('variety comparison', () => {
     expect(['HR', 'R', 'MR', 'MS', 'S', 'HS', 'unknown', '', null].map((g) => resistanceGrade(g)))
       .toEqual(['HR', 'R', 'MR', 'MS', 'S', 'S', null, null, null]);
     expect(resistanceGrade('moderately resistant')).toBe('MR');
+  });
+
+  it('lists printed season yields, else irrigated and rainfed when they differ', () => {
+    const suru = [{ when: 'suru', low: 429, high: 429 }];
+    const row = (x: object) => ({ ...v('x', null, null, 9), ...x }) as CropVariety;
+    expect(yieldConditions(row({ yield_by_condition: suru }))).toEqual(suru);
+    expect(yieldConditions(row({ yield_irrigated_qtl_per_acre: 9, yield_rainfed_qtl_per_acre: 5 })).map((c) => c.when)).toEqual(['irrigated', 'rainfed']);
+    expect(yieldConditions(row({ yield_irrigated_qtl_per_acre: 9, yield_rainfed_qtl_per_acre: null }))).toEqual([]);
   });
 });

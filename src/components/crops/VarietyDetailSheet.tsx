@@ -14,7 +14,8 @@ import {
   type CropVariety,
   type VarietyOffering,
 } from '@/hooks/useCropVarieties';
-import { daysLow, daysHigh, standing, resistanceGrade, type CropRange, type ResistanceGrade } from '@/components/crops/varietyCompare';
+import { yieldFigure, type YieldUnit } from '@/lib/yieldUnit';
+import { daysLow, daysHigh, standing, yieldConditions, resistanceGrade, type CropRange, type ResistanceGrade } from '@/components/crops/varietyCompare';
 
 interface VarietyDetailSheetProps {
   variety: CropVariety | null;
@@ -26,6 +27,8 @@ interface VarietyDetailSheetProps {
   range?: CropRange;
   /** State of the farmer's land, to mark it in the list of suitable states. */
   regionState?: string | null;
+  /** The unit farmers count this crop's harvest in. */
+  yieldUnit?: YieldUnit;
 }
 
 const GRADE_STYLE: Record<ResistanceGrade, string> = {
@@ -78,6 +81,7 @@ export const VarietyDetailSheet: React.FC<VarietyDetailSheetProps> = ({
   onSelect,
   range,
   regionState,
+  yieldUnit = 'quintal',
 }) => {
   const { t, i18n } = useTranslation();
   const lang = (i18n.language || 'en').split('-')[0];
@@ -105,6 +109,8 @@ export const VarietyDetailSheet: React.FC<VarietyDetailSheetProps> = ({
   const daysValue = dLo == null ? null : dHi != null && dHi !== dLo ? `${dLo}–${dHi}` : String(dLo);
   const daysStanding = standing(dLo == null ? null : (dLo + (dHi ?? dLo)) / 2, range?.days ?? null);
   const yieldValue = variety.yield_potential_qtl_per_acre;
+  const yieldUnitText = t(yieldUnit === 'tonne' ? 'schedule.variety.yield_unit_tonne' : 'schedule.variety.yield_unit');
+  const conditions = yieldConditions(variety);
   const yieldStanding = standing(yieldValue, range?.yield ?? null);
   const ownState = String(regionState || '').trim().toLocaleLowerCase();
   const isOwnState = (s: string) => !!ownState && String(s).trim().toLocaleLowerCase() === ownState;
@@ -176,8 +182,8 @@ export const VarietyDetailSheet: React.FC<VarietyDetailSheetProps> = ({
                   {yieldValue != null && (
                     <Figure
                       label={t('schedule.variety.yield', 'Yield potential')}
-                      value={String(Math.round(yieldValue))}
-                      unit={t('schedule.variety.yield_unit')}
+                      value={yieldFigure(yieldValue, yieldUnit)}
+                      unit={yieldUnitText}
                       note={yieldStanding ? t(`schedule.variety.stands_yield_${yieldStanding}`) : null}
                     />
                   )}
@@ -188,6 +194,20 @@ export const VarietyDetailSheet: React.FC<VarietyDetailSheetProps> = ({
                 </p>
               )}
             </div>
+
+            {/* The same variety gives a different yield in each planting season, or with and without irrigation. */}
+            {conditions.length > 0 && (
+              <ul className="divide-y divide-border rounded-[var(--lf-r)] border border-border bg-card px-3.5">
+                {conditions.map((c) => (
+                  <li key={c.when} className="flex items-baseline justify-between gap-2 py-2">
+                    <span className="lf-cap min-w-0 break-words text-foreground">{t(`schedule.variety.when_${c.when}`, { defaultValue: c.when.replace(/_/g, ' ') })}</span>
+                    <span className="lf-cap shrink-0 font-semibold tabular-nums text-foreground">
+                      {c.low === c.high ? yieldFigure(c.high, yieldUnit) : `${yieldFigure(c.low, yieldUnit)}–${yieldFigure(c.high, yieldUnit)}`} {yieldUnitText}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
 
             {(variety.variety_class || variety.season || suitsOwnState) && (
               <div className="flex flex-wrap gap-1.5">

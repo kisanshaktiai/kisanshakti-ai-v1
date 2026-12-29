@@ -23,7 +23,7 @@ import { toDas, type BaselineTask } from "./baseline-generator.ts";
 import { workGroupOf, type WorkGroup } from "./stage-work-plan.ts";
 
 /** Same day, same stage: inputs are placed before the operation they belong to; water follows the operation; the check comes last. */
-const WORK_ORDER: Record<WorkGroup, number> = { nutrition: 1, field_work: 2, water: 3, crop_check: 4 };
+const WORK_ORDER: Record<WorkGroup, number> = { nutrition: 1, field_work: 2, weeding: 3, protection: 4, water: 5, crop_check: 6 };
 /** 2026-12-29: a standing crop is weeded before it is fed, or the fertilizer feeds the weeds. On the day of sowing or
  *  planting itself the weed work (a pre-emergence spray) still comes after the crop is in the ground. */
 const workOrder = (t: BaselineTask, plantingDays: ReadonlySet<number>): number =>
@@ -65,7 +65,8 @@ export function applyRuleStageOffsets(tasks: BaselineTask[], offsets: ReadonlyMa
   if (!offsets.size) return 0;
   let moved = 0;
   for (const t of tasks) {
-    if (t.task_type === "monitoring" || t.quantity) continue;
+    // A card dated by the calendar (its month or season of the year) already has its own day.
+    if (t.task_type === "monitoring" || t.quantity || t.resources?.calendar_dated === true) continue;
     const rule = (t.rule_ids ?? []).map((id) => offsets.get(id)).find(Boolean);
     const home = positionOf(t, order);
     if (!rule || !home || home.from == null) continue;

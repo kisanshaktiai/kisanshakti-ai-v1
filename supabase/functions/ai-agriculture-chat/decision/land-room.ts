@@ -199,7 +199,7 @@ export async function loadLandRecord(supabase: any, ctx: any, landId: string, la
     rows(supabase.from('water_sources').select('value, is_irrigated').limit(50)),
     rows(supabase.from('v_land_region').select('region_code, university_code').eq('land_id', landId).limit(1)),
     rows(supabase.from('crops').select('id, value').limit(500)),
-    sched?.variety_id ? rows(supabase.from('v_crop_varieties').select('*').eq('id', sched.variety_id).limit(1)) : Promise.resolve([]),
+    sched?.variety_id ? rows(supabase.from('v_crop_varieties').select('*').eq('variety_id', sched.variety_id).limit(1)) : Promise.resolve([]),
   ]);
   const l = land[0] ?? {}; const num = (v: unknown) => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
   const byId = new Map(cropRows.map((c: any) => [c.id, low(c.value)])); const code = (id: unknown, name: unknown) => byId.get(id) ?? (low(canonical(String(name ?? ''))) || null);

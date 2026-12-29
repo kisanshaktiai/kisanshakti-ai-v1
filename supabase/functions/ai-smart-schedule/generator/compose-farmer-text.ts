@@ -1,4 +1,11 @@
 // CHANGE LOG
+// 2026-12-29 — NO LINE OF A CARD MAY BE LOST. The check compared only the acting quantities, so a card could drop a
+//   whole sentence and pass: a planting card kept the advice for another season and lost the farmer's own, and the
+//   micronutrients vanished from the fertilizer card. Now (1) the source lines are numbered and the model says which
+//   lines each step carries; a card that leaves a line out, or the numbers of a line, is refused; (2) a refused card
+//   is written once more, with the reason, before it falls back; (3) units, "to" in a range and other ordinary words
+//   must be in the farmer's language (kg, g, ml, L, cm, mm stay); (4) the safety lines of a card are written in his
+//   language too.
 // 2026-10-03 — key pool (AI control plane Phase 2a): the API key for each request comes from
 //   pickAIKey() (ai_key_slot — several keys per provider, free-pool-first, one key cooled per 429)
 //   instead of getAPIKey(); "configured" means hasAIProviderKey(). The ledger row records which key
@@ -44,10 +51,12 @@ import { languageLabel, wrongSameScriptLanguage } from "./language-guard.ts";
 export interface ComposeAIContext { db: { from(table: string): any }; farmerId?: string | null }
 type ComposeRoute = { chain: AICatalogModel[]; params: AIRouteParams; emergency: boolean };
 
-export const COMPOSER_VERSION = "farmer-language-composer@1.1.0";
+export const COMPOSER_VERSION = "farmer-language-composer@1.2.0";
 
 const CHUNK_SIZE = 4;
-const MAX_CONCURRENCY = 4;
+const MAX_CONCURRENCY = 5;
+/** A second writing of refused cards is started only when at least this much of the budget is left. */
+const SECOND_PASS_MIN_MS = 8_000;
 const MAX_OUTPUT_TOKENS = 8_000;
 const COMPOSE_BUDGET_MS = 90_000;
 const RETRY_DELAYS_MS = [2_000, 5_000];
@@ -74,9 +83,13 @@ export interface TaskFacts {
   recurrence: Record<string, unknown> | null;
   /** Authoritative source prose (DB rule text) the model renders into the farmer's language. */
   source_text: string[];
+  /** Safety lines of the card (gloves, drift, label dose). Written in the farmer's language, never merged into the steps. */
+  precautions?: string[];
 }
 
-export interface ComposedTask { task_name: string; task_description: string; instructions: string[] }
+export interface ComposedTask { task_name: string; task_description: string; instructions: string[]; precautions?: string[];
+  /** Numbers (1-based) of the source lines this text carries, as the model reports them; undefined when it does not say. */
+  covers?: number[] }
 export interface ComposeResult {
   tasks: ComposedTask[];
   composedIndices: number[];
@@ -137,7 +150,8 @@ function factTokens(f: TaskFacts): string[] {
   const out: string[] = [];
   for (const i of f.inputs) for (const k of ["name", "grade", "active_ingredient", "formulation"]) { const v = i[k]; if (typeof v === "string" && v.trim()) out.push(v.trim()); }
   for (const p of f.product_equivalents) { const v = p.product_name; if (typeof v === "string" && v.trim()) out.push(v.trim()); }
-  if (f.quantity?.unit) out.push(f.quantity.unit);
+  // A unit symbol (kg, ml) stays as printed; a unit word (tonnes, litres) is written in the farmer's language.
+  if (f.quantity?.unit && /^[a-z]{1,2}$/i.test(f.quantity.unit)) out.push(f.quantity.unit);
   return [...new Set(out)];
 }
 
@@ -176,6 +190,34 @@ export function respectsFactBoundary(composed: ComposedTask, f: TaskFacts, langu
   return true;
 }
 
+/**
+ * Source lines that the composed card does not carry. A line counts as carried when the model names it AND most of its
+ * numbers stand on the card. The per-acre sentence of a rule is also carried by the line after it that restates the same
+ * numbers for the farmer's field.
+ */
+export function missingLines(composed: ComposedTask, f: TaskFacts): number[] {
+  const covers = composed.covers ? new Set(composed.covers) : null;
+  const present = new Set(numbersOf([composed.task_name, composed.task_description, ...composed.instructions].join(" \n ")));
+  const share = (line: string) => { const n = [...new Set(numbersOf(line))]; return n.length ? n.filter((x) => present.has(x)).length / n.length : 1; };
+  return f.source_text.flatMap((line, i) => {
+    if (covers && !covers.has(i + 1)) return [i + 1];
+    if (share(line) >= 0.5) return [];
+    const next = f.source_text[i + 1], own = [...new Set(numbersOf(line))], restated = next ? new Set(numbersOf(next)) : new Set<string>();
+    return own.some((x) => restated.has(x)) && share(next) >= 0.4 ? [] : [i + 1];
+  });
+}
+
+/**
+ * Ordinary English words left in text written for another script ("6 feet", "8 to 10", "per cent"). A name in brackets,
+ * the task's own product names, chemical formulas, unit symbols and capital-letter codes are not such words.
+ */
+export function leftoverEnglish(composed: ComposedTask, f: TaskFacts, language: string): string[] {
+  if (!SCRIPTS[language]) return [];
+  let text = [composed.task_name, composed.task_description, ...composed.instructions, ...(composed.precautions ?? [])].join(" \n ").replace(/\([^()]*\)/g, " ").replace(/\([^()]*\)/g, " ").replace(FORMULA_RE, " ");
+  for (const tok of factTokens(f).filter((x) => x.length > 2)) text = text.split(tok).join(" ");
+  return [...new Set((text.match(/[A-Za-z][A-Za-z.'-]*/g) || []).filter((w) => w !== w.toUpperCase() && !/^(?:kg|g|gm|mg|ml|l|cm|mm|m|km|ha|pH|hp)\.?$/i.test(w)))];
+}
+
 const SCRIPTS: Record<string, RegExp> = {
   hi: /[\u0900-\u097F]/g, mr: /[\u0900-\u097F]/g, pa: /[\u0A00-\u0A7F]/g,
   ta: /[\u0B80-\u0BFF]/g, te: /[\u0C00-\u0C7F]/g, bn: /[\u0980-\u09FF]/g,
@@ -199,7 +241,7 @@ export function isTargetLanguage(value: string, language: string): boolean {
 /* ── Composition ───────────────────────────────────────────────────────────── */
 
 export type CropContext = Record<string, unknown> | null;
-function prompt(chunk: TaskFacts[], language: string, cropContext: CropContext = null): string {
+function prompt(chunk: TaskFacts[], language: string, cropContext: CropContext = null, problems: ReadonlyMap<number, string> = new Map()): string {
   return JSON.stringify({
     write_in_language: languageLabel(language),
     audience: "a smallholder farmer who left school early and reads slowly on a small phone",
@@ -216,13 +258,17 @@ function prompt(chunk: TaskFacts[], language: string, cropContext: CropContext =
       "A whole-stage water depth or stage_total_liters is NOT an irrigation-event dose. Never instruct a farmer to apply it during one visit. Only state an irrigation-event volume if per_event_liters is explicitly validated and provided.",
       "Use the everyday farming word a farmer in that language actually uses for each operation, input and plant part. Prefer the common spoken word over the textbook term.",
       "When the reference material uses a technical or scientific term the farmer may not know, express the meaning in plain words of his language rather than reproducing the term.",
-      "Copy every number, unit, product name and fertilizer grade EXACTLY as supplied. Do not convert, round, add or drop a single number.",
+      "Copy every number, product name and fertilizer grade EXACTLY as supplied. Do not convert, round, add or drop a single number.",
+      "Every numbered line of source_text_english_translate_its_meaning must be carried by task_description or by a step: its condition (only if, only where), its amounts and its timing included. Leave no line out and do not shorten a line so far that its condition or its amounts are lost. In `from`, give the numbers of the source lines that the sentence carries.",
+      "Where one line gives an amount per acre and the next line gives the amount for the farmer's own field, state the amount for his field; the per-acre amount may be left out.",
+      "Write every ordinary word in the farmer's language and script: the word between two numbers of a range, per cent, acre, feet, tonnes, litres, hours, minutes, months. Only the symbols kg, g, ml, L, cm, mm and m may stay as they are.",
+      "precautions: write each supplied safety line in the farmer's language, one for one, in the same order.",
       "Never introduce a number, dose, product, date or threshold that is not in the supplied facts.",
       // 2026-12-24: one application was written as one step per nutrient and one per product, so a
       // basal dose read like three separate jobs.
       "When one task supplies several inputs (for example several nutrients, each with its product quantity), they are the materials of ONE application on the same day: write ONE step that lists every product with its quantity together, then at most one further step that states the nutrient amounts. Never write a separate step for each nutrient or each product.",
       "For every product, chemical, fertilizer and biological-input name: first write the name as farmers and shops say it in the farmer's language, in that language's own script and with no numerals in it, then directly after it put the name exactly as supplied inside round brackets. The supplied name, with its grade or concentration, appears once, inside the brackets, unchanged. A name that is only a grade of numbers is written once, as supplied.",
-      "Translate every ordinary English word, including day, days, week and DAS (days after sowing). Keep only numerals, the unit of a supplied quantity, product names and fertilizer grades exactly as given.",
+      "Translate every ordinary English word, including day, days, week and DAS (days after sowing). Keep only numerals, unit symbols, product names and fertilizer grades exactly as given.",
       "When a condition is supplied, begin the steps with that condition so the farmer knows this is done only if he sees it.",
       "Do not add advice, cautions or agronomy of your own — only what the supplied facts and reference material already say.",
       "One card is one job at one crop stage. Put the steps in the order the farmer does them in the field. Say each thing once: when two supplied lines state the same dose or the same instruction, write it one time.",
@@ -249,14 +295,44 @@ function prompt(chunk: TaskFacts[], language: string, cropContext: CropContext =
       wait_days_before_harvest: f.phi_days,
       only_if: f.condition,
       repeat: f.recurrence,
-      source_text_english_translate_its_meaning: f.source_text,
-      reference_text_english_do_not_copy: { name: f.fallback_name, description: f.fallback_description, steps: f.fallback_instructions },
+      reference_name_english_do_not_copy: f.fallback_name,
+      source_text_english_translate_its_meaning: f.source_text.map((text, n) => ({ n: n + 1, text })),
+      precautions: f.precautions ?? [],
+      ...(problems.has(f.index) ? { your_last_answer_was_refused_because: problems.get(f.index) } : {}),
     })),
-    required_output: { tasks: [{ i: 0, task_name: "", task_description: "", instructions: [""] }] },
+    required_output: { tasks: [{ i: 0, task_name: "", task_description: { text: "", from: [1] }, instructions: [{ text: "", from: [2, 3] }], precautions: [""] }] },
   });
 }
 
-async function composeChunk(chunk: TaskFacts[], language: string, signal: AbortSignal, route: ComposeRoute, ai: ComposeAIContext, cropContext: CropContext = null): Promise<{ items: Array<{ i: number; task_name?: string; task_description?: string; instructions?: string[] }>; provider: AIProvider; model: string }> {
+type ModelItem = { i: number; task_name?: string; task_description?: unknown; instructions?: unknown; precautions?: unknown };
+/** The model's answer as a card. A sentence is a string or { text, from }; without any `from` nothing is claimed about coverage. */
+export function readComposed(item: ModelItem, f: TaskFacts): ComposedTask {
+  const covers: number[] = []; let says = false;
+  const textOf = (v: unknown): string => {
+    if (v && typeof v === "object" && !Array.isArray(v)) {
+      const o = v as { text?: unknown; from?: unknown };
+      if (Array.isArray(o.from)) { says = true; covers.push(...o.from.map(Number).filter(Number.isInteger)); }
+      return plainDigits(o.text).trim();
+    }
+    return plainDigits(v).trim();
+  };
+  const description = textOf(item.task_description);
+  const steps = Array.isArray(item.instructions) ? item.instructions.map(textOf).filter(Boolean) : null;
+  const safety = Array.isArray(item.precautions) ? item.precautions.map(textOf).filter(Boolean) : [];
+  return {
+    task_name: plainDigits(item.task_name).trim() || f.fallback_name,
+    task_description: description || f.fallback_description,
+    instructions: steps ?? [...f.fallback_instructions],
+    ...(safety.length ? { precautions: safety } : {}),
+    ...(says ? { covers } : {}),
+  };
+}
+const safetyIsWritten = (c: ComposedTask, f: TaskFacts, language: string): boolean => {
+  const want = f.precautions ?? [], have = c.precautions ?? [];
+  return want.length === have.length && have.every((line, i) => isTargetLanguage(line, language) && numbersOf(want[i]).every((n) => numbersOf(line).includes(n)) && numbersOf(line).every((n) => numbersOf(want[i]).includes(n)));
+};
+
+async function composeChunk(chunk: TaskFacts[], language: string, signal: AbortSignal, route: ComposeRoute, ai: ComposeAIContext, cropContext: CropContext = null, problems: ReadonlyMap<number, string> = new Map()): Promise<{ items: ModelItem[]; provider: AIProvider; model: string }> {
   const providers = route.chain.filter((m) => hasAIProviderKey(m.provider));
   let lastError: Error = new Error("MODEL_UNAVAILABLE");
   const callStarted = Date.now(); const attempts: Array<{ model_key: string; outcome: string; http_status?: number; key_slot?: number }> = []; let lastModel: AICatalogModel | null = null; let lastStatus: number | null = null; let lastKey: AIKeyPick | null = null;
@@ -269,7 +345,7 @@ async function composeChunk(chunk: TaskFacts[], language: string, signal: AbortS
       try {
         const body = buildTaskRequest(m, [
           { role: "system", content: "You are a village agriculture extension officer writing a farmer's crop schedule in his own language. The agronomic reference material you are given is stored in English by design; rendering its meaning into the farmer's language is your job. Return only valid JSON. Preserve the supplied agricultural fact boundary exactly: never change, add or drop a number, dose, product or date." },
-          { role: "user", content: prompt(chunk, language, cropContext) },
+          { role: "user", content: prompt(chunk, language, cropContext, problems) },
         ], mergeAIRouteParams(route.params, { maxOutputTokens: MAX_OUTPUT_TOKENS, temperature: 0, reasoningEffort: "none", jsonModeProviders: ["gemini", "lovable"] }));
         const res = await fetch(getAPIEndpoint(provider), { method: "POST", headers: { "Content-Type": "application/json", "Authorization": `Bearer ${pick.apiKey}` }, body: JSON.stringify(body), signal }); lastStatus = res.status;
         if (res.status === 429 || res.status >= 500) { if (res.status === 429) noteAIKeyResponse(provider, pick.slot, res.status, await res.text().catch(() => ""), res.headers.get("Retry-After")); lastError = new Error(`MODEL_HTTP_${res.status}`); attempts.push({ model_key: m.model_key, outcome: lastError.message, http_status: res.status, key_slot: pick.slot }); break; }
@@ -317,36 +393,42 @@ export async function composeFarmerText(facts: TaskFacts[], language: string, bu
   // The key includes the task type, stage and phase: identical wording at two different growth
   // stages is two different tasks, and reusing one stage's composition for the other drifts the
   // wording (and any stage name) to the wrong stage.
-  const keyOf = (f: TaskFacts) => JSON.stringify([f.task_type, f.stage_name, f.phase, f.fallback_name, f.fallback_description, f.fallback_instructions, f.quantity, f.inputs, f.phi_days, f.condition]);
+  const keyOf = (f: TaskFacts) => JSON.stringify([f.task_type, f.stage_name, f.phase, f.fallback_name, f.fallback_description, f.fallback_instructions, f.quantity, f.inputs, f.phi_days, f.condition, f.precautions ?? []]);
   const byKey = new Map<string, number>(); const unique: TaskFacts[] = []; const members: number[][] = [];
   facts.forEach((f, idx) => { const k = keyOf(f); let u = byKey.get(k); if (u === undefined) { u = unique.length; byKey.set(k, u); unique.push({ ...f, index: u }); members.push([]); } members[u].push(idx); });
-
-  const chunks: TaskFacts[][] = [];
-  for (let i = 0; i < unique.length; i += CHUNK_SIZE) chunks.push(unique.slice(i, i + CHUNK_SIZE));
 
   const composedIndices = new Set<number>();
   let provider: AIProvider | undefined; let model: string | undefined; const failures: string[] = [];
   let timedOut = false;
+  const started = Date.now();
+  /** Why a card was refused in the first pass; it is told to the model in the second. */
+  const problems = new Map<number, string>();
 
-  try {
+  /** One writing of the given cards. The second pass accepts a leftover English word, never a lost line or number. */
+  const pass = async (cards: TaskFacts[], last: boolean) => {
+    const chunks: TaskFacts[][] = [];
+    for (let i = 0; i < cards.length; i += CHUNK_SIZE) chunks.push(cards.slice(i, i + CHUNK_SIZE));
     for (let c = 0; c < chunks.length; c += MAX_CONCURRENCY) {
       if (controller.signal.aborted) { timedOut = true; break; }
-      const results = await Promise.allSettled(chunks.slice(c, c + MAX_CONCURRENCY).map((ch) => composeChunk(ch, language, controller.signal, route, ai, cropContext)));
+      const results = await Promise.allSettled(chunks.slice(c, c + MAX_CONCURRENCY).map((ch) => composeChunk(ch, language, controller.signal, route, ai, cropContext, problems)));
       for (const r of results) {
         if (r.status !== "fulfilled") { const m = (r.reason as Error)?.message || "unknown"; failures.push(m); if (m === "COMPOSE_TIMEOUT") timedOut = true; continue; }
         provider = r.value.provider; model = r.value.model;
         for (const item of r.value.items) {
-          const u = unique[Number(item.i)];
-          if (!u) continue;
-          const candidate: ComposedTask = {
-            task_name: plainDigits(item.task_name).trim() || u.fallback_name,
-            task_description: plainDigits(item.task_description).trim() || u.fallback_description,
-            instructions: Array.isArray(item.instructions) ? item.instructions.map(plainDigits).map((x) => x.trim()).filter(Boolean) : [...u.fallback_instructions],
-          };
-          if (!respectsFactBoundary(candidate, u, language)) continue;   // rejected → keeps fallback
+          const at = Number(item.i), u = unique[at];
+          if (!u || !cards.includes(u)) continue;
+          const candidate = readComposed(item, u);
+          const refuse = (why: string) => { problems.set(at, why); };
+          if (!respectsFactBoundary(candidate, u, language)) { refuse("a number or product name was changed, added or left out, or a sentence is not in the requested language"); continue; }
+          const lost = missingLines(candidate, u);
+          if (lost.length) { refuse(`source lines ${lost.join(", ")} were left out or lost their amounts`); continue; }
+          const english = leftoverEnglish(candidate, u, language);
+          if (english.length && !last) { refuse(`these words are still English: ${english.slice(0, 12).join(", ")}`); continue; }
+          if (!safetyIsWritten(candidate, u, language)) { refuse("precautions must hold one line in the requested language for each supplied line"); continue; }
+          delete candidate.covers;
           // A reused composition is checked against EACH member's own facts: members share wording
           // but may differ in day or window, and a day number must never travel to another date.
-          (members[Number(item.i)] ?? []).forEach((idx, position) => {
+          (members[at] ?? []).forEach((idx, position) => {
             // position 0 is the task the composition was validated against above.
             if (position > 0 && !respectsFactBoundary(candidate, facts[idx], language)) return;
             out[idx] = candidate; composedIndices.add(idx);
@@ -354,6 +436,12 @@ export async function composeFarmerText(facts: TaskFacts[], language: string, bu
         }
       }
     }
+  };
+
+  try {
+    await pass(unique, false);
+    const again = unique.filter((u) => !(members[u.index] ?? []).some((idx) => composedIndices.has(idx)));
+    if (again.length && !controller.signal.aborted && budget - (Date.now() - started) >= SECOND_PASS_MIN_MS) await pass(again, true);
   } finally { clearTimeout(timer); }
 
   const composedCount = composedIndices.size;

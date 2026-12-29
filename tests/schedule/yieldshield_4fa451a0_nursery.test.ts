@@ -116,7 +116,7 @@ describe("4fa451a0 — composer rules that caused the regression are gone", () =
   const src = readFileSync("supabase/functions/ai-smart-schedule/generator/compose-farmer-text.ts", "utf8");
   it("no rule tells the model to translate the unit the fact boundary requires verbatim", () => {
     expect(src).not.toContain("carry the unit and the words into his language");
-    expect(src).toContain("Keep only numerals, the unit of a supplied quantity, product names and fertilizer grades exactly as given.");
+    expect(src).toContain("Keep only numerals, unit symbols, product names and fertilizer grades exactly as given.");
   });
   it("the composer gets the proven variety dossier, not the field dossier", () => {
     expect(readFileSync("supabase/functions/ai-smart-schedule/index.ts", "utf8")).toContain("composerVarietyView(varietyProfile))");

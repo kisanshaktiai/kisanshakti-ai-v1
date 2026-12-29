@@ -12249,6 +12249,7 @@ export type Database = {
           ipm_level: number | null
           irrigation_depth_mm_max: number | null
           irrigation_depth_mm_min: number | null
+          irrigation_interval_seasons: Json | null
           irrigation_method_applicable: string[] | null
           is_active: boolean | null
           is_farmer_servable: boolean | null
@@ -12313,7 +12314,9 @@ export type Database = {
           rule_id_v2: string | null
           rule_intent: string | null
           rule_version: string | null
+          schedule_days_before_harvest: number | null
           schedule_excluded_reason: string | null
+          schedule_months: number[] | null
           schedule_replaces_rule_ids: string[] | null
           schedule_role: string | null
           schedule_stage: string | null
@@ -12443,6 +12446,7 @@ export type Database = {
           ipm_level?: number | null
           irrigation_depth_mm_max?: number | null
           irrigation_depth_mm_min?: number | null
+          irrigation_interval_seasons?: Json | null
           irrigation_method_applicable?: string[] | null
           is_active?: boolean | null
           is_farmer_servable?: never
@@ -12507,7 +12511,9 @@ export type Database = {
           rule_id_v2?: string | null
           rule_intent?: string | null
           rule_version?: string | null
+          schedule_days_before_harvest?: number | null
           schedule_excluded_reason?: string | null
+          schedule_months?: number[] | null
           schedule_replaces_rule_ids?: string[] | null
           schedule_role?: string | null
           schedule_stage?: string | null
@@ -12636,6 +12642,7 @@ export type Database = {
           ipm_level?: number | null
           irrigation_depth_mm_max?: number | null
           irrigation_depth_mm_min?: number | null
+          irrigation_interval_seasons?: Json | null
           irrigation_method_applicable?: string[] | null
           is_active?: boolean | null
           is_farmer_servable?: never
@@ -12700,7 +12707,9 @@ export type Database = {
           rule_id_v2?: string | null
           rule_intent?: string | null
           rule_version?: string | null
+          schedule_days_before_harvest?: number | null
           schedule_excluded_reason?: string | null
+          schedule_months?: number[] | null
           schedule_replaces_rule_ids?: string[] | null
           schedule_role?: string | null
           schedule_stage?: string | null
@@ -16995,6 +17004,7 @@ export type Database = {
           id: string
           k2o_kg_ha: number | null
           n_kg_ha: number | null
+          organic_manure_days_before_planting: number | null
           organic_manure_note: string | null
           organic_manure_t_ha: number | null
           p2o5_kg_ha: number | null
@@ -17019,6 +17029,7 @@ export type Database = {
           id?: string
           k2o_kg_ha?: number | null
           n_kg_ha?: number | null
+          organic_manure_days_before_planting?: number | null
           organic_manure_note?: string | null
           organic_manure_t_ha?: number | null
           p2o5_kg_ha?: number | null
@@ -17042,6 +17053,7 @@ export type Database = {
           id?: string
           k2o_kg_ha?: number | null
           n_kg_ha?: number | null
+          organic_manure_days_before_planting?: number | null
           organic_manure_note?: string | null
           organic_manure_t_ha?: number | null
           p2o5_kg_ha?: number | null
@@ -18225,6 +18237,7 @@ export type Database = {
           hypothesis_id: string
           hypothesis_id_lc: string | null
           hypothesis_type: string
+          important_in_regions: string[] | null
           is_active: boolean | null
           severity_model: string | null
           updated_at: string | null
@@ -18250,6 +18263,7 @@ export type Database = {
           hypothesis_id: string
           hypothesis_id_lc?: never
           hypothesis_type: string
+          important_in_regions?: string[] | null
           is_active?: boolean | null
           severity_model?: string | null
           updated_at?: string | null
@@ -18274,6 +18288,7 @@ export type Database = {
           hypothesis_id?: string
           hypothesis_id_lc?: never
           hypothesis_type?: string
+          important_in_regions?: string[] | null
           is_active?: boolean | null
           severity_model?: string | null
           updated_at?: string | null
@@ -31277,6 +31292,66 @@ export type Database = {
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      rag_pages: {
+        Row: {
+          attempts: number
+          char_count: number
+          created_at: string
+          document_id: string
+          error: string | null
+          extraction_method: string | null
+          ocr_confidence: number | null
+          ocr_engine: string | null
+          ocr_min_confidence: number | null
+          page_number: number
+          page_text: string | null
+          status: string
+          tenant_id: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          char_count?: number
+          created_at?: string
+          document_id: string
+          error?: string | null
+          extraction_method?: string | null
+          ocr_confidence?: number | null
+          ocr_engine?: string | null
+          ocr_min_confidence?: number | null
+          page_number: number
+          page_text?: string | null
+          status?: string
+          tenant_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          attempts?: number
+          char_count?: number
+          created_at?: string
+          document_id?: string
+          error?: string | null
+          extraction_method?: string | null
+          ocr_confidence?: number | null
+          ocr_engine?: string | null
+          ocr_min_confidence?: number | null
+          page_number?: number
+          page_text?: string | null
+          status?: string
+          tenant_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rag_pages_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "rag_documents"
             referencedColumns: ["id"]
           },
         ]

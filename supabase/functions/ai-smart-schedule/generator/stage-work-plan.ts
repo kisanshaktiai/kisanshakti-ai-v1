@@ -13,13 +13,16 @@
 //   * the kinds of work are the canonical task types, never crop or stage names.
 import type { BaselineTask } from "./baseline-generator.ts";
 
-export type WorkGroup = "field_work" | "nutrition" | "water" | "crop_check";
+export type WorkGroup = "field_work" | "nutrition" | "water" | "crop_check" | "weeding" | "protection";
 
 /** Canonical task type -> the kind of work a farmer does in a stage. Unknown types are field work. */
 const GROUP_OF: Record<string, WorkGroup> = {
   nutrition: "nutrition", micronutrient: "nutrition",
   irrigation: "water",
-  monitoring: "crop_check", pest_management: "crop_check", disease_management: "crop_check",
+  monitoring: "crop_check",
+  // 2026-12-29: a spray, a trap or a release of natural enemies is a job of its own. Folded with the field work of the
+  // same day it put gap filling, traps and egg cards inside a weedicide card (sugarcane, day 30).
+  weed_management: "weeding", pest_management: "protection", disease_management: "protection",
 };
 export const workGroupOf = (taskType: string): WorkGroup => GROUP_OF[taskType] ?? "field_work";
 

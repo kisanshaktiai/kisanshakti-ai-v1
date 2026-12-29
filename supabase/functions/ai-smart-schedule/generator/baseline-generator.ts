@@ -1,4 +1,11 @@
 // CHANGE LOG
+// 2026-12-29 (second update) — from the card-by-card audit of an adsali sugarcane schedule, fixed for every crop:
+//   (1) a rule written for another planting season of the crop is not placed (decision_rules.season_applicable), so a
+//       card no longer carries the practice of two seasons; (2) work tied to calendar months gets one card for each
+//       run of those months inside its stages (schedule_months); (3) a water card is cut by season of the year, each
+//       with its own interval (irrigation_interval_seasons, generator/calendar-runs.ts); (4) where a rule gives the
+//       last irrigation before harvest, "no irrigation in this window" is not printed for the whole harvest window;
+//       (5) a spray, a trap or a release of natural enemies has its own card (generator/stage-work-plan.ts).
 // 2026-12-29 — ONE UPDATE FOR EVERY CROP, from the audit of 25 crops:
 //   (1) stages count on their real clock (withEffectiveClock), so tomato, onion and chilli are dated from
 //       transplanting; (2) scouting cards name the crop's pests and diseases with the signs to look for, from the
@@ -120,6 +127,7 @@ import { isConditionalNutrientRule, isTransplantClockWording, stagesUseTransplan
 import { resolveRuleTiming } from "./rule-timing.ts";
 import { plantingCountLine, plantingLayoutLine, spacingRulesAnsweredByLayout } from "../db/planting-layout.ts";
 import { getRuleScheduleSettings, rulesForSchedule } from "../db/rule-schedule-settings.ts";
+import { runsInMonths, seasonRuns } from "./calendar-runs.ts";
 import { applyStageWater, dripPlan, seasonWater, waterForStage, type WaterPlanContext } from "./water-plan.ts";
 import { fertigationTasks, manureTask } from "./fertilizer-extras.ts";
 import { getScoutingGraph } from "../db/scouting-graph.ts";
@@ -144,7 +152,7 @@ import {
   type StageRow,
 } from "../db/agronomy-repo.ts";
 
-export const GENERATOR_VERSION = "baseline-db-ssot@1.11.0-all-crops";
+export const GENERATOR_VERSION = "baseline-db-ssot@1.12.0-season-calendar";
 
 /** Canonical task_type vocabulary — mirrors schedule_tasks_task_type_check. */
 const CANONICAL_TASK_TYPES = new Set([
@@ -244,6 +252,9 @@ export interface BaselineTask {
 
 /** A card's own practice sentence, kept when the card is folded into another (2026-12-28: it was dropped on harvest cards). */
 const practiceLine = (t: BaselineTask): string[] => t.resources?.stage_window_card === true || !String(t.task_description ?? "").trim() ? [] : [t.task_description];
+
+/** A run of calendar months shorter than this inside a stage gives no card: the work needs at least one repeat turn. */
+const MIN_CALENDAR_DAYS = 10;
 
 /** Task names are labels, never prose. Long DB action_text belongs in the description. */
 const MAX_TASK_NAME = 60;
@@ -795,7 +806,7 @@ export async function generateBaseline(
   // 2026-12-28: typed schedule settings of the rules (irrigation method, what a state rule replaces, printed depth).
   const ruleSettings = await getRuleScheduleSettings(supabase, ruleScope.rows.map((r) => r.rule_id));
   const irrigationType = inputs.waterEngine?.irrigationType ?? null;
-  const scheduled = rulesForSchedule(ruleScope.rows, ruleSettings, irrigationType);
+  const scheduled = rulesForSchedule(ruleScope.rows, ruleSettings, irrigationType, { season: inputs.sowingSeason ?? null, seasonNames: inputs.sowingSeasonNames ?? [] });
   // The farmer's own state first, then the rule's priority: the first practice leads a merged card.
   const ownRegion = (r: { region_code?: string | null }) => String(r.region_code ?? "").trim() !== "" && String(r.region_code).trim() === String(inputs.regionCode ?? "").trim() ? 1 : 0;
   const rules = [...scheduled.rules].sort((a, b) => ownRegion(b) - ownRegion(a) || Number(b.priority ?? 0) - Number(a.priority ?? 0) || a.rule_id.localeCompare(b.rule_id));
@@ -805,6 +816,8 @@ export async function generateBaseline(
   const beforeHarvest = (id: string) => ruleSettings.get(id)?.daysBeforeHarvest ?? null;
   const irrigation = await getIrrigationGuidelines(supabase, inputs.cropCode, inputs.varietyId, stages.map((s) => s.id));
   const datedRules = rules.filter((r) => beforeHarvest(r.rule_id) == null);
+  // The source's last irrigation (so many days before the cut) speaks for the end of the season.
+  const hasLastIrrigationRule = rules.some((r) => beforeHarvest(r.rule_id) != null && String(r.category ?? "").toLowerCase() === "irrigation");
   const ownRegionIrrigation = regionalIrrigationRules(datedRules, inputs.regionCode);
   // 2026-12-29: a crop with no irrigation rule of the farmer's state and no irrigation row at all is watered by the
   // irrigation rules written for every state, so its cards carry litres too. Any other crop is unchanged.
@@ -890,6 +903,8 @@ export async function generateBaseline(
     // Before the crop is in the ground there is no irrigation to stop and no field to drain
     // (2026-12-28: "let the field drain" stood on the land preparation and pre-planting cards).
     if (isWithdrawal && dasEnd <= 0) { gaps.push(`irrigation_withdrawal_before_planting_not_placed:${g.growthStage}`); continue; }
+    // 2026-12-29: a harvest window can be two months long; "no irrigation in this window" would dry a crop that waits for its cut.
+    if (isWithdrawal && hasLastIrrigationRule) { gaps.push(`irrigation_withdrawal_row_replaced_by_last_irrigation_rule:${g.growthStage}`); continue; }
     if (isWithdrawal) {
       irrigationInstructions.unshift("No irrigation in this window — let the field drain.");
     } else {
@@ -997,6 +1012,8 @@ export async function generateBaseline(
   const diagnosticCodes = await getDiagnosticCodes(supabase, rules.map((r) => String(r.condition_code ?? "")));
   const isDiagnosticCode = (code: string) => diagnosticCodes?.has(code) === true;
   const transplantClock = stagesUseTransplantClock(stages);
+  /** Rules left out because their months never fall inside their stages; the evidence step must not add them back. */
+  const outOfCalendar: string[] = [];
   const answeredSpacingRules = spacingRulesAnsweredByLayout(rules, inputs.plantingLayout);
   for (const rule of rules) {
     if (answeredSpacingRules.has(rule.rule_id)) {
@@ -1081,8 +1098,21 @@ export async function generateBaseline(
         stages: matched.map((m) => ({ dasMin: m.das, dasMax: das0(m.stage, m.stage.das_max) })),
       });
       if (timing.gap) gaps.push(timing.gap);
-      const stage = matched[timing.stageIndex].stage;
-      const das = timing.das ?? matched[timing.stageIndex].das;
+      let stage = matched[timing.stageIndex].stage;
+      let das = timing.das ?? matched[timing.stageIndex].das;
+      // 2026-12-29: work tied to calendar months is placed on the first day of each run of those months.
+      const months = ruleSettings.get(rule.rule_id)?.months ?? [];
+      const calendarDays: Array<{ stage: StageRow; from: number; to: number }> = [];
+      if (months.length) {
+        const lo = rule.crop_age_days_min != null ? Number(rule.crop_age_days_min) : -Infinity, hi = rule.crop_age_days_max != null ? Number(rule.crop_age_days_max) : Infinity;
+        const spans = matched.map((m) => ({ stage: m.stage, from: Math.max(m.das as number, lo), to: Math.min(das0(m.stage, m.stage.das_max) ?? (m.das as number), hi) })).filter((x) => x.to >= x.from);
+        const days = [...new Set(spans.flatMap((x) => runsInMonths(inputs.sowingDate, x.from, x.to, months).flatMap((r) => Array.from({ length: r.to - r.from + 1 }, (_, i) => r.from + i))))].sort((a, b) => a - b);
+        for (const d of days) { const last = calendarDays[calendarDays.length - 1]; if (last && d === last.to + 1) last.to = d; else calendarDays.push({ stage: spans.find((x) => d >= x.from && d <= x.to)!.stage, from: d, to: d }); }
+        const usable = calendarDays.filter((r) => r.to - r.from + 1 >= MIN_CALENDAR_DAYS);
+        calendarDays.splice(0, calendarDays.length, ...usable);
+        if (!calendarDays.length) { gaps.push(`rule_months_outside_its_stages:${rule.rule_id}`); outOfCalendar.push(rule.rule_id); continue; }
+        ({ stage } = calendarDays[0]); das = calendarDays[0].from;
+      }
       // 2026-11-15: an input applied TO THE SEED (decision_rules.application_method seed_treatment…)
       // is a seed treatment whatever its category (a fungicide dressing filed under disease, a
       // biofertilizer filed under organic). It is done before sowing, not as field feeding or scouting.
@@ -1161,9 +1191,18 @@ export async function generateBaseline(
         technical_details: ruleTechnical,
         resources: { timing_basis: timing.basis, timing_window_das: [das as number, timing.dasEnd ?? das0(stage, stage.das_max)], ...(timing.gap ? { timing_review: timing.gap.split(":")[0] } : {}),
           ...(beforeHarvest(rule.rule_id) != null ? { days_before_harvest: beforeHarvest(rule.rule_id) } : {}),
+          ...(calendarDays.length ? { calendar_dated: true, window: { from_das: calendarDays[0].from, to_das: calendarDays[0].to, clock: "sowing", timing_source: "decision_rules.schedule_months", rule_id: rule.rule_id } } : {}),
           // DB order of operations within the day (stage-work-plan.ts orders folded steps by it).
           ...(Array.isArray(rule.sequence_after) && rule.sequence_after.length ? { sequence_after: rule.sequence_after.map(String) } : {}) },
 
+      });
+      // The same work again when its months come round a second time in a long crop.
+      const firstCard = tasks[tasks.length - 1];
+      for (const run of calendarDays.slice(1)) tasks.push({
+        ...structuredClone(firstCard), days_from_sowing: run.from,
+        task_name: shortName(ruleLabel ? `${ruleLabel} — ${stageLabel(run.stage)}` : stageLabel(run.stage), effectiveActionText, rule.rule_id) || rule.rule_id,
+        anchor_stage: run.stage.stage_code || run.stage.growth_stage, gdd_target: run.stage.gdd_min ?? null, stage_key: run.stage.stage_code, stage_uuid: run.stage.id || null, stage_name: run.stage.growth_stage, stage_order: stageOrderOf(stages, run.stage.stage_code),
+        resources: { ...(firstCard.resources ?? {}), window: { ...((firstCard.resources?.window as Record<string, unknown>) ?? {}), from_das: run.from, to_das: run.to } },
       });
     }
   }
@@ -1277,7 +1316,8 @@ export async function generateBaseline(
     // v1.5.0: ONE recurring scouting task per stage window (was one clone per week —
     // 26 identical "Field scouting" cards on a single rice schedule). Overlapping
     // stage windows merge on the window start, keeping the narrowest window.
-    const scoutByStart = new Map<number, { task: BaselineTask; width: number; refs: Array<{ id: string; p: number | null }> }>();
+    type ScoutCard = { task: BaselineTask; width: number; refs: Array<{ id: string; p: number | null }> };
+    const scoutCandidates = new Map<number, ScoutCard[]>(); const scoutByStart = new Map<number, ScoutCard>();
     for (const { stage, refs, priority } of byStage.values()) {
       const start = das0(stage, stage.das_min);
       const end = das0(stage, stage.das_max);
@@ -1321,20 +1361,23 @@ export async function generateBaseline(
           expected_events: Math.floor(width / WEEK) + 1,
         },
       };
-      const existing = scoutByStart.get(start);
-      if (!existing) {
-        scoutByStart.set(start, { task, width, refs: [...refs] });
-      } else {
-        const mergedRefs = [...existing.refs, ...refs];
-        if (width < existing.width) {
-          task.rule_ids = topRuleIds(mergedRefs);
-          scoutByStart.set(start, { task, width, refs: mergedRefs });
-        } else {
-          existing.refs = mergedRefs;
-          existing.task.rule_ids = topRuleIds(mergedRefs);
-        }
-      }
+      const sameDay = scoutCandidates.get(start) ?? [];
+      sameDay.push({ task, width, refs: [...refs] });
+      scoutCandidates.set(start, sameDay);
       coverage.monitoring = true;
+    }
+    // 2026-12-29: several stages can start on one day (planting 0-5, first weeks 0-15, germination 0-59). One card stands
+    // for that day: a stage that can say what to look for, and the shortest one that reaches the next walk. The shortest of
+    // all used to win, so the crop was not walked between its end and the next stage.
+    const speaks = (c: ScoutCard) => signsByStage.has(c.task.stage_uuid ?? "");
+    const walkStarts = [...scoutCandidates].filter(([, list]) => !signsByStage.size || list.some(speaks)).map(([day]) => day);
+    for (const [start, list] of scoutCandidates) {
+      const pool = (list.some(speaks) ? list.filter(speaks) : [...list]).sort((x, y) => x.width - y.width);
+      const next = Math.min(...walkStarts.filter((day) => day > start));
+      const card = pool.find((c) => start + c.width >= next - 1) ?? pool[pool.length - 1];
+      const refs = list.flatMap((c) => c.refs);
+      card.task.rule_ids = topRuleIds(refs);
+      scoutByStart.set(start, { ...card, refs });
     }
     const anySigns = [...scoutByStart.values()].some((e) => (signsByStage.get(e.task.stage_uuid ?? "") ?? []).length > 0);
     for (const entry of scoutByStart.values()) {
@@ -1483,6 +1526,24 @@ export async function generateBaseline(
       const depthOf = (t: BaselineTask) => t.rule_ids.map((id) => ruleSettings.get(id)?.depthMm).find(Boolean) ?? null;
       const card = group.find((t) => depthOf(t)) ?? group[0];
       const [from, to] = windowOf(card);
+      // One card for each season of the year inside the stage, with that season's own interval (2026-12-29).
+      const seasons = onDrip ? [] : card.rule_ids.map((id) => ruleSettings.get(id)?.irrigationSeasons ?? []).find((x) => x.length) ?? [];
+      const parts = seasonRuns(inputs.sowingDate, from, to, seasons);
+      if (parts.length) {
+        const copy = structuredClone(card);
+        parts.forEach((part, i) => {
+          const t = i === 0 ? card : structuredClone(copy);
+          const s = part.season;
+          t.days_from_sowing = part.from;
+          t.recurrence = { interval_days: s.maxDays, window_start: part.from, window_end: part.to, expected_events: Math.floor((part.to - part.from) / s.maxDays) + 1 };
+          t.instructions = [`In this part of the year (${s.season}) irrigate every ${s.minDays === s.maxDays ? s.minDays : `${s.minDays} to ${s.maxDays}`} days, adjusted to the crop's need.`, ...(s.note ? [s.note] : []), ...t.instructions];
+          t.resources = { ...(t.resources ?? {}), season_of_year: s.season, ...(i ? { calendar_dated: true } : {}), window: { from_das: part.from, to_das: part.to, clock: "sowing", anchor_event: "season_of_year" } };
+          const water_ = waterForStage(water, waterSeason, part.from, part.to, depthOf(copy));
+          if (water_.lines.length) applyStageWater(t, water_);
+          if (i) tasks.push(t);
+        });
+        continue;
+      }
       const w = waterForStage(water, waterSeason, from, to, depthOf(card));
       if (!w.lines.length) {
         // A card made only to carry the engine's amount says nothing without one (rice in standing water, unknown soil).
@@ -1722,10 +1783,12 @@ export async function generateBaseline(
     t.resources = { ...(t.resources ?? {}), window: { from_das: day, to_das: firstCutCard.days_from_sowing, clock: "sowing", anchor_event: "harvest" } };
     if (t.task_type !== "irrigation") continue;
     // The crop is watered no more after its last irrigation: a cadence card that starts later is not placed.
-    const after = tasks.filter((w) => w !== t && w.task_type === "irrigation" && w.recurrence && !w.rule_ids.length && w.recurrence.window_start >= day);
+    const after = tasks.filter((w) => w !== t && w.task_type === "irrigation" && w.recurrence && (!w.rule_ids.length || w.resources?.season_of_year != null) && w.recurrence.window_start >= day);
     if (after.length) { tasks = tasks.filter((w) => !after.includes(w)); gaps.push(`irrigation_after_last_irrigation_not_placed:${after.length}`); }
     for (const w of tasks) if (w !== t && w.task_type === "irrigation" && w.recurrence && w.recurrence.window_start < day && w.recurrence.window_end > day) {
       w.recurrence.window_end = day;
+      const win = w.resources?.window as { to_das?: number } | undefined;
+      if (win && Number(win.to_das) > day) win.to_das = day;
       w.recurrence.expected_events = Math.max(1, Math.floor((day - w.recurrence.window_start) / Math.max(1, w.recurrence.interval_days)) + 1);
     }
   }
@@ -1833,7 +1896,7 @@ export async function generateBaseline(
     },
     provenance,
     generator_version: GENERATOR_VERSION,
-    left_out_rule_ids: scheduled.leftOut,
+    left_out_rule_ids: [...scheduled.leftOut, ...outOfCalendar],
     stage_timeline: stages
       .map((st) => ({ stage_key: st.stage_code || null, stage_name: st.growth_stage || null, das_from: das0(st, st.das_min), das_to: das0(st, st.das_max) }))
       .sort((a, b) => (a.das_from ?? Number.MAX_SAFE_INTEGER) - (b.das_from ?? Number.MAX_SAFE_INTEGER) || (a.das_to ?? Number.MAX_SAFE_INTEGER) - (b.das_to ?? Number.MAX_SAFE_INTEGER))

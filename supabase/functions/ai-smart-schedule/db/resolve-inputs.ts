@@ -92,6 +92,8 @@ export interface ResolvedInputs {
   sowingSeason?: string | null;
   /** Sowing class the crop is managed under ("early" | "timely" | "late"); null when not known. */
   sowingClass?: string | null;
+  /** Every planting season named by the crop's own sowing windows. A rule's season is compared only with these. */
+  sowingSeasonNames?: string[];
   /** True when the crop was sown after the last published window ended. */
   sowingBeyondLastWindow?: boolean;
   sowingDate: string | null;
@@ -503,6 +505,7 @@ export async function resolveInputs(
   const sowingDate = params.sowingDate || (land?.planting_date as string) || (land?.cultivation_date as string) || null;
   const transplantDate = params.transplantDate || (land?.transplant_date as string) || null;
   let sowingWindow: SowingWindowResult | null = null;
+  let sowingSeasonNames: string[] = [];
   if (cropCode) {
     const { data: windows } = await supabase
       .from("crop_sowing_window")
@@ -510,6 +513,7 @@ export async function resolveInputs(
       .ilike("crop_code", cropCode)
       .eq("review_status", "approved")
       .eq("is_active", true);
+    sowingSeasonNames = [...new Set(((windows || []) as SowingWindowRow[]).map((w) => String(w.season ?? "").trim()).filter(Boolean))];
     sowingWindow = classifySowingWindow((windows || []) as SowingWindowRow[], {
       regionCode, universityCode, waterRegime, sowingDate, transplantDate,
       methodCodes: [cultivationMethod, stageClockMethod].filter((m): m is string => !!m && m !== AMBIGUOUS_CULTIVATION_METHOD),
@@ -543,6 +547,7 @@ export async function resolveInputs(
     waterRegime,
     sowingSeason: sowingWindow?.season ?? null,
     sowingClass: sowingWindow?.effectiveClass ?? null,
+    sowingSeasonNames,
     sowingBeyondLastWindow: sowingWindow?.beyondLastWindow ?? false,
     farmingPolicy: params.farmingType ? String(params.farmingType) : null,
     sowingDate,
