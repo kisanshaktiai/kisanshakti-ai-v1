@@ -1,4 +1,6 @@
 // CHANGE LOG
+// 2026-12-29 — the safety lines (precautions) of a card are written in the farmer's language with its steps, and saved back
+//   in their own field. They used to stay in English on every card.
 // 2026-12-24 (2) — THE SWEEP STOPS RETRYING A CARD THAT CANNOT PASS. The 10-minute sweep takes the
 //   oldest pending schedules first and had no limit: one schedule was attempted 3,471 times in 24
 //   days, and with as many stuck schedules as the sweep takes per run, a newer schedule would never
@@ -26,6 +28,7 @@ import { detailedStepsOf } from "./timeline-integrity.ts";
 import { composerVarietyView, VARIETY_PROFILE_SCHEMA, type VarietyProfile } from "../db/variety-profile.ts";
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.57.2";
 import { narrateTasks } from "./narrate.ts";
+import { isTechnicalLine } from "./farmer-text.ts";
 
 export const NARRATE_ENGINE_VERSION = "ai-smart-schedule/narrate-pending@1.0.0";
 const BATCH = 10;                 // tasks per LLM round trip (narrate.ts chunks at 10)
@@ -54,6 +57,7 @@ interface TaskRow {
   task_name: string;
   task_description: string | null;
   instructions: string[] | null;
+  precautions?: string[] | null;
   resources: Record<string, unknown> | null;
   language: string | null;
 }
@@ -63,6 +67,9 @@ export function productNamesOf(resources: Record<string, unknown> | null): strin
   const list = Array.isArray(resources?.product_equivalents) ? resources!.product_equivalents as Array<Record<string, unknown>> : [];
   return [...new Set(list.map((e) => String(e?.product_name ?? "").trim()).filter(Boolean))];
 }
+
+/** Safety lines of a saved card. A line that reads as provenance is never sent for writing, so it is not counted either. */
+const safetyOf = (t: { precautions?: string[] | null }): string[] => (Array.isArray(t.precautions) ? t.precautions : []).map((x) => String(x ?? "").trim()).filter((x) => x && !isTechnicalLine(x));
 
 /** Pending = exactly what the pipeline said: language NULL + needs_translation. */
 export const isPendingNarration = (t: { language: string | null; resources: Record<string, unknown> | null }) =>
@@ -93,7 +100,7 @@ export async function narrateScheduleTasks(
   const remaining = () => deadlineAt - Date.now();
   const { data: rows, error } = await supabase
     .from("schedule_tasks")
-    .select("id, task_date, sequence_order, task_name, task_description, instructions, resources, language")
+    .select("id, task_date, sequence_order, task_name, task_description, instructions, precautions, resources, language")
     .eq("schedule_id", sched.id)
     .order("task_date", { ascending: true })
     .order("sequence_order", { ascending: true });
@@ -112,7 +119,7 @@ export async function narrateScheduleTasks(
     if (budget < MIN_BATCH_BUDGET_MS) { result.stopped = "time_budget"; result.reason = "narration_time_budget"; break; }
     const batch = pending.slice(i, i + BATCH);
     const narration = await narrateTasks(
-      batch.map((t) => ({ task_name: t.task_name, task_description: t.task_description ?? "", instructions: t.instructions ?? [], fact_terms: productNamesOf(t.resources) })),
+      batch.map((t) => ({ task_name: t.task_name, task_description: t.task_description ?? "", instructions: [...(t.instructions ?? []), ...safetyOf(t)], fact_terms: productNamesOf(t.resources) })),
       language,
       budget,
       { db: supabase, farmerId: sched.farmer_id ?? null },
@@ -123,14 +130,18 @@ export async function narrateScheduleTasks(
     result.model = narration.model ?? result.model;
     for (const idx of narration.appliedIndices) {
       const source = batch[idx]; const out = narration.tasks[idx]; if (!source || !out) continue;
+      // The safety lines were written together with the steps, at the end and one for one; they go back to their own field.
+      const written = out.instructions ?? source.instructions ?? [], safety = safetyOf(source);
+      const steps = safety.length ? written.slice(0, written.length - safety.length) : written;
       const { error: updErr } = await supabase
         .from("schedule_tasks")
         .update({
+          ...(safety.length ? { precautions: written.slice(written.length - safety.length) } : {}),
           task_name: out.task_name,
           task_description: out.task_description,
-          instructions: out.instructions ?? source.instructions ?? [],
+          instructions: steps,
           // keep the ordered-steps field in the same language as the steps it mirrors
-          detailed_steps: detailedStepsOf({ task_description: out.task_description, instructions: out.instructions ?? source.instructions ?? [] }),
+          detailed_steps: detailedStepsOf({ task_description: out.task_description, instructions: steps }),
           language,
           resources: { ...(source.resources ?? {}), needs_translation: false, source_language: language, narrated_by: NARRATE_ENGINE_VERSION },
           updated_at: new Date().toISOString(),

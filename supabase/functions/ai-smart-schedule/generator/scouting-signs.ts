@@ -20,8 +20,10 @@ export interface ScoutingContext { regionCode: string | null; methods: string[];
 export interface ScoutingSign { problem_id: string; name: string; signs: string[]; rule_ids: string[] }
 
 /** Readability limit of one card. */
-export const MAX_SCOUTING_LINES = 8;
+export const MAX_SCOUTING_LINES = 10;
 const MAX_SIGNS_PER_PROBLEM = 2;
+/** Of these lines at most this many go to one kind (pest or disease) while the other kind still has some. */
+const MAX_OF_ONE_KIND = 5;
 const PROTECTION = new Set(["pest", "disease", "proactive_pest", "ipm"]);
 const low = (v: unknown) => String(v ?? "").trim().toLowerCase();
 
@@ -79,8 +81,15 @@ export function scoutingSignsForStage(graph: ScoutingGraph, rules: ReadonlyMap<s
   }).filter((x) => x.own.length > 0 && x.signs.length > 0);
   found.sort((a, b) => Number(b.listed) - Number(a.listed) || Number(b.region) - Number(a.region) || b.own.length - a.own.length || b.top - a.top || a.p.id.localeCompare(b.p.id));
   const names = new Set<string>();
-  return found.filter((x) => { const k = low(x.p.name); return !names.has(k) && !!names.add(k); })
-    .slice(0, MAX_SCOUTING_LINES)
+  // Where the state names its own important pests (or diseases) for this stage, the room left is not filled with those of
+  // other states: a borer of eastern India stood on a card in Maharashtra.
+  const stateNames = new Set(found.filter((x) => x.listed).map((x) => x.p.type));
+  const once = found.filter((x) => { const k = low(x.p.name); return (x.listed || x.region || !stateNames.has(x.p.type)) && !names.has(k) && !!names.add(k); });
+  // 2026-12-29: eight pests filled the card, so rust and smut were never looked for before the cane was ripe.
+  const taken = new Map<string, number>();
+  const first = once.filter((x) => { const n = (taken.get(x.p.type) ?? 0) + 1; taken.set(x.p.type, n); return n <= MAX_OF_ONE_KIND; });
+  const chosen = new Set([...first, ...once.filter((x) => !first.includes(x))].slice(0, MAX_SCOUTING_LINES));
+  return once.filter((x) => chosen.has(x))
     .map((x) => ({ problem_id: x.p.id, name: x.p.name, signs: x.signs, rule_ids: x.own.map((r) => r.rule_id) }));
 }
 

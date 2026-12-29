@@ -150,11 +150,14 @@ export function seedTreatmentDose(dosePerAcreText: unknown, seedKg: number | nul
 // ── Per-acre amounts written inside a rule's sentence ───────────────────────────────────────────
 // 2026-12-24 — "farmyard manure at 4.0 tonnes per acre ... OR vermicompost at 2.0 tonnes per acre":
 // the dose is in the rule's sentence, not in its dose column, so the card showed "per acre" only.
-// Every mass or volume written per acre in the text is worked out for the field. Counts (traps,
-// plants, splits) are not: a share of a trap is not an instruction.
+// Every mass or volume written per acre in the text is worked out for the field.
+// 2026-12-29 — things that are put in the field one by one (traps, egg cards, insects released) are worked out too,
+// rounded up to a whole number: "2 traps per acre" left the farmer to work out his own field.
 const TEXT_UNITS = ["tonne", "tonnes", "t", "quintal", "quintals", "q", "kg", "g", "gm", "gram", "grams", "ml", "l", "litre", "litres", "liter", "liters"] as const;
 /** Exact conversions to kg, used only to avoid writing a fraction of a tonne or quintal. */
 const TO_KG: Record<string, number> = { tonne: 1000, tonnes: 1000, t: 1000, quintal: 100, quintals: 100, q: 100 };
+const COUNTED = ["trap", "traps", "card", "cards", "larvae", "cocoons", "adults", "beetles", "lures"] as const;
+const COUNT_IN_TEXT = new RegExp(String.raw`(?<![\d.])(\d+)(?:\s*(?:-|–|—|to)\s*(\d+))?\s+((?:[A-Za-z-]+\s+){0,5}?(${COUNTED.join("|")}))\s+per\s+acre\b`, "gi");
 const IN_TEXT = new RegExp(String.raw`${NUM}(?:\s*(?:-|–|—|to)\s*${NUM})?\s*([A-Za-z]+)\s*(?:/|per)\s*acre\b`, "gi");
 
 /**
@@ -179,6 +182,14 @@ export function perAcreAmountsForField(text: unknown, areaAcres: number | null |
     // Less than one tonne or quintal for the field is said in kg (exact conversion).
     const forField = factor && max * area < 1 ? span({ min: min * factor, max: max * factor, unit: "kg" }, area) : span(whole, area);
     parts.push(`${written} comes to ${forField}`);
+  }
+  for (const m of String(text ?? "").matchAll(COUNT_IN_TEXT)) {
+    const min = Number(m[1]), max = m[2] != null ? Number(m[2]) : min;
+    if (!(min > 0) || max < min) continue;
+    // 3.92 traps are 4 traps; a whole result (2 x 1.5) is not pushed up by the last binary digit.
+    const lo = Math.ceil(round(min * area)), hi = Math.ceil(round(max * area));
+    const written = `${lo === hi ? lo : `${lo} to ${hi}`} ${m[3].replace(/\s+/g, " ")}`;
+    if (!parts.includes(written)) parts.push(written);
   }
   if (!parts.length) return null;
   const acres = round(area);

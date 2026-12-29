@@ -758,7 +758,9 @@ serve(async (req) => {
         phi_days: res.phi_days != null ? Number(res.phi_days) : null,
         condition: (res.condition as Record<string, unknown>) ?? null,
         recurrence: (t.recurrence as unknown as Record<string, unknown>) ?? null,
-        source_text: [t.task_description, ...(t.instructions ?? [])].map(String).filter((x) => x.trim() && !isTechnicalLine(x)),
+        // Each line once: a line that repeats the description would have to be carried twice.
+        source_text: [...new Set([t.task_description, ...(t.instructions ?? [])].map((x) => String(x ?? "").trim()).filter((x) => x && !isTechnicalLine(x)))],
+        precautions: (t.precautions ?? []).map(String).filter((x) => x.trim()),
       };
     };
     // Split heavy work across workers: compose inline only while this request is still light.
@@ -775,7 +777,7 @@ serve(async (req) => {
     // Composition is presentation only. Its fidelity is enforced inside composeFarmerText by the
     // language-independent fact boundary (every number/unit must exist in the source facts); a
     // rejected task keeps its deterministic text. No keyword filtering is applied here.
-    const narrated = composition.tasks.map((c) => ({ task_name: c.task_name, task_description: c.task_description, instructions: c.instructions }));
+    const narrated = composition.tasks.map((c) => ({ task_name: c.task_name, task_description: c.task_description, instructions: c.instructions, precautions: c.precautions ?? null }));
     // Kept under the existing field names so persistence, the response contract, the app follow-up
     // and the sweep continue to work unchanged.
     const narration = {
@@ -823,10 +825,10 @@ serve(async (req) => {
       days_from_sowing: t.days_from_sowing, anchor_type: t.anchor_type, anchor_stage: t.anchor_stage, gdd_target: t.gdd_target,
       stage_key: t.stage_key, stage_uuid: t.stage_uuid ?? null, stage_name: t.stage_name, stage_order: t.stage_order, priority: t.priority,
       weather_dependent: t.weather_dependent, status: preparedTasks[idx]?.status ?? "pending", original_date: preparedTasks[idx]?.originalDate ?? null, reschedule_reason: preparedTasks[idx]?.adjustmentReason ?? null, auto_rescheduled: preparedTasks[idx]?.autoRescheduled ?? false, sequence_order: idx + 1,
-      instructions: narrated[idx]?.instructions || t.instructions, precautions: t.precautions ?? [],
-      // Ordered steps of the card in the farmer's language (steps, then precautions). The persistence
+      instructions: narrated[idx]?.instructions || t.instructions, precautions: narrated[idx]?.precautions ?? t.precautions ?? [],
+      // Ordered steps of the card in the farmer's language. The safety lines have their own box on the card. The persistence
       // routine stores it once migration 20261113130000 is applied; until then the key is ignored.
-      detailed_steps: detailedStepsOf({ task_description: narrated[idx]?.task_description || t.task_description, instructions: narrated[idx]?.instructions || t.instructions, precautions: t.precautions ?? [] }),
+      detailed_steps: detailedStepsOf({ task_description: narrated[idx]?.task_description || t.task_description, instructions: narrated[idx]?.instructions || t.instructions }),
       // The UI shows a farmer-usable "how much water" only from water_required_liters; the depth
       // stays on the card as the agronomic figure. Both are persisted.
       // A stage-total volume is NOT the per-event irrigation dose.

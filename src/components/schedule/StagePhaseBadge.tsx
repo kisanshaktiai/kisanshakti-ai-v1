@@ -5,12 +5,14 @@ import type { StagePhase } from '@/hooks/useLandStage';
 
 interface Props {
   phase?: StagePhase;
+  /** The day of the card has passed. Such a card never says its stage is still to come. */
+  dayIsOver?: boolean;
   className?: string;
 }
 
-const StagePhaseBadge: React.FC<Props> = ({ phase, className }) => {
+const StagePhaseBadge: React.FC<Props> = ({ phase, dayIsOver, className }) => {
   const { t } = useTranslation();
-  if (!phase || phase === 'unknown') return null;
+  if (!phase || phase === 'unknown' || (dayIsOver && phase === 'upcoming')) return null;
 
   const styles: Record<Exclude<StagePhase, 'unknown'>, string> = {
     now: 'border-primary/40 bg-primary/10 text-primary',
