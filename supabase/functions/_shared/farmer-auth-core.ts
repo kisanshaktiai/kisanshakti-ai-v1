@@ -98,6 +98,7 @@ import { corsHeaders } from "../_shared/cors.ts";
 import { isFlagEnabled } from "../_shared/featureFlags.ts";
 import { checkRateLimit } from "../_shared/rateLimiter.ts";
 import { preserveTriggerManagedProfileFields, validateFarmerProfilePayload } from "../_shared/farmer-profile.ts";
+import { readSubscriptionOverview } from "./farmer-subscription.ts";
 import { pinFormResponse } from "./pin-form-response.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -623,7 +624,8 @@ const CHAT_MEDIA_LIMIT = { maxRequests: 900, windowMs: 3600_000 };
 
 async function handleSessionAction(action: string, req: Request, body: any): Promise<Response | null> {
   if (!["sessionInfo", "switchRole", "addRole", "updateAccount", "getFarmerProfile", "updateFarmerProfile",
-        "nurseryPhotoSign", "nurseryPhotoConfirm", "activationStatus", "activate", "avatarUploadSign", "chatMedia"].includes(action)) return null;
+        "nurseryPhotoSign", "nurseryPhotoConfirm", "activationStatus", "activate", "avatarUploadSign", "chatMedia",
+        "getSubscriptionOverview"].includes(action)) return null;
 
   let ctx: Awaited<ReturnType<typeof sessionAccount>>;
   try {
@@ -690,6 +692,15 @@ async function handleSessionAction(action: string, req: Request, body: any): Pro
       return json({ ok: true });
     }
     return json({ error: "invalid_request" }, 400);
+  }
+
+  if (action === "getSubscriptionOverview") {
+    if (await liveSessionRole(ctx) !== "FARMER") return json({ error: "role_not_active" }, 403);
+    const { data: farmer, error } = await admin.from("farmers")
+      .select("id, tenant_id").eq("id", ctx.account.id).eq("is_active", true).maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!farmer) return json({ error: "farmer_not_found" }, 404);
+    return json(await readSubscriptionOverview(admin, farmer));
   }
 
   if (action === "getFarmerProfile" || action === "updateFarmerProfile") {
@@ -1473,5 +1484,6 @@ export function isFarmerAuthAction(body: any): boolean {
       "activate",
       "avatarUploadSign",
       "chatMedia",
+      "getSubscriptionOverview",
     ].includes(body.action);
 }

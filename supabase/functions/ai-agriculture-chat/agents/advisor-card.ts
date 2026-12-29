@@ -113,8 +113,7 @@ function collectFacts(decision: any): SourceFacts | null {
   if (a.bee_toxicity && String(a.bee_toxicity).toLowerCase() === 'high') safety.push('highly toxic to bees — never during flowering');
   if (a.farmer_safety_level && String(a.farmer_safety_level).toLowerCase() !== 'safe') safety.push(`safety: ${a.farmer_safety_level}`);
   const checks: string[] = Array.isArray(a.success_indicators) ? a.success_indicators.filter((s: unknown) => typeof s === 'string') : [];
-  // 2026-09-09 — EXPLAINABILITY: failure_indicators tell the farmer what "not working" looks like; alternatives and
-  // organic_alternative are DB-authored options; ROI/cost are the economics the row carries. All were being dropped.
+  // Note: docs/changelog.
   const failures: string[] = Array.isArray(a.failure_indicators) ? a.failure_indicators.filter((s: unknown) => typeof s === 'string') : [];
   const options: Array<{ title: string; text: string }> = [];
   const altList = Array.isArray(a.alternatives) ? a.alternatives : (a.alternatives ? [a.alternatives] : []);
@@ -180,10 +179,7 @@ function toFactFrame(f: SourceFacts): FactFrame {
 function sameTextKey(s: unknown): string {
   return String(s ?? '').normalize('NFC').toLowerCase().replace(/[\s\p{P}]+/gu, '');
 }
-/**
- * The card is read top to bottom: what happened → why → how to fix → how lines → notes. A line whose whole text is
- * already inside an earlier line adds nothing for the farmer, so it is dropped. Nothing is reworded.
- */
+// Note: docs/changelog.
 export function dropRepeatedLines(c: { what_happened: string; why: string; how_to_fix: string; how_lines: string[];
   extras: Array<{ title: string; text: string }> }): void {
   const kept: string[] = [];
@@ -225,8 +221,7 @@ export async function buildAdvisorCard(opts: {
   f.stage = opts.landContext?.growth_stage || opts.decision?.land_context?.growth_stage || undefined;
   f.das = opts.landContext?.days_since_sowing ?? null;
 
-  // 2026-12-25 — WARNING LINE. When the rule's waiting-period status is one the owner opened in system_config
-  // (`phi_warning_gate`), the farmer is told that the label states no waiting period, and no day count is shown.
+  // Note: docs/changelog.
   const gate = readPhiWarningGate();
   if (f.kind !== 'DO_NOT' && f.rule_id && f.product && gate.warning && gate.statuses.length > 0 && opts.supabase) {
     try {
@@ -243,8 +238,7 @@ export async function buildAdvisorCard(opts: {
     }
   }
 
-  // 2026-12-26 — EVIDENCE LEVEL. Likely-only evidence: the farmer still gets the answer, but it says so, lists what
-  // to check, and a chemical product is not given with a dose until the problem is confirmed.
+  // Note: docs/changelog.
   let _productWithheld = false;
   // A rule's own cause and reason lines often name its product, so a held card names the cause from the cause table.
   const holdAll = async () => {
@@ -253,8 +247,7 @@ export async function buildAdvisorCard(opts: {
     f.reason_text = null; f.extras = []; f.options = [];
     f.cause = (await loadCauseName(opts.supabase, opts.evidence?.top_hypothesis_id, lang)) || null;
   };
-  // 2026-12-27 — UNCLEAR CAUSE: the whole advice waits, whatever its kind: product, dose, fertiliser, organic option,
-  // the notes of other rules and the science lines. Only the likely cause and the signs to check are shown.
+  // Note: docs/changelog.
   const _likely = opts.evidence?.level === 'LIKELY';
   if (_likely) {
     const cGate = parseEvidenceCautionGate(getConfigRaw<unknown>('evidence_caution_gate', null));
@@ -278,8 +271,7 @@ export async function buildAdvisorCard(opts: {
     console.log(`[EVIDENCE_LEVEL] trace=${opts.traceId ?? 'n/a'} level=LIKELY rule_id=${f.rule_id ?? 'n/a'} product_withheld=${_productWithheld} notice=${!!cGate.notice}`);
   }
 
-  // 2026-12-27 — SPRAY CHECKS (decision/spray-gate.ts). The cause is clear, but a pesticide is not shown as ready to
-  // use while its threshold is not checked or a block rule applies. The same holds for the notes of other rules.
+  // Note: docs/changelog.
   if (!_likely && opts.supabase) {
     const isDoNot = f.kind === 'DO_NOT';
     const sGate = readSprayGate();

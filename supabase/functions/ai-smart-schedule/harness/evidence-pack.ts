@@ -1,4 +1,5 @@
 // CHANGE LOG
+// 2026-12-29 — a rule written for the ratoon is no candidate on a planted crop, nor the reverse (ruleFitsCropCycle).
 // 2026-12-25 — THE DECISION BRAIN'S WAITING-PERIOD GATE ALSO HOLDS HERE (../../_shared/ruleServingGate.ts). A rule that
 //   names a product passes only when decision_rules.phi_status says its waiting period is verified on the label or
 //   does not apply. A dated rule that fails is no longer a candidate; a watch item that fails stays a watch item but
@@ -50,7 +51,7 @@ import { passesWaitingPeriodGate } from "../../_shared/ruleServingGate.ts";
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.57.2";
 import type { ResolvedInputs } from "../db/resolve-inputs.ts";
 import { toDas, computeTransplantOffset, type BaselineTask } from "../generator/baseline-generator.ts";
-import { getDiagnosticCodes, scopeRulesToUniversity, type StageRow, type Provenance } from "../db/agronomy-repo.ts";
+import { getDiagnosticCodes, ruleFitsCropCycle, scopeRulesToUniversity, type StageRow, type Provenance } from "../db/agronomy-repo.ts";
 import { isConditionalNutrientRule, isTransplantClockWording, stagesUseTransplantClock } from "../generator/agronomy-scientific-contract.ts";
 import { resolveRuleTiming } from "../generator/rule-timing.ts";
 import { fieldDose, perAcreAmountsForField, saysPerAcre } from "../generator/field-dose.ts";
@@ -337,17 +338,18 @@ function ruleTask(rule: Record<string, unknown>, stage: StageRow, das: number, d
   };
 }
 
-export async function buildAgronomicEvidencePack(supabase: SupabaseClient, inputs: ResolvedInputs, stages: StageRow[], existingTasks: BaselineTask[]): Promise<AgronomicEvidencePack> {
+export async function buildAgronomicEvidencePack(supabase: SupabaseClient, inputs: ResolvedInputs, stages: StageRow[], existingTasks: BaselineTask[], leftOutRuleIds: readonly string[] = []): Promise<AgronomicEvidencePack> {
   const gaps: string[] = [];
   const candidates: HarnessCandidate[] = [];
   // Exclude only rules that already became a baseline ACTION task. Scouting tasks reference
   // OBSERVATION rule_ids as threshold text; that must not hide the treatment those rules carry.
-  const existingRuleIds = new Set(existingTasks.filter((t) => t.task_type !== "monitoring").flatMap((t) => t.rule_ids));
+  // 2026-12-28: a rule the baseline left out by its typed schedule settings is not added back here.
+  const existingRuleIds = new Set([...leftOutRuleIds, ...existingTasks.filter((t) => t.task_type !== "monitoring").flatMap((t) => t.rule_ids)]);
   const transplantOffset = computeTransplantOffset(stages, inputs.sowingDate, inputs.transplantDate);
   const programmePresent = baselineCarriesFertilizerProgramme(existingTasks);
 
   const ruleQuery = await supabase.from("decision_rules")
-    .select("rule_id,category,action_type,treatment_type,trigger_class,stage_applicable,condition_code,etl_threshold,etl_value_min,etl_value_max,etl_unit_type,active_ingredient,chemical_class,dosage_per_acre,water_volume_per_acre,application_method,phi_days,action_text,scientific_source,icar_package,university_source,confidence_score,priority,expert_approved,data_authority_rank,regulatory_status,verification_status,variety_applicable,cultivation_method_applicable,region_code,soil_type_applicable,climate_zone_applicable,weather_dependency,total_cost_estimated,organic_alternative,sequence_after,prerequisite_rule_ids,enables_rule_ids,blocks_rule_ids,mutually_exclusive_with,requires_field_action,canonical_status,is_safety_block,is_farmer_servable,schedule_role,is_programme_dose,crop_age_days_min,crop_age_days_max,expert_approved,chemical_class,phi_status")
+    .select("rule_id,category,action_type,treatment_type,trigger_class,stage_applicable,condition_code,etl_threshold,etl_value_min,etl_value_max,etl_unit_type,active_ingredient,chemical_class,dosage_per_acre,water_volume_per_acre,application_method,phi_days,action_text,scientific_source,icar_package,university_source,confidence_score,priority,expert_approved,data_authority_rank,regulatory_status,verification_status,variety_applicable,cultivation_method_applicable,region_code,soil_type_applicable,climate_zone_applicable,weather_dependency,total_cost_estimated,organic_alternative,sequence_after,prerequisite_rule_ids,enables_rule_ids,blocks_rule_ids,mutually_exclusive_with,requires_field_action,canonical_status,is_safety_block,is_farmer_servable,schedule_role,is_programme_dose,crop_age_days_min,crop_age_days_max,expert_approved,chemical_class,phi_status,crop_cycle")
     .eq("is_active", true)
     .in("trigger_class", ["CONTEXT_SCHEDULE", "OBSERVATION"])
     .in("category", ["nutrition", "organic", "weed", "pest", "disease", "irrigation", "management", "physiology", "proactive_pest", "proactive_irrigation", "proactive_monitoring"])
@@ -366,7 +368,8 @@ export async function buildAgronomicEvidencePack(supabase: SupabaseClient, input
     .filter((r) => !["invalid", "blocked", "deprecated"].includes(norm(r.canonical_status)))
     .filter((r) => varietyApplies(r.variety_applicable, inputs.varietyName))
     .filter((r) => methodApplies(r.cultivation_method_applicable, inputs))
-    .filter((r) => regionApplies(r.region_code, inputs.regionCode));
+    .filter((r) => regionApplies(r.region_code, inputs.regionCode))
+    .filter((r) => ruleFitsCropCycle(r.crop_cycle, inputs.cropCycle ?? null));
   // 2026-12-24: the land's own university first (same rule as the baseline's field-action rules).
   const universityScope = await scopeRulesToUniversity(supabase, inputs.cropCode ?? "", inputs.universityCode, applicable);
   for (const s of universityScope.superseded) gaps.push(`evidence_rules_of_own_university_used:${inputs.universityCode}:${s.practice}:${s.count}`);

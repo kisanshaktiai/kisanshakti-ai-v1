@@ -1,9 +1,6 @@
 // EVIDENCE CLASSIFIER — Farmer-visible symptom vs metadata separator
 
-// 2026-09-04 — ^AFFECTED_PART_ added: induction enrichment emits plant-part
-// descriptors (AFFECTED_PART_LEAF …) alongside SEVERITY_*; they are metadata,
-// not evidence. Live DB: 0 observation_master codes start with affected_part_.
-// (^DISTRIBUTION_ deliberately NOT added: distribution_variability is a real code.)
+// 2026-12-28 19:05 UTC — Archive: docs/changelog/ai-agriculture-chat/runtime__evidence-classifier.md
 const METADATA_RE = /(_UNKNOWN$|_NONE$|_NOT_PROVIDED$|^ACTION_|^CROP_IDENTIFIED$|^STAGE_IDENTIFIED$|^SEVERITY_|^AFFECTED_PART_|^CONTEXT_|^PHOTO_)/i;
 
 export interface EvidenceClassification {

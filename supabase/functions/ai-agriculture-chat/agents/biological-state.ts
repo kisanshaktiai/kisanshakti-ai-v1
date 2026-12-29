@@ -1,6 +1,6 @@
 /**
  * CHANGE LOG
- * 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/agents__biological-state.md
+ * 2026-12-28 19:05 UTC — Archive: docs/changelog/ai-agriculture-chat/agents__biological-state.md
  */
 
 import { resolvePath, comparePredicate } from '../decision/hypothesis-evaluator.ts';
@@ -40,12 +40,7 @@ export interface BiologicalState {
   // PATCH v4-P1 — Biological CONSTRAINTS (not stages).
   readonly biological_constraints: ReadonlyArray<BiologicalConstraint>;
 
-  // v8 (2026-08-30) — evidence contract. `authority` ranks the SOURCE CLASS behind the
-  // stage (morphology > farmer_observation > sensor > thermal_model > calendar);
-  // `confidence` above stays the source's OWN value. `confirmation` is the field-truth
-  // status: only validated photos / farmer events can make a stage OBSERVED, and only the
-  // ledger's photo contract can make it CONFIRMED. Consumers narrating the stage MUST
-  // hedge anything that is not CONFIRMED.
+  // Note: docs/changelog.
   readonly authority: string;
   readonly confirmation: 'ESTIMATED' | 'OBSERVED' | 'CONFIRMED' | 'UNKNOWN';
   readonly evidence_conflicts: ReadonlyArray<Readonly<Record<string, unknown>>>;
@@ -128,7 +123,6 @@ export function buildBiologicalState(
     ? String(phenology.cultivation_method).toLowerCase()
     : null;
 
-  // FIX C1 (2026-07-28): removed setActiveCultivationMethod call —
 
   // v8 — evidence contract (reconciler value first, resolver v10 tags second, never a guess)
   const evidenceSources: ReadonlyArray<string> = Object.freeze(
@@ -168,9 +162,7 @@ export function buildBiologicalState(
 
     das: typeof phenology.current_das === 'number' ? phenology.current_das : null,
     dat: typeof phenology.current_dat === 'number' ? phenology.current_dat : null,
-    // v8 wiring fix: the resolver row exposes GDD as `current_gdd`; `gdd_accumulated` only
-    // exists on reconciler-shaped rows. Accept both so the locked state stops reporting null
-    // GDD for every land that has one (orchestrator reads state.gdd_accumulated for GDD).
+    // Note: docs/changelog.
     gdd_accumulated:
       typeof phenology.gdd_accumulated === 'number' ? phenology.gdd_accumulated
       : (typeof phenology.current_gdd === 'number' ? phenology.current_gdd

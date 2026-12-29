@@ -15,3 +15,12 @@ Archived 2026-12-26; no code changed.
 // 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/decision__causal-hypothesis-engine.md; no code changed.
 
 ```
+
+## Comments moved on 2026-12-29 to keep the function under the deploy size limit; no code changed
+
+### Line 699, above: `question_text_en: '',`
+
+```text
+        // Phase 7: no hardcoded English. Carry the canonical observation code;
+        // the language layer / observation_translations produce the farmer text.
+```

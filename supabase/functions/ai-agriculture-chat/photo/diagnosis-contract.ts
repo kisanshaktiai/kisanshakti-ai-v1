@@ -1,21 +1,9 @@
-/**
- * ═══════════════════════════════════════════════════════════════════════════
- * PHOTO DIAGNOSIS — ENGINE CONTRACT
- *
- * REPO: kisanshaktiai/kisanshakti-ai-v1  (farmer app)
- * PATH: supabase/functions/ai-agriculture-chat/photo/diagnosis-contract.ts
- *
- * CHANGE LOG (newest first, keep entries short)
- * 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/photo__diagnosis-contract.md; no code changed.
- * ═══════════════════════════════════════════════════════════════════════════
- */
+// Note: docs/changelog.
 
 export const DIAGNOSIS_ENGINE_VERSION = 'photo-diagnosis@2.0.0';
 export const PHOTO_PIPELINE_VERSION = 'photo-pipeline@1.0.0';
 
-// ── Shared vocabulary ───────────────────────────────────────────────────────
-
-/** Mirrors the CHECK on photo_diagnosis.purpose / crop_photo_evidence.purpose. */
+// Note: docs/changelog.
 export type CapturePurpose =
   | 'chat_question'
   | 'instascan'
@@ -49,11 +37,7 @@ export type DiagnosisStatus =
   | 'queued' | 'processing' | 'completed' | 'needs_follow_up'
   | 'retake_requested' | 'crop_mismatch' | 'crop_unresolved' | 'failed';
 
-// ── Route 1: body.action = 'photo_begin_upload' ─────────────────────────────
-// Session-verified (resolveVerifiedCaller from _shared/sessionVerify.ts) and
-// land-ownership-checked. Creates the crop_photo_evidence row and returns a
-// signed upload URL for the private crop-growth-media bucket. The client never
-// writes storage or evidence tables directly.
+// Note: docs/changelog.
 
 export interface BeginPhotoUploadRequest {
   action: 'photo_begin_upload';
@@ -166,10 +150,7 @@ export interface PerceptionOutput {
   };
 }
 
-/** JSON Schema for the OpenAI structured-output request (strict mode:
- *  every property required, no additional properties). Code values are
- *  plain strings here; membership in the allowed lists is enforced by
- *  validatePerception() below, not trusted from the model. */
+// Note: docs/changelog.
 export const PERCEPTION_JSON_SCHEMA = {
   name: 'crop_photo_perception',
   strict: true,
@@ -266,12 +247,7 @@ function isConfidence(n: unknown): n is number {
   return typeof n === 'number' && Number.isFinite(n) && n >= 0 && n <= 1;
 }
 
-/**
- * Checks the model output against the database-supplied context.
- * - A missing or out-of-range confidence rejects the item (no 0.5 / 0.7 defaults).
- * - An observation code not in allowed_observations moves to unmapped_signs.
- * - Unknown crop / part / stage / hypothesis codes become null and are reported.
- */
+// Note: docs/changelog.
 export function validatePerception(raw: unknown, ctx: PerceptionContext): ValidatedPerception {
   const rejected: Array<{ field: string; value: string }> = [];
   const r = raw as Partial<PerceptionOutput> | null;
@@ -389,12 +365,7 @@ export function validatePerception(raw: unknown, ctx: PerceptionContext): Valida
   };
 }
 
-// ── What the Decision Brain receives ───────────────────────────────────────
-// Observations enter through the existing evidence scorer
-// (decision/evidence-confidence.ts scoreEvidenceSet) with source 'VISION',
-// weighted by system_config.evidence_weight_source_vision (live: 0.85).
-// Only observations at or above photo_diagnosis_policy.observation_min_confidence
-// are injected; the rest are offered to the farmer as confirmation questions.
+// Note: docs/changelog.
 
 export interface BrainPhotoEvidence {
   diagnosis_id: string;
@@ -425,11 +396,7 @@ export interface PerceptionUsage {
   latency_ms: number;
 }
 
-/**
- * Split validated perception into what the brain may treat as evidence now
- * (at or above the configured confidence gate) and what it must confirm with
- * the farmer first. Only codes that passed validatePerception() arrive here.
- */
+// Note: docs/changelog.
 export function buildBrainPhotoEvidence(
   perception: PerceptionOutput,
   diagnosisId: string,

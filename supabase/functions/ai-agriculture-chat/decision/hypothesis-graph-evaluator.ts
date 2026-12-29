@@ -1,25 +1,6 @@
 /**
  * CHANGE LOG (audit trail — newest first, keep entries short)
- * 2026-12-28 UTC — (1) COUNTER-EVIDENCE: rows of hypothesis_contradictions lower a cause and it cannot be confirmed
- *   (counter-evidence.ts). (2) A CAUSE IS NOT DELETED BECAUSE ITS RULE IS FOR ANOTHER STAGE. When its rules do not fit
- *   today it stays when no other cause is left, or when it explains more of the farmer's signs than every other cause.
- *   Unless its own stage or age row fits today, it is lowered (hypothesis_score_weights.rule_scope) and not confirmed.
- * 2026-12-27 UTC (3) — WEATHER rows with window "since_sowing" (land-environment.ts): the land read covers the crop's
- *   life so far and the crop age is passed to the check.
- * 2026-12-27 UTC (2) — (a) STAGE rows: a cause with more than one STAGE row was judged by the first failing row,
- *   so a non-required row placed before a required row hid the required one (live data: a wheat cause that needs
- *   flowering stayed alive at seedling and tillering and was removed only at jointing). Every row is now checked and
- *   a failed required row decides. (b) A failed DAS_RANGE row marked is_required removes the cause when
- *   system_config hypothesis_required_das_gate is 1 (crop age comes from the sowing date); with no row it only lowers
- *   the cause, as before.
- * 2026-12-27 UTC — (1) ABSENT SIGNS COUNT. A sign of a cause that the farmer said is not there lowers that cause by
- *   system_config hypothesis_score_weights.denied × (weight of its denied signs ÷ weight of all its signs). With no
- *   `denied` value the score is as before. (2) DECISIVE-SIGN GUARD, system_config `decisive_sign_guard`
- *   {shared_sign_not_decisive, all_decisive_min_signs}: a matched sign marked is_discriminator does not count as
- *   decisive when another surviving cause of the same evaluation also has that sign, or when every sign of the cause
- *   (at least all_decisive_min_signs of them) is marked is_discriminator — a marking on every sign separates nothing.
- *   With no row the marking is used as before. Graph facts only; no agronomic value is read or changed.
- * 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/decision__hypothesis-graph-evaluator.md
+ * 2026-12-29 04:00 UTC — Archive: docs/changelog/ai-agriculture-chat/decision__hypothesis-graph-evaluator.md
  */
 // HYPOTHESIS GRAPH EVALUATOR — v1.0 (Step 8, graph-first)
 
@@ -57,7 +38,6 @@ export interface GraphHypothesisInput {
 /** v5-P8 — graph-math fallback used when `system_config` key is missing. */
 const DEFAULT_BIO_STAGE_HARD_GATE_THRESHOLD = 0.6;
 
-// S2 (2026-07-28) — GENERIC APPLICABILITY GATE
 interface ApplicabilityDimension {
   readonly conditionType: string;
   readonly contextField: string;
@@ -306,7 +286,6 @@ type CanonicalCodeMap = Map<string, string>;
 
 // PUBLIC API
 
-// LATENCY BATCH L2 (2026-07-29): single graph traversal per turn.
 const GRAPH_MEMO_TTL_MS = 20_000;
 const graphMemo = new Map<string, { at: number; result: Promise<GraphHypothesisResult> }>();
 
@@ -317,9 +296,6 @@ function graphMemoKey(input: GraphHypothesisInput): string {
   const conf = typeof input.predicted_stage_confidence === 'number'
     ? input.predicted_stage_confidence.toFixed(2)
     : 'na';
-  // 2026-07-30 — the S2 applicability gate reads these fields off
-  // canonical_context, so they MUST be part of the cache identity. Without them
-  // a DSR farmer could inherit a transplanted-rice farmer's eliminated set.
   const applicability = APPLICABILITY_DIMENSIONS
     .map((d) => `${d.contextField}=${_readCanonicalContextField(input.canonical_context, d.contextField) ?? ''}`)
     .join(',');
@@ -434,8 +410,7 @@ async function evaluateHypothesisGraphUncached(
   // v5-P8 — biological stage-authority threshold (graph math, not agronomy).
   const bioStageThreshold = await readBioStageHardGateThreshold(input.supabase);
   const noRequiredSignShare = await readNoRequiredSignShare(input.supabase);
-  // 2026-12-26 — score weights from system_config `hypothesis_score_weights`; the fallbacks are the values that
-  // were typed in the formula before (required 0.6, supporting 0.3, negative 0.1).
+  // Note: docs/changelog.
   const _scoreWeightsRow = getConfigJson<Record<string, unknown>>('hypothesis_score_weights', {});
   const _weightOf = (k: string, fallback: number): number => {
     const n = Number((_scoreWeightsRow as any)[k]);
@@ -542,7 +517,6 @@ async function evaluateHypothesisGraphUncached(
         })()
       : stagePassRaw;
 
-    // ── S2 — APPLICABILITY GATE (2026-07-28) ──────────────────────────────
     const _applicabilityGate = checkApplicabilityConditions(conds, applicabilityContext);
     if (_applicabilityGate.eliminated) {
       const _reason =
@@ -592,11 +566,7 @@ async function evaluateHypothesisGraphUncached(
     const currentStage = input.growth_stage
       ? normalizeStageForDB(String(input.growth_stage), input.crop_code ?? input.crop_group ?? null).toLowerCase()
       : null;
-    // 2026-09-03 — S1 must honour hypothesis_conditions.is_required. A STAGE
-    // row with is_required=false is a soft preference (penalty later), not a
-    // biological impossibility. Live: HYP_RICE_N_DEFICIT_001 (STAGE
-    // is_required=false, {tillering,panicle_initiation}) was hard-eliminated
-    // at booting, so N deficiency could never be offered for a yellow crop.
+    // Note: docs/changelog.
     const _biologicallyImpossible =
       expectedStages.length > 0 &&
       !!currentStage &&
@@ -876,7 +846,6 @@ async function evaluateHypothesisGraphUncached(
     }
   }
 
-  // ── RULE/STAGE COHERENCE INVARIANT (2026-07-27) ─────────────────────────
   {
     const allRuleIds = Array.from(
       new Set(candidates.flatMap((c) => c.candidate_rule_ids ?? []).map(String)),
@@ -973,7 +942,6 @@ async function evaluateHypothesisGraphUncached(
 
   // ── GRAPH DEATH INVARIANT ─────────────────────────────────────────────
   const CONTRADICTION_REASONS = new Set(['CONTRADICTORY_OBSERVATION', 'NO_REQUIRED_MATCH']);
-  // S2 (2026-07-28): applicability mismatch is a true agronomic contradiction —
   const CONTRADICTION_PREFIXES = ['IMPOSSIBLE_CROP', 'APPLICABILITY_MISMATCH', 'ENV_RULED_OUT'];
   const DB_REQUIRED_GATE_PREFIXES = ['REQUIRED_STAGE_FAILED', 'REQUIRED_DAS_FAILED'];
   const isDbRequiredGateElimination = (r?: string) =>
@@ -1073,11 +1041,6 @@ async function queryAnchorHypotheses(
   crop?: string | null,
 ): Promise<string[]> {
   try {
-    // SURGICAL FIX 3 (2026-08-19) — crop scoping at the SOURCE.
-    // Previously every OBSERVATION condition row (565+) was scanned, so a
-    // generic key like `leaf_yellowing` anchored wheat/sugarcane hypotheses on
-    // a rice field. Restrict to the crop's own hypotheses (+ universal ones)
-    // inside the query itself.
     let cropHypIds: string[] | null = null;
     const cropKey = String(crop ?? '').trim().toLowerCase();
     if (cropKey) {
@@ -1380,14 +1343,11 @@ function checkStageCondition(
     const allowed = extractStages(r.value_json);
     if (allowed.length === 0) continue;
     const compatibility = stageCompatibility(s, allowed, crop);
-    // FIX (2026-07-27): `crop_stage_graph` edges are ADJACENCY, not identity.
     const ok = compatibility.unknown ||
       compatibility.exact ||
       (r.is_required === true ? false : compatibility.family);
     if (!ok) {
       let failReason = `expected=[${allowed.join('|')}] got=${s}`;
-      // FIX (2026-07-08): Honor DB SSOT — is_required=true STAGE mismatch
-      // is a HARD elimination, not a soft penalty. See hypothesis_conditions.
       if (r.is_required === true) {
         if (compatibility.family) failReason += ' match=adjacent_only';
         return { pass: false, reason: failReason, required_fail: true };
@@ -1422,7 +1382,6 @@ function checkDasCondition(
       if (max != null && das > max) failReason = `das=${das}>lt_max=${max}`;
     }
     if (failReason) {
-      // FIX (2026-07-08): Hard-eliminate on is_required=true DAS_RANGE fail.
       return { pass: false, reason: failReason, required_fail: r.is_required === true };
     }
   }

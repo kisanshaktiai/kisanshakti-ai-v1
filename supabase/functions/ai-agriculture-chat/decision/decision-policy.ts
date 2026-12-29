@@ -89,11 +89,7 @@ export interface BrainDecision {
   readonly top_meets_confidence: boolean;
 }
 
-/**
- * The decision for one set of surviving causes, already sorted or not.
- * ALLOW: the top cause is confident enough, far enough ahead, and matched on enough signs.
- * ASK: anything else — the caller asks for the sign that separates the remaining causes.
- */
+// Note: docs/changelog.
 export function decideOutcome(candidates: ReadonlyArray<DecisionCandidate>, policy: DecisionPolicy): BrainDecision {
   const sorted = [...candidates]
     .filter((c) => c && typeof c.hypothesis_id === 'string' && c.hypothesis_id.length > 0)

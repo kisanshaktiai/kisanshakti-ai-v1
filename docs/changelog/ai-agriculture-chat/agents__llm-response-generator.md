@@ -21,3 +21,14 @@ Archived 2026-12-26; no code changed.
 // 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/agents__llm-response-generator.md; no code changed.
 
 ```
+
+## Comments moved on 2026-12-29 to keep the function under the deploy size limit; no code changed
+
+### Line 469, above: `const db = aiRegistryClient();`
+
+```text
+    // 2026-09-27 — AI model SSOT: provider and model come from registry task brain.explain (whose
+    // route description names this file), not getBestAvailableProvider() / AI_MODELS. Request knobs as
+    // buildAIRequest sent them: AI_CONFIG.MAX_TOKENS, temperature 0.3 where allowed, reasoning "none"
+    // where the model accepts it, JSON mode only on gemini/lovable, 15 s limit.
+```

@@ -51,12 +51,7 @@ export function wholeDaysSince(anchorDate: string, now: Date): number | null {
   return Math.floor((today - t) / 86400000);
 }
 
-/**
- * Pure decision on already-read data. Exported for tests.
- * `gate` is the JSON returned by check_germination_gate; `params` are germination_gate_params rows
- * for the crop.
- */
-/** Why the turn's intent is outside the gate, or null when the gate may apply to it. Exported for tests. */
+// Note: docs/changelog.
 export function intentOutsideGate(
   config: EmergenceGateConfig,
   intentCode: string | null | undefined,

@@ -1,3 +1,4 @@
+// 2026-12-28 19:15 UTC — Archive: docs/changelog/ai-agriculture-chat/decision__authoritative-state-loader.md
 // ✅ FORENSIC REFACTOR COMPLETE
 // Authority: SINGLE SOURCE OF TRUTH for NDVI interpretation, soil interpretation, and land state assembly
 
@@ -47,10 +48,6 @@ export enum NDVITrend {
 
 // INTERPRETATION THRESHOLDS - SINGLE SOURCE OF TRUTH
 
-// 2026-08-27 — NO agronomic constants in code. Thresholds come ONLY from
-// public.system_config rows (`ndvi_status_thresholds`, `soil_nutrient_thresholds`,
-// `water_stress_thresholds`). When a row is missing or the cache is cold the
-// interpretation is UNKNOWN (fail-closed) — never a value from this file.
 interface NdviThresholds { EXCELLENT: number; GOOD: number; MODERATE: number; POOR: number }
 interface NutrientBand { HIGH: number; ADEQUATE: number; LOW: number }
 interface SoilThresholds { NITROGEN: NutrientBand; PHOSPHORUS: NutrientBand; POTASSIUM: NutrientBand }
@@ -71,10 +68,6 @@ function validWaterStress(t: any): t is WaterStressThresholds {
     && isNum(t?.MODERATE?.ndvi_below) && isNum(t?.MODERATE?.rain_below_mm) && isNum(t?.MILD?.ndvi_below);
 }
 
-// F5 (2026-07-29): NOT externalized to system_config by design.
-// weather_current / weather_observations / weather_aggregates are the ONLY
-// weather SSOT — a second weather config source is forbidden. These are pure
-// staleness windows applied to the SSOT rows, kept in code.
 const FRESHNESS_THRESHOLDS = {
   WEATHER_HOURS: 6,
   SCHEDULE_DAYS: 365,
@@ -83,14 +76,7 @@ export function weatherFreshnessHours(): number {
   return FRESHNESS_THRESHOLDS.WEATHER_HOURS;
 }
 
-// 2026-12-04 — ONE weather read for the chat, keyed by the land's own weather
-// cell (lands.cell_key — the exact key the weather function writes).
-//   current  : weather_current (unexpired, same cell) when present, else the
-//              newest weather_observations row of the cell (never deleted).
-//   rain 24h : land_weather_state.rain_24h_mm — the only measured 24-hour
-//              total. Used when present; null means "not known", never 0.
-//   forecast : weather_forecasts for the cell, read on its own.
-// A missing fact stays null with a reason. No rounded key, no nearest search.
+// Note: docs/changelog.
 export type LandCellWeatherStatus = 'OK' | 'STALE' | 'UNKNOWN';
 export interface LandCellWeather {
   cell_key: string | null;
@@ -612,12 +598,7 @@ export async function loadAuthoritativeLandState(
         .limit(1)
         .maybeSingle(),
       
-      // 4. NDVI — v2.2 (audit F-4): read the DECISION-GRADE view, never raw
-      //    ndvi_data ordered by `date`. Raw ndvi_data interleaves Sentinel-1
-      //    rows (ndvi_value NULL) with optical rows; ordering by date made the
-      //    newest radar row hide a valid optical value and turned it into 0 in
-      //    the trend. v_ndvi_decision_grade = observed, optical, quality >= 0.55,
-      //    with acquisition_date / age_days / is_fresh precomputed.
+      // Note: docs/changelog.
       supabase
         .from('v_ndvi_decision_grade')
         .select('ndvi_value, acquisition_date, quality_score, confidence_level, ndre_value, ndmi_value, uniformity_cv, age_days, is_fresh, effective_pixel_count, coverage_weighted_purity, ndvi_spatial_se, evidence_confidence, measurement_status, spatial_stat_method')
@@ -723,13 +704,7 @@ export async function loadAuthoritativeLandState(
         ndviDataFresh = ndviAgeDays <= ndviFreshnessDays();
       }
 
-      // v3 SPATIAL SUPPORT. On a 10-guntha field a Sentinel-2 statistic may
-      // rest on only a few effective pixels; EPC says how many. A number
-      // with EPC 2.4 is not the same evidence as the same number with EPC
-      // 9.6, and a prescriptive alert must not treat them alike.
-      // EPC >= 8 is the published anchor (Sitokonstantinou et al. 2020);
-      // the lower bands are the pipeline's engineering rules, carried here
-      // verbatim rather than re-invented.
+      // Note: docs/changelog.
       const top: any = ndviOptical[0];
       ndviEvidence = {
         effectivePixelCount: top.effective_pixel_count ?? null,
@@ -745,10 +720,7 @@ export async function loadAuthoritativeLandState(
                            top.evidence_confidence === 'medium');
     }
     
-    // NDVI trend over REAL optical acquisitions only (no zero-filled rows).
-    // Trend across mixed extraction methods is not comparable: a v2.2
-    // unweighted mean and a v3 coverage-weighted mean measure different
-    // things on a small field. Prefer a single-method series.
+    // Note: docs/changelog.
     const dominantMethod = ndviOptical[0]?.spatial_stat_method ?? null;
     const sameMethod = ndviOptical.filter(
       (r: any) => (r.spatial_stat_method ?? null) === dominantMethod
@@ -762,9 +734,7 @@ export async function loadAuthoritativeLandState(
     }));
     const ndviTrend = calculateNDVITrend(ndviHistory);
     
-    // PROCESS WEATHER DATA
-    // 2026-12-04 — read by lands.cell_key from the persistent tables. Rain is
-    // the measured 24-hour total or null; a missing value is never turned into 0.
+    // Note: docs/changelog.
     const cellWeather: LandCellWeather | null = (weatherResult as any)?.data ?? null;
     let weather: any = null;
     let weatherAgeHours: number | null = null;
@@ -904,10 +874,7 @@ export async function loadAuthoritativeLandState(
         variety_id: (land as any)?.current_crop_variety_id ?? cropSchedule?.variety_id ?? null,
         variety_name: cropSchedule?.crop_variety ?? null,
         growth_stage: computedGrowthStage,
-        // F4 (2026-07-29): phenology RPC is the stage authority; lands.stage_uuid
-        // is only a persisted mirror and may lag a biological transition.
         stage_uuid: phenologyRow?.stage_uuid ?? (land as any)?.stage_uuid ?? null,
-        // F1 (2026-07-29): cultivation lane is part of the authoritative state.
         cultivation_method: (
           phenologyRow?.cultivation_method
           ?? (cropSchedule as any)?.cultivation_method
@@ -946,11 +913,7 @@ export async function loadAuthoritativeLandState(
         age_days: ndviAgeDays,
         history: ndviHistory,
         data_fresh: ndviDataFresh,
-        // v3 evidence layer. MEASUREMENT (latest_value) and EVIDENCE
-        // (below) are deliberately separate: rules may read the number
-        // freely, but must check decision_grade before prescribing an
-        // action on it. trend_method_mixed=true means the history spans
-        // two extraction methods and the slope is not comparable.
+        // Note: docs/changelog.
         evidence: ndviEvidence,
         decision_grade: ndviDecisionGrade,
         trend_method_mixed: ndviMethodMixed

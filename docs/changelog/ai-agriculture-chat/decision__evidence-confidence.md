@@ -40,3 +40,14 @@ Archived 2026-12-26; no code changed.
  * 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/decision__evidence-confidence.md; no code changed.
  * ═══════════════════════════════════════════════════════════════════════════
 ```
+
+## Comments moved on 2026-12-29 to keep the function under the deploy size limit; no code changed
+
+### Line 106, above: `if (v <= 1) return clamp01(v);`
+
+```text
+  // Values already on 0–1 pass through. Anything larger is divided by the
+  // configured scale maximum (system_config: evidence_quality_score_scale_max).
+  // observation_master curates these on 0–100; dividing by 10 saturated 99.9%
+  // of rows to 1.0 and made `quality` a constant.
+```

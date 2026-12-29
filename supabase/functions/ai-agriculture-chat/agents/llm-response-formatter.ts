@@ -1,8 +1,6 @@
-// 2026-10-06 10:05 UTC — rewrite instruction no longer uses officer persona.
 /**
  * CHANGE LOG (audit trail — newest first, keep entries short)
- * 2026-12-28 UTC — A stored dose times the land area is no longer refused as an invented number.
- * 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/agents__llm-response-formatter.md
+ * 2026-12-29 04:00 UTC — Archive: docs/changelog/ai-agriculture-chat/agents__llm-response-formatter.md
  */
 // PHASE 5: LLM RESPONSE FORMATTER - RENDER-ONLY MODE
 
@@ -35,11 +33,8 @@ import {
   renderSecondaryRuleBlocksPlain,
   buildOrganicTailBlock,
 } from './deterministic-response-builder.ts';
-// FIX A (2026-08-16): brain-only text filter (diagnosis/differential/knowledge).
 import { getUiString } from '../i18n/ui-strings.ts';
-// 2026-09-11 — MODEL SSOT. The formatter had `model: 'gpt-4o-mini'` + legacy `max_tokens`/`temperature` while the
-// project standard (_shared/aiConfig.ts) is gpt-5.6-luna with `max_completion_tokens` and no custom temperature.
-// The 5.x API rejects the legacy body, so every OpenAI call here failed and the chain fell to Gemini.
+// Note: docs/changelog.
 import { callAITask, type AITaskCall } from '../../_shared/aiConfig.ts';
 import { farmerSafeActionText, isDiagnosisRule, isDifferentialText, oneLine } from '../utils/farmer-text-filter.ts';
 import type {
@@ -587,16 +582,11 @@ export async function formatRecommendationsWithLLM(
   let aiModelUsed = '';
   let tokensUsed = 0;  // NEW: Track token usage
   
-  // LATENCY BATCH L1 (2026-07-29): narration budget capped.
   const NARRATION_BUDGET_MS = 14_000;
   const narrationStart = Date.now();
 
   try {
-    // 2026-09-27 — AI model SSOT: the tier order (OpenAI → Gemini → Lovable) and the models now come
-    // from the registry task `brain.format` (ai_task_route / ai_task_route_step), not from AI_MODELS.
-    // Same 14 s budget, same 8 s cap per model. Answer budget 4000 tokens = the largest of the old tiers
-    // (OpenAI 2800 / Gemini 4000 "for complete Devanagari responses" / Lovable 800): the route has one
-    // budget for every step, and 4000 is the only value that truncates no step earlier than before.
+    // Note: docs/changelog.
     const r = await callAITask({
       db: input.supabase_client,
       task: 'brain.format',
@@ -746,10 +736,7 @@ export async function formatRecommendationsWithLLM(
   // ═══ SANITIZATION GATE: Strip any leaked technical data from LLM output ═══
   formattedResponse = sanitizeFarmerResponse(formattedResponse);
 
-  // ═══ NARRATION NUMERIC DRIFT GATE (FIX 2 / no-invention guardrail) ═══
-  // Any measured number in the narration must exist in the rule data supplied to
-  // the LLM. Invented dosages/percentages (the bio-insecticide incident) are a
-  // safety defect → fall back to deterministic rendering of the raw fields.
+  // Note: docs/changelog.
   const drift = detectNarrationNumericDrift(formattedResponse, `${userPrompt}\n${systemPrompt}`, Number(input.land_context?.area_acres));
   if (drift.length > 0) {
     console.error(`🚫 [NARRATION_NUMERIC_DRIFT] trace=${input.trace_id || 'n/a'} invented values: ${drift.join(', ')}`);
@@ -849,8 +836,7 @@ function validateLLMOutput(
     'root rot', 'stem rot', 'shoot borer', 'dead heart', 'bore holes'
   ];
   
-  // CRITICAL FIX: Additional guard — if "product name" looks like a diagnostic phrase
-  // (contains multiple words that are observation/symptom terms), skip product validation
+  // Note: docs/changelog.
   const DIAGNOSTIC_KEYWORDS = ['decline', 'drop', 'poor', 'stunted', 'yellowing', 'wilting',
     'deficiency', 'stress', 'damage', 'attack', 'infestation', 'infection', 'rot', 'blight',
     'ndvi', 'growth', 'tillering', 'germination'];
@@ -980,8 +966,7 @@ function validateLLMOutput(
    const phiDays = decisionInput?.decision_output?.primary_decision?.application_details?.phi_days;
    if (phiDays && typeof phiDays === 'number' && phiDays > 0) {
      const phiString = String(phiDays);
-     // LANGUAGE-AGNOSTIC FIX: Convert Devanagari/regional numerals to ASCII before checking
-     // LLM may write "४५" instead of "45" when translating to Marathi/Hindi/etc.
+     // Note: docs/changelog.
      const devanagariToAscii = (text: string): string =>
        text.replace(/[०-९]/g, (d) => String('०१२३४५६७८९'.indexOf(d)))
            .replace(/[੦-੯]/g, (d) => String('੦੧੨੩੪੫੬੭੮੯'.indexOf(d)))
@@ -1099,12 +1084,7 @@ function validateLLMOutput(
   };
 }
 
-/**
- * NARRATION NUMERIC DRIFT DETECTOR
- * Returns the list of measured values present in the narration but absent from
- * the rule data given to the LLM. Only unit-bearing numbers are checked
- * (%, g, kg, ml, l, ppm) so day counts / area multiplications stay allowed.
- */
+// Note: docs/changelog.
 function detectNarrationNumericDrift(narration: string, sourceData: string, areaAcres = NaN): string[] {
   if (!narration || !sourceData) return [];
   // Normalize Devanagari digits so transliterated numerals compare correctly.
@@ -1114,8 +1094,7 @@ function detectNarrationNumericDrift(narration: string, sourceData: string, area
   const out = norm(narration);
 
   const UNIT_NUMBER = /(\d+(?:\.\d+)?)\s*(%|ppm|ml|मिली|ली|लिटर|g|ग्रॅम|ग्राम|kg|किलो|l\b|लि)/gi;
-  // 2026-12-28 — the prompt asks for "dose per acre × land area", so a stored number times the area is not invented
-  // (43 kg on 1.02 acre = 43.86 kg was refused and the whole wording was thrown away).
+  // Note: docs/changelog.
   const stored = [...new Set((src.match(/\d+(?:\.\d+)?/g) ?? []).map(Number))];
   const isScaled = (n: number) => Number.isFinite(areaAcres) && areaAcres > 0 &&
     stored.some((q) => [0, 1, 2].some((dp) => Math.abs(Number((q * areaAcres).toFixed(dp)) - n) < 1e-9));
@@ -1675,8 +1654,7 @@ async function buildRecommendationSummary(input: LLMFormatterInput): Promise<str
     
     const appDetails = primary.application_details || {};
     
-    // FIX A: diagnosis-category action_text is brain-only differential reasoning;
-    // knowledge_text is internal science. Neither may reach the farmer message.
+    // Note: docs/changelog.
     let actionText = farmerSafeActionText(appDetails.action_text, { ...appDetails, rule_id: primary.rule_id, category: appDetails.category ?? (primary as any).category });
     const reasonText = isDifferentialText(appDetails.reason_text) ? '' : appDetails.reason_text;
     
@@ -1840,20 +1818,7 @@ async function buildRecommendationSummary(input: LLMFormatterInput): Promise<str
   return parts.join('\n');
 }
 
-// LLM API CALLS WITH TIMEOUT
-
-/**
- * 2026-09-09 — LLM callback for the EXPLAINER (agents/explainer.ts). Returns raw text so the explainer
- * can parse and verify it. No agronomy passes through here.
- *
- * 2026-09-26 — AI model SSOT: the model chain comes from the registry task `brain.explain`
- * (ai_task_route / ai_task_route_step: gpt-5.6-luna → gemini-3.5-flash-lite → Lovable gemini-3.8-flash),
- * the request from each model's catalog contract, and the reasoning effort from the route's params.
- * Live 2026-09-26 (trace_muib5ioe_2jc6ov): the hardcoded chain sent gpt-5.6-luna no reasoning_effort, so
- * it ran at its documented default `medium`; both explanation passes hit the 8 s cap and the farmer got a
- * facts-only card. Each step keeps its 8 s cap (attemptTimeoutMs) so the fallbacks still get their turn,
- * and every attempt is recorded in ai_model_metrics (tokens, cost, latency, fallback).
- */
+// Note: docs/changelog.
 export async function explainerLLM(
   systemPrompt: string,
   userPrompt: string,
@@ -2203,8 +2168,7 @@ function validateCropNameConsistency(
   const expectedAliases = CROP_NAME_ALIASES[normalizedCrop] || CROP_NAME_ALIASES[authorizedCrop.toUpperCase()] || [];
   const expectedCropPresentInOutput = expectedAliases.some(a => llmOutput.toLowerCase().includes(a.toLowerCase()));
   
-  // CRITICAL FIX: For Devanagari/non-Latin scripts, also do direct substring matching
-  // (not just English subject patterns which miss Marathi/Hindi crop names)
+  // Note: docs/changelog.
   const cleanedOutputLower = cleanedOutput.toLowerCase();
   const llmOutputLower = llmOutput.toLowerCase();
   

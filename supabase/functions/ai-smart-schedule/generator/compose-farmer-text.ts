@@ -101,6 +101,22 @@ export const FORMULA_RE = /\b(?=[A-Za-z]*\d)(?:[A-Z][a-z]?\d*){2,}\b/g;
  */
 export const numbersOf = (s: string) => (s.replace(FORMULA_RE, " ").match(NUM_RE) || []).map((n) => n.replace(",", "."));
 
+/**
+ * 2026-12-29 — One kind of digit on a card. The model sometimes wrote the numbers of a card in the digits of its own script
+ * digits. The fact check reads the digits 0-9 only, so a correct card was refused and stayed in English (the nitrogen
+ * cards), or a card showed both kinds. Every decimal digit of any script becomes 0-9 before the check: Unicode keeps
+ * each script's ten digits together, so the value is the distance from the first of its run.
+ */
+export function plainDigits(value: unknown): string {
+  return String(value ?? "").replace(/\p{Nd}/gu, (d) => {
+    const at = d.codePointAt(0)!;
+    if (at <= 0x39) return d;
+    let first = at;
+    while (first > at - 9 && /\p{Nd}/u.test(String.fromCodePoint(first - 1))) first -= 1;
+    return String(at - first);
+  });
+}
+
 /** Every number the facts supply, as strings, for exact preservation checks. */
 function factNumbers(f: TaskFacts): string[] {
   const out: string[] = [];
@@ -323,9 +339,9 @@ export async function composeFarmerText(facts: TaskFacts[], language: string, bu
           const u = unique[Number(item.i)];
           if (!u) continue;
           const candidate: ComposedTask = {
-            task_name: String(item.task_name ?? "").trim() || u.fallback_name,
-            task_description: String(item.task_description ?? "").trim() || u.fallback_description,
-            instructions: Array.isArray(item.instructions) ? item.instructions.map(String).map((x) => x.trim()).filter(Boolean) : [...u.fallback_instructions],
+            task_name: plainDigits(item.task_name).trim() || u.fallback_name,
+            task_description: plainDigits(item.task_description).trim() || u.fallback_description,
+            instructions: Array.isArray(item.instructions) ? item.instructions.map(plainDigits).map((x) => x.trim()).filter(Boolean) : [...u.fallback_instructions],
           };
           if (!respectsFactBoundary(candidate, u, language)) continue;   // rejected → keeps fallback
           // A reused composition is checked against EACH member's own facts: members share wording

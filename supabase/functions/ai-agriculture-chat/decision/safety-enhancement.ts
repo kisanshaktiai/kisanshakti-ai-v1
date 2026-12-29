@@ -1,3 +1,4 @@
+// 2026-12-28 19:15 UTC — Archive: docs/changelog/ai-agriculture-chat/decision__safety-enhancement.md
 // PHASE 6: SAFETY ENHANCEMENT MODULE (v2.0.0 - English-only)
 
 export const SAFETY_ENHANCEMENT_VERSION = '2.0.0';
@@ -60,7 +61,6 @@ const SAFETY_WARNINGS: Record<SafetyLevel, SafetyWarning> = {
   }
 };
 
-// IRAC/FRAC ROTATION FAMILIES — DB-SSOT (Tier 1 V3 cutover, 2026-07-24)
 
 import { listRotationFamilies as _listRotationFamiliesDb } from '../utils/db-ssot/phase1-caches.ts';
 

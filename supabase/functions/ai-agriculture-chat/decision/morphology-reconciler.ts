@@ -57,7 +57,7 @@ export interface MorphologyEvidence {
   evidence: string[];
 }
 
-// ═══════════════════════════════════════════════════════════════════════════
+// Note: docs/changelog.
 
 function checkBand(
   observed: number | null | undefined,

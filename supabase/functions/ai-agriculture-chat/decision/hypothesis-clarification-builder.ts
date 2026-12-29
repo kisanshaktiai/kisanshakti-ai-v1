@@ -1,7 +1,7 @@
 /**
  * ═══════════════════════════════════════════════════════════════════════════
  * CHANGE LOG (newest first)
- * 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/decision__hypothesis-clarification-builder.md
+ * 2026-12-28 19:15 UTC — Archive: docs/changelog/ai-agriculture-chat/decision__hypothesis-clarification-builder.md
  */
 
 import { loadIOMAllowed } from './iom-gate.ts';
@@ -28,16 +28,13 @@ export interface HypothesisClarificationInput {
   language?: string | null;
   max?: number;
   confirmed_observations?: ReadonlyArray<unknown>;
-  // RC-1 (2026-07-26) — observations the perception layer grounded THIS turn
   perceived_observations?: ReadonlyArray<unknown>;
   // FIX 3 — observation keys that are already pending farmer confirmation
   pending_obs_keys?: ReadonlyArray<string>;
   trace_id?: string | null;
   /** R3b — canonical SessionSSOT (Layer 3 lock) as primary context source. */
   session_ssot?: SessionSSOT | null;
-  // FIX D1 (2026-07-28) — per-request cultivation lane (e.g. 'direct_seeded',
   cultivation_method?: string | null;
-  /** 2026-08-01 — canonical field-twin used by the generic applicability gate. */
   canonical_context?: any;
   /** Locked BiologicalState (fallback lane source when SSOT is null). */
   biological_state?: any;
@@ -111,7 +108,6 @@ export async function readTunables(supabase: any, renderMaxFromCaller: number): 
     separation_bonus: 0,
   };
   try {
-    // P3a hotfix (2026-07-22): system_config columns are `config_key`/`config_value`,
     const { data } = await supabase
       .from('system_config')
       .select('config_key, config_value')
@@ -155,7 +151,6 @@ export async function buildHypothesisClarificationOptions(
   const stage = input.crop_stage ?? _ssot?.growth_stage ?? input.land_context?.growth_stage ?? null;
   const das = input.DAS ?? _ssot?.days_since_sowing ?? input.land_context?.days_since_sowing ?? null;
   const lang = String(input.language || _ssot?.language || 'en').toLowerCase();
-  // 2026-08-01 — explicit lane precedence chain (NO module-scope state).
   const cultivationMethod =
     (input as any).cultivation_method
     ?? (input as any).canonical_context?.cultivation_method
@@ -202,7 +197,6 @@ export async function buildHypothesisClarificationOptions(
     .map((r) => r.canonical_observation_code)
     .filter((x): x is string => !!x);
 
-  // RC-1 (2026-07-26) — IOM IS A WEIGHT, NEVER A FILTER.
   const perceivedIn = Array.isArray((input as any).perceived_observations)
     ? ((input as any).perceived_observations as unknown[])
     : [];
@@ -224,10 +218,7 @@ export async function buildHypothesisClarificationOptions(
     iomSeedCount = iomCodes.length;
   }
 
-  // 2026-12-27 — CARDS START FROM WHAT THE FARMER SAID. The seeds are the farmer's own signs. The intent's
-  // sign list (intent_observation_mapping) is used as seeds only when the farmer gave no sign, or when his
-  // signs lead to no cause at all. Before, both were always joined and the graph was read as if the farmer
-  // had seen every sign of the intent (live case 27 Dec, wheat: one stated sign, 39 seeds, 9 unrelated cards).
+  // Note: docs/changelog.
   const unionSeedCodes = Array.from(new Set([...groundedCodes, ...iomCodes]));
   const seedCodes = groundedCodes.length > 0 ? [...groundedCodes] : unionSeedCodes;
 
@@ -274,9 +265,7 @@ export async function buildHypothesisClarificationOptions(
     };
   };
   const found = await discoverCauses(seedCodes);
-  // 2026-12-27 (2) — the farmer's own signs lead to no cause for this crop, stage and region: no card is built.
-  // The intent's sign list is NOT used to look for other causes here; it produced a long list of unrelated
-  // cards and repeated rounds (live case 27 Dec, wheat). The caller answers with the "no cause found" reply.
+  // Note: docs/changelog.
   if (groundedCodes.length > 0 && found.matchedIds.length + found.nearestIds.length === 0) {
     console.log(`[HYP_CLARIFICATION] trace=${trace} graph_gap=NO_CAUSE_FOR_STATED_SIGNS stated_signs=${groundedCodes.length} → no card`);
     return { options: [], source: 'hypothesis_graph', graph_gap: 'NO_CAUSE_FOR_STATED_SIGNS', candidate_hypotheses: 0 };
@@ -315,7 +304,6 @@ export async function buildHypothesisClarificationOptions(
     hypothesisIds = Array.from(new Set(graphOut.candidates.map((c) => c.hypothesis_id)));
   }
 
-  // Step 4 (2026-07-26) — STAGE-SCOPED DIFFERENTIAL RECOVERY.
   if (hypothesisIds.length === 0 && crop && stage) {
     try {
       const stageKey = canonicalObsCode(normalizeStageForDB(stage, crop, cultivationMethod) || stage);
@@ -370,8 +358,6 @@ export async function buildHypothesisClarificationOptions(
 
   const conditionsAll = await loadConditions(input.supabase, hypothesisIds);
 
-  // 2026-08-01 — GENERIC APPLICABILITY GATE at the clarification surface.
-  // Same DB-driven gate the main graph runs; reuses the rows already in memory.
   const condsByHyp = new Map<string, ConditionRow[]>();
   for (const c of conditionsAll) {
     const k = String(c.hypothesis_id);
@@ -514,8 +500,7 @@ export async function buildHypothesisClarificationOptions(
       (b.is_discriminator ? tun.discriminator_bonus : 0) +
       (b.is_required ? tun.required_bonus : 0) +
       (envShifts.length > 0 ? Math.max(...envShifts) : 0);
-    // 2026-12-27 — BEST QUESTION FIRST. A sign that about half of the possible causes have separates them best; a
-    // sign that every possible cause has separates nothing. Value 0..1 from the graph links, times the setting.
+    // Note: docs/changelog.
     if (tun.separation_bonus > 0 && hypothesisIds.length > 1) {
       const k = Array.from(b.hypothesis_ids).filter((h) => hypothesisIds.includes(h)).length;
       b.aggregate_score += tun.separation_bonus * (1 - Math.abs((2 * k) / hypothesisIds.length - 1));
@@ -525,9 +510,7 @@ export async function buildHypothesisClarificationOptions(
   const edgesPreDedup = optionEdges.length;
   const edgesPostDedup = buckets.size;
 
-  // Global rank by aggregate score, then cap the collect window.
-  // 2026-12-26 — a sign the farmer may have meant (understanding step not sure) is the first thing to ask;
-  // a sign the farmer already denied is not asked again.
+  // Note: docs/changelog.
   const _confirmFirst = new Set((input.confirm_first_observations ?? []).map((c) => String(c ?? '').trim().toLowerCase()).filter(Boolean));
   const _deniedCards = new Set((input.denied_observations ?? []).map((c) => String(c ?? '').trim().toLowerCase()).filter(Boolean));
   const _confirmRank = (b: CodeBucket): number => (_confirmFirst.has(b.code.toLowerCase()) ? 0 : 1);
@@ -592,16 +575,12 @@ export async function buildHypothesisClarificationOptions(
   const options: HypothesisClarificationOption[] = [];
   const optionsByHypothesis: Record<string, number> = {};
   const labelSources: string[] = [];
-  // Track D (2026-07-27) — one card must never carry two identical labels.
   const emittedLabels = new Map<string, string>(); // normalized label → owning code
 
   const emitBucket = (b: CodeBucket, primary: string) => {
     const master = masterRows.get(b.code.toLowerCase());
     if (!master) return false;
-    // 2026-12-11 — STAGE SCOPE (observation_master.applies_to_stages, stage names from
-    // crop_stage_master). Applied only when system_config.clarification_stage_scope is 1
-    // and the current stage and at least one scoped stage are stages of this crop;
-    // missing data never removes a card.
+    // Note: docs/changelog.
     if (tun.stage_scope === 1) {
       const outOfScope = observationStageScopeDrop(master.applies_to_stages, stage, crop, cultivationMethod);
       if (outOfScope) {
@@ -657,8 +636,7 @@ export async function buildHypothesisClarificationOptions(
   };
 
 
-  // Pass 1: one per uncovered hypothesis, in rank order.
-  // 2026-12-27 — never more cards than clarification_render_max (before: one card per cause even past the limit).
+  // Note: docs/changelog.
   for (let i = 0; i < remaining.length && options.length < renderMax; ) {
     const b = remaining[i];
     const primary = hypothesisFor(b);
@@ -688,8 +666,6 @@ export async function buildHypothesisClarificationOptions(
     );
   }
 
-  // Track B step 4 (2026-07-27) — a candidate hypothesis that contributed no
-  // UI-eligible option can never be confirmed or ruled out in the field.
   const undiscriminable = hypothesisIds.filter((h) => !optionsByHypothesis[h]);
   if (undiscriminable.length > 0) {
     console.warn(
@@ -730,9 +706,7 @@ export async function buildHypothesisClarificationOptions(
     }
   }
 
-  // Photo option is appended last on every clarification card (DB-sourced text).
-  // 2026-12-26 (2) — the farmer who sees none of the offered signs needs a card to say so. It is offered only
-  // when the farmer has already given a sign, because the answer then rests on that sign.
+  // Note: docs/changelog.
   const optionsWithNone = confirmedEvidence.real_codes.length > 0
     ? await withNoneOption(input.supabase, lang, options)
     : options;
@@ -994,10 +968,7 @@ function isObservationKey(key: string): boolean {
   return ['code', 'codes', 'observation', 'observations', 'observation_code', 'observation_codes', 'reported_code', 'reported_codes', 'symptom', 'symptoms'].includes(k);
 }
 
-// 2026-12-20 — STAGE SCOPE test of one card (observation_master.applies_to_stages, stage names from
-// crop_stage_master). Returns the scoped stages of this crop when the card is out of scope at the current
-// stage, otherwise null. Unknown stage, unknown crop or a scope that names no stage of this crop gives null:
-// missing data never removes a card. Callers apply it only when system_config.clarification_stage_scope is 1.
+// Note: docs/changelog.
 export function observationStageScopeDrop(
   appliesToStages: ReadonlyArray<string> | null | undefined,
   stage: string | null | undefined,

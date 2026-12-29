@@ -249,8 +249,7 @@ export class ContextValidator {
   
   // G3: NDVI-Symptom Consistency Check
   private checkNDVISymptomConsistency(input: ContextValidationInput, result: ContextValidationResult): void {
-    // FIX: Normalize NDVI into single canonical value before validation
-    // Priority: latest_value (AuthoritativeLandState) > current_ndvi (legacy) > facts.ndvi
+    // Note: docs/changelog.
     const ndviValue = this.normalizeNDVIValue(input);
     const symptoms = input.symptom_keys || [];
     

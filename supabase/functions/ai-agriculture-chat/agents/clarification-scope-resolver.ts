@@ -86,10 +86,7 @@ const SCOPE_PRIORITY: Record<ClarificationScope, number> = {
   [ClarificationScope.STOP_ESCALATE]: 8
 };
 
-// MAIN RESOLUTION FUNCTION (PHASE-8 CORE)
-
-// Resolve clarification plan based on ObservationKeys ONLY.
-// PRESERVED CANONICAL CONTEXT (DEPRECATED - USE CanonicalContext)
+// Note: docs/changelog.
 export interface PreservedCanonicalContext {
   crop_code: string;
   crop_name: string;

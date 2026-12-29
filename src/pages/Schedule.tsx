@@ -148,14 +148,16 @@ export default function Schedule() {
     }
   }, [fetchedLands]);
 
-  // A new crop on a plot first asks how much of the plot it stands on (LandShareStep). A crop block
-  // already has its own area, so it goes straight to the crop form.
+  // A new crop first asks how much of the plot it stands on (LandShareStep). 2026-12-28: a crop block picked from the
+  // list is asked too, with its own area filled in, so the farmer sees the area every dose is made for and can correct it.
   const [landShareAsked, setLandShareAsked] = useState(true);
+  const sharePlot = selectedLand?.parent_land_id ? lands.find(l => l.id === selectedLand.parent_land_id) ?? null : selectedLand;
 
   const handleLandSelect = (land: Land) => {
     setEditingReviewDraft(null);
     setSelectedLand(land);
-    setLandShareAsked(!!land.parent_land_id);
+    // A block whose plot is not in the list keeps its own area and goes straight to the crop form.
+    setLandShareAsked(!!land.parent_land_id && !lands.some(l => l.id === land.parent_land_id));
     setFlowStep('crop-input');
   };
 
@@ -715,10 +717,12 @@ export default function Schedule() {
         {flowStep === 'crop-input' && selectedLand && (
           <LandBusyGate land={selectedLand} onView={handleViewSchedule} onOther={handleBack}>
             <div key={landShareAsked ? 'crop' : 'share'} className="animate-slide-in-right">
-              {!landShareAsked ? (
+              {!landShareAsked && sharePlot ? (
                 <LandShareStep
-                  land={selectedLand}
-                  onWholeLand={() => setLandShareAsked(true)}
+                  land={sharePlot}
+                  currentBlock={selectedLand.parent_land_id ? selectedLand : null}
+                  onKeepBlock={() => setLandShareAsked(true)}
+                  onWholeLand={() => { setSelectedLand(sharePlot); setLandShareAsked(true); }}
                   onBlock={handleCropBlockChosen}
                 />
               ) : (
@@ -737,7 +741,7 @@ export default function Schedule() {
         {(flowStep === 'crop-input' || flowStep === 'review-view') && selectedLand && <>
           {reviewLoadError && <p role="alert" className="p-4 text-sm text-destructive">{t('schedule.review.load_error')}</p>}
           <ScheduleReviewDrafts drafts={reviewDrafts} busy={generating}
-            onEdit={draft => { setEditingReviewDraft(draft); setFlowStep('crop-input'); }}
+            onEdit={draft => { setLandShareAsked(true); setEditingReviewDraft(draft); setFlowStep('crop-input'); }}
             onRecheck={draft => {
               const i = draft.crop_inputs;
               const sow = typeof i.sowingDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(i.sowingDate)
@@ -747,6 +751,7 @@ export default function Schedule() {
               const method = typeof i.cultivationMethod === 'string' ? i.cultivationMethod : '';
               // Never invent a farming policy, method, or sowing clock on recheck.
               if (!sow || Number.isNaN(sow.getTime()) || !policy || !method) {
+                setLandShareAsked(true);
                 setEditingReviewDraft(draft);
                 setFlowStep('crop-input');
                 return;

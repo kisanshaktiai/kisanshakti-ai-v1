@@ -4,11 +4,7 @@
  * and the check of a cause's WEATHER / SOIL condition against it.
  * ───────────────────────────────────────────────────────────────────────────
  * CHANGE LOG (newest first)
- * 2026-12-27 UTC — WEATHER rows: value_json.window_days may be "since_sowing" (every day from the sowing day to
- *   today) besides 1..60. It needs the crop age; without it the row is NO_DATA and is skipped. The land read covers
- *   the crop's whole life when such a row exists (environmentHistoryDays). Used for "never since sowing"
- *   contradictions such as frost. Rows with a number of days behave as before.
- * 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/decision__land-environment.md
+ * 2026-12-28 19:05 UTC — Archive: docs/changelog/ai-agriculture-chat/decision__land-environment.md
  */
 
 import { getConfigJson } from '../utils/db-ssot/system-config-cache.ts';
@@ -144,8 +140,7 @@ export function landIdFromContext(...ctxs: unknown[]): string | null {
 // One read per land per 10 minutes (edge instance memory), like the system_config cache.
 const ENV_TTL_MS = 10 * 60 * 1000;
 
-// 2026-12-26 — the land's region, for REGION rows of hypothesis_conditions (allow-list of regions where a
-// cause occurs). Same source the rule lane already uses for decision_rules.region_code: v_land_region.
+// Note: docs/changelog.
 const regionMemo = new Map<string, { at: number; value: Promise<string | null> }>();
 
 export function loadLandRegion(supabase: any, landId: string | null): Promise<string | null> {
@@ -168,11 +163,7 @@ export function loadLandRegion(supabase: any, landId: string | null): Promise<st
   return value;
 }
 
-/**
- * The context the applicability gate reads, with the land's region filled in when it is needed and missing.
- * Returns the caller's context unchanged when no REGION row exists, when it already carries `region`, or when
- * the land or its region is unknown (the gate then skips the REGION check, as before).
- */
+// Note: docs/changelog.
 export async function withLandRegion(
   supabase: any,
   context: unknown,
@@ -400,10 +391,7 @@ export function hasStructuredEnvironmentRows(
   return conds.some((c) => parseEnvironmentCondition(c) !== null);
 }
 
-/**
- * 2026-12-27 — how many past days the land read must cover for these conditions: 60 (as before), or the crop's
- * whole life so far when a row uses the "since_sowing" window.
- */
+// Note: docs/changelog.
 export function environmentHistoryDays(
   conds: ReadonlyArray<{ condition_type?: string | null; operator?: string | null; value_json?: unknown }>,
   cropAgeDays: number | null,

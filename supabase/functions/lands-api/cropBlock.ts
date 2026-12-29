@@ -1,6 +1,7 @@
 // Crop blocks: parts of one plot that carry different crops at the same time (lands.parent_land_id).
 //   GET  /lands-api?action=crop-block&land_id=<plot>  → how the plot's area is used and what is free
 //   POST /lands-api?action=crop-block&land_id=<plot>  → body { area_acres } saves a new block of that area
+//   PUT  /lands-api?action=crop-block&land_id=<block> → body { area_acres } corrects the area of a block with no crop now
 // The plot keeps the boundary and so the satellite record. A block has its own area and its own crop
 // schedule; place, soil and water are the plot's. The database (enforce_land_crop_block) is the
 // authority for the area rule; this handler checks first only to give the farmer a clear answer.
@@ -56,6 +57,11 @@ export function parseBlockArea(body: unknown, freeAcres: number): { area_acres: 
   return { area_acres: area > freeAcres ? freeAcres : area };
 }
 
+/** What a block may grow to: its own area and the free area beside it. Nothing while a whole-land crop is on the plot. */
+export function areaOpenToBlock(use: PlotUse, blockAreaAcres: number): number {
+  return use.whole_land_crop ? 0 : round(use.free_acres + (Number.isFinite(blockAreaAcres) && blockAreaAcres > 0 ? blockAreaAcres : 0), 4);
+}
+
 /** A block is named after its plot and its number on that plot; no word of any language is added. */
 export function blockName(plotName: string, blocksEverMade: number): string {
   return `${String(plotName ?? '').trim()} · ${blocksEverMade + 1}`;
@@ -63,9 +69,21 @@ export function blockName(plotName: string, blocksEverMade: number): string {
 
 export async function handleCropBlock(req: Request, guard: GuardedContext): Promise<Response> {
   const { supabase, farmerId, tenantId } = guard;
-  const plotId = new URL(req.url).searchParams.get('land_id') || '';
-  if (!UUID_RE.test(plotId)) return json({ code: 'BAD_LAND_ID' }, 400);
-  if (!['GET', 'POST'].includes(req.method)) return json({ code: 'METHOD_NOT_ALLOWED' }, 405);
+  const landId = new URL(req.url).searchParams.get('land_id') || '';
+  if (!UUID_RE.test(landId)) return json({ code: 'BAD_LAND_ID' }, 400);
+  if (!['GET', 'POST', 'PUT'].includes(req.method)) return json({ code: 'METHOD_NOT_ALLOWED' }, 405);
+
+  // PUT names the block; everything below reads its plot, as for the other two.
+  let plotId = landId;
+  if (req.method === 'PUT') {
+    const blockRes = await supabase.from('lands').select('id, parent_land_id')
+      .eq('id', landId).eq('farmer_id', farmerId).eq('tenant_id', tenantId)
+      .eq('is_active', true).is('deleted_at', null).maybeSingle();
+    if (blockRes.error) return json({ code: 'CROP_BLOCK_READ_FAILED' }, 503);
+    if (!blockRes.data) return json({ code: 'LAND_NOT_FOUND' }, 404);
+    if (!blockRes.data.parent_land_id) return json({ code: 'LAND_IS_NOT_A_BLOCK' }, 409);
+    plotId = String(blockRes.data.parent_land_id);
+  }
 
   const plotRes = await supabase.from('lands').select('*')
     .eq('id', plotId).eq('farmer_id', farmerId).eq('tenant_id', tenantId)
@@ -110,6 +128,30 @@ export async function handleCropBlock(req: Request, guard: GuardedContext): Prom
   if (req.method === 'GET') return json({ plot: plotOut, ...before });
 
   if (before.use.whole_land_crop) return json({ code: 'PLOT_UNDER_WHOLE_CROP', plot: plotOut, ...before }, 409);
+
+  if (req.method === 'PUT') {
+    const block = before.blocks.find((b) => b.id === landId);
+    if (!block) return json({ code: 'LAND_NOT_FOUND' }, 404);
+    // The doses of a running schedule are made for the area it was built on, so that area stays as it is.
+    if (block.has_crop) return json({ code: 'BLOCK_HAS_CROP', plot: plotOut, ...before }, 409);
+    const asked = parseBlockArea(await req.json().catch(() => null), areaOpenToBlock(before.use, block.area_acres));
+    if ('code' in asked) return json({ code: asked.code, plot: plotOut, ...before }, asked.code === 'BAD_AREA' ? 400 : 409);
+    const changed = await supabase.from('lands').update({
+      area_acres: asked.area_acres,
+      area_guntas: round(asked.area_acres * GUNTHA_PER_ACRE, 2),
+      area_sqft: round(asked.area_acres * SQFT_PER_ACRE, 0),
+      area_basis: 'share_entered',
+    }).eq('id', landId).eq('farmer_id', farmerId).eq('tenant_id', tenantId).select('*').single();
+    if (changed.error || !changed.data) {
+      const message = String(changed.error?.message ?? '');
+      if (message.includes('CROP_BLOCK_AREA_EXCEEDS_PLOT')) return json({ code: 'AREA_EXCEEDS_FREE', plot: plotOut, ...before }, 409);
+      if (message.includes('CROP_BLOCK_PLOT_UNDER_WHOLE_CROP')) return json({ code: 'PLOT_UNDER_WHOLE_CROP', plot: plotOut, ...before }, 409);
+      console.error('[crop-block] area change failed:', message);
+      return json({ code: 'CROP_BLOCK_SAVE_FAILED' }, 503);
+    }
+    return json({ data: changed.data, plot: plotOut, ...((await readState()) ?? before) });
+  }
+
   const parsed = parseBlockArea(await req.json().catch(() => null), before.use.free_acres);
   if ('code' in parsed) return json({ code: parsed.code, plot: plotOut, ...before }, parsed.code === 'BAD_AREA' ? 400 : 409);
 

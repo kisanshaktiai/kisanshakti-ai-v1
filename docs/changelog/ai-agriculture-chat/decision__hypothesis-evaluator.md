@@ -61,3 +61,64 @@ Archived 2026-12-26; no code changed.
  * ═══════════════════════════════════════════════════════════════════════════
  */
 ```
+
+## Moved 2026-12-28 — older in-code dated notes
+
+In-code note that stood above `const HYP_EVAL_MEMO_TTL_MS = 120_000;`:
+
+```text
+// ───────────────────────────────────────────────────────────────────────────
+// FIX 4 (2026-08-19) — TURN-SCOPED MEMO
+// The candidate set was evaluated TWICE per turn (graph path + legacy path),
+// duplicating the full rule scan. Memoize by trace_id + the authoritative
+// inputs so the second caller reuses the first evaluation. The legacy path
+// itself is untouched.
+// ───────────────────────────────────────────────────────────────────────────
+```
+
+In-code note that stood above `let effectiveObsChars = observableChars;`:
+
+```text
+      // CLARIFICATION ONTOLOGY CONTRACT:
+      // 2026-08-13 — condition_code fallback. Verified against live DB: 1,140
+      // decision_rules (including every RICE_NUTR_*_DEFICIT_001) have
+      // observable_characteristics = null, while their condition_code IS the
+      // canonical farmer-observable observation code (e.g. n_deficiency_rice),
+      // present in observation_master (is_farmer_observable=true) and
+      // observation_translations (mr/hi labels). Without this, the rule yields
+      // ZERO farmer-facing options and the clarification layer falls back to the
+      // English `cause` sentence. Deriving the observation from condition_code
+      // lets each option carry a real observation_key: the farmer-observable
+      // gate below still validates it, and the orchestrator's
+      // translateClarificationOptions resolves the farmer-language label from
+      // observation_translations. No hardcoded codes — condition_code is read
+      // from the rule row (rule-repository loads decision_rules with SELECT *).
+```
+
+## Comments moved on 2026-12-29 to keep the function under the deploy size limit; no code changed
+
+### Line 744, above: `let rulesRaw: any[] = [];`
+
+```text
+    // STEP 1.5: LOAD CROP-SCOPED RULES FROM THE SHARED SNAPSHOT
+    // PERF: replaces a paged `.or(crop_code.ilike.<v>)` query (Seq Scan, ~571 ms).
+    // ILIKE without wildcards == case-insensitive equality, and crop_code is
+    // stored lowercase, so bucket lookup on lower(crop_code) yields the
+    // IDENTICAL row set. Rule matching/scoring below is unchanged.
+```
+
+## Comments moved on 2026-12-29 to keep the function under the deploy size limit; no code changed
+
+### Line 510, above: `const getDiagnosticPower = (key: string): 'HIGH' | 'MEDIUM' | 'LOW' => {`
+
+```text
+  // P0 FIX: Diagnostic power registry for evidence-weighted confidence boosts
+  // Moved inline to avoid circular deps, aligned with diagnostic-weight-registry.ts
+```
+
+### Line 43, above: `variety_id?: string | null;`
+
+```text
+  // Phase F — variety-aware resistance modulation. Optional; when present,
+  // candidate scores get a bounded resistance multiplier from `variety_resistance`.
+```

@@ -1,14 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Check, Crown, Sparkles, Leaf, Calendar, MessageSquare, MapPin, Database, Loader2, Receipt, ChevronDown } from 'lucide-react';
 import { useSubscriptionContext } from '@/contexts/SubscriptionContext';
-import { useAuthStore } from '@/stores/authStore';
-import { supabaseWithAuth } from '@/integrations/supabase/client';
 import { PlanBadge } from '@/components/subscription/PlanBadge';
 import { UsageMeter } from '@/components/subscription/UsageMeter';
 import { useFarmerPlans, type FarmerPlanRow } from '@/hooks/useFarmerPlans';
+import { useSubscriptionOverview } from '@/hooks/useSubscriptionOverview';
 import { InnerPageHeader } from '@/components/profile/InnerPageHeader';
 import { IconTile, SectionCard, sectionCardClass } from '@/components/profile/SettingsList';
 import { PageShell } from '@/components/layout/PageShell';
@@ -51,12 +50,9 @@ const FEATURE_CODES = ['ai_chat', 'satellite_imagery', 'weather_forecast', 'soil
 export default function SubscriptionPage() {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
-  const { user } = useAuthStore();
   const { data, planName, daysRemaining, isInGracePeriod, subscriptionStatus, isLoading } =
     useSubscriptionContext();
 
-  const [usage, setUsage] = useState<UsageRow[]>([]);
-  const [payments, setPayments] = useState<PaymentRow[]>([]);
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'quarterly' | 'annually'>('monthly');
   // one plan open at a time: the farmer's own plan first, else the first plan; '' = all closed
   const [openPlanId, setOpenPlanId] = useState<string | null>(null);
@@ -65,34 +61,12 @@ export default function SubscriptionPage() {
   const { data: plansData, isLoading: loadingPlans } = useFarmerPlans();
   const plans: PlanRow[] = (plansData ?? []).filter((p) => p.plan_category === 'farmer');
 
-  useEffect(() => {
-    if (!user?.id || !user?.tenantId) return;
-    const client = supabaseWithAuth(user.id, user.tenantId);
-
-    (async () => {
-      const anyClient = client as any;
-      try {
-        const usageRes = await anyClient
-          .from('subscription_usage_logs')
-          .select('metric_name, quantity, billing_period_start, billing_period_end')
-          .eq('farmer_id', user.id)
-          .gte('billing_period_end', new Date().toISOString())
-          .limit(50);
-
-        const paymentRes = await anyClient
-          .from('payment_records')
-          .select('id, amount, currency, status, payment_method, created_at')
-          .eq('farmer_id', user.id)
-          .order('created_at', { ascending: false })
-          .limit(10);
-
-        if (usageRes?.data) setUsage(usageRes.data as UsageRow[]);
-        if (paymentRes?.data) setPayments(paymentRes.data as PaymentRow[]);
-      } catch (e) {
-        console.warn('[Subscription] Load error:', e);
-      }
-    })();
-  }, [user?.id, user?.tenantId]);
+  // Read through the verified session: the browser cannot read these tables.
+  const { data: overview } = useSubscriptionOverview();
+  const now = new Date().toISOString();
+  const usage = ((overview?.usage ?? []) as UsageRow[])
+    .filter((u) => u.billing_period_end && new Date(u.billing_period_end).toISOString() >= now);
+  const payments = ((overview?.payments ?? []) as PaymentRow[]).slice(0, 10);
 
   const currentLimits = (data?.limits ?? {}) as Record<string, number | string>;
   const normalizeLimit = (val: number | string | undefined): number | 'unlimited' => {

@@ -22,3 +22,25 @@ Archived 2026-12-26; no code changed.
  * 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/runtime__session-ssot.md; no code changed.
  * ═══════════════════════════════════════════════════════════════════════════
 ```
+
+## Moved 2026-12-28
+
+Change-log entries and dated fix notes moved out of the source file, word for word, to keep the function under the deploy size limit.
+
+In-code note that stood above `cultivation_method: string | null;`:
+
+```text
+  // FIX D1 (2026-07-28): cultivation lane threaded per request from
+```
+
+In-code note that stood above `cultivation_method?: string | null;`:
+
+```text
+  // FIX D1 (2026-07-28): per-request cultivation lane
+```
+
+In-code note that stood above `cultivation_method: input.cultivation_method`:
+
+```text
+    // FIX D1 (2026-07-28): per-request cultivation lane (nullable = universal)
+```

@@ -39,9 +39,7 @@ export async function checkRateLimit(
       }
     })();
 
-    // Count this request. The database does it under a lock for this
-    // (identifier, endpoint) pair, so the limit also holds when many requests
-    // arrive at the same moment (a read-then-write here let all of them pass).
+    // Note: docs/changelog.
     const { data, error: hitError } = await supabase.rpc('rate_limit_hit', {
       p_identifier: identifier,
       p_endpoint: endpoint,

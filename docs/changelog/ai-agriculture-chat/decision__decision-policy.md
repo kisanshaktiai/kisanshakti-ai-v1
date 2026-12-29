@@ -16,3 +16,15 @@ Entries moved from the source header on 2026-12-26; no code changed.
 //   Pure functions: no database, no model, no clock.
 
 ```
+
+## Comments moved on 2026-12-29 to keep the function under the deploy size limit; no code changed
+
+### Line 92, above: `export function decideOutcome(candidates: ReadonlyArray<DecisionCandidate>, policy: DecisionPolicy): BrainDeci`
+
+```text
+/**
+ * The decision for one set of surviving causes, already sorted or not.
+ * ALLOW: the top cause is confident enough, far enough ahead, and matched on enough signs.
+ * ASK: anything else — the caller asks for the sign that separates the remaining causes.
+ */
+```

@@ -62,3 +62,44 @@ Entries moved from the source header on 2026-12-26; no code changed.
  *     soil_health (the latest measured row of the land, else its latest row of any source).
  * ═══════════════════════════════════════════════════════════════════════════
 ```
+
+## Moved 2026-12-28
+
+Change-log entries and dated fix notes moved out of the source file, word for word, to keep the function under the deploy size limit.
+
+```text
+ * 2026-12-27 UTC — WEATHER rows: value_json.window_days may be "since_sowing" (every day from the sowing day to
+ *   today) besides 1..60. It needs the crop age; without it the row is NO_DATA and is skipped. The land read covers
+ *   the crop's whole life when such a row exists (environmentHistoryDays). Used for "never since sowing"
+ *   contradictions such as frost. Rows with a number of days behave as before.
+```
+
+## Comments moved on 2026-12-29 to keep the function under the deploy size limit; no code changed
+
+### Line 167, above: `export async function withLandRegion(`
+
+```text
+/**
+ * The context the applicability gate reads, with the land's region filled in when it is needed and missing.
+ * Returns the caller's context unchanged when no REGION row exists, when it already carries `region`, or when
+ * the land or its region is unknown (the gate then skips the REGION check, as before).
+ */
+```
+
+## Comments moved on 2026-12-29 to keep the function under the deploy size limit; no code changed
+
+### Line 395, above: `export function environmentHistoryDays(`
+
+```text
+/**
+ * 2026-12-27 — how many past days the land read must cover for these conditions: 60 (as before), or the crop's
+ * whole life so far when a row uses the "since_sowing" window.
+ */
+```
+
+### Line 143, above: `const regionMemo = new Map<string, { at: number; value: Promise<string | null> }>();`
+
+```text
+// 2026-12-26 — the land's region, for REGION rows of hypothesis_conditions (allow-list of regions where a
+// cause occurs). Same source the rule lane already uses for decision_rules.region_code: v_land_region.
+```

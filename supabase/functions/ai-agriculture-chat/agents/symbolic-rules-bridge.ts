@@ -67,11 +67,7 @@ function normalizePriority(priority: PriorityLevel | number): number {
   return PRIORITY_VALUES[priority] || 50;
 }
 
-// KEYWORD MATCHING - Uses database rules
-
-// BUG FIX #3: Implement actual keyword matching instead of empty stub
-
-// Input type for matchRulesByKeywords - supports string array or object
+// Note: docs/changelog.
 type KeywordInput = string[] | RuleExecutionInput | {
   crop_code?: string;
   crop_stage?: string;

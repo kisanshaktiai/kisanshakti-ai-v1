@@ -36,3 +36,22 @@ Archived 2026-12-26; no code changed.
  * 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/agents__safety-guardian.md; no code changed.
  * ═══════════════════════════════════════════════════════════════════════════
 ```
+
+## Comments moved on 2026-12-29 to keep the function under the deploy size limit; no code changed
+
+### Line 428, above: `const _gateHeld = readEmergencyGate() !== null;`
+
+```text
+    // 2026-12-27 — with the system_config row `emergency_first_aid_gate` present, poisoning is decided before every
+    // other step (decision/emergency-gate.ts). The two lists below match parts of words ("about" contains "poison",
+    // "all" is on the dying-field list) and raised false alarms, so they are used only while that row is missing.
+```
+
+## Comments moved on 2026-12-29 to keep the function under the deploy size limit; no code changed
+
+### Line 280, above: `const rulePhiRaw = (decision.primary_decision?.application_details as any)?.phi_days;`
+
+```text
+    // 2026-12-06 — the waiting period comes from the fired rule itself (decision_rules.phi_days, carried on
+    // application_details.phi_days). 2026-12-25 — and from nowhere else: the fixed product table is gone.
+```

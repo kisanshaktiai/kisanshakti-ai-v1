@@ -1,6 +1,6 @@
 /**
  * CHANGE LOG
- * 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/utils__stage-normalizer.md
+ * 2026-12-28 19:15 UTC — Archive: docs/changelog/ai-agriculture-chat/utils__stage-normalizer.md
  */
 
 import { stageFamily, stagesEquivalent } from '../runtime/stage-family-shim.ts';
@@ -11,7 +11,6 @@ export const STAGE_NORMALIZER_VERSION = '2.0.0';
 
 export type StageCategory = 'SEEDLING' | 'VEGETATIVE' | 'REPRODUCTIVE' | 'MATURITY' | 'UNKNOWN';
 
-// NOTE (2026-07-27): the hardcoded SEEDLING/PRE_SOWING/VEGETATIVE/REPRODUCTIVE/
 
 // STAGE TO DB FORMAT MAPPING
 
@@ -78,11 +77,7 @@ const STAGE_DB_MAP: Record<string, string> = {
   'post_irrigation': 'tillering',
 };
 
-// MAIN FUNCTIONS
-
-// Normalize a stage name to database-compatible format.
-// With a crop: the crop's own stage chain decides (crop_stage_master); STAGE_DB_MAP only when the crop has no
-// row of that name (or the stage cache is not loaded).
+// Note: docs/changelog.
 export function normalizeStageForDB(
   stage: string | undefined | null,
   crop?: string | null,

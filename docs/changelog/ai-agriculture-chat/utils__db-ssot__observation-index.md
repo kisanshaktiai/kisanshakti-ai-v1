@@ -43,3 +43,16 @@ Archived 2026-12-26; no code changed.
  * ───────────────────────────────────────────────────────────────────────────
  * ═══════════════════════════════════════════════════════════════════════════
 ```
+
+## Comments moved on 2026-12-29 to keep the function under the deploy size limit; no code changed
+
+### Line 276, above: `export function resolveCropPeer(code: string, applicableUpper: Set<string>): string | null {`
+
+```text
+/**
+ * 2026-09-07 — CROP-PEER BRIDGE. A perceived universal code (crop_group 'universal') is resolved to the
+ * crop-scoped code that shares its symptom_type when that crop code is in the caller's applicable set.
+ * Live trace_mtqr3uk2_alf6wb: "pik valat aahe" → LLM perceived `lodging` (universal) → rejected as not
+ * applicable to rice although `rice_lodging` (same symptom_type after data fix) is the rice hypothesis input.
+ */
+```

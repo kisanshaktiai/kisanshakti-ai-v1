@@ -18,3 +18,28 @@ Archived 2026-12-26; no code changed.
 // 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/agents__rule-engine-types.md; no code changed.
 
 ```
+
+## Comments moved on 2026-12-29 to keep the function under the deploy size limit; no code changed
+
+### Line 140, above: `infestation_level_percent?: number;`
+
+```text
+  /**
+   * 2026-08-30: declared to match the existing runtime contract — written at
+   * orchestrator.ts and read at rule-engine-executor.ts. It was previously an
+   * undeclared excess property that only survived because the bundler strips
+   * types without checking them.
+   */
+```
+
+## Comments moved on 2026-12-29 to keep the function under the deploy size limit; no code changed
+
+### Line 130, above: `affected_area_percent?: number;`
+
+```text
+  /**
+   * 2026-08-30: now optional. `undefined` means the affected area is genuinely
+   * unknown, which is what triggers Q_AFFECTED_AREA in rule-module-resolver.
+   * Callers must not substitute a default.
+   */
+```

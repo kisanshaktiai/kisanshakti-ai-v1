@@ -33,3 +33,13 @@ Archived 2026-12-26; no code changed.
  * 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/utils__db-driven-taxonomies.md; no code changed.
  * ═══════════════════════════════════════════════════════════════════════════
 ```
+
+## Comments moved on 2026-12-29 to keep the function under the deploy size limit; no code changed
+
+### Line 54, above: `await loadObservationSource(supabase, {});`
+
+```text
+      // P0-A.1: observation_master / observation_aliases come from the shared
+      // single-read source. Taxonomy intentionally uses ALL master rows
+      // (no is_active filter) — unchanged from the previous direct query.
+```

@@ -166,8 +166,7 @@ export async function runNavigator(input: NavigatorAdapterInput): Promise<Naviga
     // 1. Contradiction check.
     let contradiction = null;
     try {
-      // FIX 1: pass confirmed observations so biological-impossibility check
-      // fires (e.g. NO_GERMINATION asserted while BiologicalState=TILLERING).
+      // Note: docs/changelog.
       const confirmedObservations: string[] = [];
       try {
         const latest = input.graph.observation_ledger.latestByCode();

@@ -1,7 +1,7 @@
 /**
  * ═══════════════════════════════════════════════════════════════════════════
  * CHANGE LOG (newest first)
- * 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/utils__db-ssot__phase1-caches.md
+ * 2026-12-28 19:15 UTC — Archive: docs/changelog/ai-agriculture-chat/utils__db-ssot__phase1-caches.md
  */
 
 type Supa = any;
@@ -232,8 +232,7 @@ export function isBannedChemical(name: string, legacyFallback: readonly string[]
     for (const b of state.bannedChemicals) if (q.includes(b)) return true;
     return false;
   }
-  // Phase 3b: once the cache preload has completed, an empty banned set is a
-  // safety-critical failure — hard-fail rather than silently under-blocking.
+  // Note: docs/changelog.
   if (phase1CacheReady()) {
     throw new SafetyCacheUnavailableError('chemical_regulatory_status.banned');
   }
@@ -263,7 +262,6 @@ export function isWatchListChemical(name: string): boolean {
   return false;
 }
 
-// P4b (2026-07-24): safety-guardian emergency-branch helper. Scans a free-text
 export function findBannedChemicalMention(
   text: string,
   legacyMentionList: readonly string[] = [],
@@ -296,7 +294,6 @@ export function phase1CacheReady(): boolean {
   return state.loadedAt !== null;
 }
 
-// Phase 3b promotion (2026-07-24): emergency observation codes are SAFETY
 export function getEmergencyObsCodes(legacyFallback: readonly string[] = []): Set<string> {
   if (state.emergencyObsCodes.size > 0) return state.emergencyObsCodes;
   if (phase1CacheReady()) {
@@ -335,7 +332,6 @@ export function isPestIndicator(code: string): boolean {
   return state.pestIndicators.has(k);
 }
 
-// P6 (2026-07-24): advisory DIRECT-mode intents from observation_intent_master.
 export function isAdvisoryDirectIntent(
   intent: unknown,
   legacyFallback: readonly string[] = [],

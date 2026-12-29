@@ -1,14 +1,4 @@
-/**
- * ═══════════════════════════════════════════════════════════════════════════
- * PHOTO PERCEPTION ENGINE — one server-side path for every diagnostic photo
- *
- * REPO: kisanshaktiai/kisanshakti-ai-v1  (farmer app)
- * PATH: supabase/functions/ai-agriculture-chat/photo/perception-engine.ts
- *
- * CHANGE LOG (newest first, keep entries short)
- * 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/photo__perception-engine.md; no code changed.
- * ═══════════════════════════════════════════════════════════════════════════
- */
+// Note: docs/changelog.
 
 import { callAITask, resolveAITaskChain } from '../../_shared/aiConfig.ts';
 import {
@@ -29,8 +19,7 @@ import {
 // deno-lint-ignore no-explicit-any
 type Db = any;
 
-// primary_model / fallback_model / price_usd_per_1m may still be present in the stored JSON;
-// since 2026-09-27 they are ignored (model chain + prices come from the AI model registry).
+// Note: docs/changelog.
 export interface VisionPolicy {
   enabled: boolean;
   image_detail: 'low' | 'high' | 'auto' | null;
@@ -56,11 +45,7 @@ export interface PhotoPolicy {
 
 const OBS_DESCRIPTION_MAX = 90;
 
-/**
- * One stored photo as an inline data URL (private bucket, service-role client),
- * so the pixels reach every provider in the route — no provider has to fetch a URL.
- * Chunked btoa (same pattern as text-to-speech) keeps large photos off the call stack.
- */
+// Note: docs/changelog.
 export async function imageDataUrl(
   sb: Db, bucket: string, path: string,
 ): Promise<{ ok: true; url: string } | { ok: false; detail: string | null }> {
@@ -229,8 +214,7 @@ export async function runPhotoDiagnosis(sb: Db, args: RunPhotoDiagnosisArgs): Pr
 
   // 2026-09-27 — the requested (first) model comes from the registry route, read before the record is written.
   const route = await resolveAITaskChain(sb, 'vision.diagnose');
-  // 2026-10-02 — review fix: the cold-start emergency default is a text-only model; treat it as an
-  // unusable policy (fail closed, as a missing route is) instead of sending images to it.
+  // Note: docs/changelog.
   const modelRequested: string | null = route.ok && !route.emergency && route.chain.length > 0 ? route.chain[0].api_model_id : null;
 
   // Engine-run record first, so every attempt (including failures) is auditable.
@@ -287,9 +271,7 @@ export async function runPhotoDiagnosis(sb: Db, args: RunPhotoDiagnosisArgs): Pr
   const ctx = await buildPerceptionContext(sb, cropValue, args.photos.map((p) => p.shot_role), photo);
   const messages = buildMessages(ctx, imageUrls, vision.image_detail ?? 'auto', args.farmerText ?? null);
 
-  // 2026-09-27 — one registry call: vision.diagnose steps in order (was primary_model, then fallback_model).
-  // Request as before: max_output_tokens from the policy, json_schema output, reasoning "none" and the
-  // temperature 0.2 (2026-11-23, was 0.7) wherever the model's catalog contract accepts it, timeout_ms per model.
+  // Note: docs/changelog.
   const started = Date.now();
   const call = await callAITask({
     db: sb,
@@ -416,9 +398,7 @@ async function writeEvidence(sb: Db, a: {
     if (error) console.error('[PHOTO_ENGINE] annotation insert failed:', error.message);
   }
 
-  // Confirmed observations become land evidence the farm-state bridge reads:
-  // measurement_type = observation_code (build_land_farm_state keeps one row
-  // per measurement_type), observation_category from observation_master.
+  // Note: docs/changelog.
   const confirmed = p.observations.filter((o) => o.confidence >= a.minConfidence);
   if (confirmed.length) {
     const { data: cats } = await sb.from('observation_master').select('observation_code, observation_category')

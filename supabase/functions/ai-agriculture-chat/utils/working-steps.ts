@@ -1,12 +1,4 @@
-/**
- * Working steps — tells the farmer app which step of the turn is running.
- *
- * The app makes one random id per question and sends it as `progressChannel`. Each call here
- * broadcasts one small message on the Realtime channel `chat-steps:<id>`; the app shows it while
- * the farmer waits. Contract: docs/living-farm/CHAT_WORKING_STEPS_CONTRACT.md.
- *
- * It is an extra: nothing is awaited, and a failed broadcast never reaches the turn.
- */
+// Note: docs/changelog.
 export type WorkingStepSender = (key: string, state: 'start' | 'done', detail?: string) => void;
 
 const ID_SHAPE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

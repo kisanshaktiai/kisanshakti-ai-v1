@@ -13,10 +13,7 @@
  * - LLM is strictly prohibited from inventing treatments
  *
  * CHANGE LOG (newest first)
- * 2026-12-25 UTC — loadAuthorizedRules reads decision_rules through the same two filters as the other lanes (data/rule-repository.ts
- *   SERVABILITY_OR and phiInvariantOr). Before this the graph lane had no waiting-period filter, so a product rule withheld by the
- *   snapshot and by the direct lane could still be loaded here.
- * Change-log entries before 2026-12-01 for this file are kept in docs/changelog/ai-agriculture-chat/decision__symbolic-reasoner.md (moved 2026-12-12 to keep the function under the deploy size limit; no code changed).
+ * 2026-12-28 19:05 UTC — Archive: docs/changelog/ai-agriculture-chat/decision__symbolic-reasoner.md
  */
 import { createClient } from 'npm:@supabase/supabase-js@2.57.2';
 import type { AuthoritativeLandState } from './authoritative-state-loader.ts';
@@ -39,12 +36,7 @@ import { ObservationAuthority, type AuthoredObservationSet } from '../utils/obse
 
 export const SYMBOLIC_REASONER_VERSION = '2.4.0';
 
-// ─────────────────────────────────────────────────────────────────────────────
-// ENGINE POLICY (NOT agronomic knowledge). These govern how the engine
-// aggregates DB-owned rule confidence_score values and breaks ties. They are
-// DB-overridable via system_config key `symbolic_reasoner_engine_policy`
-// (JSON object with the same keys). Nothing here can authorize a rule.
-// ─────────────────────────────────────────────────────────────────────────────
+// Note: docs/changelog.
 export interface EnginePolicy {
   /** Base confidence once ≥1 rule fired. */
   base_confidence: number;
@@ -76,11 +68,7 @@ const ENGINE_POLICY_DEFAULTS: Readonly<EnginePolicy> = Object.freeze({
   hypothesis_support_boost: 0.2,
   hypothesis_confidence_ceiling: 0.98,
   hypothesis_tie_delta: 0.1,
-  // Deterministic farmer-text extractors only (see orchestrator authority tags).
-  // LLM_SEMANTIC_EXTRACTOR / EVIDENCE_LOSS_RECOVERY / IOM_* are intentionally absent.
-  // 2026-12-26 — STATED_SIGN_GROUNDER added: a sign the farmer's own message states. The model only
-  // proposes it; agents/stated-sign-grounder.ts accepts it only when the code is one of the crop's own
-  // sign nodes in the database and the quoted words are really in the farmer's message.
+  // Note: docs/changelog.
   trusted_perceived_sources: ['OBSERVATION_KEYS_INDUCTION', 'LANGUAGE_INDUCTION', 'STATED_SIGN_GROUNDER'],
 });
 
@@ -296,12 +284,7 @@ const DB_OBSERVATION_LOOKUP: ObservationLookup = {
   },
 };
 
-/**
- * Evidence class of ONE observation code, from observation_master ONLY.
- *   is_farmer_observable === false ⇒ CONTEXT_TOKEN (intent/context marker, never farmer evidence)
- *   true / null                    ⇒ FARMER_EVIDENCE
- *   index cold or code unknown     ⇒ UNKNOWN (callers treat as FARMER_EVIDENCE — fail-closed)
- */
+// Note: docs/changelog.
 export function resolveObservationCodeClass(code: unknown, lookup: ObservationLookup = DB_OBSERVATION_LOOKUP): ObservationCodeClass {
   if (!lookup.ready()) return 'UNKNOWN';
   const row = lookup.get(String(code ?? ''));
@@ -348,9 +331,7 @@ export function classifyRuleEvidenceRequirement(
   const found = findObservationConditions(rule?.conditions_json);
   const codes = Array.from(new Set(found.flatMap((f) => f.codes)));
 
-  // Evidence class from observation_master: any FARMER_EVIDENCE / UNKNOWN code ⇒ farmer evidence
-  // is mandatory (fail-closed). Only when EVERY referenced code is a context token is the
-  // rule satisfiable by intent-derived context.
+  // Note: docs/changelog.
   let evidenceClass: RuleEvidenceClass = 'NONE';
   const classes = codes.map((c) => ({ c, k: resolveObservationCodeClass(c, lookup) }));
   if (classes.length > 0) {
@@ -500,15 +481,7 @@ function emptyResult(
   };
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// TRUSTED EVIDENCE CONTRACT — the ONLY way observations become rule evidence.
-// Pure function; the orchestrator calls it after the observation bridge.
-//   confirmed : CONFIRMED authority, any source (tap / photo / direct statement)
-//   perceived : EXTRACTED authority whose `source` is in the trusted allowlist
-//   never     : INFERRED, SYNTHETIC, CANDIDATE, or EXTRACTED from an LLM source
-// Codes are returned post-bridge canonical and restricted to observation_master
-// (`knownCanonical`) when that set is supplied.
-// ─────────────────────────────────────────────────────────────────────────────
+// Note: docs/changelog.
 export function deriveTrustedEvidence(
   authored: Pick<AuthoredObservationSet, 'get' | 'getAllCodes'>,
   bridged: ReadonlyArray<{ raw_code: string; canonical_code: string }>,
@@ -566,9 +539,7 @@ export class SymbolicReasoner {
     );
   }
 
-  // ─────────────────────────────────────────────────────────────────────────
-  // AUTHORIZATION — hypothesis→rule graph is the ONLY authority
-  // ─────────────────────────────────────────────────────────────────────────
+  // Note: docs/changelog.
   private resolveAuthorization(
     auth: GraphRuleAuthorization | null | undefined,
   ): { outcome: AuthorizationOutcome; ruleIds: string[]; ruleToHypothesis: Map<string, string[]> } {
@@ -609,9 +580,7 @@ export class SymbolicReasoner {
     return { outcome: 'AUTHORIZED', ruleIds, ruleToHypothesis };
   }
 
-  // ─────────────────────────────────────────────────────────────────────────
-  // EVIDENCE GATE — CONFIRMED ∪ trusted PERCEIVED only
-  // ─────────────────────────────────────────────────────────────────────────
+  // Note: docs/changelog.
   private gateEvidence(evidence: EvidenceInput | null | undefined): string[] {
     if (!evidence) return [];
     const out = new Set<string>();
@@ -737,9 +706,7 @@ export class SymbolicReasoner {
           console.log(`   ✖ Rule ${rule.rule_id} did not match: ${match.reason}`);
           continue;
         }
-        // FARMER_EVIDENCE rules must be anchored to an exact trusted-evidence match;
-        // CONTEXT_TOKEN rules must be anchored to an intent-derived context token;
-        // CONTEXT_SUFFICIENT rules fire on exact context conditions alone.
+        // Note: docs/changelog.
         if (needsFarmerEvidence && !match.evidence_anchored) {
           console.log(`   🚫 [EvidenceAnchor] Rule ${rule.rule_id} requires FARMER_EVIDENCE but matched without one (${match.matched_conditions.join(', ')}) — refusing to fire`);
           continue;
@@ -748,18 +715,14 @@ export class SymbolicReasoner {
           console.log(`   🚫 [ContextAnchor] Rule ${rule.rule_id} requires an intent CONTEXT_TOKEN but none matched (${match.matched_conditions.join(', ')}) — refusing to fire`);
           continue;
         }
-        // UNCERTAINTY POLICY (F14) — decision_rules.uncertainty_handling_mode is the rule's own
-        // instruction for unproven context. Applied only when the match left a precondition
-        // token unresolved. No mode / other modes ⇒ fire, flagged.
+        // Note: docs/changelog.
         const unresolvedPre: string[] = match.unresolved_preconditions ?? [];
         const uncertaintyMode: string | null = typeof rule.uncertainty_handling_mode === 'string' && rule.uncertainty_handling_mode.trim().length > 0
           ? rule.uncertainty_handling_mode.trim().toLowerCase()
           : null;
         if (unresolvedPre.length > 0) {
           console.log(`   ⚠️ [TRIGGER_UNREGISTERED] ${rule.rule_id} unresolved=[${unresolvedPre.join('; ')}] uncertainty_handling_mode=${uncertaintyMode ?? 'null'}`);
-          // Block gates (rule_intent='block' / is_safety_block / action_type='block') are the fail-safe
-          // side of uncertainty: withholding them would REMOVE a spray/PHI/re-entry block, which inverts
-          // block_action. They fire as before, flagged. Live 2026-09-05: 75 of 105 withheld rules were gates.
+          // Note: docs/changelog.
           const isBlockGate = rule.rule_intent === 'block' || rule.is_safety_block === true
             || String(rule.action_type ?? '').trim().toLowerCase() === 'block';
           if (isBlockGate) {
@@ -891,12 +854,7 @@ export class SymbolicReasoner {
         .in('rule_id', chunk)
         .eq('is_active', true)
         .is('deprecated_at', null)
-        // SERVABILITY GATE (2026-09-03): the DB computes is_farmer_servable
-        // (active ∧ not deprecated ∧ not banned/restricted ∧ chemical rows
-        // need dose + PHI + expert_approved). Only servable rows may become a
-        // recommendation; block rows (rule_intent='block' / is_safety_block)
-        // stay loaded because a banned-chemical block is non-servable by
-        // construction and must still be able to block.
+        // Note: docs/changelog.
         .or(SERVABILITY_OR)
         // WAITING-PERIOD GATE (2026-12-25): same filter as the snapshot and the direct lane.
         .or(phiInvariantOr());
@@ -931,17 +889,13 @@ export class SymbolicReasoner {
     });
   }
 
-  // ─────────────────────────────────────────────────────────────────────────
-  // (4) CONDITION SEMANTICS — exact, fail-closed
-  // ─────────────────────────────────────────────────────────────────────────
+  // Note: docs/changelog.
   evaluateConditionsJson(
     conditions: RuleCondition,
     facts: SymbolicFact,
   ): { matches: boolean; confidence: number; reason: string; matched_conditions: string[]; evidence_anchored: boolean; context_anchored: boolean; unresolved_preconditions?: string[] } {
     const matchedConditions: string[] = [];
-    // evidence_anchored: at least one satisfied condition was an EXACT match against
-    // gated evidence (all_observations). Context-only matches (stage / DAS / NDVI /
-    // weather / soil) never anchor a rule — spec P0 §1.
+    // Note: docs/changelog.
     let evidenceAnchored = false;
     // context_anchored: a satisfied observation condition was met by an intent-derived
     // CONTEXT_TOKEN (observation_master.is_farmer_observable=false). Never farmer evidence.
@@ -1009,9 +963,7 @@ export class SymbolicReasoner {
     const satisfy = (code: unknown): 'evidence' | 'token' | null =>
       hasEvidence(code) ? 'evidence' : hasToken(code) ? 'token' : null;
 
-    // Boolean facts that are directly measured/authoritative (no threshold in code).
-    // Every other boolean weather/soil flag key (high_humidity, low_temperature,
-    // soil_moisture_low, …) is NON-EVALUABLE ⇒ FAIL; express it numerically.
+    // Note: docs/changelog.
     const DIRECT_BOOLEAN_FACTS: Record<string, (f: SymbolicFact) => boolean | null> = {
       'recent_rain':    (f) => typeof f.recent_rain === 'boolean' && f.rainfall_24h_mm !== null && f.rainfall_24h_mm !== undefined ? f.recent_rain : null,
       'critical_stage': (f) => f.critical_stage_known === true ? f.critical_stage === true : null,
@@ -1036,9 +988,7 @@ export class SymbolicReasoner {
       if (key.startsWith('_')) continue; // authoring metadata
       const val = cond[key];
 
-      // PRECONDITION TOKEN KEYS (F14) — trigger/context. Registered observation codes are
-      // evaluated exactly like `observations:` (any-of; evidence → context token → FAIL).
-      // Unregistered values keep legacy metadata behaviour but are reported upstream.
+      // Note: docs/changelog.
       if (PRECONDITION_TOKEN_KEYS.has(key)) {
         const list = (Array.isArray(val) ? val : [val]).filter((x: unknown) => typeof x === 'string' && x.trim().length > 0) as string[];
         if (list.length === 0) continue;

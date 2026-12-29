@@ -35,3 +35,46 @@ Archived 2026-12-26; no code changed.
 // 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/i18n__ui-strings.md; no code changed.
 
 ```
+
+## Comments moved on 2026-12-29 to keep the function under the deploy size limit; no code changed
+
+### Line 188, above: `export async function loadUiTranslations(supabase: any): Promise<void> {`
+
+```text
+/**
+ * Load the whole `ui_translations` table once per cold start (DB is SSOT).
+ * PostgREST caps a single select at 1000 rows and the catalog (62 keys × 14
+ * languages) is already past that — page with an explicit range window.
+ */
+```
+
+### Line 44, above: `const SEED: Record<UiStringKey, Record<string, string>> = {`
+
+```text
+/**
+ * DISASTER FALLBACK ONLY.
+ *
+ * `ui_translations` in the database is the single author of every
+ * farmer-facing server string. This SEED map exists purely so a cold start
+ * that cannot reach the DB still renders something non-broken. It is a
+ * verbatim mirror of the current en/hi/mr rows — if you change copy, change
+ * the DB row first and then refresh this mirror. Never author new copy here.
+ */
+```
+
+## Comments moved on 2026-12-29 to keep the function under the deploy size limit; no code changed
+
+### Line 287, above: `export function normalizeChip(text: string): string {`
+
+```text
+// ── FIX 1: tap resolution by LABEL (chips send display text, not keys) ───────
+
+/** Trim, drop leading emoji/pictographs, collapse whitespace, lowercase Latin. */
+```
+
+### Line 217, above: `const flat = (x: string) => x.toUpperCase().replace(/[._\s-]+/g, ' ').trim();`
+
+```text
+  // getTranslation() returns a de-underscored key echo when nothing is cached.
+  // 2026-12-27 — both sides are flattened: the echo keeps the dot of the key, so it was shown to farmers as text.
+```

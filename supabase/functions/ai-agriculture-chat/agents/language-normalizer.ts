@@ -1,7 +1,4 @@
-// STAGE 1: LANGUAGE NORMALIZER (deterministic, no LLM)
-// Language is NOT detected here: it is supplied by the caller
-// (options.language, the canonical SSOT). Script-range based detection
-// lives in index.ts::detectLanguage.
+// Note: docs/changelog.
 
 export const LANGUAGE_NORMALIZER_VERSION = '2.0.0';
 

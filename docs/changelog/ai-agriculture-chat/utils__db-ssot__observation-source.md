@@ -34,3 +34,17 @@ Archived 2026-12-26; no code changed.
  * ───────────────────────────────────────────────────────────────────────────
  * ═══════════════════════════════════════════════════════════════════════════
 ```
+
+## Comments moved on 2026-12-29 to keep the function under the deploy size limit; no code changed
+
+### Line 67, above: `const MAX_CONCURRENT_PAGES = 6;`
+
+```text
+/**
+ * PARALLEL PAGINATION. PostgREST hard-caps a response at 1000 rows, so a 14k
+ * row table needs 15 requests. Issuing them serially cost ~10 s; here we ask
+ * for the exact count once and then fetch the pages concurrently (bounded),
+ * preserving page order when assembling. Row set and ordering are identical
+ * to the serial version — this is purely a transport-level change.
+ */
+```

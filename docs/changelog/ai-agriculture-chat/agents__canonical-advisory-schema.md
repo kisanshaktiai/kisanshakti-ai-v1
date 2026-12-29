@@ -18,3 +18,14 @@ Archived 2026-12-26; no code changed.
 // 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/agents__canonical-advisory-schema.md; no code changed.
 
 ```
+
+## Comments moved on 2026-12-29 to keep the function under the deploy size limit; no code changed
+
+### Line 314, above: `const secondaryObs = sorted.slice(0, 3).map((d: any) => ({`
+
+```text
+  // ═══ 1 RULE = 1 BLOCK ═══
+  // Each secondary is a confirmed observation with its OWN DB rule, so it keeps
+  // its own verbatim action text and its own dose. Nothing is ever copied
+  // between rules — that is what rule atomicity protects against.
+```

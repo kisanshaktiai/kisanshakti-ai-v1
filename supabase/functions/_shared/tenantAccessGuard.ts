@@ -120,10 +120,7 @@ export async function guardTenantAccess(
     console.log('🔑 [TenantAccessGuard] Service-role request — JWT/spoof checks bypassed');
   }
 
-  // 2026-09-21 (F-SEC-1): an anon-key request is only trusted through its
-  // x-session-token, verified by the database exactly as RLS verifies it. The
-  // x-farmer-id / x-tenant-id headers are checked for AGREEMENT with the
-  // verified session below; they never establish identity on their own.
+  // Note: docs/changelog.
   let verifiedFarmerId: string | null = null;
   let verifiedTenantId: string | null = null;
   if (isAnonKey) {

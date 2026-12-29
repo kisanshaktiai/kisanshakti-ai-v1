@@ -131,9 +131,7 @@ export async function assertRulesExist(
   return { known, unknown };
 }
 
-// ─────────────────── PATCH 1 · BIOLOGICAL_SCOPE_CONTRACT ──────────────────
-
-// Resolve the crop_group for a farmer crop_code from the `crops` table.
+// Note: docs/changelog.
 export async function resolveCropGroup(
   supabase: SupabaseLike,
   cropCode: string | null | undefined,
@@ -144,9 +142,7 @@ export async function resolveCropGroup(
     // `crops.value` holds the machine code (e.g. 'rice'), joined to crop_groups.
     const { data, error } = await supabase
       .from('crops')
-      // crop_groups exposes `group_key` (machine code, e.g. 'cereals') and
-      // `group_name` (display label). The previous probe read `name`/`code` —
-      // neither column exists, so this function returned null for every crop.
+      // Note: docs/changelog.
       .select('value, crop_group_id, crop_groups:crop_group_id(group_key, group_name)')
       .ilike('value', key)
       .limit(1)
@@ -278,7 +274,7 @@ export async function filterByBiologicalScope(
   return result;
 }
 
-// ─────────────────── PATCH 2 · GRAPH_AUTHORITY_GATE ───────────────────────
+// Note: docs/changelog.
 
 export interface GraphAuthorityInput {
   is_diagnostic_intent: boolean;

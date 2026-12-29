@@ -39,11 +39,7 @@ const MAX_SIGNS_PER_LIST = 8;
 const CANDIDATE_TTL_MS = 10 * 60 * 1000;
 const _candidateCache = new Map<string, { at: number; rows: SignCandidate[] }>();
 
-/**
- * Symbolic side of the step. Pure: no database, no model.
- * Keeps only codes from the database list, clamps the confidence, and sorts each sign into its band by policy.
- * A sign both stated and denied in one answer is treated as unsure and goes to the confirm list.
- */
+// Note: docs/changelog.
 export function sortUnderstoodSigns(
   candidates: readonly SignCandidate[],
   modelAnswer: unknown,
@@ -184,10 +180,7 @@ export interface UnderstandSignsInput {
   traceId: string;
 }
 
-/**
- * The signs the farmer's message states, may mean, or denies — by meaning, from the crop's own sign list.
- * Never throws: when the step cannot run the result has ran=false and empty lists, and the brain asks as before.
- */
+// Note: docs/changelog.
 export async function understandStatedSigns(input: UnderstandSignsInput): Promise<SignUnderstanding> {
   const message = String(input.farmerMessage ?? '').trim();
   if (!message) return EMPTY;

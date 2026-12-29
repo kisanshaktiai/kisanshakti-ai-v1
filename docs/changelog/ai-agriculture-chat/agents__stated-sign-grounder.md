@@ -25,3 +25,24 @@ Entries moved from the source header on 2026-12-26; no code changed.
 //   task `brain.nlu`.
 
 ```
+
+## Comments moved on 2026-12-29 to keep the function under the deploy size limit; no code changed
+
+### Line 187, above: `export async function understandStatedSigns(input: UnderstandSignsInput): Promise<SignUnderstanding> {`
+
+```text
+/**
+ * The signs the farmer's message states, may mean, or denies — by meaning, from the crop's own sign list.
+ * Never throws: when the step cannot run the result has ran=false and empty lists, and the brain asks as before.
+ */
+```
+
+### Line 42, above: `export function sortUnderstoodSigns(`
+
+```text
+/**
+ * Symbolic side of the step. Pure: no database, no model.
+ * Keeps only codes from the database list, clamps the confidence, and sorts each sign into its band by policy.
+ * A sign both stated and denied in one answer is treated as unsure and goes to the confirm list.
+ */
+```

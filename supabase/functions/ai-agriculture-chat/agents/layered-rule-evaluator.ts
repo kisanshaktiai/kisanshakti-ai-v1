@@ -1,8 +1,6 @@
 /**
  * CHANGE LOG (audit trail — newest first, keep entries short)
- * 2026-12-27 UTC — STEP 0 SAFETY FIXES (docs/decision-brain/audit-v2/PLAN.md). The crop-age window is checked for every rule with a product.
- *   Rules of the confirmed cause are not dropped by the later sorting steps.
- * 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/agents__layered-rule-evaluator.md
+ * 2026-12-29 04:00 UTC — Archive: docs/changelog/ai-agriculture-chat/agents__layered-rule-evaluator.md
  */
 // FILE:      supabase/functions/ai-agriculture-chat/agents/layered-rule-evaluator.ts
 
@@ -124,11 +122,7 @@ export enum RuleCategory {
   WARNING = 6
 }
 
-/**
- * 2026-12-13 — the day count a rule's crop_age_days window is read on. On a land whose stage the resolver placed on
- * the transplant clock (reference_system DAT) the rule's window is that lane's clock: days after transplanting.
- * Otherwise days after sowing, as before. Audit 12 Dec, cause 6 (35 days after sowing vs 10 after transplanting).
- */
+// Note: docs/changelog.
 export function ruleAgeClock(state: any): 'DAT' | 'DAS' {
   const dat = Number(state?.days_after_transplant ?? NaN);
   return String(state?.day_reference_system ?? '').toUpperCase() === 'DAT' && Number.isFinite(dat) ? 'DAT' : 'DAS';
@@ -173,11 +167,6 @@ export interface RuleAssertions {
 
 export interface Rule {
   id: string;
-  /**
-   * 2026-08-17 — FIX 2: the DB match key (decision_rules.condition_code) is now
-   * carried on the converted rule so a confirmed observation can be matched to
-   * its rule WITHOUT an intent_code (condition_code is the decision path).
-   */
   condition_code?: string | null;
   category: RuleCategory;
   priority: number;
@@ -618,12 +607,7 @@ export function evaluateRulesLayered(
     result.prescription_gate_reason = gateResult.reason;
   }
   
-  // PHASE 5: PRESCRIPTION with Graph Control, ETL, and Safety
-  // 2026-09-04 — when the observation-confidence gate blocks (always true on a
-  // zero-symptom advisory turn) the else-branch below still collects matching
-  // PRESCRIPTION rows for display; with trigger_class now carried on that
-  // projection, a CONTEXT_SCHEDULE / CONTEXT_BLOCK row can be selected as primary
-  // on stage+DAS evidence (see [CONTEXT_EVIDENCE] in scoring).
+  // Note: docs/changelog.
   if (result.prescription_allowed) {
     for (const rule of rulesByCategory.get(RuleCategory.PRESCRIPTION) || []) {
       result.rules_evaluated++;
@@ -727,10 +711,7 @@ export function evaluateRulesLayered(
           knowledge_text: prescriptionActionDetails.knowledge_text,
           i18n_key: prescriptionActionDetails.i18n_key,
           conditions_json: prescriptionActionDetails.conditions_json || null,
-          // 2026-09-04 — CONTEXT EVIDENCE / COHERENCE inputs (were only on the DIAGNOSIS
-          // projection; live trace_mtn7mf2w_wyixre: DB category 'nutrition' maps to
-          // RuleCategory.PRESCRIPTION, so RICE_NUTR_LATE_N_BLOCK_001 arrived here
-          // without trigger_class and could never score as a context rule)
+          // Note: docs/changelog.
           trigger_class: prescriptionActionDetails.trigger_class ?? null,
           crop_age_days_min: prescriptionActionDetails.crop_age_days_min ?? null,
           crop_age_days_max: prescriptionActionDetails.crop_age_days_max ?? null,
@@ -814,10 +795,7 @@ export function evaluateRulesLayered(
             knowledge_text: blockedActionDetails.knowledge_text,
             i18n_key: blockedActionDetails.i18n_key,
             conditions_json: blockedActionDetails.conditions_json || null,
-          // 2026-09-04 — CONTEXT EVIDENCE / COHERENCE inputs (were only on the DIAGNOSIS
-            // projection; live trace_mtn7mf2w_wyixre: DB category 'nutrition' maps to
-            // RuleCategory.PRESCRIPTION, so RICE_NUTR_LATE_N_BLOCK_001 arrived here
-            // without trigger_class and could never score as a context rule)
+          // Note: docs/changelog.
             trigger_class: blockedActionDetails.trigger_class ?? null,
             crop_age_days_min: blockedActionDetails.crop_age_days_min ?? null,
             crop_age_days_max: blockedActionDetails.crop_age_days_max ?? null,
@@ -904,9 +882,7 @@ export function evaluateRulesLayered(
   );
   
   if (eligibleResponses.length > 0) {
-    // Fix 1: NUTRITION CONFLICT ARBITRATION before primary selection
-    // 2026-12-27 — the rules of the cause the farmer's signs confirmed are not dropped here: these gates guess the
-    // nutrient from sign words, and they removed the confirmed cause's own rule (sulphur, magnesium) in favour of another's.
+    // Note: docs/changelog.
     const _confirmedCauseRules = new Set(
       ((state as any).winning_hypothesis_confirmed === true && Array.isArray((state as any).winning_hypothesis_rule_ids)
         ? (state as any).winning_hypothesis_rule_ids : []).map((x: unknown) => String(x ?? '').trim().toUpperCase()).filter(Boolean),
@@ -969,12 +945,7 @@ export function evaluateRulesLayered(
       !SAFETY_GATE_ACTION_TYPES.has(r.action_type)
     );
     
-    // 2026-09-05 — BRAIN-ONLY rules cannot be primary. farmer-text-filter blanks
-    // diagnosis-category / differential action_text at render time, so a
-    // DIAGNOSIS rule chosen as primary renders as an empty product card (live
-    // trace_mtolayjn_3vtgc8: RICE_DIAG_YELLOW_LEAVES_001 "Ask: (1) Where on
-    // plant? …" rendered as "1. वापरण्याची गोष्ट"). Such rules still count as
-    // matched/applied (they feed hypotheses); they just cannot lead the answer.
+    // Note: docs/changelog.
     const _poolForPrimary = nonSafetyResponses.length > 0 ? nonSafetyResponses : responsesForSelection;
     const _renderable = (r: any) =>
       !isDiagnosisRule({ rule_id: r?.rule_id, category: r?.category ?? r?.rule_category }) &&
@@ -983,11 +954,7 @@ export function evaluateRulesLayered(
     if (_renderableCandidates.length < _poolForPrimary.length) {
       console.log(`   🧠 [BRAIN_ONLY_EXCLUDED] not eligible for primary (diagnosis/differential text): ${_poolForPrimary.filter(r => !_renderable(r)).map(r => r.rule_id).join(',')}`);
     }
-    // 2026-12-15 — CONTEXT EVIDENCE is for a turn with no farmer sign (see 2026-09-04 note below). When the
-    // farmer gave signs, a CONTEXT_SCHEDULE row is primary-eligible only if its own observation list holds one
-    // of them; otherwise its crop/stage match alone made it outrank every sign rule (whole-crop gate: two
-    // sugarcane water-schedule rows were primary for 105 of 116 sugarcane signs). CONTEXT_BLOCK rows are
-    // restrictions and are not touched here.
+    // Note: docs/changelog.
     const _turnSigns = new Set(((((state as any).confirmed_observations?.length ? (state as any).confirmed_observations
       : (state as any).visual_symptoms) ?? []) as unknown[]).map((s) => canonicalObsCode(String(s ?? ''))).filter(Boolean));
     // "holds one of them" = the loader's own condition ledger has a PASSED sign-list entry for this rule
@@ -1024,16 +991,7 @@ export function evaluateRulesLayered(
       : ((Array.isArray(state.visual_symptom) ? state.visual_symptom : (state.visual_symptom ? [state.visual_symptom] : [])) as string[]);
     const currentSymptoms = primarySymptomSource.map((s: string) => canonicalObsCode(s)).filter(Boolean);
     
-    // 2026-09-04 — CONTEXT EVIDENCE. Live trace_mtn1l8je_iv4uhe ("आता कोणते खत
-    // द्यावे", rice/booting/DAS 88): RICE_NUTR_LATE_N_BLOCK_001 (CONTEXT_BLOCK)
-    // matched through the stage pre-filter, but primary scoring measured
-    // observation overlap (0/1 → 0.035), the ConfidenceGate skipped primary
-    // selection, ruleEngine emitted the NEEDS_MORE_EVIDENCE sentinel and the
-    // farmer was shown "Recommended product / FOLIAR SPRAY". A CONTEXT_SCHEDULE /
-    // CONTEXT_BLOCK row (decision_rules.trigger_class) is evidenced by crop /
-    // stage / DAS — the very predicate that admitted it — not by symptoms.
-    // Score = 1.0 when the stage pre-filter passed and the DAS window (if
-    // authored) contains the current DAS; otherwise the normal path applies.
+    // Note: docs/changelog.
     const _stateDas = ruleAgeDays(state);
     const _isContextRule = (r: any) => {
       const tc = String(r?.trigger_class ?? r?.application_details?.trigger_class ?? '').toUpperCase();
@@ -1129,11 +1087,7 @@ export function evaluateRulesLayered(
       'NO_ACTION_REQUIRED': 10, 'NO_ACTION': 10,
     };
 
-    // ── DECISION COHERENCE (2026-09-03, live trace_mtlqnztb_h8x51x) ──────
-    // P0a: the primary must sit on the WINNING hypothesis's hypothesis_rule_mapping
-    // edge set when that hypothesis owns ≥1 eligible candidate. P0b: a rule whose
-    // authored trigger (decision_rules.condition_code) is farmer-confirmed outranks
-    // one whose trigger was never confirmed. Both keys are DB relations; no agronomy.
+    // Note: docs/changelog.
     const _ruleKey = (r: any) => String(r?.rule_id ?? r?.id ?? '').trim().toUpperCase();
     const _winHypRuleIds = new Set(
       (Array.isArray((state as any).winning_hypothesis_rule_ids) ? (state as any).winning_hypothesis_rule_ids : [])
@@ -1326,8 +1280,7 @@ export function evaluateRulesLayered(
       console.error(`   ${i + 1}. rule_id=${r.rule_id}, action_type=${r.action_type || 'MISSING'}, has_content=${!!(r.action_text || r.i18n_key)}`);
     });
     
-    // PHASE 7: If matched_responses > 0 but zero are eligible, this is a data integrity error.
-    // DO NOT silently continue - log the error for DB fixes.
+    // Note: docs/changelog.
     if (result.matched_responses.length > 0) {
       console.error(`🚨 [RULE_DATA_INTEGRITY_ERROR] ${result.matched_responses.length} rules matched but NONE have action_text or i18n_key. Fix these rules in decision_rules table.`);
     }
@@ -1407,7 +1360,6 @@ function groupRulesByCategory(rules: Rule[]): Map<RuleCategory, Rule[]> {
 
 // ==================== ASYNC RULE LOADING ====================
 
-// LATENCY BATCH L3 (2026-07-29): converted-rule cache.
 const CONVERTED_RULE_TTL_MS = 5 * 60 * 1000;
 const convertedRuleCache = new Map<string, { rules: Rule[]; expiresAt: number }>();
 
@@ -1445,13 +1397,7 @@ export async function getAllRulesWithBundled(cropCode?: string): Promise<Rule[]>
 }
 
 
-/**
- * Local type-only extension of loader.ts's ExecutableRule.
- * bundled-rules/loader.ts is owned by another module; this file only reads
- * these DB/JSONB-populated optional fields from the bundled rule object at
- * runtime (already present on the underlying data), so we widen the type
- * here rather than editing loader.ts or scattering `as any` casts below.
- */
+// Note: docs/changelog.
 interface BundledRuleExtended extends ExecutableRule {
   response_mr?: string;
   response_hi?: string;
@@ -1493,9 +1439,6 @@ interface BundledRuleExtended extends ExecutableRule {
 }
 
 function convertBundledToRule(bundled: BundledRuleExtended): Rule {
-  // FIX 2 (2026-08-17): preserve the DB condition_code on the converted rule.
-  // loader.ts maps decision_rules.condition_code → conditionCode (default
-  // '() => true' when the column is null — that placeholder is not a code).
   const _rawConditionCode = String((bundled as any).conditionCode ?? '').trim();
   const _conditionCode = (!_rawConditionCode || _rawConditionCode.includes('=>'))
     ? null
@@ -1514,8 +1457,7 @@ function convertBundledToRule(bundled: BundledRuleExtended): Rule {
           
           // v7.8: Default/generic stages should NOT block rules
           const DEFAULT_STAGES = new Set(['vegetative', 'unknown', 'default', '']);
-          // 2026-12-11 — a stage that is spelled like the legacy default is still a real stage when the
-          // caller resolved it from an authoritative source AND crop_stage_master holds it for this crop.
+          // Note: docs/changelog.
           const _stageKnownAuthoritative =
             (state as any).stage_is_authoritative === true &&
             isKnownStage(
@@ -1541,22 +1483,13 @@ function convertBundledToRule(bundled: BundledRuleExtended): Rule {
                 (bundled as any).crop_code || (state as any).crop_type || ''
               ).toLowerCase();
               const family = stageFamily(currentStage, stageCropCtx) as string[];
-              // FIX 2 (2026-08-29): "ontology known" = the (crop, stage) row
-              // exists in crop_stage_master — NOT "has ≥2 family members".
-              // The old test fail-opened the gate for every stage without an
-              // equivalence edge. When the cache is unavailable (null) we
-              // keep the legacy family-size heuristic so behaviour is
-              // unchanged in that degraded mode.
               const _known = isKnownStage(currentStage, stageCropCtx);
               const familyKnown = _known === null ? family.length > 1 : _known;
               const exactMatch = normalizedApplicableStages.includes(currentStage);
               const familyMatch = normalizedApplicableStages.some((s: string) =>
                 stagesEquivalent(currentStage, s, stageCropCtx)
               );
-              // 2026-12-12 — OPEN OPERATIONS. A rule that names an operation (sowing, transplanting,
-              // harvest ...) matches while that operation's window is open on this land, whatever
-              // the biological stage is. Source: explicit state field, else the request-scoped
-              // list bound by the orchestrator (public.resolve_open_operations_for_land).
+              // Note: docs/changelog.
               const _openOps: readonly string[] = Array.isArray((state as any).open_operations)
                 ? ((state as any).open_operations as unknown[]).map((o) => canonicalStageKey(o)).filter(Boolean)
                 : openOperations();
@@ -1582,13 +1515,6 @@ function convertBundledToRule(bundled: BundledRuleExtended): Rule {
             }
           }
           
-          // FIX 4 (2026-08-29) — REGION GATE. decision_rules.region_code was
-          // never read by this evaluator, so state-package rules (IN-KL,
-          // IN-TN, …) reached a Maharashtra land as secondary decisions
-          // (trace_mte7pl6m_krkiyr). Policy: region-scoped rules serve ONLY
-          // when the land region is resolved AND equal (FAIL-CLOSED when the
-          // land region is unknown). Global rules (region_code null) are
-          // unaffected. Codes are compared case-insensitively after trim.
           const _ruleRegion = String((bundled as any).region_code ?? '').trim().toUpperCase();
           if (_ruleRegion) {
             const _landRegion = String((state as any).region_code ?? '').trim().toUpperCase();
@@ -1600,15 +1526,6 @@ function convertBundledToRule(bundled: BundledRuleExtended): Rule {
             }
           }
 
-          // FIX 5 (2026-08-29) — CULTIVATION METHOD GATE.
-          // decision_rules.cultivation_method_applicable was loaded but no
-          // eligibility gate consumed it, so a transplanted-only rule (39 such
-          // rules live) could serve a direct_seeded land. Lane resolution
-          // order: explicit state field → request-scoped lane bound by the
-          // orchestrator (runWithCultivationLane). Universal rules ({any}, the
-          // 1878-rule majority) are unaffected; fail-closed when a rule names
-          // methods and the land's method is unresolved, matching the FIX 6
-          // convention in decision/context-rule-selector.ts.
           const _ruleMethods = (bundled as any).cultivation_method_applicable;
           if (Array.isArray(_ruleMethods) && _ruleMethods.length > 0) {
             const _landMethod =
@@ -1624,8 +1541,7 @@ function convertBundledToRule(bundled: BundledRuleExtended): Rule {
             }
           }
 
-          // CRITICAL FIX: ENFORCE crop_code matching with proper normalization
-          // cropCodeAliases — REMOVED. Crop-code equivalences (short-code
+          // Note: docs/changelog.
           const cropCodeAliases: Record<string, string[]> = {};
 
           const ruleCropCode = bundled.crop_code?.toUpperCase() || '';
@@ -1716,18 +1632,14 @@ function convertBundledToRule(bundled: BundledRuleExtended): Rule {
           // Pass ALL CanonicalState properties to rule conditions
           const uniqueVisualSymptoms = evidenceCodesUpper;
 
-          // 2026-12-11 — CONFIRMED HYPOTHESIS. The orchestrator marks the winning hypothesis as
-          // farmer-confirmed and passes its hypothesis_rule_mapping rule ids. Such a rule skips the
-          // re-check of its own observation list (done in evaluateConditionsJson) but must sit inside
-          // its own authored crop-age window when the crop age is known.
+          // Note: docs/changelog.
           const _confirmedHypRuleIds: string[] = (state as any).winning_hypothesis_confirmed === true &&
             Array.isArray((state as any).winning_hypothesis_rule_ids)
             ? (state as any).winning_hypothesis_rule_ids : [];
           const _thisRuleKey = String(bundled.rule_id ?? '').trim().toUpperCase();
           const hypothesisConfirmed = !!_thisRuleKey &&
             _confirmedHypRuleIds.some((x: unknown) => String(x ?? '').trim().toUpperCase() === _thisRuleKey);
-          // 2026-12-22 — TREATMENT LINK: this rule's hypothesis_rule_mapping row for the confirmed cause is marked
-          // link_role = 'treatment' (ids passed by the orchestrator from the graph evaluator).
+          // Note: docs/changelog.
           const _treatmentRuleIds: unknown[] = Array.isArray((state as any).winning_hypothesis_treatment_rule_ids)
             ? (state as any).winning_hypothesis_treatment_rule_ids : [];
           const causeTreatmentLink = hypothesisConfirmed &&
@@ -1901,9 +1813,7 @@ function convertBundledToRule(bundled: BundledRuleExtended): Rule {
   };
 }
 
-// ─── P3: rule_category_master is the SSOT for rule semantics ────────────────
-// The literal map below is retained ONLY as an offline fallback when the DB
-// read fails. New categories go in public.rule_category_master, never here.
+// Note: docs/changelog.
 let categoryMapCache: { at: number; map: Map<string, RuleCategory> } | null = null;
 const CATEGORY_CACHE_TTL = 300_000;
 
@@ -1932,10 +1842,7 @@ export async function loadCategorySemantics(supabase: any): Promise<Map<string, 
     for (const r of data ?? []) {
       const key = String(r.category ?? '').toLowerCase().trim();
       if (!key || !r.semantic_class) continue;
-      // CRITICAL: rule_category_master.semantic_class is a STRING NAME
-      // ('DIAGNOSIS', 'PRESCRIPTION', …) while RuleCategory is a NUMERIC enum.
-      // Storing the raw string made grouped.get(rule.category) miss every
-      // bucket → "loaded=N evaluated=0". Coerce to the numeric enum here.
+      // Note: docs/changelog.
       const semantic = semanticClassToRuleCategory(r.semantic_class);
       if (semantic === null) {
         unmapped++;
@@ -2077,8 +1984,7 @@ export async function evaluateBundledKeywordRules(
   const stateStageLower = state.crop_stage?.toLowerCase() || '';
   const matches: any[] = [];
   
-  // AUDIT FIX: trigger_keywords column was DROPPED and 0 rules have it in conditions_json
-  // This function now matches by cause and observations in conditions_json instead
+  // Note: docs/changelog.
   for (const rule of allBundled) {
     const ruleCause = (rule.cause || '').toLowerCase();
     const ruleId = (rule.rule_id || '').toLowerCase();

@@ -76,12 +76,7 @@ export function stageFamily(
   return [k];
 }
 
-// FIX 2 (2026-08-29) — "is this (crop, stage) curated in crop_stage_master?"
-// The StageGate used `stageFamily().length > 1` as its "ontology known" test,
-// which conflated "has equivalence edges" with "exists". Now that ordering
-// edges no longer widen families, most stages have singleton families and
-// that test would fail-open on every rule. This is the correct predicate.
-// Returns null when the cache is unavailable (caller decides the policy).
+// Note: docs/changelog.
 export function isKnownStage(
   stage?: string | null,
   crop?: string | null,
@@ -95,8 +90,7 @@ export function isKnownStage(
   return ref.getStageRow(cropKey, k, cultivationMethod) != null;
 }
 
-// 2026-12-12 — operation names (sowing, harvest ...) whose window is open on this land now.
-// Empty when the cache is unavailable, nothing is bound, or stage_operation_policy is off.
+// Note: docs/changelog.
 export function openOperations(): readonly string[] {
   const names = getCacheRef()?.currentOpenOperations?.();
   return Array.isArray(names) ? names.map((n) => normalizeStageKey(n)).filter(Boolean) : [];

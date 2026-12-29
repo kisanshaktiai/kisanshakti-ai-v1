@@ -104,8 +104,15 @@ let preferredEndpoint: string | null = null;
 const SESSION_ACTIONS = new Set([
   'sessionInfo', 'switchRole', 'addRole', 'updateAccount', 'getFarmerProfile',
   'updateFarmerProfile', 'avatarUploadSign', 'chatMedia', 'activationStatus',
-  'activate', 'nurseryPhotoSign', 'nurseryPhotoConfirm',
+  'activate', 'nurseryPhotoSign', 'nurseryPhotoConfirm', 'getSubscriptionOverview',
 ]);
+
+/** A null section could not be read; an empty list means there is nothing. */
+export interface SubscriptionOverview {
+  plans: any[] | null;
+  usage: any[] | null;
+  payments: any[] | null;
+}
 
 async function invokeOnce<T>(fn: string, payload: Record<string, unknown>) {
   try {
@@ -263,6 +270,12 @@ export const farmerAuthService = {
   async updateFarmerProfile(profile: FarmerProfilePayload) {
     return call<FarmerProfileResult>({
       action: 'updateFarmerProfile', profile, sessionToken: getSessionToken() ?? undefined,
+    });
+  },
+  /** Plans, usage and payment history of the verified session's farmer. */
+  async getSubscriptionOverview() {
+    return call<SubscriptionOverview>({
+      action: 'getSubscriptionOverview', sessionToken: getSessionToken() ?? undefined,
     });
   },
   /** Signed upload slot for the verified farmer's profile picture. */

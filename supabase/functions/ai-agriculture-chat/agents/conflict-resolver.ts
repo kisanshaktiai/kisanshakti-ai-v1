@@ -1,6 +1,6 @@
 // CONFLICT RESOLVER - Priority-Based Decision Resolution
 // CHANGE LOG (newest first)
-// 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/agents__conflict-resolver.md
+// 2026-12-28 19:05 UTC — Archive: docs/changelog/ai-agriculture-chat/agents__conflict-resolver.md
 import type {
   DecisionsByPriority,
   RuleResult,
@@ -100,7 +100,6 @@ export function resolveConflicts(decisions: DecisionsByPriority): ResolvedDecisi
   // STEP 6: SELECT BEST ACTION FIRST - then apply weather delay ONLY if it's spray
   const selectedAction = selectBestAction(viableActions);
 
-  // CRITICAL FIX (Forensic 2026-06-28): If no viable action has a real action_type,
   if (!selectedAction) {
     return {
       status: 'SUCCESS',
@@ -194,8 +193,7 @@ export function resolveConflicts(decisions: DecisionsByPriority): ResolvedDecisi
   
   // STEP 8: No weather delay applies - return selected action as SUCCESS
   
-  // Convert remaining viable actions to secondary recommendations
-  // CRITICAL FIX: Never use reason_mr/hi as action name - those are user messages, not product/action identifiers
+  // Note: docs/changelog.
   viableActions
     .filter(a => a.rule_id !== selectedAction.rule_id)
     .slice(0, 2) // Max 2 alternatives
@@ -322,7 +320,6 @@ function selectBestAction(viableActions: RuleResult[]): RuleResult | null {
     return hasActionType;
   });
   
-  // CRITICAL FIX (Forensic 2026-06-28): When NO rule has a real action_type,
   if (validActions.length === 0) {
     console.warn(`⚠️ [selectBestAction] No rules with action_type - returning null (no actionable rule synthesis)`);
     return null;
@@ -366,8 +363,7 @@ function convertToPrimaryDecision(rule: RuleResult): PrimaryDecision {
     console.warn(`⚠️ [convertToPrimaryDecision] Rule ${rule.rule_id} missing action_type - deriving from product_type`);
   }
   
-  // CRITICAL FIX: Extract product name properly, NEVER use reason_mr/hi as product name
-  // reason fields contain user-facing messages like weather warnings, NOT product names
+  // Note: docs/changelog.
   const productName = rec?.product_name || 
                       extractProductFromReason(rule.reason) ||
                       (rule.cause && !rule.cause.includes('_') && rule.cause.length < 50 ? rule.cause : undefined);
@@ -405,8 +401,7 @@ function convertToPrimaryDecision(rule: RuleResult): PrimaryDecision {
       reason: rule.reason
     },
     application_details: {
-      // CRITICAL FIX: NEVER use reason_mr/hi as product_name - those contain user messages, not products
-      // If no product found, provide a clear placeholder that the LLM formatter can handle
+      // Note: docs/changelog.
       product_name: productName || (rec?.efficacy_percent ? 'Recommended treatment' : 'Consult agricultural expert'),
       product_type: rec?.product_type || 'BOTANICAL',
       concentration: dosage || 'See product label',

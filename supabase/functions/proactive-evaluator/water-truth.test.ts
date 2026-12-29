@@ -81,6 +81,7 @@ const METHODS = {
   urgency: { immediate: { swsi_gte: 0.75 }, today: { swsi_gte: 0.55 }, tomorrow: { swsi_gte: 0.35 } },
   infiltration: { min_actionable_depth_mm: 8 },
   satWater: null,
+  depthGuide: { depth_mm: {}, max_single_irrigation_mm: 80, surface_methods: ["manual"] },
 };
 
 Deno.test("watering plan: sized from root-zone depletion and the land's own area", () => {
@@ -88,10 +89,10 @@ Deno.test("watering plan: sized from root-zone depletion and the land's own area
   const plan = calculateIrrigationForLand(
     { derived, weather: { temp: 22.9 }, ndvi: 0.695, irrigation_type: "Manual", area_acres: 0.63 }, METHODS);
   assert(plan !== null, "a full bucket deficit must give a plan (the one-day 3.6 mm gave none)");
-  const appliedMm = 51.06 / 0.55;
-  assertEquals(plan!.water_liters_per_acre, Math.round(appliedMm * 4047));
-  assertEquals(plan!.water_liters_total, Math.round(Math.round(appliedMm * 4047) * 0.63));
-  assertEquals(plan!.applications, 2); // 92.8 mm over a 60 mm single-application cap
+  // The need is 51.06 / 0.55 = 92.8 mm; one irrigation is at most 80 mm where no depth is printed for the crop.
+  assertEquals([plan!.per_application_mm, plan!.applications], [80, 1]);
+  assertEquals([plan!.water_liters_per_acre, plan!.water_liters_total], [323700, 204000]);
+  assertEquals(plan!.duration_hours, null); // no pump entered: no hours
   assertEquals(plan!.urgency, "IMMEDIATE");
 });
 

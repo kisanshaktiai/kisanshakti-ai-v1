@@ -1,4 +1,5 @@
 // CHANGE LOG
+// 2026-12-28 — action=crop-block also takes PUT: the area of a crop block that has no crop now can be corrected.
 // 2026-12-26 — action=crop-block: a plot's area use, and saving a crop block (a part of the plot under its own crop).
 // 2026-12-23 — action=irrigation-setup: read and save the farmer's own irrigation equipment for a land
 //   (land_irrigation_setup) and return the litres an hour that equipment delivers.

@@ -1,6 +1,6 @@
 /**
  * CHANGE LOG (audit trail — newest first, keep entries short)
- * 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/runtime__clarification-contract.md
+ * 2026-12-28 19:15 UTC — Archive: docs/changelog/ai-agriculture-chat/runtime__clarification-contract.md
  */
 
 // CLARIFICATION CONTRACT — Single enforcement point for farmer-observation
@@ -31,7 +31,6 @@ export interface ClarificationCandidateInput {
   confirmed?: ReadonlyArray<string>;
   // FIX 3 — observation keys still pending farmer confirmation from a
   pending?: ReadonlyArray<string>;
-  // 2026-08-04 — lane/context threading so the applicability gate can enforce.
   trace_id?: string | null;
   cultivation_method?: string | null;
   canonical_context?: any;
@@ -54,8 +53,7 @@ function expandStageSynonyms(stage?: string | null): string[] {
   return Array.from(new Set([key, 'all']));
 }
 
-// ─── Main candidate loader ────────────────────────────────────────────────
-// Generate farmer clarification options from the curated farmer-observation
+// Note: docs/changelog.
 export async function loadClarificationCandidates(
   input: ClarificationCandidateInput,
 ): Promise<ClarificationOption[]> {
@@ -94,18 +92,12 @@ export async function loadClarificationCandidates(
       source: 'hypothesis_graph',
     }));
   } catch (e) {
-    // FIX-B5b (P2, 2026-08-09): infrastructure failure, not "no candidates".
-    // Returning [] is SAFE here — verified consumer behaviour: the orchestrator
-    // refuses NLU fallback on empty candidates and emits an option-less
-    // clarification (a question, never an answer). Log is marked INFRA_FAILURE
-    // so audit can separate DB outages from legitimately-empty candidate sets.
     console.error('[CLARIFICATION_CONTRACT] INFRA_FAILURE — fail-safe to option-less clarification:', e);
     return [];
   }
 }
 
-// ─── Outbound contract assertion ─────────────────────────────────────────
-// Final outbound guard. Removes any option that violates the contract.
+// Note: docs/changelog.
 export function assertClarificationContract<
   T extends { observation_key?: string; label?: string }
 >(
@@ -115,13 +107,6 @@ export function assertClarificationContract<
 ): T[] {
   if (!Array.isArray(options) || options.length === 0) return [];
 
-  // PATCH 4 (BUG 4) — DB is the authority for admissibility. If the caller
-  // FIX-B5a (P1, 2026-08-09): fail CLOSED. An empty allowlist means the DB
-  // admissibility set could not be established; passing options through
-  // unvalidated let un-vetted questions reach farmers. Returning [] routes the
-  // turn to the orchestrator's existing safe option-less clarification path
-  // (verified: it "refus[es] NLU fallback" and asks a generic observation
-  // question). ROLLBACK: restore the passthrough filter.
   if (!allowedKeys || allowedKeys.size === 0) {
     console.error(
       `[CLARIFICATION_CONTRACT] empty allowlist — FAIL-CLOSED ` +
@@ -180,9 +165,7 @@ export async function buildOptions(
     const valid = new Set<string>();
     for (const m of masterRows || []) {
       const k = canonicalizeObservationKey(m.observation_code);
-      // A card is shown only for rows authored as askable (can_generate_question) — same rule as
-      // observation-selector-contract.ts and hypothesis-clarification-builder.ts. Rows that are
-      // farmer-reportable but not askable stay accepted as evidence when the farmer states them.
+      // Note: docs/changelog.
       if (k && m.is_active !== false && m.is_farmer_observable !== false && m.can_generate_question !== false) valid.add(k);
     }
     const gated = keys.filter(k => valid.has(k));
@@ -228,6 +211,3 @@ export async function buildOptions(
     return [];
   }
 }
-
-
-// ─── DB-driven fallback prompts — REMOVED 2026-07-27 ─────────────────────

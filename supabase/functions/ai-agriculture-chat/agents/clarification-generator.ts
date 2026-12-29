@@ -1,3 +1,4 @@
+// 2026-12-28 19:15 UTC — Archive: docs/changelog/ai-agriculture-chat/agents__clarification-generator.md
 // PHASE-15: CLARIFICATION GENERATOR (DYNAMIC CONTEXT-AWARE)
 // CHANGE LOG (newest first)
 // 2026-12-27 UTC — STEP 0 SAFETY FIXES (docs/decision-brain/audit-v2/PLAN.md). A typed message is a card pick only when it is the card itself,
@@ -210,9 +211,6 @@ export async function generateScopedClarification(
           max: 4,
           // Rule 2: never re-ask evidence the farmer has already confirmed.
           confirmed: conversationState?.confirmed ?? [],
-          // 2026-08-04 — thread cultivation lane + context into the gate.
-          // This function holds no orchestrator locals: trace_id/session_ssot
-          // are unavailable here, biological_state is read off canonicalContext.
           trace_id: (canonicalContext as any)?.trace_id ?? null,
           cultivation_method: (
             (canonicalContext as any)?.cultivation_method
@@ -366,8 +364,7 @@ export async function generateClarificationResponse(input: ClarificationInput): 
     observation_count: observations.length
   };
   
-  // v6.0 FIX: Pass canonicalContext: null (legacy function has no land context)
-  // This fixes the bug where hasLandContext: !!crop_code was true but landContext was undefined
+  // Note: docs/changelog.
   return await generateScopedClarification({
     language,
     observations: observationExtraction,
@@ -524,11 +521,7 @@ export function matchFarmerResponseToOption(
     
   }
 
-  // 2026-12-27 — a typed sentence that is not exactly a card's label is never tied to a card by shared words: a
-  // sentence that says a sign is NOT there shares nearly every word with that sign's card. It goes to the sign
-  // understanding step, which reads the meaning.
-
-  // NO MATCH FOUND
+  // Note: docs/changelog.
   return {
     matched: false,
     match_confidence: 0

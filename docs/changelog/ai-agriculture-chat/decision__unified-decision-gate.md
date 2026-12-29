@@ -24,3 +24,22 @@ Archived 2026-12-26; no code changed.
 //   rule evaluator enforces before a rule can be a decision. Nothing crop-specific is left in this file.
 
 ```
+
+## Comments moved on 2026-12-29 to keep the function under the deploy size limit; no code changed
+
+### Line 252, above: `if (input.has_emergency_indicators) {`
+
+```text
+  // Emergency is a priority signal, NOT authorization to prescribe.
+  // Continue through all existing authority, clarification, evidence and safety
+  // gates; an urgent response can still safely escalate without treatment.
+```
+
+## Comments moved on 2026-12-29 to keep the function under the deploy size limit; no code changed
+
+### Line 409, above: `const hasConfirmedDiagnosis = hasConfirmedPestOrDisease(symbolic_decision);`
+
+```text
+  // GATE 5 (young crop protection) was removed on 2026-12-22 — see CHANGE LOG. A rule's own stage_applicable and
+  // crop_age_days window (decision_rules) decide whether it may be a decision at this crop age.
+```

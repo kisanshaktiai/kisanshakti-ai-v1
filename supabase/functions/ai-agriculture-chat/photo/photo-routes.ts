@@ -1,14 +1,4 @@
-/**
- * ═══════════════════════════════════════════════════════════════════════════
- * PHOTO ROUTES — body.action handlers for the central capture tool
- *
- * REPO: kisanshaktiai/kisanshakti-ai-v1  (farmer app)
- * PATH: supabase/functions/ai-agriculture-chat/photo/photo-routes.ts
- *
- * CHANGE LOG (newest first, keep entries short)
- * 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/photo__photo-routes.md; no code changed.
- * ═══════════════════════════════════════════════════════════════════════════
- */
+// Note: docs/changelog.
 
 import { runPhotoDiagnosis } from './perception-engine.ts';
 import { runGeneralScan, type GeneralScanRequest } from './general-scan.ts';
@@ -213,10 +203,7 @@ async function diagnose(body: DiagnosePhotoRequest, ctx: PhotoRouteContext, cors
   return json(result, result.status === 'failed' && !result.diagnosis_id ? 400 : 200, cors);
 }
 
-// ── General Scan (land-less) ────────────────────────────────────────────────
-// Identity is the guarded farmer/tenant itself; there is no land, schedule,
-// task or chat session to bind. The photo evidence triggers re-check that the
-// farmer belongs to the tenant (migration 20261122140000).
+// Note: docs/changelog.
 
 function generalIdentityOk(ctx: PhotoRouteContext): boolean {
   return UUID_RE.test(ctx.farmerId ?? '') && UUID_RE.test(ctx.tenantId ?? '');

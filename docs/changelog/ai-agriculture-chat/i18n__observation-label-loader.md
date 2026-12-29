@@ -36,3 +36,32 @@ Archived 2026-12-26; no code changed.
 // 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/i18n__observation-label-loader.md; no code changed.
 
 ```
+
+## Moved 2026-12-28 — older in-code dated notes
+
+In-code note that stood above `export const DEFAULT_CLARIFICATION_CODES: string[] = [];`:
+
+```text
+// 2026-07-09 21:15 UTC — Neutralized DEFAULT_CLARIFICATION_CODES to [].
+```
+
+## Comments moved on 2026-12-29 to keep the function under the deploy size limit; no code changed
+
+### Line 90, above: `const pickTranslation = (canon: string): { row: any; lang: string } | null => {`
+
+```text
+    // Resolution priority (RC-3 crop-aware, v1.1.0 language-aware):
+    //   crop-specific + farmer-lang
+    //   crop-agnostic + farmer-lang   ('all'/'universal'/'*'/NULL)
+    //   crop-specific + en
+    //   crop-agnostic + en
+    // Rows for a DIFFERENT crop are ignored entirely (RC-3).
+```
+
+### Line 27, above: `is_fallback?: boolean;`
+
+```text
+  /** v1.1.0: true when display_text is a synthetic code fallback (no DB row
+   *  in farmer language or English). Farmer-facing callers should DROP options
+   *  whose label is_fallback; internal/debug callers may keep it. */
+```

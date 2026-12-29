@@ -33,3 +33,29 @@ Archived 2026-12-26; no code changed.
  * 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/runtime__graph-contracts.md; no code changed.
  * ═══════════════════════════════════════════════════════════════════════════
 ```
+
+## Comments moved on 2026-12-29 to keep the function under the deploy size limit; no code changed
+
+### Line 147, above: `.select('value, crop_group_id, crop_groups:crop_group_id(group_key, group_name)')`
+
+```text
+      // crop_groups exposes `group_key` (machine code, e.g. 'cereals') and
+      // `group_name` (display label). The previous probe read `name`/`code` —
+      // neither column exists, so this function returned null for every crop.
+```
+
+### Line 134, above: `export async function resolveCropGroup(`
+
+```text
+// ─────────────────── PATCH 1 · BIOLOGICAL_SCOPE_CONTRACT ──────────────────
+
+// Resolve the crop_group for a farmer crop_code from the `crops` table.
+```
+
+## Comments moved on 2026-12-29 to keep the function under the deploy size limit; no code changed
+
+### Line 277, above: `export interface GraphAuthorityInput {`
+
+```text
+// ─────────────────── PATCH 2 · GRAPH_AUTHORITY_GATE ───────────────────────
+```

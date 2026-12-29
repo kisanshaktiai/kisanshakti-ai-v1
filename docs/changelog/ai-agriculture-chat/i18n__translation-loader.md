@@ -30,3 +30,15 @@ Archived 2026-12-26; no code changed.
 // 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/i18n__translation-loader.md; no code changed.
 
 ```
+
+## Comments moved on 2026-12-29 to keep the function under the deploy size limit; no code changed
+
+### Line 114, above: `async function loadAllRows(`
+
+```text
+// ─────────────────────────────────────────────────────────────────────────
+// PAGINATION HELPER — pulls an entire table in PAGE_SIZE windows.
+// Uses range() offset paging (works for any table; no unique-cursor needed).
+// Stops when a short page returns, or MAX_PAGES is hit (logged as a warning).
+// ─────────────────────────────────────────────────────────────────────────
+```

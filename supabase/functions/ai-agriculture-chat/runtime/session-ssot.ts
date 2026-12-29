@@ -3,7 +3,7 @@
  * SessionSSOT — Single Source of Truth for the current turn
  * ───────────────────────────────────────────────────────────────────────────
  * CHANGE LOG (newest first)
- * 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/runtime__session-ssot.md
+ * 2026-12-28 19:05 UTC — Archive: docs/changelog/ai-agriculture-chat/runtime__session-ssot.md
  */
 
 export type SessionSSOT = Readonly<{
@@ -16,7 +16,6 @@ export type SessionSSOT = Readonly<{
   land_id: string;
   session_id: string;
   established_at: string;    // ISO timestamp for audit
-  // FIX D1 (2026-07-28): cultivation lane threaded per request from
   cultivation_method: string | null;
 }>;
 
@@ -29,7 +28,6 @@ export interface SessionSSOTInput {
   trace_id: string;
   land_id: string;
   session_id: string;
-  // FIX D1 (2026-07-28): per-request cultivation lane
   cultivation_method?: string | null;
 }
 
@@ -59,7 +57,6 @@ export function buildSessionSSOT(input: SessionSSOTInput): SessionSSOT {
     land_id: input.land_id,
     session_id: input.session_id,
     established_at: new Date().toISOString(),
-    // FIX D1 (2026-07-28): per-request cultivation lane (nullable = universal)
     cultivation_method: input.cultivation_method
       ? String(input.cultivation_method).trim().toLowerCase()
       : null,

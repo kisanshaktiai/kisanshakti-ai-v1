@@ -249,9 +249,7 @@ export function evaluateUnifiedGate(input: UnifiedGateInput): UnifiedGateResult 
   console.log(`   Has Symptoms: ${hasSymptoms}`);
   console.log(`   Has Visual Ambiguity: ${hasVisualAmbiguity}`);
   
-  // Emergency is a priority signal, NOT authorization to prescribe.
-  // Continue through all existing authority, clarification, evidence and safety
-  // gates; an urgent response can still safely escalate without treatment.
+  // Note: docs/changelog.
   if (input.has_emergency_indicators) {
     console.warn('[UnifiedGate] urgent signal detected; ordinary treatment authorization remains mandatory');
   }
@@ -408,8 +406,7 @@ export function evaluateUnifiedGate(input: UnifiedGateInput): UnifiedGateResult 
     };
   }
   
-  // GATE 5 (young crop protection) was removed on 2026-12-22 — see CHANGE LOG. A rule's own stage_applicable and
-  // crop_age_days window (decision_rules) decide whether it may be a decision at this crop age.
+  // Note: docs/changelog.
   const hasConfirmedDiagnosis = hasConfirmedPestOrDisease(symbolic_decision);
 
   // GATE 6: PRODUCT/DOSAGE VALIDATION

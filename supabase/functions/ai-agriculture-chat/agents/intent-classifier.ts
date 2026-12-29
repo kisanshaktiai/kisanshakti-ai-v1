@@ -71,11 +71,7 @@ export interface IntentLandContext {
   language?: string;
 }
 
-// INTENT LABEL REGISTRY (DB-SSOT) — `intent_translations` is the authority on
-// how each canonical intent reads in the farmer's own language. Loaded once
-// per cold start; used ONLY to label the candidate list handed to the LLM so
-// vernacular queries ("तण" = weeds) bind to the right code. No agronomic
-// knowledge, crop list or synonym table lives in TypeScript.
+// Note: docs/changelog.
 let _intentLabels: Map<string, Record<string, string>> | null = null;
 let _intentLabelsPromise: Promise<Map<string, Record<string, string>>> | null = null;
 
@@ -151,15 +147,7 @@ function buildLandContextBlock(landContext?: IntentLandContext): string {
   return lines.join('\n');
 }
 
-/**
- * Generic (language-agnostic) fuzzy lexical bridge. Tokens of the farmer's
- * message are matched against the DB vocabulary in `intent_translations`
- * (display_text) exactly, or with Levenshtein distance 1 — which covers the
- * phonetic near-misses farmers type. This is a STRING algorithm over DB rows:
- * no crop list, synonym table or agronomic knowledge lives in TypeScript, and
- * no phoneme class (e.g. ण↔न) is folded. The matches are surfaced to the LLM
- * as evidence; the LLM still chooses the code.
- */
+// Note: docs/changelog.
 function editDistanceAtMost1(a: string, b: string): boolean {
   if (a === b) return true;
   const la = a.length, lb = b.length;
@@ -214,9 +202,7 @@ function buildLexicalEvidenceBlock(
       break;
     }
   }
-  // Inverse-document-frequency filter: a farmer word that matches many codes
-  // (generic verbs, "is", "what") carries no signal — keep only discriminative
-  // words. Pure IR statistics over DB rows, no curated stopword list.
+  // Note: docs/changelog.
   const hits: string[] = [];
   for (const [tok, matches] of byToken) {
     if (matches.length > 3) continue;
@@ -248,10 +234,7 @@ function defaultExecutionModeFromIntent(intentCode: string, intentMeta?: any): '
   const routing = String(intentMeta?.routing_target || '').toUpperCase();
   const category = String(intentMeta?.intent_category || '').toUpperCase();
 
-  // Conservative DB-contract fallback: symptom/differential/auto intents remain
-  // on the Decision Graph; explicit information-module/general contracts can use
-  // the Knowledge Plane. DIRECT alone is not sufficient because many DIRECT
-  // intents are actual advisories.
+  // Note: docs/changelog.
   if (mode === 'SYMPTOM_DRIVEN' || mode === 'DIFFERENTIAL' || mode === 'AUTO') return 'DECISION';
   if (routing === 'INFO_MODULE' || category === 'GENERAL') return 'KNOWLEDGE';
   return 'DECISION';
@@ -385,11 +368,7 @@ function safeExtractJson(content: string): { intent_code: string; confidence: nu
   return null;
 }
 
-// 2026-09-27 — model chain from registry task brain.classify (was getBestAvailableProvider():
-// AI_MODELS.openai.default, else AI_MODELS.gemini.default, one provider, no fallback).
-// Request knobs unchanged: 1024 tokens, temperature 0 / 0.1 where the model's contract allows one,
-// JSON mode for every provider except Gemini (the old `!isGemini` rule). The old same-model 429
-// retry loop is replaced by the route's next model.
+// Note: docs/changelog.
 async function callClassifierLLM(prompt: string, strict: boolean): Promise<{ intent_code: string; confidence: number; execution_mode?: 'KNOWLEDGE' | 'DECISION' | 'MIXED'; knowledge_subject?: IntentClassification['knowledge_subject'] } | null> {
   const db = aiRegistryClient();
   if (!db) {
@@ -439,11 +418,7 @@ export async function classifyFarmerIntent(
     return emergencyFallback(farmerMessage, new Set());
   }
 
-  // P0-B.1 — CROP SCOPE GUARD (DB-SSOT, no hardcoded crop or intent lists).
-  // 2026-12-14 — the authority is observation_intent_master.applicable_crops: an intent defined for named
-  // crops is offered only on those crops; an intent with no list is offered on every crop. The card table
-  // (intent_observation_mapping) is no longer read here: it hid weeds, yellowing, fruit drop and sap-sucking
-  // pests from most crops and offered cotton-only intents on wheat (audit 13 Dec, B1).
+  // Note: docs/changelog.
   let allowedCodes = validCodes;
   const lockedCrop = landContext?.current_crop || null;
   if (lockedCrop) {
@@ -462,10 +437,7 @@ export async function classifyFarmerIntent(
     }
   }
 
-  // P0-C — CULTIVATION LANE GUARD (DB-SSOT).
-  // observation_intent_master.cultivation_method_applicable is the authority on which
-  // intents are meaningful for the field's establishment lane. A transplant intent must
-  // never be produced for a direct-seeded field.
+  // Note: docs/changelog.
   const lane = landContext?.cultivation_method || null;
   if (lane) {
     const laneScoped = getIntentCodesForLane(lane);
@@ -571,14 +543,7 @@ function emit(code: string, conf: number, validCodes: Set<string>, execution_mod
   return { intent_code: 'UNKNOWN_OBSERVATION', confidence: 0.15, execution_mode: 'DECISION', knowledge_subject: 'NONE' };
 }
 
-/**
- * P0-B.2 — Unicode-mark-insensitive folding. NFC-normalises, then strips the
- * combining marks that farmers routinely omit or add: anusvara (U+0902),
- * candrabindu (U+0901) and nukta (U+093C), plus their Indic-block siblings
- * (U+0981/0982, U+0A01/0A02, U+0B01/0B02, U+0C01/0C02, U+0C82, U+0CBC,
- * U+0D02, U+0A3C, U+0B3C). Retroflex vs dental phonemes (ण vs न) are NOT
- * folded — that would collapse genuinely distinct words.
- */
+// Note: docs/changelog.
 const MARK_RE = /[\u0901\u0902\u093C\u0981\u0982\u09BC\u0A01\u0A02\u0A3C\u0B01\u0B02\u0B3C\u0C00\u0C01\u0C02\u0C3C\u0C81\u0C82\u0CBC\u0D01\u0D02]/g;
 function foldMarks(s: string): string {
   return (s || '').normalize('NFC').replace(MARK_RE, '');

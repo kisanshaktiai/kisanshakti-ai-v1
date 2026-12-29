@@ -1,5 +1,5 @@
 // CHANGE LOG (newest first)
-// 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/decision__diagnosis-first-generator.md
+// 2026-12-28 19:15 UTC — Archive: docs/changelog/ai-agriculture-chat/decision__diagnosis-first-generator.md
 import type { CandidateHypothesis, HypothesisEvaluationOutput } from './hypothesis-evaluator.ts';
 // STATIC IMPORT: Required for Edge Functions (no dynamic imports allowed)
 import { translateToRegionalTerms, type FarmerLocation, type RegionalTranslation } from '../services/regional-translator.ts';
@@ -11,16 +11,6 @@ import { loadObservationLabels, type ObservationLabel } from '../i18n/observatio
 // FARMER-OBSERVABLE ONTOLOGY GATE — single source of truth for clarification keys
 import { assertFarmerObservable } from '../runtime/farmer-observable-gate.ts';
 
-// 2026-08-12 — v2.2.0 — Fail-closed farmer options (forensic audit fix):
-//   (a) formatForClarificationUI renders the OBSERVATION label (visible symptom)
-//       as the farmer chip, never the English decision_rules.cause;
-//   (b) options whose observation label is missing/synthetic are DROPPED with
-//       [OPTION_DROPPED_NO_OBSERVATION] (verified: RICE_NUTR_*_DEFICIT_001 are
-//       rule ids absent from observation_master — exactly the bad card seen);
-//   (c) language-leak lock: non-English session options must contain native
-//       script or are dropped with [LANGUAGE_LEAK];
-//   (d) DiagnosisFirstOutput.language carries session language into the
-//       formatter. Depends on observation-label-loader v1.1.0 (is_fallback).
 export const DIAGNOSIS_FIRST_VERSION = '2.2.0';  // v2.0.0: DB-driven i18n, removed hardcoded CAUSE_TRANSLATIONS and OBSERVATION_LABELS
 
 // TYPE DEFINITIONS
@@ -112,12 +102,6 @@ function getGroupIcon(canonicalGroup: string): string {
 
 // v2.0.0: CAUSE TRANSLATION - DB-DRIVEN via translateCause()
 
-// GAP A (2026-08-07) — KEY-FIRST CAUSE TRANSLATION.
-// Previously the cause label was resolved by feeding the English sentence into
-// translateCause(), which produced one production warning per sentence per
-// option. decision_rules.i18n_key is populated for 1,817 rules, so the key is
-// the authority: look it up first, and only fall back to the sentence when the
-// row carries no key or the key has no translation row.
 const _i18nKeyMissSeen = new Set<string>();
 
 function warnKeyMissOnce(key: string, language: string): void {
@@ -186,10 +170,7 @@ function getObservationLabelFromMap(
 ): string {
   const upperKey = key.toUpperCase();
   const label = labelsMap.get(upperKey);
-  // v2.2.0: is_fallback === true means no real DB label existed in the farmer
-  // language or English (observation-label-loader v1.1.0). Treat as "no
-  // observation label" so the option is dropped downstream instead of showing
-  // a raw snake_case code to the farmer.
+  // Note: docs/changelog.
   if (label && label.display_text && (label as any).is_fallback !== true) {
     return label.display_text;
   }
@@ -211,11 +192,6 @@ export const DIAGNOSIS_QUESTION_KEY_MULTIPLE = 'UI_DIAGNOSIS_QUESTION_MULTIPLE';
 
 const PHOTO_LABEL = { label: '📷 Send Photo', description: 'Send a crop photo for more accurate diagnosis' };
 
-// FIX 5 (2026-08-08) — i18n BY KEY, NOT BY ENGLISH SENTENCE.
-// These English strings are LAST-RESORT fallbacks. The question is resolved
-// through the DB translation cache using a stable i18n key so a Marathi or
-// Hindi farmer never receives an English sentence that the narration layer
-// then has to guess at.
 const DIAGNOSIS_QUESTION_FALLBACK = {
   single: '🔬 Your crop may be affected by {cause}. Which of these do you see?',
   multiple: '🔬 Your crop may have one of these issues. Select the closest match:'
@@ -736,10 +712,7 @@ export function formatForClarificationUI(
     return union > 0 && (intersection / union) > 0.7;
   };
 
-  // v2.2.0: fail-closed, observation-first. The farmer chip is the OBSERVATION
-  // (visible symptom in the farmer's language); options with no farmer-
-  // observable observation label are dropped, never shown as an English rule
-  // cause or a raw code. Language-leak lock enforces native script.
+  // Note: docs/changelog.
   const sessionLang = String(output.language || 'en').toLowerCase();
   const hasNativeScript = (text: string, lang: string): boolean => {
     if (lang === 'en' || !lang) return true;
@@ -752,9 +725,7 @@ export function formatForClarificationUI(
     const rx = RANGES[lang];
     return rx ? rx.test(text) : true; // unknown script → don't over-filter
   };
-  // Synthetic code fallbacks (raw observation_key / rule tokens), not labels:
-  // empty, contains underscores, or ALL_CAPS token. Real DB labels never carry
-  // underscores (verified against observation_translations.display_text).
+  // Note: docs/changelog.
   const codeLike = (s: string): boolean =>
     !s || s.includes('_') || /^[A-Z0-9 ]+$/.test(s.trim());
 

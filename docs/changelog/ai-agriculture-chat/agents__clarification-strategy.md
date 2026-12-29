@@ -61,3 +61,13 @@ Archived 2026-12-26; no code changed.
  *
  * ═══════════════════════════════════════════════════════════════════════════
 ```
+
+## Comments moved on 2026-12-29 to keep the function under the deploy size limit; no code changed
+
+### Line 352, above: `known_observations: current_symptoms,`
+
+```text
+    // current_symptoms is the farmer-confirmed evidence already accumulated by this turn.
+    // Keep the explicit provenance field populated so the graph runtime cannot
+    // silently reinterpret candidate observations as evidence.
+```

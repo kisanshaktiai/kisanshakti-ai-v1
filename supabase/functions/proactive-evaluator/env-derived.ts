@@ -62,6 +62,8 @@ export interface DerivedEpisode {
 export interface DerivedState {
   et0: number | null;
   et0_method: string | null;
+  /** Crop water use of the day (mm); null when the crop or its Kc is not known. */
+  etc: number | null;
   vpd: number | null;
   gdd_cumulative: number | null;
   lwd_est: number | null;
@@ -93,7 +95,7 @@ export interface DerivedState {
 
 export function emptyDerived(): DerivedState {
   return {
-    et0: null, et0_method: null, vpd: null, gdd_cumulative: null, lwd_est: null,
+    et0: null, et0_method: null, etc: null, vpd: null, gdd_cumulative: null, lwd_est: null,
     spray_score: null, frost_risk: null, heat_stress_dh: null, cold_stress_dh: null,
     water_deficit: null, root_depletion: null, raw_mm: null, taw_mm: null,
     irrigation_urgency: null, harvest_window: null,
@@ -325,7 +327,7 @@ export async function batchLoadDerived(
   const windowStart = new Date(Date.now() - UNVERIFIED_LOOKBACK_DAYS * 86400000).toISOString().slice(0, 10);
   const [lwsRes, gddRes, epRes, waterRes] = await Promise.all([
     supabase.from('land_weather_state')
-      .select('land_id, metric_date, et0_mm, et0_pm, et0_method, vpd_kpa, lwd_est_hours, spray_score, frost_risk_score, heat_stress_dh, cold_stress_dh, water_deficit_mm, root_depletion_mm, raw_mm, taw_mm, irrigation_urgency, harvest_window_score, rain_24h_mm, infiltration_cap_mm, swsi, swsi_class, n_sd_ratio, confidence')
+      .select('land_id, metric_date, et0_mm, et0_pm, et0_method, etc_mm, vpd_kpa, lwd_est_hours, spray_score, frost_risk_score, heat_stress_dh, cold_stress_dh, water_deficit_mm, root_depletion_mm, raw_mm, taw_mm, irrigation_urgency, harvest_window_score, rain_24h_mm, infiltration_cap_mm, swsi, swsi_class, n_sd_ratio, confidence')
       .in('land_id', landIds)
       .order('metric_date', { ascending: false })
       .limit(2000),
@@ -358,6 +360,7 @@ export async function batchLoadDerived(
     map.set(row.land_id, {
       et0: num(row.et0_pm) ?? num(row.et0_mm),
       et0_method: row.et0_method ?? null,
+      etc: num(row.etc_mm),
       vpd: num(row.vpd_kpa),
       gdd_cumulative: null,
       lwd_est: num(row.lwd_est_hours),

@@ -1,5 +1,5 @@
 // CHANGE LOG (newest first)
-// 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/runtime__runtime-trace-collector.md
+// 2026-12-28 19:15 UTC — Archive: docs/changelog/ai-agriculture-chat/runtime__runtime-trace-collector.md
 import { AsyncLocalStorage } from 'node:async_hooks';
 
 export const RUNTIME_VERSION  = '1.0.0';
@@ -62,14 +62,7 @@ const AI_DECISION_LOG_TYPES = new Set([
   'unknown',
 ]);
 
-// FIX 6 (2026-08-29) — explicit rule-action → decision_type map.
-// `decision_rules` action types (RECOMMEND / MONITOR / BLOCK /
-// NO_ACTION_REQUIRED / URGENT_ACTION) are NOT members of
-// AI_DECISION_LOG_TYPES. Previously they fell through the regex ladder to
-// 'unknown' and were then coerced to 'prescription' by the terminal-type
-// guard below — correct for RECOMMEND, but it mislabelled
-// NO_ACTION_REQUIRED as a prescription. Every value below is a member of
-// the ai_decision_log decision_type CHECK constraint.
+// Note: docs/changelog.
 const RULE_ACTION_DECISION_TYPE: Readonly<Record<string, string>> = {
   RECOMMEND:          'prescription',
   URGENT_ACTION:      'prescription',
@@ -263,9 +256,6 @@ export class RuntimeTraceCollector {
     };
   }
 
-  // FIX 7 (2026-08-08) — post-hoc stage span. Layers that were timed with
-  // plain Date.now() arithmetic (orchestrator layerTimings) can be folded into
-  // the trace without being wrapped in `stage()`.
   recordStage(name: StageName, owner: string, latencyMs: number, patch: Partial<StageRecord> = {}): void {
     try {
       if (!name) return;
@@ -286,10 +276,7 @@ export class RuntimeTraceCollector {
   }
 
   buildRuntimeTrace(totalLatencyMs: number) {
-    // FIX 7 — LATE SERIALIZATION. Previously `stages` serialized as [] on every
-    // turn because spans still open at persist time were dropped on the floor
-    // (endStage never ran on early-return paths). Flush them here so the trace
-    // reflects real execution instead of an empty array.
+    // Note: docs/changelog.
     try {
       for (const [name, rec] of this.openStages) {
         rec.end_ms = Date.now();
@@ -365,12 +352,6 @@ export class RuntimeTraceCollector {
         return null;
       }
 
-      // GAP D (2026-08-07) — terminal-type derivation.
-      // ai_decision_log.decision_type was landing on 'unknown' for real turns.
-      // Map the TURN OUTCOME first (rules matched → prescription/monitoring,
-      // clarification returned → clarification, failure → safety_block/unknown),
-      // then fall back to the previous heuristics. All values below are members
-      // of AI_DECISION_LOG_TYPES, so the CHECK constraint cannot reject them.
       const _matchedRules: number = Number(
         this.rules?.matched_count ?? (Array.isArray(this.rules?.applied) ? this.rules.applied.length : 0),
       ) || 0;
@@ -380,9 +361,7 @@ export class RuntimeTraceCollector {
       let terminalType: string | null = null;
       if (_matchedRules > 0 || this.decision?.primary_decision) {
         terminalType = normalizeDecisionType(_winnerAction ?? 'prescription');
-        // FIX 6: keep the last-resort coercion (decision_type must never be
-        // 'unknown' when a decision was returned) but log it — with the
-        // explicit map above, reaching here means a NEW unmapped action type.
+        // Note: docs/changelog.
         if (terminalType === 'unknown') {
           console.warn(`⚠️ [RuntimeTrace] unmapped rule action_type="${_winnerAction}" → coerced to 'prescription'; add it to RULE_ACTION_DECISION_TYPE`);
           terminalType = 'prescription';
@@ -435,9 +414,7 @@ export class RuntimeTraceCollector {
         model_version:   this.header.runtime_version,
         input_data:      {
           farmer_message: extra.farmer_message ?? null,
-          // FIX 3 (2026-08-29): callers that never ran NLU (OPTION_SELECTED
-          // branch via index.ts SafetyNet) pass no observations; fall back to
-          // the collector's own observation snapshot instead of persisting [].
+          // Note: docs/changelog.
           observations:   extra.observations
                             ?? this.observations?.confirmed
                             ?? this.observations?.real
@@ -600,19 +577,7 @@ export class RuntimeTraceCollector {
 }
 
 
-// ─── request-scoped singleton ──────────────────────────────────────────────
-// 2026-12-04: the collector belongs to ONE request. It used to live in a single
-// module variable, so two requests running in the same worker at the same time
-// could read each other's collector (a decision log written with another
-// request's trace). It is now held in the request's async context, the same
-// mechanism already used for the cultivation lane (utils/stage-knowledge-cache.ts)
-// and the turn memo (agents/orchestrator.ts). The holder object is shared by the
-// whole request and is tied to that request's trace_id: a later reset with the
-// SAME trace_id (the orchestrator, after index.ts) replaces the collector in the
-// same holder, so index.ts still sees it exactly as before; a reset with a
-// different trace_id is another request and always gets its own holder. The
-// module variable remains only as the fallback for code that runs outside any
-// request context.
+// Note: docs/changelog.
 const _traceALS = new AsyncLocalStorage<{ trace_id: string; collector: RuntimeTraceCollector | null }>();
 let _current: RuntimeTraceCollector | null = null;
 

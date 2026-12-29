@@ -57,8 +57,7 @@ function isUnknownPlaceholder(code: string): boolean {
   return UNKNOWN_RE.test(code);
 }
 
-// FIX 3 — a symbolic code is ASCII letters/digits/underscore only. Rendered
-// labels (any non-ASCII script, whitespace, emoji, punctuation) are NOT codes.
+// Note: docs/changelog.
 const SYMBOLIC_CODE_RE = /^[A-Za-z][A-Za-z0-9_]{1,79}$/;
 
 function isSymbolicCode(code: string): boolean {

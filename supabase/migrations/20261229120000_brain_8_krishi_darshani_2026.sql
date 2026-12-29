@@ -6,7 +6,8 @@
 --               from printed figures; the working is written in knowledge_text.
 -- 2 replacing   where a national rule gives another figure, the state rule names it in supersedes_rule_id. The national rule stays
 --               for other states.
--- 3 doses       seven rows of fertilizer_recommendation_master that did not match the state book. New schedules use the new dose.
+-- 3 doses       rows of fertilizer_recommendation_master that did not match the state book. Rows already corrected by
+--               20261229150000_crop_schedule_all_crops.sql (soybean, groundnut, brinjal, onion, gram) are left as they are. New schedules use the new dose.
 -- 4 pest limit  girdle beetle of soybean in Maharashtra: 3 to 5 infested plants in one metre of row (page 75).
 --
 -- 5 setting     question_due_window_days, read by the next ai-agriculture-chat deploy.
@@ -721,37 +722,37 @@ UPDATE public.decision_rules SET supersedes_rule_id = 'RICE_MGT_SEED_SELECTION_0
 
 -- 3
 UPDATE public.fertilizer_recommendation_master
-SET n_kg_ha = 50, p2o5_kg_ha = 75, k2o_kg_ha = 45, split_schedule = '[{"stage": "emergence", "nutrient": "N", "percent": 100}, {"stage": "emergence", "nutrient": "P2O5", "percent": 100}, {"stage": "emergence", "nutrient": "K2O", "percent": 100}]', authority = 'MPKV Rahuri', publication_year = 2026, confidence = 0.90,
+SET n_kg_ha = 50, p2o5_kg_ha = 75, k2o_kg_ha = 45, split_schedule = '[{"das": 0, "nutrient": "N", "percent": 100}, {"das": 0, "nutrient": "P2O5", "percent": 100}, {"das": 0, "nutrient": "K2O", "percent": 100}]', authority = 'MPKV Rahuri', publication_year = 2026, confidence = 0.90,
     source = 'MPKV Krishi Darshani 2026, soybean chapter, printed page 73: 50 kg N, 75 kg P2O5 and 45 kg K2O per hectare, all at sowing.'
 WHERE crop_code = 'soybean' AND region_code = 'IN-MH' AND cultivation_context = 'kharif' AND n_kg_ha = 30 AND p2o5_kg_ha = 60 AND k2o_kg_ha = 30 AND source NOT LIKE 'MPKV Krishi Darshani 2026%';
 
 UPDATE public.fertilizer_recommendation_master
-SET n_kg_ha = 25, p2o5_kg_ha = 50, k2o_kg_ha = 0, split_schedule = '[{"stage": "germination", "nutrient": "N", "percent": 100}, {"stage": "germination", "nutrient": "P2O5", "percent": 100}]', authority = 'MPKV Rahuri', publication_year = 2026, confidence = 0.90,
+SET n_kg_ha = 25, p2o5_kg_ha = 50, k2o_kg_ha = 0, split_schedule = '[{"das": 0, "nutrient": "N", "percent": 100}, {"das": 0, "nutrient": "P2O5", "percent": 100}]', authority = 'MPKV Rahuri', publication_year = 2026, confidence = 0.90,
     source = 'MPKV Krishi Darshani 2026, groundnut chapter, printed page 71: 10:20:00 kg per acre (25:50:0 per hectare) at sowing; gypsum 160 kg per acre, half at sowing and half at pegging, is separate. Per hectare = per acre x 2.5, as the book itself does.'
 WHERE crop_code = 'groundnut' AND region_code = 'IN-MH' AND cultivation_context = 'kharif' AND n_kg_ha = 20 AND p2o5_kg_ha = 40 AND k2o_kg_ha = 60 AND source NOT LIKE 'MPKV Krishi Darshani 2026%';
 
 UPDATE public.fertilizer_recommendation_master
-SET n_kg_ha = 125, p2o5_kg_ha = 65, k2o_kg_ha = 65, split_schedule = '[{"stage": "germination", "nutrient": "N", "percent": 20}, {"stage": "vegetative", "nutrient": "N", "percent": 40, "stage_offset_days": 5}, {"stage": "squaring", "nutrient": "N", "percent": 40, "stage_offset_days": 15}, {"stage": "germination", "nutrient": "P2O5", "percent": 100}, {"stage": "germination", "nutrient": "K2O", "percent": 100}]', authority = 'MPKV Rahuri', publication_year = 2026, confidence = 0.90,
+SET n_kg_ha = 125, p2o5_kg_ha = 65, k2o_kg_ha = 65, split_schedule = '[{"das": 0, "nutrient": "N", "percent": 20}, {"das": 30, "nutrient": "N", "percent": 40}, {"das": 60, "nutrient": "N", "percent": 40}, {"das": 0, "nutrient": "P2O5", "percent": 100}, {"das": 0, "nutrient": "K2O", "percent": 100}]', authority = 'MPKV Rahuri', publication_year = 2026, confidence = 0.90,
     source = 'MPKV Krishi Darshani 2026, rainfed cotton, printed page 118, fertilizer table, Bt hybrids: 50:26:26 kg per acre (125:65:65 per hectare); nitrogen 10 kg at sowing, 20 kg at 30 days and 20 kg at 60 days. Per hectare = per acre x 2.5, as the book itself does.'
 WHERE crop_code = 'cotton' AND region_code = 'IN-MH' AND cultivation_context = 'rainfed medium-deep black soil (Bt)' AND n_kg_ha = 100 AND p2o5_kg_ha = 50 AND k2o_kg_ha = 50 AND source NOT LIKE 'MPKV Krishi Darshani 2026%';
 
 UPDATE public.fertilizer_recommendation_master
-SET n_kg_ha = 150, p2o5_kg_ha = 75, k2o_kg_ha = 75, split_schedule = '[{"stage": "transplanting", "nutrient": "N", "percent": 50}, {"stage": "vegetative", "nutrient": "N", "percent": 25, "stage_offset_days": 23}, {"stage": "flowering", "nutrient": "N", "percent": 25, "stage_offset_days": 10}, {"stage": "transplanting", "nutrient": "P2O5", "percent": 100}, {"stage": "transplanting", "nutrient": "K2O", "percent": 100}]', authority = 'MPKV Rahuri', publication_year = 2026, confidence = 0.90,
+SET n_kg_ha = 150, p2o5_kg_ha = 75, k2o_kg_ha = 75, split_schedule = '[{"das": 0, "nutrient": "N", "percent": 50}, {"das": 30, "nutrient": "N", "percent": 25}, {"das": 45, "nutrient": "N", "percent": 25}, {"das": 0, "nutrient": "P2O5", "percent": 100}, {"das": 0, "nutrient": "K2O", "percent": 100}]', authority = 'MPKV Rahuri', publication_year = 2026, confidence = 0.90,
     source = 'MPKV Krishi Darshani 2026, brinjal, printed pages 167 and 168: 60:30:30 kg per acre (150:75:75 per hectare); nitrogen half at planting, a quarter at 30 days and a quarter at 45 days. Per hectare = per acre x 2.5, as the book itself does.'
 WHERE crop_code = 'brinjal' AND region_code = 'IN-MH' AND cultivation_context = 'transplanted' AND n_kg_ha = 150 AND p2o5_kg_ha = 100 AND k2o_kg_ha = 50 AND source NOT LIKE 'MPKV Krishi Darshani 2026%';
 
 UPDATE public.fertilizer_recommendation_master
-SET n_kg_ha = 100, p2o5_kg_ha = 50, k2o_kg_ha = 50, split_schedule = '[{"stage": "transplanting", "nutrient": "N", "percent": 50}, {"stage": "vegetative", "nutrient": "N", "percent": 25, "stage_offset_days": 5}, {"stage": "vegetative", "nutrient": "N", "percent": 25, "stage_offset_days": 20}, {"stage": "transplanting", "nutrient": "P2O5", "percent": 100}, {"stage": "transplanting", "nutrient": "K2O", "percent": 100}]', authority = 'MPKV Rahuri', publication_year = 2026, confidence = 0.90,
+SET n_kg_ha = 100, p2o5_kg_ha = 50, k2o_kg_ha = 50, split_schedule = '[{"das": 0, "nutrient": "N", "percent": 50}, {"das": 30, "nutrient": "N", "percent": 25}, {"das": 45, "nutrient": "N", "percent": 25}, {"das": 0, "nutrient": "P2O5", "percent": 100}, {"das": 0, "nutrient": "K2O", "percent": 100}]', authority = 'MPKV Rahuri', publication_year = 2026, confidence = 0.90,
     source = 'MPKV Krishi Darshani 2026, onion, printed page 165: 40:20:20 kg per acre (100:50:50 per hectare); nitrogen half at planting, the rest in two equal parts at 30 and 45 days. Per hectare = per acre x 2.5, as the book itself does.'
 WHERE crop_code = 'onion' AND region_code = 'IN-MH' AND cultivation_context = 'transplanted' AND n_kg_ha = 100 AND p2o5_kg_ha = 50 AND k2o_kg_ha = 50 AND source NOT LIKE 'MPKV Krishi Darshani 2026%';
 
 UPDATE public.fertilizer_recommendation_master
-SET n_kg_ha = 25, p2o5_kg_ha = 50, k2o_kg_ha = 0, split_schedule = '[{"stage": "germination", "nutrient": "N", "percent": 100}, {"stage": "germination", "nutrient": "P2O5", "percent": 100}]', authority = 'MPKV Rahuri', publication_year = 2026, confidence = 0.90,
+SET n_kg_ha = 25, p2o5_kg_ha = 50, k2o_kg_ha = 0, split_schedule = '[{"das": 0, "nutrient": "N", "percent": 100}, {"das": 0, "nutrient": "P2O5", "percent": 100}]', authority = 'MPKV Rahuri', publication_year = 2026, confidence = 0.90,
     source = 'MPKV Krishi Darshani 2026, cowpea, printed page 69: 10 kg N and 20 kg P2O5 per acre (25:50:0 per hectare), all at sowing. Per hectare = per acre x 2.5, as the book itself does.'
 WHERE crop_code = 'cowpea' AND region_code = 'IN-MH' AND cultivation_context = 'kharif' AND n_kg_ha = 20 AND p2o5_kg_ha = 40 AND k2o_kg_ha = 0 AND source NOT LIKE 'MPKV Krishi Darshani 2026%';
 
 UPDATE public.fertilizer_recommendation_master
-SET n_kg_ha = 25, p2o5_kg_ha = 50, k2o_kg_ha = 30, split_schedule = '[{"stage": "germination", "nutrient": "N", "percent": 100}, {"stage": "germination", "nutrient": "P2O5", "percent": 100}, {"stage": "germination", "nutrient": "K2O", "percent": 100}]', authority = 'MPKV Rahuri', publication_year = 2026, confidence = 0.90,
+SET n_kg_ha = 25, p2o5_kg_ha = 50, k2o_kg_ha = 30, split_schedule = '[{"das": 0, "nutrient": "N", "percent": 100}, {"das": 0, "nutrient": "P2O5", "percent": 100}, {"das": 0, "nutrient": "K2O", "percent": 100}]', authority = 'MPKV Rahuri', publication_year = 2026, confidence = 0.90,
     source = 'MPKV Krishi Darshani 2026, gram chapter, printed page 62: 10 kg N, 20 kg P2O5 and 12 kg K2O per acre (25:50:30 per hectare), all at sowing. Per hectare = per acre x 2.5, as the book itself does.'
 WHERE crop_code = 'chickpea' AND region_code = 'IN-MH' AND cultivation_context = 'rabi' AND n_kg_ha = 25 AND p2o5_kg_ha = 50 AND k2o_kg_ha = 0 AND source NOT LIKE 'MPKV Krishi Darshani 2026%';
 

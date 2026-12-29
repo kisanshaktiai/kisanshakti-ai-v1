@@ -129,10 +129,7 @@ export async function loadFieldWaterCheck(
     english.push(en ?? text);
   };
 
-  // ── 1. Rain and the watering record ─────────────────────────────────────
-  // The day's row is complete once its rain is known; a newer row with rain still empty is a day
-  // the weather pipeline has not finished, so the rain window and the estimate both use the
-  // newest completed row (its date is printed in every sentence that uses it).
+  // Note: docs/changelog.
   const newest = lws.find((r) => num(r.rain_24h_mm) !== null) ?? null;
   const asOf = newest ? String(newest.metric_date ?? '') : '';
   const factLines: string[] = [];

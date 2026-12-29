@@ -21,3 +21,41 @@ Moved out of the source file on 2026-12-23 08:15, word for word, so the deployed
  *   2026-07-29 — v8: DAS demoted to provisional; transition tier on to_stage_uuid/evaluated_at.
  *   2026-07-12 — v7: NULL cultivation_method rows excluded from GDD candidates.
 ```
+
+## Moved 2026-12-28
+
+Change-log entries and dated fix notes moved out of the source file, word for word, to keep the function under the deploy size limit.
+
+```text
+ * 2026-12-12 — the winning stage follows crop_stage_master.canonical_stage_id when its row is an operation or
+ *   an alternative name (same rule as public.resolve_crop_phenology); only with stage_operation_policy.enabled.
+```
+
+## Comments moved on 2026-12-29 to keep the function under the deploy size limit; no code changed
+
+### Line 415, above: `let morphologyUnavailable: string | null = policyPresent ? null : 'policy_missing';`
+
+```text
+  // ── Candidate: morphological field evidence (photos of THIS crop on THIS land) ──
+  // Provenance and cycle rules live in SQL (stc_morphology_evidence) — one definition for
+  // the nightly writer, the SQL resolver preview and this runtime reader.
+```
+
+### Line 240, above: `const { data: gddRows, error: gddErr } = await supabase`
+
+```text
+    // v12 (wiring fix): land_gdd_daily columns are cumulative_gdd / obs_date (verified live
+    // 2026-08-30). v7–v11 selected gdd_accumulated / gdd_date, which do not exist — PostgREST
+    // errored and the silent catch disabled this tier on every turn. The resolver row
+    // exposes the land's GDD as current_gdd, not gdd_accumulated.
+```
+
+### Line 93, above: `const FALLBACK_AUTHORITY_RANK = Object.freeze([`
+
+```text
+/**
+ * Mirror of the migration default (20260830_stage_evidence_authority_p1.sql §0). Used ONLY
+ * when the policy row is absent, and then logged as [STAGE_EVIDENCE_POLICY_MISSING]; the
+ * photo tier is unavailable in that state regardless (the SQL helper returns nothing).
+ */
+```

@@ -29,3 +29,21 @@ Archived 2026-12-26; no code changed.
  * 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/runtime__contradiction-engine.md; no code changed.
  * ═══════════════════════════════════════════════════════════════════════════
 ```
+
+## Moved 2026-12-28 — older in-code dated notes
+
+In-code note that stood above `const { data, error } = await supabase`:
+
+```text
+    // intent_assertion_pattern schema (as of 2026-07-04):
+```
+
+## Comments moved on 2026-12-29 to keep the function under the deploy size limit; no code changed
+
+### Line 108, above: `.select('intent_code, assertion_strength, notes, obs_code_regex, stage_compatibility, crop_compatibility, das_`
+
+```text
+      // 2026-09-07 — stage_compatibility / crop_compatibility / das_min / das_max were READ below but never
+      // SELECTED, so STAGE_MISMATCH and CROP_MISMATCH could never fire (live: "when to harvest" at DAS 60 was
+      // answered as if the crop were mature instead of being told it is 40+ days early).
+```

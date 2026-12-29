@@ -466,10 +466,7 @@ export async function generateNarratedResponse(
   // GATE 3: Build narration prompt and call LLM
   
   try {
-    // 2026-09-27 — AI model SSOT: provider and model come from registry task brain.explain (whose
-    // route description names this file), not getBestAvailableProvider() / AI_MODELS. Request knobs as
-    // buildAIRequest sent them: AI_CONFIG.MAX_TOKENS, temperature 0.3 where allowed, reasoning "none"
-    // where the model accepts it, JSON mode only on gemini/lovable, 15 s limit.
+    // Note: docs/changelog.
     const db = aiRegistryClient();
     if (!db) {
       console.warn('⚠️ NarrationLayer: No Supabase credentials for the AI model registry, using fallback');

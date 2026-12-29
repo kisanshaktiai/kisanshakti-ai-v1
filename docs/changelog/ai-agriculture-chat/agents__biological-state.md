@@ -74,3 +74,34 @@ Archived 2026-12-26; no code changed.
  * 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/agents__biological-state.md; no code changed.
  * ═══════════════════════════════════════════════════════════════════════════
 ```
+
+## Moved 2026-12-28
+
+Change-log entries and dated fix notes moved out of the source file, word for word, to keep the function under the deploy size limit.
+
+In-code note that stood above `const evidenceSources: ReadonlyArray<string> = Object.freeze(`:
+
+```text
+  // FIX C1 (2026-07-28): removed setActiveCultivationMethod call —
+```
+
+## Comments moved on 2026-12-29 to keep the function under the deploy size limit; no code changed
+
+### Line 170, above: `gdd_accumulated:`
+
+```text
+    // v8 wiring fix: the resolver row exposes GDD as `current_gdd`; `gdd_accumulated` only
+    // exists on reconciler-shaped rows. Accept both so the locked state stops reporting null
+    // GDD for every land that has one (orchestrator reads state.gdd_accumulated for GDD).
+```
+
+### Line 43, above: `readonly authority: string;`
+
+```text
+  // v8 (2026-08-30) — evidence contract. `authority` ranks the SOURCE CLASS behind the
+  // stage (morphology > farmer_observation > sensor > thermal_model > calendar);
+  // `confidence` above stays the source's OWN value. `confirmation` is the field-truth
+  // status: only validated photos / farmer events can make a stage OBSERVED, and only the
+  // ledger's photo contract can make it CONFIRMED. Consumers narrating the stage MUST
+  // hedge anything that is not CONFIRMED.
+```

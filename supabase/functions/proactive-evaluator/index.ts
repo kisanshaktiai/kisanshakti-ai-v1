@@ -31,6 +31,8 @@ import { resolveCropCanonical } from '../_shared/crop-resolver.ts';
 import { authorizeEvaluator } from './internal-auth.ts';
 import { cropCycleGate, type CropCycleHoldReason } from './crop-cycle.ts';
 import { recordWaterVerdicts } from './water-verdict-store.ts';
+import { loadStageDepthRules, stageDepth, type DepthRange } from '../_shared/irrigation-depth.ts';
+import type { IrrigationSetup } from '../_shared/irrigation-system-output.ts';
 
 // =====================================================
 // v134 — HARVEST WINDOW (2026-11-20). First live day: the same run that raised
@@ -316,6 +318,9 @@ interface LandContext {
   days_to_harvest: number | null;
   /** v130: satellite verdict on the soil-water bucket, with its numbers. */
   satellite_water: SatelliteWaterEvidence;
+  /** 2026-12-29: the university's depth for the crop's stage on this field, and the farmer's own equipment. */
+  stage_depth_mm: DepthRange | null;
+  irrigation_setup: IrrigationSetup | null;
 }
 
 /** v127: every field is a number|null so rules can use gte/lte/eq/lt_field on it. */
@@ -511,7 +516,7 @@ async function processOneTenant(
     .from('lands')
     // v133 C1: the land row's crop/sowing/harvest columns are the finished crop's history and are not read;
     // lifecycle_status is read for the crop-cycle gate.
-    .select('id, farmer_id, tenant_id, name, lifecycle_status, center_lat, center_lon, area_acres, soil_type, irrigation_type, water_source')
+    .select('id, farmer_id, tenant_id, name, lifecycle_status, center_lat, center_lon, area_acres, soil_type, irrigation_type, water_source, stage_uuid')
     .eq('is_active', true)
     .eq('tenant_id', tenantId);
 
@@ -538,6 +543,9 @@ async function processOneTenant(
     stageFallbackRes,
     ndviIntelRes,
     surfaceWaterRes,
+    seasonRes,
+    setupRes,
+    depthRules,
   ] = await Promise.all([
     supabase.from('crop_schedules')
       .select('land_id, sowing_date, crop_name, status, is_active, cultivation_method, expected_harvest_date')
@@ -560,7 +568,7 @@ async function processOneTenant(
       .limit(1000),
     // v125: crop_stage_master is the stage SSOT (full phenology per crop + lane).
     supabase.from('crop_stage_master')
-      .select('crop_code, stage_code, growth_stage, das_min, das_max, cultivation_method')
+      .select('id, crop_code, stage_code, growth_stage, das_min, das_max, cultivation_method')
       .not('das_min', 'is', null)
       .not('das_max', 'is', null),
     // fallback only — used when crop_stage_master has no rows for the crop.
@@ -583,6 +591,14 @@ async function processOneTenant(
       .eq('status', 'observed')
       .order('acquisition_date', { ascending: false })
       .limit(2000),
+    // 2026-12-29: what the depth of one irrigation depends on — the same season row the daily water
+    // engine reads, the farmer's equipment, and the depths the universities print.
+    supabase.from('land_crop_season')
+      .select('land_id, crop_cycle, cultivation_method, sowing_date')
+      .in('land_id', landIds).eq('status', 'open').is('merged_into_season_id', null)
+      .order('sowing_date', { ascending: false }),
+    supabase.from('land_irrigation_setup').select('*').in('land_id', landIds),
+    loadStageDepthRules(supabase),
   ]);
 
   const scheduleMap = buildScheduleMap(cropSchedulesRes.data);
@@ -601,6 +617,11 @@ async function processOneTenant(
       valid_fraction: r.valid_fraction == null ? null : Number(r.valid_fraction),
     });
   }
+
+  const seasonByLand = new Map<string, { crop_cycle: string | null; cultivation_method: string | null }>();
+  for (const r of (seasonRes.data || [])) if (!seasonByLand.has(r.land_id)) seasonByLand.set(r.land_id, r); // newest first
+  const setupByLand = new Map<string, IrrigationSetup>((setupRes.data || []).map((r: any) => [r.land_id, r]));
+  const stageNameById = new Map<string, string>((stageMasterRes.data || []).map((r: any) => [r.id, r.growth_stage]));
 
   const stageMap = buildStageMap(stageMasterRes.data);
   const stageFallbackMap = buildStageFallbackMap(stageFallbackRes.data);
@@ -761,6 +782,13 @@ async function processOneTenant(
       ndvi_previous_date: ndviArr[1]?.acquisition_date ?? null,
       days_to_harvest: daysBetween(schedule.expected_harvest_date ?? null, todayStr),
       satellite_water: satelliteWater,
+      stage_depth_mm: stageDepth(depthRules, {
+        cropCode, regionCode: regionMap.get(land.id) ?? null, growthStage: stageNameById.get(land.stage_uuid) ?? null,
+        cropCycle: seasonByLand.get(land.id)?.crop_cycle ?? null,
+        cultivationMethod: seasonByLand.get(land.id)?.cultivation_method ?? cultivationMethod,
+        irrigationType: land.irrigation_type ?? null,
+      }),
+      irrigation_setup: setupByLand.get(land.id) ?? null,
     });
   }
 

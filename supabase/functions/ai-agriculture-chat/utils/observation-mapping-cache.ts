@@ -68,10 +68,7 @@ const ASSERTION_PRIORITY: Record<string, number> = {
 let cache: Cache | null = null;
 const TTL_MS = 10 * 60 * 1000;
 
-// ── CULTIVATION LANE HIERARCHY (DB-SSOT) ─────────────────────────────────────
-// `cultivation_method_master.parent_method_code` is the ONLY authority on lane
-// ancestry (sri → transplanted, direct_seeded_dry → direct_seeded, …). Nothing
-// about lanes is hardcoded here.
+// Note: docs/changelog.
 const laneParent = new Map<string, string | null>();
 const laneWildcards = new Set<string>();
 let laneLoadedAt = 0;
@@ -113,19 +110,7 @@ function resolveLaneChain(cultivationMethod?: string | null): Set<string> {
   return out;
 }
 
-/**
- * FIX 5 (2026-08-29) — shared cultivation-method eligibility test.
- * Semantics mirror decision/context-rule-selector.ts `cultivationMatches`
- * (FIX 6 fail-closed convention) and reuse the DB-SSOT lane hierarchy loaded
- * from cultivation_method_master, so sri → transplanted and
- * direct_seeded_dry → direct_seeded resolve without anything hardcoded.
- *
- *   empty / null list          → PASS (rule is universal)
- *   list has universal token   → PASS
- *   list has a DB wildcard     → PASS
- *   method unresolved          → BLOCK (fail-closed; the rule names methods)
- *   otherwise                  → PASS iff laneChain(method) intersects list
- */
+// Note: docs/changelog.
 const CULTIVATION_UNIVERSAL = ['universal', 'all', 'any', '*'];
 
 export function cultivationLaneMatches(
@@ -150,9 +135,7 @@ export async function loadObservationMapping(supabase: any): Promise<void> {
   await loadCultivationLanes(supabase);
   if (cache && now - cache.loadedAt < TTL_MS) return;
 
-  // Paginate IOM to bypass the PostgREST 1000-row cap — 13k+ rows expected.
-  // Pages are fetched CONCURRENTLY (bounded) after an exact count; ordering is
-  // preserved by writing each page into its slot. Same rows, same order.
+  // Note: docs/changelog.
   const iom: IOMRow[] = [];
   const PAGE = 1000;
   const COLS = 'intent_code, crop_code, growth_stage, das_min, das_max, observation_code, assertion_strength, confidence_rank, cultivation_method';
@@ -372,17 +355,9 @@ export function __resetObservationMappingCache(): void {
   cache = null;
 }
 
-/**
- * P0-B.1 — DB-SSOT crop scope for intents.
- * Returns the set of intent codes that have at least one active
- * `intent_observation_mapping` row applicable to `cropCode`. Rows with a NULL
- * crop_code are crop-agnostic and therefore eligible for every crop.
- * Returns null when the cache is cold (caller must not filter in that case).
- */
+// Note: docs/changelog.
 export function getIntentCodesForCrop(cropCode?: string | null): Set<string> | null {
-  // 2026-12-14 — the crop scope is observation_intent_master.applicable_crops (null or empty = every crop).
-  // intent_observation_mapping only says which cards an intent shows; read as the crop authority it hid weeds
-  // from 9 of 12 crops and let cotton-only intents through for wheat (audit 13 Dec, B1).
+  // Note: docs/changelog.
   const codes = listActiveIntentCodes();
   if (codes.length === 0) return null;   // observation-index cold → caller fails open
   const crop = String(cropCode || '').trim().toLowerCase();
@@ -398,12 +373,7 @@ export function getIntentCodesForCrop(cropCode?: string | null): Set<string> | n
   return out.size > 0 ? out : null;
 }
 
-/**
- * 2026-12-07 — true when `intent_observation_mapping` holds at least one active row written for
- * this crop itself (not a crop-agnostic row). Returns null when the cache is cold.
- * A crop with no rows of its own is a crop the table has not been filled for yet; the crop-agnostic
- * rows alone must not be read as "these are the only question types that apply to this crop".
- */
+// Note: docs/changelog.
 export function hasCropSpecificIntentRows(cropCode?: string | null): boolean | null {
   if (!cache) return null;
   const crop = String(cropCode || '').trim().toLowerCase();
@@ -416,20 +386,14 @@ export function hasCropSpecificIntentRows(cropCode?: string | null): boolean | n
   return false;
 }
 
-/**
- * Intents eligible for a given cultivation lane.
- * Reads observation_intent_master.cultivation_method_applicable via the
- * observation-index cache. '{any}' (is_wildcard) is always eligible.
- * Returns null if the intent cache is cold, so callers can fail open.
- */
+// Note: docs/changelog.
 export function getIntentCodesForLane(cultivationMethod?: string | null): Set<string> | null {
   const laneChain = resolveLaneChain(cultivationMethod);
   if (laneChain.size === 0) return null;
 
   const out = new Set<string>();
   let sawIntentRow = false;
-  // 2026-12-14 — every active intent, not only intents that have card-mapping rows (an intent with no rows,
-  // such as fruit drop, was dropped whenever the land's lane was known; audit 13 Dec, B1).
+  // Note: docs/changelog.
   for (const intent of listActiveIntentCodes()) {
     const row = getObservationIntent(intent);
     if (!row) continue;

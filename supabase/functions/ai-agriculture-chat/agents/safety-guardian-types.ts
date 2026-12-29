@@ -180,11 +180,7 @@ export interface BannedSubstanceEntry {
   global_status?: string;
 }
 
-// Constants
-// 2026-12-25 — the fixed list BANNED_SUBSTANCES_INDIA was removed: nothing read it; the banned check reads the
-// chemical_regulatory_status table (utils/db-ssot/phase1-caches.ts).
-// 2026-12-25 — the fixed product waiting-period table (PHI_DATABASE) was removed: the waiting period comes only from
-// the fired rule (decision_rules.phi_days), which is label data for that crop.
+// Note: docs/changelog.
 
 export const EMERGENCY_KEYWORDS = {
   poisoning: ['विष', 'poison', 'बेहोश', 'unconscious', 'उलटी', 'vomiting', 'मृत्यू', 'चक्कर', 'dizziness'],

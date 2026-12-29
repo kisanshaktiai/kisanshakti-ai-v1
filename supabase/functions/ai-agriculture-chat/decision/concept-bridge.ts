@@ -4,7 +4,7 @@
  * ═══════════════════════════════════════════════════════════════════════════
  *
  * CHANGE LOG (newest first):
- * 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/decision__concept-bridge.md
+ * 2026-12-28 19:15 UTC — Archive: docs/changelog/ai-agriculture-chat/decision__concept-bridge.md
  */
 
 import { filterByBiologicalScope, type CropContext } from '../runtime/graph-contracts.ts';
@@ -24,7 +24,6 @@ export async function bridgeToCropVocab(
   const raw = String(code ?? '').trim();
   if (!raw) return { raw_code: raw, canonical_code: raw, source: 'identity' };
 
-  // Phase 3b cutover (2026-07-22): shared observation-index is authoritative
   try {
     const { observationIndexReady, resolveAliasCanonical } =
       await import('../utils/db-ssot/observation-index.ts');

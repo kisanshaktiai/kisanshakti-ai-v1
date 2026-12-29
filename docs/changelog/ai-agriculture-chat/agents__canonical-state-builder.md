@@ -18,3 +18,22 @@ Entries moved from the source header on 2026-12-26; no code changed.
  *   `GRAPH_CONTRACT_VIOLATION` and rewrites (fail-loud, no silent drift).
  * ═══════════════════════════════════════════════════════════════════════════
 ```
+
+## Moved 2026-12-28 — older in-code dated notes
+
+In-code note that stood above `region_code?: string | null;`:
+
+```text
+  // FIX 4 (2026-08-29): land region ('IN-MH') for decision_rules.region_code gating; null = unresolved.
+```
+
+## Comments moved on 2026-12-29 to keep the function under the deploy size limit; no code changed
+
+### Line 577, above: `export interface BuildCanonicalStateInput {`
+
+```text
+// ==================== MAIN STATE BUILDER ====================
+
+// Extended input interface that supports both flat properties AND nested objects
+// This ensures the function works with the orchestrator's actual call pattern
+```

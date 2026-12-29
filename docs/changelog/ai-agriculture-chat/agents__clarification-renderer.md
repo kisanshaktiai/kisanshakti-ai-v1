@@ -16,3 +16,16 @@ Archived 2026-12-26; no code changed.
 // 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/agents__clarification-renderer.md; no code changed.
 
 ```
+
+## Comments moved on 2026-12-29 to keep the function under the deploy size limit; no code changed
+
+### Line 69, above: `const BASE_TEMPLATES: Record<ClarificationScope, Record<string, {`
+
+```text
+// TEMPLATE-BASED RENDERER (Preferred - No LLM needed)
+
+// Pre-defined safe templates for each clarification scope.
+// DYNAMIC CLARIFICATION TEMPLATES v3.0
+
+// Base templates - used when no context-specific template exists
+```

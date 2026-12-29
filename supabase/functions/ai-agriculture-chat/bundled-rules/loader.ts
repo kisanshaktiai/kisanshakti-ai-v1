@@ -6,27 +6,7 @@
  * STATUS:    ACTIVE
  *
  * CHANGE LOG (newest first):
- * 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/bundled-rules__loader.md; no code changed.
- *   2026-12-22 — evaluateConditionsJson: (1) TREATMENT LINK. A rule whose hypothesis_rule_mapping row for the
- *       farmer-confirmed winning cause is marked link_role = 'treatment' (input.cause_treatment_link, set by
- *       convertBundledToRule) passes its own observation list: the cause, confirmed by the farmer's signs, is the
- *       evidence. Every other condition of the rule is still evaluated. Unmarked links are unchanged (the
- *       2026-12-15 rule holds for them). Live 2026-12-22 trace_mxz0geof_u3aj7q: nitrogen deficiency confirmed,
- *       6 linked rules, 0 matched, because the top-dress rule's own list holds a planning token no farmer confirms.
- *       (2) STAGE KEY. A stage written in conditions_json also matches the field's stage when crop_stage_master /
- *       crop_stage_graph say the two names are the same stage of this crop (alias or concurrent), the same test
- *       the evaluator's stage gate uses; before, only the literal spelling matched.
- *   2026-12-15 — evaluateConditionsJson: ONE sign-matching rule. A farmer's sign matches a rule's sign only when
- *       the two codes are the same (case, space and dash folded) or are joined by an observation_aliases row.
- *       Removed: substring matching and the "shared word longer than 3 letters" match. Every crop-prefixed code
- *       shares its crop word (brinjal_obs_sudden_wilt "matched" brinjal_obs_waterlog_damage), so one confirmed
- *       sign matched ~70 rules of the crop; live 14 Dec trace_mxndzi1b_tdq9ls served "drain the standing water"
- *       for a wilt on a dry field. The alias map is now keyed in the same folded form as the input (its rows are
- *       lower case, the input was upper case, so the alias step never fired). The 2026-12-11 bypass is removed:
- *       a rule linked to the farmer-confirmed hypothesis still has to share one of the farmer's signs.
- *   2026-12-11 09:30 UTC — evaluateConditionsJson: a rule mapped to the farmer-confirmed hypothesis no longer
- *       re-checks its own `observations` list (input.hypothesis_confirmed, set by convertBundledToRule); a stage
- *       spelled like the legacy default is gated when the caller marks it authoritative (input.stage_known).
+ * 2026-12-28 19:05 UTC — Archive: docs/changelog/ai-agriculture-chat/bundled-rules__loader.md
  * ═══════════════════════════════════════════════════════════════════════════
  */
 
@@ -246,9 +226,7 @@ async function loadRulesFromDatabase(): Promise<BundledRule[]> {
 
         // PHASE C, gate #2 — preserve rule_intent so filterRulesByIntent can read it
         rule_intent: row.rule_intent ?? null,
-        // 2026-09-04 — CONTEXT EVIDENCE: decision_rules.trigger_class tells the
-        // evaluator whether a rule is evidenced by crop/stage/DAS context
-        // (CONTEXT_SCHEDULE / CONTEXT_BLOCK) rather than by observations.
+        // Note: docs/changelog.
         trigger_class: row.trigger_class ?? null,
 
         is_active: row.is_active
@@ -575,8 +553,7 @@ function evaluateBooleanGate(key: string, condValue: any, input: DecisionInput, 
   if (expected) {
     const obsMatch = expandedObs.has(keySymbol) || // 2026-12-15 — same code only
       inputQuery.includes(keySymbol);
-    // PHASE 2 FIX: Return FAILED (not SKIPPED_NO_DATA) for unmatched observation flags
-    // This prevents rules with unrecognized condition keys from silently passing
+    // Note: docs/changelog.
     return { key, status: obsMatch ? ConditionStatus.PASSED : ConditionStatus.FAILED, required: true, ruleValue: condValue };
   }
   return { key, status: ConditionStatus.PASSED, required: false, ruleValue: condValue };
@@ -697,10 +674,7 @@ export function evaluateConditionsJson(
     if (key === 'observations' || key === 'symptom' || key === 'primary_symptom' || key === 'required_symptoms') {
       const isRequiredSymptoms = key === 'required_symptoms';
       const obsList = Array.isArray(condValue) ? condValue : [condValue];
-      // 2026-12-15 — no bypass for a rule mapped to the farmer-confirmed hypothesis: it must share
-      // one of the farmer's signs like every other rule (see CHANGE LOG).
-      // 2026-12-22 — except a rule whose link to that cause is marked link_role = 'treatment': the confirmed
-      // cause is its evidence, so its own observation list is not re-checked.
+      // Note: docs/changelog.
       if (obsList.length > 0 && (input as any).cause_treatment_link === true) {
         ledger.push({ key, status: ConditionStatus.PASSED, required: isRequiredSymptoms ? false : true, inputValue: ['cause_treatment_link'], ruleValue: obsList });
         continue;
@@ -722,8 +696,7 @@ export function evaluateConditionsJson(
             expandedObs.has(String(obs).toUpperCase().replace(/[\s-]/g, '_')));
           ledger.push({
             key, status: obsMatch ? ConditionStatus.PASSED : ConditionStatus.FAILED,
-            // FORENSIC FIX 1A: required_symptoms is soft (required: false) since farmers
-            // describe symptoms in lay terms, not clinical confirmation codes
+            // Note: docs/changelog.
             required: isRequiredSymptoms ? false : true,
             inputValue: [...expandedObs].slice(0, 5), ruleValue: obsList
           });
@@ -787,8 +760,7 @@ export function evaluateConditionsJson(
     // ─── Category F: ETL Objects ───
     if (CATEGORY_F_KEYS.has(key)) {
       if (typeof condValue === 'string') {
-        // v7.6 BUG 4 FIX: etl_range as string (e.g., "8-10") is informational metadata
-        // Cannot be evaluated without pest_count — treat as non-blocking context
+        // Note: docs/changelog.
         ledger.push({ key, status: ConditionStatus.SKIPPED_NO_DATA, required: false, ruleValue: condValue });
       } else if (input.pest_count === undefined || input.pest_count === null) {
         ledger.push({ key, status: ConditionStatus.SKIPPED_NO_DATA, required: false, ruleValue: condValue });
@@ -877,8 +849,7 @@ export function evaluateConditionsJson(
       continue;
     }
 
-    // ─── FORENSIC FIX 1C: Handle `requires_diagnosis_confidence` as threshold ───
-    // v7.6: Moved to CATEGORY_G_KEYS but keep explicit handler as safety net
+    // Note: docs/changelog.
     if (key === 'requires_diagnosis_confidence') {
       const confVal = typeof condValue === 'number' ? condValue : parseFloat(String(condValue));
       // This is a soft gate — if we don't have confidence data, skip gracefully
@@ -1028,8 +999,7 @@ export async function loadAllRules(): Promise<ExecutableRule[]> {
         }
 
         if (aliases.length > 0) {
-          // 2026-12-15 — keys and values folded the same way as the input signs (upper case, space/dash → _);
-          // the rows are lower case and the input is upper case, so unfolded keys were never found.
+          // Note: docs/changelog.
           const fold = (s: string) => String(s ?? '').toUpperCase().replace(/[\s-]/g, '_');
           const aliasMap: Record<string, string[]> = {};
           for (const row of aliases) {
@@ -1132,7 +1102,6 @@ export function findRulesForCause(cause: string): ExecutableRule[] {
   return cachedRules?.filter(r => r.cause === cause) || [];
 }
 
-// PHASE C, gate #2 — INTENT GATING ON RULES  (2026-07-17 CORRECTED)
 const INTENT_INCOMPATIBLE: Record<string, ReadonlySet<string>> = {
   emergence_failure: new Set([
     'cyclone_recovery',

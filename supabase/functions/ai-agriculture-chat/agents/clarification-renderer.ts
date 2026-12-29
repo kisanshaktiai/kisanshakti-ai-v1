@@ -66,12 +66,7 @@ export interface SafetyValidationResult {
   violations: string[];
 }
 
-// TEMPLATE-BASED RENDERER (Preferred - No LLM needed)
-
-// Pre-defined safe templates for each clarification scope.
-// DYNAMIC CLARIFICATION TEMPLATES v3.0
-
-// Base templates - used when no context-specific template exists
+// Note: docs/changelog.
 const BASE_TEMPLATES: Record<ClarificationScope, Record<string, {
   question: string;
   options: string[];

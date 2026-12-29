@@ -44,3 +44,16 @@ Entries moved from the source header on 2026-12-26; no code changed.
  *   {min_day}. No template → the gate does not apply (no text is ever written in code).
  * ═══════════════════════════════════════════════════════════════════════════
 ```
+
+## Comments moved on 2026-12-29 to keep the function under the deploy size limit; no code changed
+
+### Line 54, above: `export function intentOutsideGate(`
+
+```text
+/**
+ * Pure decision on already-read data. Exported for tests.
+ * `gate` is the JSON returned by check_germination_gate; `params` are germination_gate_params rows
+ * for the crop.
+ */
+/** Why the turn's intent is outside the gate, or null when the gate may apply to it. Exported for tests. */
+```

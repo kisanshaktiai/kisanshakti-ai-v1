@@ -51,9 +51,7 @@ export async function loadTaxonomies(supabase: any, force = false): Promise<void
 
   _inflight = (async () => {
     try {
-      // P0-A.1: observation_master / observation_aliases come from the shared
-      // single-read source. Taxonomy intentionally uses ALL master rows
-      // (no is_active filter) — unchanged from the previous direct query.
+      // Note: docs/changelog.
       await loadObservationSource(supabase, {});
       const obsRows = observationMasterRows() as any[];
       const aliasRows = observationAliasRows() as any[];

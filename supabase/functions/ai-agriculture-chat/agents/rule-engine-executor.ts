@@ -1,5 +1,5 @@
 // CHANGE LOG (newest first)
-// 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/agents__rule-engine-executor.md
+// 2026-12-28 19:15 UTC — Archive: docs/changelog/ai-agriculture-chat/agents__rule-engine-executor.md
 import type {
   RuleExecutionInput,
   DecisionOutput,
@@ -89,9 +89,7 @@ export class RuleEngineExecutor {
         disease_severity: input.pest_disease_state.severity === 'CRITICAL' ? 80 :
                           input.pest_disease_state.severity === 'HIGH' ? 60 :
                           input.pest_disease_state.severity === 'MODERATE' ? 40 : 20,
-        // 2026-08-30: was `|| 0`, which asserted a measured 0% infestation when
-        // the value was simply unknown. RuleEvaluationContext.infestation_level
-        // is already optional (rule-module-types.ts:236).
+        // Note: docs/changelog.
         infestation_level: input.pest_disease_state.infestation_level_percent ?? undefined,
         soil_type: input.field_conditions?.soil_type,
         soil_ph: input.field_conditions?.soil_ph,
@@ -208,13 +206,7 @@ export class RuleEngineExecutor {
       
       // Calculate economics
       let economicAssessment = null;
-      // 2026-08-30: economic-calculator.ts divides affected_area_percent by 100.
-      // With that field now genuinely optional, computing on `undefined` would
-      // yield NaN for every rupee figure shown to the farmer. Fall through to
-      // the existing `|| this.createDefaultEconomicAssessment(input)` at the
-      // formatting step rather than reporting money derived from a missing
-      // input. calculateEconomicViability's signature is intentionally
-      // unchanged so compareEconomicOptions() is unaffected.
+      // Note: docs/changelog.
       if (
         resolvedDecision.primary_decision &&
         input.pest_disease_state.affected_area_percent !== undefined
@@ -352,13 +344,6 @@ export class RuleEngineExecutor {
         disease_code: input.pest_disease_state.disease_code
       });
       
-      // HARD AUTHORITY BOUNDARY (2026-08-28, forensic trace_mtcqvkbf): keyword
-      // similarity is retrieval, never agronomic authority. On the live trace
-      // this lane matched 50 cross-crop rules (incl. sugarcane rotation rules)
-      // for a rice irrigation query AFTER the decision graph returned zero
-      // authoritative edges. Keyword matches are TELEMETRY ONLY - never merged
-      // into decision buckets. Only graph-authorized rules, Lane B context
-      // rules and DB safety gates may decide.
       if (keywordMatches.length > 0) {
         const ids = keywordMatches.slice(0, 10).map((m: any) => String(m?.rule_id ?? m?.id ?? '?'));
         console.warn('[LEGACY_RULE_SUPPRESSION] suppressed_keyword_matches=' + keywordMatches.length +

@@ -277,8 +277,7 @@ export class SafetyGuardian {
     const violations: FoodSafetyViolation[] = [];
     
     const productName = decision.primary_decision?.application_details?.product_name?.toUpperCase().replace(/\s+/g, '_') || '';
-    // 2026-12-06 — the waiting period comes from the fired rule itself (decision_rules.phi_days, carried on
-    // application_details.phi_days). 2026-12-25 — and from nowhere else: the fixed product table is gone.
+    // Note: docs/changelog.
     const rulePhiRaw = (decision.primary_decision?.application_details as any)?.phi_days;
     const rulePhiDays = typeof rulePhiRaw === 'number' && Number.isFinite(rulePhiRaw) && rulePhiRaw > 0 ? rulePhiRaw : null;
     const phiEntry = rulePhiDays != null ? { phi_days: rulePhiDays } : null;
@@ -425,9 +424,7 @@ export class SafetyGuardian {
   // Detect emergency situations
   private detectEmergency(farmerInput: string): EmergencyProtocol {
     const inputLower = farmerInput.toLowerCase();
-    // 2026-12-27 — with the system_config row `emergency_first_aid_gate` present, poisoning is decided before every
-    // other step (decision/emergency-gate.ts). The two lists below match parts of words ("about" contains "poison",
-    // "all" is on the dying-field list) and raised false alarms, so they are used only while that row is missing.
+    // Note: docs/changelog.
     const _gateHeld = readEmergencyGate() !== null;
     
     // Check for poisoning emergency

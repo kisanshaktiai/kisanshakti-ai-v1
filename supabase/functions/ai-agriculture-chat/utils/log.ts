@@ -1,7 +1,4 @@
-// LOG LEVEL GATE — performance only, no behavioural effect.
-// LOG_LEVEL env: error | warn | info | debug | trace  (default: info)
-// Hot-path / per-item diagnostics should use logDebug/logTrace so production
-// runs do not pay the string-building + I/O cost for thousands of lines.
+// Note: docs/changelog.
 
 export type LogLevel = 'error' | 'warn' | 'info' | 'debug' | 'trace';
 

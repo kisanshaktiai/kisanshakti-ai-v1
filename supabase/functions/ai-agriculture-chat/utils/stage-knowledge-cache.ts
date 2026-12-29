@@ -1,6 +1,6 @@
 /**
  * CHANGE LOG
- * 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/utils__stage-knowledge-cache.md
+ * 2026-12-28 19:05 UTC — Archive: docs/changelog/ai-agriculture-chat/utils__stage-knowledge-cache.md
  */
 
 import { AsyncLocalStorage } from 'node:async_hooks';
@@ -64,9 +64,7 @@ function k(crop: string, stage: string) {
   return `${(crop || '').toLowerCase()}|${(stage || '').toLowerCase()}`;
 }
 
-// FIX 2 (2026-08-29) — the ONLY crop_stage_graph edge types that assert two
-// stages are biologically interchangeable for rule `stage_applicable`
-// gating. Everything else in the table is ordering/causation, not identity.
+// Note: docs/changelog.
 const STAGE_EQUIVALENCE_EDGE_TYPES: ReadonlySet<string> = new Set(['CONCURRENT_WITH']);
 
 /** Adjacency key — cultivation_method is part of the identity so that
@@ -75,7 +73,6 @@ function ak(crop: string, method: string, stage: string) {
   return `${(crop || '').toLowerCase()}|${(method || 'any').toLowerCase()}|${(stage || '').toLowerCase()}`;
 }
 
-// FIX C1 (2026-07-28): Deleted `activeCultivationMethod` module-scope state.
 export function setActiveCultivationMethod(method: string | null | undefined): void {
   // Deprecated no-op — retained for API compatibility only.
   const raw = method ? String(method).toLowerCase().trim() : null;
@@ -93,7 +90,6 @@ export function getActiveCultivationMethod(): string | null {
   return currentLane();
 }
 
-// FIX C1-b (2026-07-29) — REQUEST-SCOPED CULTIVATION LANE
 
 interface LaneStore {
   lane: string | null;
@@ -133,10 +129,7 @@ export function currentLane(): string | null {
   return laneALS.getStore()?.lane ?? null;
 }
 
-// 2026-12-12 — OPEN OPERATIONS (request-scoped, same mechanism as the cultivation lane).
-// An operation (sowing, transplanting, harvest ...) is not a biological stage. The database function
-// public.resolve_open_operations_for_land returns the operation windows that are open on the land
-// today; the orchestrator binds their names here and the rule StageGate reads them.
+// Note: docs/changelog.
 const openOpsALS = new AsyncLocalStorage<{ names: readonly string[] }>();
 
 /** Bind the open operation names for the CURRENT async context onward. */
@@ -263,16 +256,7 @@ export async function loadStageKnowledge(supabase: any): Promise<void> {
         const from = idToStage.get(String(e.from_stage_id))?.stage;
         const to   = idToStage.get(String(e.to_stage_id))?.stage;
         if (!crop || !from || !to) continue;
-        // FIX 2 (2026-08-29) — STAGE_GATE: `stageAdjacency` feeds
-        // getStageFamilyFromDB / stagesEquivalentFromDB, which the rule
-        // StageGate treats as *biological equivalence*. Previously EVERY edge
-        // type was folded in, so an ordering edge (STAGE_PRECEDES:
-        // panicle_initiation → booting) made booting ≡ panicle_initiation and
-        // a rule scoped to [tillering, panicle_initiation] fired on a booting
-        // crop (trace_mte7pl6m_krkiyr, RICE_NUTR_N_DEFICIT_001). Only
-        // equivalence-class edges may widen a family now. Ordering/causal
-        // edges (STAGE_PRECEDES, TRIGGERS, ENABLES) are still curated in the
-        // DB for sequencing consumers; they simply no longer relax the gate.
+        // Note: docs/changelog.
         if (!STAGE_EQUIVALENCE_EDGE_TYPES.has(String(e.edge_type || '').toUpperCase())) {
           orderingEdgesSkipped++;
           continue;
@@ -310,9 +294,7 @@ export async function loadStageKnowledge(supabase: any): Promise<void> {
     console.warn('[STAGE_KNOWLEDGE] stage_operation_policy read failed', e);
   }
 
-  // 2026-12-12 — an 'alias' row is another name of the stage it points to
-  // (crop_stage_master.canonical_stage_id). The pointer is the equivalence; no crop_stage_graph edge
-  // is needed. Operation rows are NOT made equivalent to anything: they match through open operations.
+  // Note: docs/changelog.
   if (operationPolicyEnabled) {
     const rowById = new Map<string, StageMasterRow>();
     for (const r of master) if (r?.id) rowById.set(String(r.id), r);
@@ -397,11 +379,7 @@ export function getStageRow(
   return picked;
 }
 
-/**
- * 2026-12-14 — The name this crop's own stage chain gives a stage. An 'alias' row (crop_stage_master.stage_node_type)
- * is another name of the stage its canonical_stage_id points to; any other row is a stage of its own. Null when the
- * crop has no row of that name, or the cache is not loaded — the caller keeps its previous behaviour.
- */
+// Note: docs/changelog.
 export function resolveCropStageName(
   crop: string,
   stage: string,
@@ -433,21 +411,6 @@ export function getStageCategoryFromDB(
 }
 
 // DB-first DAS → stage lookup.
-// FIX 4 (2026-08-08) — DETERMINISTIC STAGE RESOLUTION.
-// Overlapping DAS windows are the norm in crop_stage_master (concurrent
-// windows, multiple cycles, multiple das_reference systems). "First hit"
-// ordering made the same (crop, das) resolve to different stages between
-// requests. Selection is now a total order:
-//   1. lane match      (exact cultivation_method > 'any')
-//   2. cycle match     (explicit crop_cycle > null)
-//   3. reference match (explicit das_reference > null)
-//   4. NOT is_concurrent_window (primary timeline beats overlay windows)
-//   5. stage_node_type === 'biological' (DB enum is
-//      'biological' | 'operational' | 'alias' | 'lifecycle_variant';
-//      GAP C fixed axis 5, which previously tested a value that never occurs)
-//   6. narrowest DAS window (das_max - das_min)
-//   7. lowest das_min
-//   8. stage_code ASC (final, stable tiebreak)
 export function getStageByDAS(
   crop: string,
   das: number,
@@ -536,8 +499,7 @@ export function getStageFamilyFromDB(
   cultivationMethod?: string | null,
 ): string[] | null {
   if (!cache) return null;
-  // FIX C1-b: explicit arg wins; otherwise the REQUEST-SCOPED lane. Rows whose
-  // own method is NULL/'any' always match (134 non-rice edges live there).
+  // Note: docs/changelog.
   const lane = resolveLane(cultivationMethod);
 
   const cropKey = (crop || '').toLowerCase();

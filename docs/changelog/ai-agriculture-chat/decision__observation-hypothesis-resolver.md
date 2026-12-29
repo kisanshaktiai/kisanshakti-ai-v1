@@ -50,3 +50,14 @@ Archived 2026-12-26; no code changed.
  *   hypothesis_rule_mapping.priority) from the graph evaluator to the orchestrator.
  * ───────────────────────────────────────────────────────────────────────────
 ```
+
+## Comments moved on 2026-12-29 to keep the function under the deploy size limit; no code changed
+
+### Line 122, above: `const runGraph = (codes: string[]): Promise<GraphHypothesisResult> =>`
+
+```text
+  // 2026-12-26 (3) — the evaluator throws STAGE_FILTER_KILLED_VALID_DIAGNOSIS when every matched cause was removed
+  // for a reason that is not an agronomic contradiction (for example no linked rule applies at this stage). The
+  // main graph path handles that error; the decision points and the card builder call this resolver and did not,
+  // so the whole turn failed. Here it is returned as "no surviving cause" and logged.
+```

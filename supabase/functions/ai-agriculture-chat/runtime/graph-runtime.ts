@@ -1,44 +1,4 @@
-/**
- * ═══════════════════════════════════════════════════════════════════════════
- * FILE:      supabase/functions/ai-agriculture-chat/runtime/graph-runtime.ts
- * ROLE:      SINGLE mandatory entrypoint to the hypothesis graph.
- * AUTHORITY: RUNTIME SSOT — only `runGraphRuntime` may call
- *            `evaluateCandidateHypotheses`. Any other direct import is a P0.
- * STATUS:    ACTIVE
- * VERSION:   v1.0 (introduced by PR-2)
- * LAST_PR:   PR-6 (header stamping, 2026-07-06)
- * STAMPED:   2026-07-06
- * ═══════════════════════════════════════════════════════════════════════════
- *
- * Architecture invariant (PR-2, 2026-07-06):
- *   DB  = Agriculture Brain (SSOT)
- *   TS  = Deterministic Graph Runtime            ← this file
- *   LLM = Farmer Language Narrator (never reasons)
- *
- * CONTRACT
- *   • `evaluateCandidateHypotheses` is called from EXACTLY ONE place in the
- *     entire codebase: `runGraphRuntime` below. Any other direct import of
- *     `evaluateCandidateHypotheses` is a P0 violation of the graph pipeline
- *     and must be rewritten to call `runGraphRuntime`.
- *
- *   • Every successful run flips `graphExecuted = true` via the optional
- *     `markExecuted` hook the caller supplies. This is what the downstream
- *     clarification-authority uses to enforce "clarification cannot fire
- *     before the hypothesis graph has run".
- *
- *   • Emits ONE canonical trace line per invocation:
- *         [GRAPH_RUNTIME] loader=HypothesisEvaluator trace=… winner=… ms=…
- *     Auditors grep this to reconstruct any turn.
- *
- * NON-GOALS
- *   • No scoring, no SQL, no agronomy. Heavy retrieval stays in
- *     `../decision/hypothesis-evaluator.ts` until the loader-based SSOT
- *     collapse lands (tracked separately).
- * ═══════════════════════════════════════════════════════════════════════════
- * CHANGE LOG
- * 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/runtime__graph-runtime.md; no code changed.
- * ═══════════════════════════════════════════════════════════════════════════
- */
+// Note: docs/changelog.
 
 import {
   evaluateCandidateHypotheses,

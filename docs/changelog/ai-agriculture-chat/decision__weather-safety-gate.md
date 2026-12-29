@@ -19,3 +19,28 @@ Moved out of the source file on 2026-12-23 08:15, word for word, so the deployed
  *     yet preloaded (systemConfigReady()===false). Values in the DB were
  *     seeded identical to the legacy map, so behavior is preserved.
 ```
+
+## Comments moved on 2026-12-29 to keep the function under the deploy size limit; no code changed
+
+### Line 1, above: `import type { AuthoritativeLandState } from './authoritative-state-loader.ts';`
+
+```text
+/**
+ * ═══════════════════════════════════════════════════════════════════════════
+ * WEATHER SAFETY GATE - G5: Block Spray When Weather Unsafe
+ * ═══════════════════════════════════════════════════════════════════════════
+ * 
+ * Implements Gate G5 from 8-gate architecture:
+ * - Block spray recommendations when rain probability > 50%
+ * - Block spray when wind speed > 15 km/h
+ * - Block spray when temperature > 35°C or < 10°C
+ * - NEW: Disease risk assessment for preventive spray recommendations
+ * 
+ * CRITICAL: Prevents farmer from wasting money on washed-away pesticides
+ * 
+ * VERSION: 2.1.0 - Thresholds sourced from system_config (M2 DB-SSOT).
+ *
+ * CHANGE LOG (newest first)
+ * 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/decision__weather-safety-gate.md; no code changed.
+ */
+```

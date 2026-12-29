@@ -162,8 +162,7 @@ export const DISEASE_VOCABULARY: AgriculturalTerm[] = [
     canonical: 'WILT',
     type: 'DISEASE',
     terms: {
-      // CRITICAL FIX: Removed 'सुरळी' as it conflicts with SHOOT_BORER detection
-      // 'सुरळी' alone typically means dead heart in sugarcane, not wilt
+      // Note: docs/changelog.
       mr: ['मर', 'विल्ट', 'झाड मरणे', 'पान कोमेजणे'],
       hi: ['म्लानि', 'विल्ट', 'मुरझाना', 'उकठा'],
       en: ['wilt', 'wilting', 'fusarium wilt', 'verticillium wilt']

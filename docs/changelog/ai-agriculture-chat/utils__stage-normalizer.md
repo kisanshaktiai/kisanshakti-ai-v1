@@ -41,3 +41,23 @@ Archived 2026-12-26; no code changed.
  *
  * ═══════════════════════════════════════════════════════════════════════════
 ```
+
+## Moved 2026-12-28 — older in-code dated notes
+
+In-code note that stood above `const STAGE_DB_MAP: Record<string, string> = {`:
+
+```text
+// NOTE (2026-07-27): the hardcoded SEEDLING/PRE_SOWING/VEGETATIVE/REPRODUCTIVE/
+```
+
+## Comments moved on 2026-12-29 to keep the function under the deploy size limit; no code changed
+
+### Line 80, above: `export function normalizeStageForDB(`
+
+```text
+// MAIN FUNCTIONS
+
+// Normalize a stage name to database-compatible format.
+// With a crop: the crop's own stage chain decides (crop_stage_master); STAGE_DB_MAP only when the crop has no
+// row of that name (or the stage cache is not loaded).
+```

@@ -198,9 +198,7 @@ export class CommunicationGenerator {
         emoji_descriptions: this.getEmojiDescriptions(lang),
         high_contrast_available: true
       },
-      // sections_count is consumed by orchestrator.ts via optional chaining;
-      // cast bypasses excess-property check since it is not part of the
-      // shared FarmerCommunication['metadata'] type (owned by types agent).
+      // Note: docs/changelog.
       metadata: {
         word_count: wordCount,
         reading_time_seconds: Math.ceil(wordCount / 3),
@@ -398,7 +396,7 @@ export class CommunicationGenerator {
     return note;
   }
   
-  // ═══════════════════════════════════════════════════════════════════════════
+  // Note: docs/changelog.
   
   // LAYER 2: HOW TO DO IT (v3.1 - Full Data Population)
   
@@ -939,9 +937,7 @@ export class CommunicationGenerator {
           hi: `आपकी फसल पर पाया गया: ${causeHi}`,
           en: `Detected on your crop: ${causeEn}`
         },
-        // 2026-08-30: only state a coverage figure when one was actually
-        // measured. Math.round(undefined) rendered "NaN% क्षेत्र प्रभावित", and
-        // before that the number was a hardcoded 20 injected by orchestrator.ts.
+        // Note: docs/changelog.
         threshold_info: (cause.severity === 'HIGH' || cause.severity === 'CRITICAL')
           ? (Number.isFinite(cause.affectedAreaPercent) ? {
               mr: `⚠️ गंभीर स्थिती (${Math.round(cause.affectedAreaPercent)}% क्षेत्र प्रभावित) - तात्काळ कृती आवश्यक`,

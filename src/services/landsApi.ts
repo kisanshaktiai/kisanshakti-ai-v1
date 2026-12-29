@@ -233,6 +233,17 @@ class LandsApiService {
     return body;
   }
 
+  /** Correct the area of a crop block that carries no crop now. Never auto-retried, like the save above. */
+  async resizeCropBlock(blockId: string, areaAcres: number): Promise<PlotUseState & { data: CropBlockLand }> {
+    const headers = await this.getHeaders();
+    const response = await fetch(`${LANDS_API_URL}?action=crop-block&land_id=${encodeURIComponent(blockId)}`, {
+      method: 'PUT', headers, body: JSON.stringify({ area_acres: areaAcres }), signal: AbortSignal.timeout(30000),
+    });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(body.code || 'CROP_BLOCK_SAVE_FAILED');
+    return body;
+  }
+
   /** Satellite rows for one owned land, read server-side (browser row rules refuse them). */
   async fetchSatellite(landId: string): Promise<any> {
     const headers = await this.getHeaders();

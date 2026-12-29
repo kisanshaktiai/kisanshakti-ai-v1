@@ -1,81 +1,5 @@
 // CHANGE LOG (newest first)
-// 2026-12-29 UTC (2) — A fertiliser, water or field-work question goes to the question lane unless a schedule rule with a short day
-//   window is due; rules without days no longer answer it. When the AI cannot read the list, the schedule lane still answers.
-// 2026-12-29 UTC — The pest limit of the land's state is used for the count question, a typed number and the card (pest_limit_by_region).
-// 2026-12-28 UTC (3) — THE APP ANSWERS ITSELF. Where no approved rule fits, decision/expert-answer.ts shows stored facts from
-//   the cause table, the stage notes and the library that the AI picked by number, without dose or product. No reply sends the farmer away.
-// 2026-12-28 UTC (2) — QUESTION LANE: a question that reports no problem is answered from approved rules and live tables
-//   (decision/question-lane.ts). The word pattern for field facts is used only after the AI has read the question type.
-// 2026-12-28 UTC — (1) The field's sowing method reaches the rule engine on every path; rules written for one method were
-//   dropped. (2) A chosen rule of any kind is served; `rules_matched` counted only two kinds. (3) PEST COUNT: a clear
-//   cause whose treatment has a limit is followed by one question, and the answer decides (decision/threshold-question.ts).
-// 2026-12-27 UTC — STEP 0 SAFETY FIXES (docs/decision-brain/audit-v2/PLAN.md). (1) Poisoning check before every other step. (2) Land without a running
-//   crop: an honest reply that asks for crop and sowing date. (3) A message typed while cards are open is read by the AI, never
-//   matched to a card by words. (4) A confirmed cause gets only its own rules; when none fits today the farmer is told so.
-//   (5) Reminder cards carry real sign codes. (6) A failed turn gives no farming advice. (7) Rules of the diagnosis category do
-//   not count as advice, so they no longer end in an empty card.
-// 2026-12-27 — (1) One "already asked" list per question: a new typed question starts with nothing asked (the stored list
-//   is emptied by index.ts only after the turn, so cards of an older question were held back). (2) A typed question is
-//   answered on its own signs: when the decision point says ALLOW, or ASK with no card left, the stated signs go to the
-//   confirmed-evidence path a card pick uses (before, every typed question ended in cards and the stated signs were lost).
-//   (3) The turn's confirmed signs are reset per request and set on the card-pick path. (4) One treatment per confirmed
-//   cause: the cause's other treatment rules are not listed again as secondary findings. (5) No cause found: an honest
-//   reply from system_config instead of a general line; no second round of cards after "none of these" when no cause
-//   survives; the typed-turn card builder gets the land id so region and weather gates apply to cards. (6) The no-cause
-//   reply goes out as a brain question with the photo card only. (7) When the understanding step has only "may mean"
-//   signs, the farmer is asked exactly those.
-// 2026-12-27 UTC (3) — (a) the card path passes the land id to every graph call (region / weather checks ran only on the
-//   typed path). (b) The brain's sign questions are tick-all questions (selectionType MULTIPLE_CHOICE, protocol tag
-//   CARD_PROTOCOL_SELECT_ALL): several ticked cards are all counted, cards left unticked are "not seen".
-// 2026-12-26 (3) — Type contract only: the request options now declare `progressChannel`, the working-steps
-//   channel id the app sends (utils/working-steps.ts), so the sender construction type-checks. No behaviour change.
-// 2026-12-26 (2) — The follow-up question first says which signs were understood (clarification_ack_intro_<lang>); a "none of
-//   these" card turns the offered signs into absent signs and the turn is judged on the signs already given; when nothing more
-//   can be asked the farmer still gets the answer of the most likely cause, marked likely by the advisor card.
-// 2026-12-26 — Decision Brain, owner's nine-step design. SIGN UNDERSTANDING: the language model reads the farmer's own
-//   message and picks, by meaning, the crop's signs the farmer states, may mean or denies (agents/stated-sign-grounder.ts);
-//   word-list keys become suggestions once that step ran. DECISION POINT: decision/decision-policy.ts decides ALLOW or ASK
-//   from system_config `decision_policy` on both the typed turn and the card-pick turn; ASK returns cards that separate
-//   the remaining causes (unsure signs first) and keeps the stated signs with the conversation. DENIED SIGNS are kept
-//   with the session and passed to the cause graph.
-// 2026-12-26 — Evidence of the turn. (1) Typed question: the signs the farmer's message states are grounded on the
-//   crop's own sign nodes (agents/stated-sign-grounder.ts) and enter the turn's evidence as EXTRACTED /
-//   STATED_SIGN_GROUNDER before cards are considered. (2) Card pick: the signs already confirmed in this conversation
-//   (session ledger) are part of the pick's evidence, so the cause graph sees stated + picked signs together.
-//   (3) Card pick: the clarification round limit and the card builder read the question type saved with the session
-//   (session_ssot.intent_code); `last_intent` was never written, so the limit was always 1. (4) The hardcoded sign
-//   table used when the alias read failed is removed.
-// 2026-12-22 — Card-selection path, confirmed cause: (1) the winning cause's rules whose hypothesis_rule_mapping row is
-//   marked link_role = 'treatment' go to the rule evaluator (winning_hypothesis_treatment_rule_ids); such a rule is not
-//   re-checked against its own observation list. (2) When the cause is confirmed and no rule applies, the farmer gets
-//   the system_config confirmed_cause_no_advice_<lang> sentence naming the cause (decision/confirmed-cause-reply.ts)
-//   instead of being asked again what he sees. No sentence in the database → previous behaviour.
-//   Live 2026-12-22 trace_mxz0geof_u3aj7q (wheat, nitrogen deficiency confirmed, 0 of 6 linked rules matched).
-// 2026-12-21 — Emergence gate (decision/emergence-gate.ts): a plant-symptom question on a field sown fewer days ago
-//   than the crop's earliest published Indian emergence day (germination_gate_params.question_prompt_min_day), with
-//   emergence not recorded, gets the system_config emergence_pending_<lang> explanation instead of observation cards.
-//   Off unless system_config.emergence_gate.enabled is true. Live case: wheat sown 3 days earlier, trace_mxvwxapk_5hz3nt.
-// 2026-12-16 — Card-selection path passes only the land id to resolveHypothesesFromObservations, so the graph checks the
-//   land's own weather / soil for causes that have structured WEATHER / SOIL rows (decision brain item 3).
-// 2026-12-12 — Land context carries open_operations (public.resolve_open_operations_for_land) and binds them
-//   for the request; read only when system_config.stage_operation_policy.enabled is true.
-// 2026-12-11 — Land context carries the variety id (lands.current_crop_variety_id, crop_schedules.variety_id)
-//   and, before the frozen context is built, the weather reading already being loaded for the turn; the
-//   hypothesis evaluator's variety-resistance lookup and the frozen context / decision log now receive them.
-// 2026-12-11 09:30 UTC — Card-selection path: the winning hypothesis is marked farmer-confirmed (unique top
-//   candidate, no required sign missing) and its mapped rules are evaluated without re-checking their own
-//   observation list; the answer carries the winning hypothesis's confidence; a no-rule result keeps the
-//   farmer's confirmed signs so they are not asked again; the two graph-gap question texts come from
-//   system_config.clarification_intro_<lang> instead of text written in this file. Live trace_mxhu1hdk_ypx8vz.
-// 2026-12-04 13:40 UTC — Canonical state receives the weather loaded for the turn (temperature, humidity,
-//   rain probability, reading time); before, it read fusedIntelligence.weather_data, which is never set.
-// 2026-12-04 12:30 UTC — fetchWeatherDataUncached reads the land's weather cell through loadLandCellWeather
-//   (weather_observations / weather_forecasts / land_weather_state by lands.cell_key); the 2-decimal key and
-//   nearest-record search on the expiring weather_current cache are removed; unknown rain is null, not 0.
-// 2026-12-03 17:40 UTC — Land context carries the resolver's crop code as current_crop when the stored crop
-//   name is a display label that is not the code (intent scope / vocabulary / rules / crop names all key on
-//   the code); knowledge-plane exit returns the full data audit instead of the land block only.
-// Change-log entries before 2026-12-01 for this file are kept in docs/changelog/ai-agriculture-chat/agents__orchestrator.md (moved 2026-12-12 to keep the function under the deploy size limit; no code changed).
+// 2026-12-29 04:00 UTC — Archive: docs/changelog/ai-agriculture-chat/agents__orchestrator.md
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { getLanguageName } from '../utils/language-utils.ts';
@@ -127,11 +51,6 @@ import {
 } from '../utils/db-ssot/observation-index.ts';
 import { preloadSystemConfig as _preloadSystemConfig, getConfigRaw } from '../utils/db-ssot/system-config-cache.ts';
 
-// 2026-08-27 — DB INTENT AUTHORITY. The in-code diagnostic intent list is REMOVED.
-// observation_intent_master.routing_target='SYMBOLIC_BRAIN' (phase1 cache) is the
-// only authority. Cold cache ⇒ FAIL-CLOSED (treated as diagnostic ⇒ observation
-// authority required); a DB DIRECT/0-round intent contract still bypasses via
-// intentMetaFromDB in the DIRECT_MODE gate below.
 export function requiresAgronomicReasoningIntent(intent: unknown): boolean {
   if (!_phase1CacheReady()) {
     console.warn('[INTENT_AUTHORITY] phase1 cache cold — requiresAgronomicReasoningIntent fail-closed (true)');
@@ -194,13 +113,6 @@ import {
   type LLMResponseInput 
 } from './llm-response-generator.ts';
 
-// SYMBOLIC ROUTING CONTRACT (Fix 2 + Fix 7 + Fix 8)
-// P6 (2026-07-24): DIRECT-mode intents are DB-authoritative via
-// 2026-08-27 — DB INTENT AUTHORITY. In-code advisory/DIRECT intent list REMOVED.
-// observation_intent_master.clarification_mode='DIRECT' (phase1 cache) only.
-// Live DB check 2026-08-27: 28/30 former list entries are DIRECT in DB; the
-// remaining 2 (WEATHER_ADVISORY, CROP_HEALTH_DASHBOARD) are clarification_mode=NONE,
-// max_clarification_rounds=0 and are governed by their DB contract.
 export function isAdvisoryRoute(intentCode: string | null | undefined): boolean {
   if (!intentCode) return false;
   return _isAdvisoryDirectIntentDb(intentCode);
@@ -221,8 +133,7 @@ export function filterToCanonicalObservations(obs: any): string[] {
     if (isCanonicalObservationCode(o)) filtered.push(o);
     else if (o != null) {
       const s = String(o);
-      // FIX 1: raw farmer text (any script) is pre-canonical noise — never
-      // treat as a contract violation. Silently forward to canonical resolver.
+      // Note: docs/changelog.
       if (VERNACULAR_RE.test(s) || /\s/.test(s)) vernacular.push(s.substring(0, 40));
       else suspicious.push(s.substring(0, 60));
     }
@@ -242,9 +153,7 @@ import { classifyQuestion, type QuestionClassification } from './question-classi
 
 // Import types
 import type { NLUAgentOutput } from './types.ts';
-// Local permissive alias: orchestrator populates NLU output with many
-// pipeline-specific fields beyond the strict NLUAgentOutput shape (DB/JSONB
-// derived at runtime). Kept structurally compatible via index signature.
+// Note: docs/changelog.
 type NLUOutput = Partial<NLUAgentOutput> & { [key: string]: any };
 import type { ContextManagerOutput } from './context-manager-types.ts';
 // Local permissive alias: orchestrator's in-flight context object carries many
@@ -408,10 +317,7 @@ import {
   type RuleMatchInfo
 } from '../decision/explanation-chain-builder.ts';
 
-// [STEP 7 REMOVED] gdd-phenology-engine — superseded by runtime/phenology-reconciler + crop_stage_master
-
-// PHASE C: Morphology reconciler — reconciles observed NDVI / height / leaf
-// count against expected bands from variety_phenology_profile.
+// Note: docs/changelog.
 import {
   reconcileMorphology,
   type MorphologyEvidence
@@ -439,19 +345,13 @@ import {
   type NLPValidationResult 
 } from './nlp-agriculture-validator.ts';
 
-// [STEP 7 REMOVED] phi-enforcement-guardian — PHI now enforced by SafetyGuardian (Gate 3: FoodSafetyCheck)
-
-// [STEP 7 REMOVED] pollinator-protection-rules — pollinator safety now enforced by SafetyGuardian (Gate 4: EnvironmentalCheck POLLINATOR_RISK)
-
-// PHASE-14: Crop Stage Advisor for stage-aware fallback responses
+// Note: docs/changelog.
 import {
   getStageSpecificAdvice,
   type StageAdvice
 } from './crop-stage-advisor.ts';
 
-// [STEP 7 REMOVED] photoperiod-calculator — photoperiod sensitivity moved to crop_stage_master DB flags
-
-// PHASE 1 — Immutable Biological State (single writer = resolve_crop_phenology)
+// Note: docs/changelog.
 import {
   buildBiologicalState,
   blockStageWriteIfLocked,
@@ -565,9 +465,7 @@ import {
   validateUnderstandingOutput
 } from '../llm-understanding-layer.ts';
 
-// PHOTO EVIDENCE (2026-09-23): the perception engine runs in the diagnose_photo
-// route (photo/photo-routes.ts); a chat turn only loads its validated,
-// DB-vocabulary evidence. The vision model perceives; this brain decides.
+// Note: docs/changelog.
 import { loadPhotoEvidenceForTurn } from '../photo/perception-engine.ts';
 import type { BrainPhotoEvidence } from '../photo/diagnosis-contract.ts';
 
@@ -675,9 +573,7 @@ import {
 } from '../runtime/clarification-contract.ts';
 import { buildHypothesisClarificationOptions, loadSignLabels as _loadSignLabels, buildPhotoOption as _buildPhotoOption, buildNoneOption as _buildNoneOption } from '../decision/hypothesis-clarification-builder.ts';
 
-// 2026-12-27 (3) — card protocol tag of a "tick everything you see" question. It travels with the saved cards
-// (pending_clarification_options_structured.graph_version), so the next turn knows that a card left unticked
-// means "not seen". Cards of the older one-tap questions keep 'hypothesis_graph_v1' and are read as before.
+// Note: docs/changelog.
 const CARD_PROTOCOL_SELECT_ALL = 'hypothesis_graph_v1_select_all';
 import { resolveHypothesesFromObservations } from '../decision/observation-hypothesis-resolver.ts';
 import { buildPlainTextReply, readConfigText } from '../decision/config-reply-text.ts';
@@ -708,9 +604,7 @@ import {
 import { scoreEvidenceSet, getEvidenceWeights } from '../decision/evidence-confidence.ts';
 
 
-// PHASE-12: Helper function to map clarification answer to visual symptom
-// WORLD-CLASS FIX: Map clarification answer to visual symptom
-// PHASE 5 REWRITE: mapDistributionToSymptom
+// Note: docs/changelog.
 function mapDistributionToSymptom(optionText: string, _scope: ClarificationScope): string {
   // STEP 1: Check for embedded observation_key in option text
   const obsKeyMatch = optionText.match(/\[obs_keys?:([^\]]+)\]/i);
@@ -747,10 +641,6 @@ async function translateClarificationOptions(
 
   const RAW_CODE_PATTERN = /^[A-Z][A-Z0-9_]{2,}$/;
   const EMOJI_PREFIX_PATTERN = /^[\p{Emoji}\p{Emoji_Presentation}\s\u{1F50D}]+\s*/u;
-  // 2026-08-13 — recover the observation code from an "[obs_keys:code,...]"
-  // annotation embedded in the label. Rule-driven options can arrive with the
-  // farmer-visible label set to decision_rules.cause (English) and an EMPTY
-  // observation_key field, but the code may be present in this annotation.
   const OBS_KEYS_ANNOTATION = /\[obs_keys?:\s*([^\]]+)\]/i;
 
   // Prefer the observation_key field; fall back to the annotation's first code.
@@ -781,9 +671,7 @@ async function translateClarificationOptions(
     return null;
   };
 
-  // Translate every option that resolves to an observation code — not only
-  // ALL_CAPS labels. Previously mixed-case English sentences (rule causes) were
-  // assumed "already human language" and leaked to the farmer untranslated.
+  // Note: docs/changelog.
   const needsTranslation = optionEntries.filter(e => !!normalizeObservationCode(e.label, e.obsKey));
 
   if (needsTranslation.length === 0) {
@@ -1031,7 +919,6 @@ export interface OrchestratorResponse {
     // PHASE-9.1: Clarification state passthrough
     pendingClarificationOptions?: string[];
     pendingClarificationObservationKeys?: string[];
-    /** Cumulative evidence ledgers (2026-07-27) — survive across turns. */
     confirmedObservationKeys?: string[];
     askedObservationKeys?: string[];
     clarificationRoundCounter?: number;
@@ -1083,11 +970,6 @@ export class AIAgentOrchestrator {
   
   /**
    * Default clarification intro.
-   * CHANGE LOG 2026-07-26 — this used to return the raw i18n key
-   * `clarification.default.<lang>`, which leaked verbatim into the farmer's
-   * clarification card header when no narration layer overwrote it. Text now
-   * comes from `system_config.clarification_intro_<lang>` (DB SSOT, already
-   * seeded for en/hi/mr) with an en fallback. No hardcoded agronomy.
    */
   private generateDefaultClarification(
     language: string,
@@ -1108,16 +990,7 @@ export class AIAgentOrchestrator {
   }
 
   
-  /**
-   * 2026-12-26 (2) — the question that follows a sign the farmer already gave. It first says what was understood
-   * (the database wording of the given signs) and then asks what else is seen. The sentence is the system_config
-   * row `clarification_ack_intro_<lang>` with the marker {signs}; without that row, or when the given signs have no
-   * wording in the database, the general intro is used as before. No words are written in code.
-   */
-  /**
-   * 2026-12-27 — the reply for "no cause found" (decision/confirmed-cause-reply.ts, sentence from system_config).
-   * Returns null when the database holds no sentence; the caller then keeps its previous behaviour.
-   */
+  // Note: docs/changelog.
   private async noCauseFoundResponse(a: {
     signCodes: ReadonlyArray<string>; cropCode: string | null | undefined; language: string;
     sessionId: string; farmerId: string; traceId: string; startTime: number; agentsUsed: string[];
@@ -1380,9 +1253,6 @@ export class AIAgentOrchestrator {
     options: any = {},
   ): Promise<OrchestratorResponse> {
     const traceId = options.traceId || `trace_${Date.now().toString(36)}`;
-    // 2026-08-13 — MULTI-TENANT SAFETY: warm singleton (getOrchestrator()) is
-    // reused across requests/tenants. Reset the F4 router stash so a prior
-    // request's observation candidates cannot leak into a later one.
     (this as any).__farmerLanguage = options?.language || 'en';
     (this as any).__observationRequired = false;
     (this as any).__directContractNoSymptoms = false;
@@ -1396,12 +1266,7 @@ export class AIAgentOrchestrator {
     (this as any).__observationRouterReason = null;
     const requestMemo = new Map<string, Promise<any>>();
     const run = async (): Promise<OrchestratorResponse> => {
-    // P0-A — boot caches.
-    // Wave A: the shared observation_master / observation_aliases read runs
-    // FIRST and ALONE. Every downstream cache consumes it from memory, so it
-    // must not compete with them for PostgREST throughput.
-    // Wave B: the remaining caches have no load-time interdependency (each
-    // takes only `supabase` and writes its own module state) → concurrent.
+    // Note: docs/changelog.
     {
       const _srcT0 = Date.now();
       try {
@@ -1428,8 +1293,7 @@ export class AIAgentOrchestrator {
     try {
       response = await this._orchestrateImpl(farmerMessage, sessionId, farmerId, tenantId, options);
     } catch (implErr) {
-      // Phase 3b safety hard-fail: if the DB safety cache is empty after preload
-      // completed, refuse rather than under-blocking. Any other error re-throws.
+      // Note: docs/changelog.
       if ((implErr as Error)?.name === 'SafetyCacheUnavailableError') {
         console.error(`[SAFETY_HARD_FAIL] trace=${traceId} ${(implErr as Error).message}`);
         return {
@@ -1449,9 +1313,7 @@ export class AIAgentOrchestrator {
           },
         } as unknown as OrchestratorResponse;
       }
-      // FIX-4 (P1-6): knowledge-DB failure must fail CLOSED, mirroring the
-      // SafetyCacheUnavailableError pattern above. Previously a cold-start
-      // decision_rules load failure became an EMPTY rulebook (fail-open).
+      // Note: docs/changelog.
       if ((implErr as Error)?.name === 'KnowledgeLoadError') {
         console.error(`[KNOWLEDGE_HARD_FAIL] trace=${traceId} ${(implErr as Error).message}`);
         return {
@@ -1473,8 +1335,7 @@ export class AIAgentOrchestrator {
       }
       throw implErr;
     } finally {
-      // FIX-2 (P0-2): the module-level stage lock in clarification-strategy.ts was
-      // never cleared, leaking crop/stage across requests in a warm isolate.
+      // Note: docs/changelog.
       try { clearLockedStage(); } catch { /* lock cleanup must not throw */ }
       (this as any).__lockedStageCtx = null;
 
@@ -1576,11 +1437,7 @@ export class AIAgentOrchestrator {
           `winner=${(existing as any)?.primary_decision?.rule_id ?? snapExit?.hypotheses?.[0]?.id ?? 'none'}`,
       );
 
-      // Ensure metadata.canonicalContext is present on EVERY response type. Only 3 of the 17
-      // CLARIFICATION_QUESTION return sites set it inline, so downstream consumers
-      // (index.ts -> ensureObservationSelectorContract / attemptDbClarificationRescue ->
-      // buildHypothesisClarificationOptions) were receiving null and the cultivation-lane
-      // applicability gate could not enforce on the second clarification pass.
+      // Note: docs/changelog.
       const _ccExit = (this as any).__canonicalContextForExit ?? null;
       if (_ccExit) {
         (response as any).metadata = (response as any).metadata ?? {};
@@ -1636,15 +1493,10 @@ export class AIAgentOrchestrator {
       }
     } catch { /* attach is additive; never fatal */ }
 
-    // FIX 7 (2026-08-08) — fold orchestrator layer timings into the runtime
-    // trace before it is serialized. Without this every persisted
-    // runtime_trace.stages array was `[]`.
     try {
       const _rt = getRuntimeTraceCollector();
       const _lt = (this as any).__layerTimings as Record<string, number> | undefined;
-      // 2026-09-03 — close layers that early-returned (clarification / photo
-      // request turns exit inside layer 2 or 4 and never reached their
-      // completion marker). Only layers that actually started are closed.
+      // Note: docs/changelog.
       if (_lt) {
         const _now = Date.now();
         const _l2s = Number((this as any).__layer2Start ?? 0);
@@ -1657,11 +1509,6 @@ export class AIAgentOrchestrator {
       if (_rt && _lt) _rt.ingestLayerTimings(_lt, 'orchestrator');
     } catch { /* trace-only */ }
 
-    // GAP B (2026-08-07) — PREPARED-CLARIFICATION RECOVERY INVARIANT.
-    // A non-blank fallback message with ZERO options is a dead end for the
-    // farmer. If clarification cards were prepared earlier in the turn and the
-    // symbolic brain matched nothing (or we degraded to a fallback), attach
-    // them here. Never overwrite options that already exist.
     try {
       const _existingOpts = Array.isArray((response as any)?.clarification_options)
         ? (response as any).clarification_options
@@ -1687,9 +1534,6 @@ export class AIAgentOrchestrator {
           _dOut.follow_up = { clarification_options: _preparedOpts };
         }
 
-        // FIX B (2026-08-08) — OPTIONS SSOT SHAPE. index.ts reads options from
-        // `question.options` (payload builder + session persistence), NOT from
-        // the top-level `clarification_options`. Publish both shapes.
         const _existingQ = (response as any).question;
         if (!Array.isArray(_existingQ?.options) || _existingQ.options.length === 0) {
           (response as any).question = {
@@ -1715,10 +1559,6 @@ export class AIAgentOrchestrator {
       console.warn(`[RESPONSE_INVARIANT_ATTACH_FAILED] trace=${traceId} err=${(prepErr as Error).message}`);
     }
 
-    // FIX 2 (2026-08-08) — NEVER-EMPTY-RESPONSE INVARIANT.
-    // Single exit point guarantee: the caller must never receive a null
-    // response, nor a response whose farmer-visible message is blank. Silent
-    // empty turns previously surfaced as a frozen chat with no bubble.
     try {
       const _msgOf = (r: any): string =>
         String(r?.message ?? r?.response ?? r?.text ?? r?.farmer_response ?? '').trim();
@@ -1756,8 +1596,6 @@ export class AIAgentOrchestrator {
       console.warn(`[EMPTY_RESPONSE_INVARIANT_FAILED] trace=${traceId} err=${(emptyErr as Error).message}`);
     }
 
-    // EDIT 4 (2026-08-20) — DIRECT/0 advisory turns with zero farmer-text symptoms
-    // close with ONE non-blocking invitation line (never a clarification card).
     try {
       if ((this as any).__directContractNoSymptoms && response) {
         const _opts = (response as any)?.clarification_options;
@@ -1817,8 +1655,7 @@ export class AIAgentOrchestrator {
       language?: string;
       landId?: string;
       traceId?: string;  // PHASE A: Accept trace_id for observability
-      // 2026-12-26 — working-steps channel id the app sends per question (utils/working-steps.ts);
-      // absent or malformed ⇒ the sender is a no-op and no step messages are broadcast.
+      // Note: docs/changelog.
       progressChannel?: string;
       // PHASE 8: Session context for follow-up awareness
       conversationHistory?: Array<{ role: string; content: string }>;
@@ -1861,11 +1698,9 @@ export class AIAgentOrchestrator {
     (this as any).__deniedSigns = [];
     (this as any).__brainDecision = null;
     (this as any)._lastDeniedObservationCodes = null;
-    // 2026-12-27 — the orchestrator object is reused between requests; the confirmed signs of one turn must
-    // never be read by a later turn (they were only ever set on typed turns and stayed until the next one).
+    // Note: docs/changelog.
     (this as any)._lastConfirmedObservationCodes = null;
-    // 2026-12-27 (2) — cards prepared by an earlier turn must not be attached to this turn's reply (the orchestrator
-    // object is reused between turns; live case 27 Dec: the first turn's ten cards came back two turns later).
+    // Note: docs/changelog.
     (this as any).__preparedClarification = null;
     (this as any).__askedKeysThisQuestion = [];
     // 2026-12-27 — how a typed message sent while cards are open was read (see A TYPED REPLY WHILE CARDS ARE OPEN).
@@ -1899,8 +1734,7 @@ export class AIAgentOrchestrator {
       ? this.fetchComprehensiveLandContext(options.landId, farmerId)
       : Promise.resolve(null);
     const weatherPromise = this.fetchWeatherData(sessionId, options.landId);
-    // 2026-12-23 — working steps shown in the app while the farmer waits (utils/working-steps.ts).
-    // A no-op when the app sent no progressChannel; nothing here is awaited.
+    // Note: docs/changelog.
     const _step = createWorkingStepSender(options.progressChannel);
     if (options.landId) _step('land', 'start');
     const universalVocabPromise = getCropVocabulary('ALL', this.supabase);
@@ -1920,9 +1754,7 @@ export class AIAgentOrchestrator {
       execution_mode: options.photoDiagnosisId ? 'live-vision' : 'live',
       started_at_ms: startTime,
     });
-    // P0-A.2 — ALL request-boot knowledge caches run CONCURRENTLY. Verified:
-    // each loader takes only `supabase`, writes its own module state and reads
-    // no other cache at load time, so there is no ordering dependency.
+    // Note: docs/changelog.
     try {
       const [
         { loadObservationMapping },
@@ -1972,8 +1804,7 @@ export class AIAgentOrchestrator {
     // INVARIANT: Orchestrator must treat farmer text as OPTIONAL metadata.
     let safeFarmerMessage = normalizeFarmerMessage(farmerMessage);
 
-    // 2026-12-27 — A PERSON IN DANGER COMES BEFORE THE CROP. The check and the first-aid text are database rows
-    // (decision/emergency-gate.ts). No land, crop, card or AI step runs on this turn. Cards that were open are closed by the session save.
+    // Note: docs/changelog.
     if ((options as any).__evidenceReentry !== true) {
       const _emGate = readEmergencyGate();
       if (!_emGate) console.warn(`[EMERGENCY_GATE_MISSING] trace=${traceId} system_config emergency_first_aid_gate is absent or empty`);
@@ -1988,13 +1819,7 @@ export class AIAgentOrchestrator {
       }
     }
 
-    // ── FIX A (2026-08-08) — UNCONDITIONAL obs_keys EVIDENCE INGESTION ──────
-    // Machine-readable markers emitted by the UI ([obs_keys:…], [cause:…],
-    // [rule_id:…]) are farmer-CONFIRMED evidence and must be harvested BEFORE
-    // any pending-clarification branching. Previously extraction only happened
-    // inside the `pendingOptionsCount > 0` branch, so whenever session
-    // persistence lost the pending options the confirmed codes were discarded
-    // and the bracketed sentence went to NLU as free text (→ greeting loop).
+    // Note: docs/changelog.
     (this as any).__embeddedConfirmedObs = [];
     (this as any).__embeddedConfirmedCause = null;
     (this as any).__embeddedConfirmedRuleId = null;
@@ -2011,18 +1836,14 @@ export class AIAgentOrchestrator {
       const _ruleM = safeFarmerMessage.match(/\[rule_id:([^\]]+)\]/i);
       (this as any).__embeddedConfirmedCause = _causeM ? _causeM[1].trim() : null;
       (this as any).__embeddedConfirmedRuleId = _ruleM ? _ruleM[1].trim() : null;
-      // 2026-12-26 (2) — "NONE OF THESE" CARD. The farmer says none of the offered signs is present. The offered
-      // signs become signs said to be absent, and the turn is judged on the signs the farmer gave before
-      // (the session's confirmed signs), so the decision uses what is known instead of a new sign.
+      // Note: docs/changelog.
       (this as any).__noneOfThesePicked = false;
-      // 2026-12-27 (3) — the photo card is not a sign; and "none of these" ticked together with a real sign is
-      // read as the sign (a tick-all answer cannot be both).
+      // Note: docs/changelog.
       { const i = _embedded.indexOf('photo_upload'); if (i >= 0) _embedded.splice(i, 1); }
       if (_embedded.includes('none_of_these') && _embedded.some((k) => k !== 'none_of_these')) {
         _embedded.splice(_embedded.indexOf('none_of_these'), 1);
       }
-      // 2026-12-27 (3) — TICK-ALL QUESTION: the cards the farmer left unticked are "not seen". Only for a question
-      // sent with the select-all protocol tag; a one-tap question says nothing about its other cards.
+      // Note: docs/changelog.
       if (_embedded.length > 0 && !_embedded.includes('none_of_these')) {
         const _ssT: any = options.sessionState ?? null;
         const _cardsT = ((_ssT?.pendingClarificationOptionsStructured ?? []) as any[]);
@@ -2151,8 +1972,7 @@ export class AIAgentOrchestrator {
           
           // PHASE-20: STAGE-LOCKED CLARIFICATION
           if (landContext.growth_stage && landContext.current_crop) {
-            // PHASE-1 SSOT: BiologicalState (when locked) is the sole stage authority.
-            // Only fall back to CROP_SCHEDULE/LAND_CONTEXT when resolver produced no row.
+            // Note: docs/changelog.
             const _bioLocked = !!(landContext as any)?.biological_state?.is_locked;
             const stageSource: 'BIOLOGICAL_STATE' | 'CROP_SCHEDULE' | 'LAND_CONTEXT' =
               _bioLocked ? 'BIOLOGICAL_STATE'
@@ -2183,8 +2003,7 @@ export class AIAgentOrchestrator {
         traceFromLandContext('LAND_FETCH', landContext, traceId);
       }
       
-      // 2026-12-11 — the weather reading for this turn (weatherPromise, started above together with the
-      // land context) is attached before the context is frozen. A default / failed reading is not attached.
+      // Note: docs/changelog.
       if (landContext && (landContext as any).weather == null) {
         try {
           const _wxForContext: any = await weatherPromise;
@@ -2196,8 +2015,7 @@ export class AIAgentOrchestrator {
           console.warn('[CONTEXT_WEATHER_UNAVAILABLE]', (_wxErr as any)?.message ?? _wxErr);
         }
       }
-      // 2026-12-27 — NO RUNNING CROP. The land holds no crop, or no stage can be known because the sowing date is
-      // missing. Nothing can be judged, so the farmer is told that and asked for both. (Before, the next line threw.)
+      // Note: docs/changelog.
       if (landContext && !hasCropAndStage(landContext)) {
         const _noCrop = readConfigText('no_running_crop_reply', options.language || 'mr', traceId);
         console.log(`[NO_RUNNING_CROP] trace=${traceId} land=${options.landId ?? 'n/a'} text=${_noCrop?.lang_used ?? 'MISSING'}`);
@@ -2209,8 +2027,6 @@ export class AIAgentOrchestrator {
         }
       }
       const canonicalContext = buildCanonicalContextContract(landContext, !!landContext);
-      // 2026-08-04 — expose the frozen canonical context to the single orchestrate() exit so
-      // EVERY response type carries it, not just the 3 of 17 return sites that set it inline.
       (this as any).__canonicalContextForExit = canonicalContext;
       
       // PHASE-25: TRACE POINT 2 - After CanonicalContext build
@@ -2293,9 +2109,7 @@ export class AIAgentOrchestrator {
       }
 
       
-      // PHOTO EVIDENCE (2026-09-23): load the completed diagnosis for this land.
-      // Retakes, crop mismatches and model failures were already handled by
-      // the diagnose_photo route, so nothing here can ask for a retake.
+      // Note: docs/changelog.
       let photoEvidence: BrainPhotoEvidence | null = null;
       // never let a previous turn's photo leak into this one (warm singleton).
       (this as any)._photoEvidence = null;
@@ -2376,9 +2190,6 @@ export class AIAgentOrchestrator {
         }
       }
       
-      // FIX A (2026-08-08) — EMBEDDED-OBS INTENT OVERRIDE. A turn carrying
-      // farmer-confirmed observation markers is ALWAYS a diagnostic
-      // continuation; it must never fall into greeting/general templates.
       try {
         const _embeddedObs: string[] = (this as any).__embeddedConfirmedObs || [];
         if (_embeddedObs.length > 0 && ['GREETING', 'GENERAL_INFO', 'GENERAL', 'APP_HELP'].includes(String(queryRoute.route))) {
@@ -2543,9 +2354,7 @@ export class AIAgentOrchestrator {
         } : null
       });
       
-      // 2026-12-28 — a word pattern may suggest that the farmer asks a fact of the field (stage, area, sowing date), but the
-      // AI reads the question first: "in this field the crop is turning yellow" matched the pattern for "which crop".
-      // The fact is given further down, only when the question type is not a crop problem.
+      // Note: docs/changelog.
       const _fieldFactReply: (() => any) | null = !staticGateResult.handled ? null : () => {
         console.log(`✅ [${traceId}] Static Data Gate HANDLED query in ${staticGateResult.processing_time_ms.toFixed(1)}ms`);
         console.log(`   💰 SAVED: 1 NLU AI call + 0-1 LLM call = $0.0001-0.001`);
@@ -2615,8 +2424,7 @@ export class AIAgentOrchestrator {
       let pendingOptionsCount = options.sessionState?.pendingClarificationOptions?.length || 0;
       const clarificationTurnCount = options.sessionState?.turnCount || 0;
       
-      // 2026-12-28 — ANSWER TO THE COUNT QUESTION. A tapped card or a typed number says whether the pest limit is reached.
-      // It is not a crop sign: the turn is judged again on the signs the farmer gave before, plus this answer.
+      // Note: docs/changelog.
       {
         const _ssC: any = options.sessionState ?? null;
         const _askedRule = openCountQuestionRule(_ssC?.pendingClarificationOptionsStructured);
@@ -2670,19 +2478,12 @@ export class AIAgentOrchestrator {
         
         // STEP 2: Check for explicit option selection indicators
         const isNumericOnly = /^[१२३४1-4]$/.test(safeFarmerMessage.trim());
-        // FIX 1b (2026-08-29): FIX A strips the markers from safeFarmerMessage
-        // before this point, so the regex alone can no longer see a tapped
-        // selection; consult the harvested set too, otherwise a multi-select
-        // reply that the label matcher misses is mis-read as a NEW query and
-        // the pending clarification is discarded (fail-open).
+        // Note: docs/changelog.
         const hasEmbeddedObsKeys =
           /\[obs_keys:[^\]]+\]/.test(safeFarmerMessage) ||
           ((((this as any).__embeddedConfirmedObs || []) as string[]).length > 0);
         
-        // STEP 3: FAIL-OPEN LOGIC
-        // 2026-12-27 — A TYPED REPLY WHILE CARDS ARE OPEN. The sign understanding step reads it before anything is
-        // decided. Signs stated, meant or denied → the open problem goes on with them. No sign and the question type
-        // is unchanged or not clear → the same cards are shown again. Anything else is a new question, as before.
+        // Note: docs/changelog.
         const _isTypedReply = !isNumericOnly && !hasEmbeddedObsKeys && !matchResult.matched &&
           safeFarmerMessage.trim().length > 0 && !options.photoDiagnosisId;
         if (_isTypedReply && (landContext as any)?.current_crop) {
@@ -2708,14 +2509,11 @@ export class AIAgentOrchestrator {
           (this as any).__openCardsSnapshot = options.sessionState ? { ...(options.sessionState as any) } : null;
           // CLEAR pending options - this is a NEW query, not an option selection
           pendingOptionsCount = 0;
-          // 2026-12-06: tell index.ts this turn is a fresh question, so its evidence-ledger
-          // reset (FIX E2 / CONFIRMED_LEDGER_RESET) also runs when stale options were pending.
+          // Note: docs/changelog.
           (this as any).__staleClarificationClearedThisTurn = true;
           if (options.sessionState) {
             options.sessionState.pendingClarificationOptions = undefined;
             (options.sessionState as any).pendingClarificationScope = undefined;
-            // FIX 3 (2026-08-26): stale pending observation keys (e.g. PHOTO_PROVIDED
-            // from an earlier turn) must not leak into this turn's evidence.
             (options.sessionState as any).pendingClarificationObservationKeys = [];
             (options.sessionState as any).pendingClarificationOptionsStructured = [];
             (options.sessionState as any).pending_clarification_observation_keys = [];
@@ -2743,20 +2541,11 @@ export class AIAgentOrchestrator {
           matchResult = { ...matchResult, matched: true, matched_option: pendingOptions[0], option_index: 0, match_confidence: 1 };
         }
         
-        // FIX 1 (2026-08-29) — MULTI-OBSERVATION COLLAPSE. FIX A (above) already
-        // harvested EVERY `[obs_keys:…]` marker with matchAll() into
-        // __embeddedConfirmedObs and then STRIPPED the markers from
-        // safeFarmerMessage, so the previous `safeFarmerMessage.match()` here
-        // always returned null and the branch silently fell back to the single
-        // persisted option at match_index. Read the harvested set instead.
-        // (trace_mte7pl6m_krkiyr: farmer selected n_deficiency_rice AND
-        // k_deficiency_rice; only one reached hypothesis/rule evaluation.)
+        // Note: docs/changelog.
         const embeddedObservationKeys: string[] = (
           ((this as any).__embeddedConfirmedObs || []) as string[]
         ).map((k) => String(k || '').trim()).filter(Boolean);
-        // 2026-12-27 (3) — an answer with several ticked cards carries several labels, so the label matcher finds no
-        // single card. The answer is then matched by its card keys: the first ticked key that is one of the cards
-        // just shown. Every ticked key is counted as a sign further down (multi-select confirm loop).
+        // Note: docs/changelog.
         if (!matchResult.matched && embeddedObservationKeys.length > 0) {
           const _shownKeys = ((((options.sessionState as any)?.pendingClarificationObservationKeys ?? []) as unknown[]))
             .map((k) => canonicalObsCode(String(k ?? '').trim()));
@@ -2818,8 +2607,7 @@ export class AIAgentOrchestrator {
               `(label="${selectedStructuredOption?.label}", source=${selectedStructuredOption?.source ?? 'legacy'})`
             );
           } else if (matchResult.option_index != null && persistedObsKeys[matchResult.option_index]) {
-            // FIX (canonical-code contract): persistedObsKeys were saved from
-            // DB-sourced options in canonical lowercase. Do not uppercase.
+            // Note: docs/changelog.
             mappedObservationKey = canonicalizeObservationKey(persistedObsKeys[matchResult.option_index]);
             console.log(`   📋 Using PERSISTED ObservationKey @${matchResult.option_index}: "${mappedObservationKey}"`);
           } else {
@@ -2844,7 +2632,6 @@ export class AIAgentOrchestrator {
           try {
             // FIX (canonical-code contract): canonical observation codes are
             const CANON_RE_OPT = /^[a-z0-9_]+$/;
-            // FIX (2026-07-29): fold through the canonical-code SSOT before the
             const _optCode = canonicalObsCode(mappedObservationKey);
             if (_optCode && CANON_RE_OPT.test(_optCode)) {
               const already = graph.observation_ledger
@@ -2877,7 +2664,6 @@ export class AIAgentOrchestrator {
             }
           }
 
-          // TERMINAL CLARIFICATION TRANSITION (2026-07-26)
           const _askedObsKeysPrevTurn: string[] = (
             ((options.sessionState as any)?.pendingClarificationObservationKeys ?? []) as string[]
           ).map((k) => canonicalizeObservationKey(k)).filter(Boolean);
@@ -3062,11 +2848,7 @@ export class AIAgentOrchestrator {
               console.log(`   ✅ [ObservationAuthority] ${_canonKey} tagged as CONFIRMED (clarification selection)`);
             }
           }
-          // FIX 1 (2026-08-29): a MULTI_SELECT clarification carries one
-          // `[obs_keys:…]` marker per tapped option. Every tapped code is
-          // farmer-CONFIRMED evidence and must reach the graph as a separate
-          // observation — never collapsed to the first one. Also confirm each
-          // on the ObservationLedger so the ledger and the evidence set agree.
+          // Note: docs/changelog.
           for (const _extraKey of embeddedObservationKeys) {
             const _extraCanon = canonicalizeObservationKey(_extraKey);
             if (!_extraCanon || allObservations.includes(_extraCanon)) continue;
@@ -3146,15 +2928,10 @@ export class AIAgentOrchestrator {
               }
             }
           } catch (e) {
-            // 2026-12-26 — the hardcoded sign table that stood here was removed: signs and their links come
-            // from the database only. When the alias read fails, the turn continues with the signs it has.
+            // Note: docs/changelog.
             console.warn(`   ⚠️ [ObservationExpansion] DB alias expansion failed, continuing without expansion: ${e}`);
           }
-          // 2026-12-26 — ONE EVIDENCE SET FOR THE TURN. The signs the farmer already confirmed in this
-          // conversation (the session ledger: stated in the question or picked on an earlier card) are part
-          // of the evidence of this pick. Before, the cause graph below saw only the card picked now, so a
-          // cause whose required sign the farmer had already given was eliminated (live case 23 Dec, wheat:
-          // nitrogen deficiency eliminated NO_REQUIRED_MATCH after the farmer had written the required sign).
+          // Note: docs/changelog.
           {
             const _have = new Set(allObservations.map((o) => String(o).trim().toLowerCase()));
             const _carried = ((((options.sessionState as any)?.confirmedObservationKeys ?? []) as unknown[]))
@@ -3171,17 +2948,13 @@ export class AIAgentOrchestrator {
           const optionEvidence = classifyEvidence(allObservations);
           if (Array.isArray(optionEvidence.real_codes) && optionEvidence.real_codes.length > 0) {
             (this as any)._lastRealObservations = [...optionEvidence.real_codes];
-            // 2026-12-27 — the same set is this turn's confirmed evidence (read by index.ts for the session
-            // ledger and by the advisor card, which must not list a sign the farmer already gave).
+            // Note: docs/changelog.
             (this as any)._lastConfirmedObservationCodes = [...optionEvidence.real_codes];
           }
           const _sessionDeniedForPick: string[] = ((((options.sessionState as any)?.deniedObservationKeys ?? []) as unknown[]))
             .map((k) => String(k ?? '').trim().toLowerCase()).filter(Boolean);
           (this as any)._lastDeniedObservationCodes = [..._sessionDeniedForPick];
-          // 2026-12-27 (3) — the land id for every graph call of the card path, found the same way as on the typed
-          // path. Before, this path looked only at land_id of the land context, which the live context does not
-          // carry, so the region and weather checks were skipped (live case 27 Dec: a disease limited to other
-          // states survived after a card pick on a Maharashtra land and its card was shown).
+          // Note: docs/changelog.
           const _pickLandId: string | null =
             (options.landId ?? (landContextForOptionSelection as any)?.land_id ?? (landContextForOptionSelection as any)?.id ?? null) as string | null;
           const optionGraphResolution = await resolveHypothesesFromObservations({
@@ -3202,8 +2975,7 @@ export class AIAgentOrchestrator {
             // 2026-12-26 — signs the farmer said are not present, kept with this conversation.
             denied_observations: _sessionDeniedForPick,
           });
-          // 2026-12-26 — THE DECISION POINT (owner's design, steps 4 and 7): the same function and the same
-          // database settings as the typed-question turn decide whether the brain may answer or must ask.
+          // Note: docs/changelog.
           const { decideOutcome: _decideOutcome, describeDecision: _describeDecision, loadDecisionPolicy: _loadDecisionPolicy } =
             await import('../decision/decision-policy.ts');
           const _pickPolicy = _loadDecisionPolicy();
@@ -3220,8 +2992,7 @@ export class AIAgentOrchestrator {
           (this as any).__brainDecision = _pickDecision;
           console.log(`   ⚖️ [BRAIN_DECISION] trace=${traceId} turn=card_pick evidence=[${optionEvidence.real_codes.join(',')}] ${_describeDecision(_pickDecision, _pickPolicy)}`);
           agentsUsed.push(`BRAIN_DECISION_${_pickDecision.outcome}`);
-          // 2026-12-27 — ONLY THE LEADING CAUSE'S OWN RULES. The list used to hold the rules of every surviving cause, so
-          // another cause's rule was served when the leading cause had none that fits today.
+          // Note: docs/changelog.
           const optionGraphRuleIds: string[] = Array.from(new Set(
             ((optionGraphResolution.hypotheses[0]?.candidate_rule_ids ?? []) as string[]).filter(Boolean),
           ));
@@ -3233,10 +3004,7 @@ export class AIAgentOrchestrator {
             `matched_rules=${optionGraphRuleIds.length}`,
           );
 
-          // Phase A — EVIDENCE ROUND FREEZE + OBSERVATION-LOOP GATE
-          // 2026-12-26 — the question type of the conversation is the one saved with the session
-          // (session_ssot.intent_code, restored above on a card pick). `last_intent` is never written, so the
-          // limit was always read for 'CLARIFICATION_REPLY', which has no row, and became 1 round.
+          // Note: docs/changelog.
           const _intentCodeForRound =
             (this as any)._sessionSSOT?.intent_code ||
             (options.sessionState as any)?.last_intent || 'CLARIFICATION_REPLY';
@@ -3290,13 +3058,7 @@ export class AIAgentOrchestrator {
             );
           }
 
-          // 2026-12-26 — ask again not only when no cause survives, but whenever the decision point says the
-          // evidence is not yet enough (top cause below the confidence setting, or a second cause too close).
-          // 2026-12-27 — the farmer answered "none of these" and still no cause survives: nothing is asked again;
-          // the turn ends with the honest no-cause reply further down.
-          // 2026-12-27 (2) — "none of these" always ends the asking, also when some cause is still possible: the
-          // turn goes on with the evidence in hand (likely-cause answer, or the no-cause reply). A second list of
-          // cards after "none of these" is not shown (live case 27 Dec).
+          // Note: docs/changelog.
           const _noCauseAfterNone = (this as any).__noneOfThesePicked === true;
           if (
             !_roundBudgetExhausted &&
@@ -3305,7 +3067,6 @@ export class AIAgentOrchestrator {
             (optionGraphResolution.hypotheses.length === 0 || _pickDecision.outcome === 'ASK')
           ) {
             const graphClarification = await buildHypothesisClarificationOptions({
-              // 2026-08-01: explicit lane precedence (ASL → SSOT → bio-state → land)
               cultivation_method: (
                 (this as any)._aslPreloaded?.crop?.cultivation_method
                 ?? (this as any)._sessionSSOT?.cultivation_method
@@ -3397,8 +3158,6 @@ export class AIAgentOrchestrator {
                   decision_state: 'awaiting_clarification',
                   pending_options: clarificationOptions.length,
                   pending_action: false,
-                  // FIX 1 (2026-08-17): round-trip the SSOT so the TAP turn
-                  // inherits intent_code / crop / stage / das.
                   session_ssot: (this as any)._sessionSSOT ?? null,
                 },
               },
@@ -3413,7 +3172,6 @@ export class AIAgentOrchestrator {
             optionGraphRuleIds.length === 0
           ) {
             const graphClarification = await buildHypothesisClarificationOptions({
-              // 2026-08-01: explicit lane precedence (ASL → SSOT → bio-state → land)
               cultivation_method: (
                 (this as any)._aslPreloaded?.crop?.cultivation_method
                 ?? (this as any)._sessionSSOT?.cultivation_method
@@ -3498,8 +3256,6 @@ export class AIAgentOrchestrator {
                   decision_state: 'awaiting_clarification',
                   pending_options: clarificationOptions.length,
                   pending_action: false,
-                  // FIX 1 (2026-08-17): round-trip the SSOT so the TAP turn
-                  // inherits intent_code / crop / stage / das.
                   session_ssot: (this as any)._sessionSSOT ?? null,
                 },
               },
@@ -3537,9 +3293,7 @@ export class AIAgentOrchestrator {
           // Use unified crop code normalizer for consistent rule filtering
           const cropCodeForRules = unifiedNormalizeCropCode(cropName).toLowerCase();
           let allRulesForOption = await getAllRulesWithBundled(cropCodeForRules);
-          // 2026-12-14 — the farmer's own signs left no surviving cause: no rule is evaluated. The whole crop
-          // rule set used to be scored here, and stage-scheduled rows score as evidenced by stage alone, so an
-          // unrelated rule could become the answer. The no-decision path below asks the next question instead.
+          // Note: docs/changelog.
           if (optionGraphResolution.hypotheses.length === 0 && optionEvidence.real_symptom_count > 0) {
             console.warn(
               `[OPTION_NO_SURVIVING_CAUSE] trace=${traceId} observations=[${optionEvidence.real_codes.join(',')}] ` +
@@ -3547,10 +3301,7 @@ export class AIAgentOrchestrator {
             );
             allRulesForOption = [];
           } else if (_pickDecision.outcome === 'ASK' && optionEvidence.real_symptom_count > 0) {
-            // 2026-12-26 (2) — nothing more could be asked and the evidence is still below the settings. The farmer
-            // is not left without an answer: the rules of the most likely cause are evaluated, and the advisor card
-            // marks the answer as likely (not confirmed) and holds back chemical products (system_config
-            // `evidence_caution_gate`). This replaces the earlier "no rule evaluated" for a below-confidence cause.
+            // Note: docs/changelog.
             console.warn(
               `[DECISION_LIKELY_ONLY] trace=${traceId} top=${_pickDecision.top_hypothesis_id} ` +
               `confidence=${_pickDecision.top_confidence.toFixed(2)} reason=${_pickDecision.reason} → answer marked likely`,
@@ -3558,8 +3309,6 @@ export class AIAgentOrchestrator {
           }
           if (optionGraphResolution.hypotheses.length > 0) {
             // ═══════════════════════════════════════════════════════════════
-            // CHANGE LOG 2026-07-26 — HYPOTHESIS→RULE SCOPE COLLAPSE FIX.
-            // `getAllRulesWithBundled()` returns `Rule` objects whose identity
             const beforeGraphScope = allRulesForOption.length;
             const ruleIdentity = (r: any): string =>
               canonicalSymbolCode(r?.id ?? r?.rule_id ?? '');
@@ -3608,27 +3357,20 @@ export class AIAgentOrchestrator {
               ])),
             known_observations: optionEvidence.real_codes,
             primary_symptom: visualSymptom !== 'UNKNOWN' ? visualSymptom : mappedObservationKey,
-            // 2026-09-03 — DECISION COHERENCE: optionGraphResolution.hypotheses is
-            // ranked; [0] is the winner (also what rtOpt.setHypotheses reports as
-            // winner). Its candidate_rule_ids come from hypothesis_rule_mapping.
+            // Note: docs/changelog.
             winning_hypothesis_id: optionGraphResolution.hypotheses[0]?.hypothesis_id ?? null,
             winning_hypothesis_rule_ids: Array.isArray(optionGraphResolution.hypotheses[0]?.candidate_rule_ids)
               ? [...optionGraphResolution.hypotheses[0].candidate_rule_ids] : [],
-            // 2026-12-12 — the winner's authored hypothesis_rule_mapping.priority per rule (empty unless
-            // system_config.hypothesis_rule_link_order = 1); read by layered-rule-evaluator P0c.
+            // Note: docs/changelog.
             winning_hypothesis_rule_link_priority:
               optionGraphResolution.hypotheses[0]?.candidate_rule_link_priority ?? {},
-            // 2026-12-11 — the winner counts as farmer-confirmed only when it is the unique top
-            // candidate and none of its required signs is missing; only then are its mapped rules
-            // evaluated without re-checking their own observation list.
+            // Note: docs/changelog.
             winning_hypothesis_confirmed: _winningHypothesisConfirmed,
-            // 2026-12-22 — the winner's rules whose hypothesis_rule_mapping row is marked link_role = 'treatment'
-            // (empty when none is marked or the column is absent); read by layered-rule-evaluator.
+            // Note: docs/changelog.
             winning_hypothesis_treatment_rule_ids: _winningHypothesisConfirmed &&
               Array.isArray((optionGraphResolution.hypotheses[0] as any)?.candidate_treatment_rule_ids)
               ? [...(optionGraphResolution.hypotheses[0] as any).candidate_treatment_rule_ids] : [],
-            // 2026-12-28 — the field's sowing method. It was not passed here, so every rule written for one method
-            // (for example direct seeded) was dropped on the card path although the method is known.
+            // Note: docs/changelog.
             cultivation_method: this.landCultivationMethod(landContextForOptionSelection ?? landContext),
             // the stage came from the land / locked context, not from the 'VEGETATIVE' default above
             stage_is_authoritative: hasAuthorativeStage,
@@ -3648,15 +3390,7 @@ export class AIAgentOrchestrator {
           console.log(`   ✅ Rules matched: ${ruleResult.rules_matched}, Applied: ${ruleResult.rules_applied.length}`);
           console.log(`   📋 Diagnoses: ${ruleResult.diagnoses.length}, Prescriptions: ${ruleResult.prescriptions.length}, Responses: ${ruleResult.matched_responses?.length || 0}`);
 
-          // FIX 3 (2026-08-29) — DECISION TRACE ON THE OPTION_SELECTED BRANCH.
-          // This branch returns DECISION_PROVIDED without ever touching the
-          // RuntimeTraceCollector; the only setRules/setDecision/setHypotheses
-          // calls live in the main pipeline (never reached here) and
-          // setObservations() had no caller anywhere. index.ts's SafetyNet then
-          // persisted ai_decision_log with observations=[], all snapshots null
-          // and decision_type='unknown' while a treatment was returned
-          // (trace_mte7pl6m_krkiyr). Mirror the main-pipeline block so the
-          // persisted row reflects the authoritative path actually taken.
+          // Note: docs/changelog.
           try {
             const rtOpt = getRuntimeTraceCollector();
             if (rtOpt) {
@@ -3770,13 +3504,11 @@ export class AIAgentOrchestrator {
             }
           );
           
-          // 2026-12-27 — rules that only serve the brain (diagnosis category) have no text a farmer can see. When nothing
-          // else matched there is no advice, and the honest reply below is given instead of an empty card.
+          // Note: docs/changelog.
           const _farmerRules = (ruleResult.matched_responses ?? []).filter((r: any) => r?.rule_id && r?.action_type &&
             !isDiagnosisRule({ rule_id: r.rule_id, category: r.category ?? r.rule_category }));
           const _onlyBrainRules = !ruleResult.primary_decision?.rule_id && _farmerRules.length === 0;
-          // 2026-12-28 — a chosen rule counts by itself. `rules_matched` counts only diagnoses and prescriptions, so a winning
-          // rule of another kind (monitor, manage, correct the soil) was thrown away here and the farmer read "no advice".
+          // Note: docs/changelog.
           if (!_onlyBrainRules && (!!ruleResult.primary_decision?.rule_id || ruleResult.diagnoses.length > 0 || ruleResult.prescriptions.length > 0 || hasMatchedResponses)) {
             // FIX: Build dataAudit for OPTION_SELECTED path to preserve land context
             const dataAuditForOption = this.buildDataAudit(landContextForOptionSelection, null);
@@ -3788,8 +3520,7 @@ export class AIAgentOrchestrator {
               days_since_sowing: landContextForOptionSelection?.days_since_sowing
             };
             
-            // PHASE-16: Safe array handling - prevent .map() crashes
-            // CRITICAL: Use matched_responses to build actions when prescriptions are blocked
+            // Note: docs/changelog.
             const safePrescriptions = Array.isArray(ruleResult.prescriptions) ? ruleResult.prescriptions : [];
             const safeMatchedResponses = _farmerRules;
             
@@ -3965,8 +3696,7 @@ export class AIAgentOrchestrator {
               console.error(`   🚨 OPTION_SELECTED: Failed to build primary_decision - no eligible source found`);
             }
             
-            // 2026-12-28 — THE ONE MISSING FACT IS THE COUNT. The cause is clear and its treatment is a pesticide with a
-            // limit: ask whether the limit is reached before deciding. After the answer the same path decides with it.
+            // Note: docs/changelog.
             const _countAns = (this as any).__countAnswer as { rule_id: string; code: string } | null;
             const _hasBlock = (ruleResult.matched_responses ?? []).some((r: any) => /BLOCK/.test(String(r?.action_type ?? '').toUpperCase()));
             if (primaryDecisionObject?.rule_id) primaryDecisionObject.land_region = await landRegionForLimits(this.supabase, options.landId); // read by advisor-card.ts
@@ -4020,7 +3750,6 @@ export class AIAgentOrchestrator {
               last_action_source: 'FARMER_SELECTION',
               clarification_answered: true,
               clarification_resolved_at: new Date().toISOString(),
-              // FIX 1 (2026-08-17): keep the SSOT alive across the decision turn.
               session_ssot: (this as any)._sessionSSOT ?? null
             };
             
@@ -4054,8 +3783,6 @@ export class AIAgentOrchestrator {
                 actions_returned: actionsToReturn,
                 // CRITICAL: Include matched_responses for LLM to use
                 matched_responses: ruleResult.matched_responses,
-                // 2026-08-20 — one advisory block per confirmed observation:
-                // every non-primary rule that fired becomes a secondary decision.
                 secondary_decisions: buildSecondaryDecisions(
                   { matched_responses: ruleResult.matched_responses },
                   primaryDecisionObject?.rule_id,
@@ -4183,8 +3910,7 @@ export class AIAgentOrchestrator {
             }
           }
 
-          // PHASE-14: Zero-rule option selection must not fabricate a stage advisory.
-          // The graph has confirmed evidence but no authoritative rule matched.
+          // Note: docs/changelog.
           console.warn(
             `🛑 [OPTION_SELECTED_GRAPH_GAP] trace=${traceId} crop=${cropName} ` +
             `stage=${growthStage} observation=${mappedObservationKey ?? 'none'}`
@@ -4206,11 +3932,7 @@ export class AIAgentOrchestrator {
             ((this as any).__graphRuntimeState as GraphRuntimeState | undefined)?.setLastRealObservations(optionConfirmed);
           } catch {}
 
-          // 2026-12-22 — CONFIRMED CAUSE, NO ADVICE. The farmer's signs confirmed one cause and no rule linked to it
-          // applies at this stage: name the cause and say that no verified advice is held (text and names from the
-          // database, see decision/confirmed-cause-reply.ts). Never ask again what he sees.
-          // 2026-12-27 — the same when the decision point is sure of the cause (ALLOW). When it is not sure, the likely cause
-          // is named with its own sentence (`likely_cause_reply_<lang>`), which gives no advice.
+          // Note: docs/changelog.
           const _causeIsClear = _pickDecision.outcome === 'ALLOW' || (_winningHypothesisConfirmed && _pickDecision.outcome !== 'ASK');
           if (_winHyp?.hypothesis_id && optionEvidence.real_symptom_count > 0) {
             try {
@@ -4278,9 +4000,7 @@ export class AIAgentOrchestrator {
             }
           }
 
-          // 2026-12-27 — NO CAUSE FOUND. The farmer's signs lead to no cause the graph holds for this crop, stage
-          // and region, and nothing more can be asked. The brain says so in the farmer's language and asks for a
-          // photo or a field visit; it does not guess (live case 27 Dec: the turn ended in a general line).
+          // Note: docs/changelog.
           if (optionGraphResolution.hypotheses.length === 0 && optionEvidence.real_symptom_count > 0) {
             const _ncReply = await this.noCauseFoundResponse({
               signCodes: optionConfirmed, cropCode: cropCodeForRules, language: String(options.language || 'en'),
@@ -4322,8 +4042,7 @@ export class AIAgentOrchestrator {
             }
           } as any;
         } else {
-          // PHASE-9.1-FIX: Farmer did NOT select a valid option - RETURN REMINDER IMMEDIATELY
-          // DO NOT continue to NLU pipeline - this is the HARD GATE
+          // Note: docs/changelog.
           console.log('⚠️ [ClarificationGate] No valid option selected — returning reminder (NLU BLOCKED)');
           
           // 2026-12-27 — the same cards again, each with its real sign code, and the question sentence of the database.
@@ -4343,8 +4062,7 @@ export class AIAgentOrchestrator {
       // Track if farmer selected an option - used to bypass clarification later
       let bypassClarification = false;
       
-      // PHASE-9.1-FIX PATCH 3: Initialize locked crop context from session state OR land context
-      // This protects against crop context being lost during any clarification retries
+      // Note: docs/changelog.
       let lockedCropContext: { crop_name: string; growth_stage: string; days_since_sowing: number } | null = 
         options.sessionState?.lockedCropContext || null;
       
@@ -4457,11 +4175,6 @@ export class AIAgentOrchestrator {
       // Adds canonical codes for any aliases and also adds aliases for any canonical codes.
       let expandedObservationCodes: string[] = (mappedCodes?.observation_codes || []) as unknown as string[];
 
-      // SURGICAL FIX 1 (2026-08-19) — intent candidate-space is NOT evidence.
-      // Codes produced by intent_observation_mapping expansion are tagged
-      // `intent:<INTENT>→<CODE>` in patterns_matched. Everything that is NOT
-      // text-derived is candidate space and may never be authored as
-      // EXTRACTED/CONFIRMED.
       const _up = (c: unknown) => String(c ?? '').trim().toUpperCase();
       const _intentDerivedCodes = new Set<string>(
         (mappedCodes?.patterns_matched || [])
@@ -4496,8 +4209,7 @@ export class AIAgentOrchestrator {
         'LEAF_DAMAGE_VISIBLE', 'LEAF_MARKS_OR_SPOTS', 'STEM_DAMAGE', 'ROOT_OR_BASE_PROBLEM',
         'PEST_PRESENCE_VISIBLE', 'DISEASE_LIKE_PATTERN', 'UNKNOWN_OBSERVATION'
       ];
-      // 2026-12-27 — SAME PROBLEM OR A NEW ONE? For a typed message sent while cards were open (see A TYPED REPLY WHILE
-      // CARDS ARE OPEN), now that the question type is known.
+      // Note: docs/changelog.
       {
         const _reply = (this as any).__typedReplyToOpenCards as 'SIGNS' | 'NO_SIGNS' | null;
         const _ss: any = options.sessionState ?? null;
@@ -4528,9 +4240,7 @@ export class AIAgentOrchestrator {
           console.log(`[TYPED_REPLY] trace=${traceId} open=${_openIntent || 'n/a'} now=${_nowIntent || 'n/a'} → ${_otherProblem ? 'new_problem' : 'same_problem'}`);
         }
       }
-      // 2026-12-28 — A QUESTION THAT REPORTS NO PROBLEM (which variety, what price, when to spray) is answered from approved
-      // rules and live tables (decision/question-lane.ts). A message that also states a sign goes to the cause graph, and a
-      // schedule rule that is due today is still shown by the schedule lane with its card.
+      // Note: docs/changelog.
       {
         const _qIntent = String(semanticExtraction?.intent_code ?? '').trim().toUpperCase();
         const _qCrop = canonicalCropCode((landContext as any)?.biological_state?.crop_code) || unifiedNormalizeCropCode(String((landContext as any)?.current_crop ?? '')).toLowerCase();
@@ -4586,9 +4296,7 @@ export class AIAgentOrchestrator {
       const earlyExecutionMode = String((semanticExtraction as any)?.execution_mode || '').toUpperCase();
       const isSymptomBasedIntent = symptomBasedIntents.includes(currentIntentForGate);
       const zeroCodeGateExemptRoutes = new Set(['FERTILIZER_NUTRITION', 'IRRIGATION_SCHEDULING', 'WEATHER_SPRAY_TIMING', 'CROP_HEALTH', 'GENERAL_INFO']);
-      // KNOWLEDGE is a separate evidence class: zero observations are expected.
-      // Do not convert a factual knowledge turn into a diagnostic clarification.
-      // Existing DECISION/OBSERVATION safety behavior remains unchanged.
+      // Note: docs/changelog.
       const isZeroCodeGateExempt =
         earlyExecutionMode === 'KNOWLEDGE' ||
         zeroCodeGateExemptRoutes.has(queryRoute.route) ||
@@ -4714,7 +4422,6 @@ export class AIAgentOrchestrator {
 
       // R2 — SessionSSOT establishment (Layer 3 lock).
       try {
-        // FIX D1 (2026-07-28): cultivation lane threaded per request (no globals)
         const _cultivationMethodForSsot =
           ((landContext as any)?.biological_state as any)?.cultivation_method
           ?? (this as any)._aslPreloaded?.crop?.cultivation_method
@@ -4737,7 +4444,6 @@ export class AIAgentOrchestrator {
           cultivation_method: _cultivationMethodForSsot,
         });
         (this as any)._sessionSSOT = _ssot;
-        // FIX C1-b (2026-07-29): bind the REQUEST-SCOPED cultivation lane for the
         StageKnowledgeCache.enterCultivationLane(_ssot.cultivation_method ?? _cultivationMethodForSsot);
         // 2026-12-12 — re-bind the land's open operations in this async context (same reason as the lane).
         StageKnowledgeCache.enterOpenOperations((landContext as any)?.open_operations ?? []);
@@ -4863,9 +4569,6 @@ export class AIAgentOrchestrator {
 
       agentsUsed.push('LANGUAGE_INDUCTION_LAYER');
 
-      // 2026-08-20 — TEXT-ONLY SYMPTOM COUNTER. Only real observation symbols
-      // extracted from the farmer's own text count as symptoms for the DB
-      // intent contract. Candidate/IOM seeds must never inflate this.
       (this as any).__textOnlySymptomCount = Array.isArray((inductionResult as any)?.symptoms)
         ? (inductionResult as any).symptoms.filter((s: any) => isRealObservation(String(s?.symbol ?? s))).length
         : 0;
@@ -4885,9 +4588,6 @@ export class AIAgentOrchestrator {
         ? semanticExtraction.intent_confidence
         : (typeof semanticExtraction?.confidence === 'number' ? semanticExtraction.confidence : 0.5);
 
-      // SURGICAL FIX 1 (2026-08-19) — intent candidate-space stays OUT of the
-      // induction result (= out of the evidence ledger). It is handed to the
-      // clarification / hypothesis layers as candidates only.
       const intentCandidateCodes: string[] = expandedObservationCodes.filter(isIntentCandidateCode);
       const textDerivedMergeCodes: string[] = expandedObservationCodes.filter(c => !isIntentCandidateCode(c));
       (this as any)._intentCandidateCodes = intentCandidateCodes;
@@ -5067,18 +4767,11 @@ export class AIAgentOrchestrator {
         console.warn(`   ⚠️ [PATCH 2] Failed to load intent metadata: ${metaErr}`);
       }
       
-      // KNOWLEDGE PLANE — SURGICAL P0 FIX
-      // DB intent category GENERAL is the current semantic contract for
-      // general agronomic knowledge. Real symptom evidence never enters
-      // this lane. The existing observation invariant remains unchanged.
+      // Note: docs/changelog.
       const nluExecutionMode = String((semanticExtraction as any)?.execution_mode || '').toUpperCase();
       const nluKnowledgeSubject = String((semanticExtraction as any)?.knowledge_subject || 'NONE').toUpperCase();
 
-      // FINAL MODE AUTHORITY: the database intent contract decides the lane.
-      // GENERAL intent_category is the deterministic Knowledge Plane contract;
-      // clarification_mode remains authoritative for decision/observation lanes.
-      // The LLM execution_mode is retained as a routing/observability signal and
-      // can never upgrade a DB decision intent into knowledge mode.
+      // Note: docs/changelog.
       const dbClarificationMode = String(intentMetaFromDB?.clarification_mode || '').toUpperCase();
       const dbIntentCategory = String(intentMetaFromDB?.intent_category || '').toUpperCase();
       const dbExecutionLane =
@@ -5114,9 +4807,7 @@ export class AIAgentOrchestrator {
         (realObsCountForSalvage === 0 || nluExecutionMode === 'KNOWLEDGE');
 
       if (knowledgePlaneEligible) {
-        // TDZ FIX (2026-10-09): cropFromAnyLayer is declared further below (line ~4643);
-        // referencing it here threw ReferenceError: Cannot access before initialization,
-        // crashing every GENERAL/SYMBOLIC_BRAIN/zero-observation turn at the knowledge gate.
+        // Note: docs/changelog.
         const knowledgeGateCrop =
           (landContext as any)?.current_crop ||
           (canonicalContext as any)?.crop ||
@@ -5290,8 +4981,7 @@ export class AIAgentOrchestrator {
 
       // FIX 1: DIRECT-MODE INTENT BYPASS
       let directModeBypass = false;
-      // FIX (advisory routing): widen route set + multi-source crop check so DIRECT mode
-      // fires whenever any layer of context (canonical, land record, or crop schedule) knows the crop.
+      // Note: docs/changelog.
       const ADVISORY_DIRECT_ROUTES = new Set([
         'FERTILIZER_NUTRITION',
         'IRRIGATION_SCHEDULING',
@@ -5311,22 +5001,15 @@ export class AIAgentOrchestrator {
         (canonicalContext as any)?.crop ||
         (landContext as any)?.crop_schedule?.crop_name ||
         (landContext as any)?.crop_name;
-      // Fix F: DIRECT-hard bypass — clarification_mode=DIRECT AND max_clarification_rounds=0
-      // means this intent contract NEVER allows the diagnosis clarification loop.
+      // Note: docs/changelog.
       const directHardBypass =
         intentMetaFromDB?.clarification_mode === 'DIRECT' &&
         (intentMetaFromDB?.max_clarification_rounds ?? -1) === 0;
-      // 2026-08-20 — DB INTENT CONTRACT AUTHORITY. A DIRECT / 0-round intent whose
-      // turn produced ZERO farmer-text symptom extractions must never be forced
-      // into symptom clarification (seed, preempt or route veto).
       const __turnTextSymptomCount = Number((this as any).__textOnlySymptomCount ?? 0);
       const directContractNoSymptoms = directHardBypass && __turnTextSymptomCount === 0;
       (this as any).__directContractNoSymptoms = directContractNoSymptoms;
 
-      // 2026-09-07 — STAGE GATE for DIRECT / 0-round intents. intent_assertion_pattern.stage_compatibility is
-      // the DB contract for "this question only makes sense at these stages" (harvest at PI, post-harvest at
-      // tillering …). The contradiction engine now reads it; when it fires for a DIRECT intent the farmer gets a
-      // stage explanation (system_config stage_mismatch_<lang>) instead of a rule that does not exist yet.
+      // Note: docs/changelog.
       if (directHardBypass && intentCode) {
         try {
           const { detectContradiction } = await import('../runtime/contradiction-engine.ts');
@@ -5367,10 +5050,7 @@ export class AIAgentOrchestrator {
         requiresAgronomicReasoningIntent(intentCode) ||
         symptomBasedIntents.includes(currentIntentForGate);
 
-      // 2026-12-21 — EMERGENCE GATE. A plant-symptom question on a field whose crop cannot have come up yet
-      // (days since sowing below the crop's earliest published Indian emergence day, emergence not recorded)
-      // gets a short explanation (system_config emergence_pending_<lang>) instead of leaf / plant cards.
-      // Everything is DB-driven (decision/emergence-gate.ts); anything missing → the turn runs as before.
+      // Note: docs/changelog.
       try {
         const { evaluateEmergenceGate, renderEmergenceMessage } = await import('../decision/emergence-gate.ts');
         const __egLandId = options.landId ?? (landContext as any)?.id ?? (landContext as any)?.land_id ?? null;
@@ -5432,9 +5112,7 @@ export class AIAgentOrchestrator {
         }, 0);
       }
 
-      // EDIT 2 — a DB-declared DIRECT/0 advisory intent with no farmer-text symptoms
-      // must not be preempted by in-memory authority mode alone. SYMPTOM_DRIVEN and
-      // legacy diagnostic intents keep the preempt unchanged.
+      // Note: docs/changelog.
       const __preemptHardBlock =
         __preemptIsDiagnostic &&
         __diagnosticConfirmed === 0 &&
@@ -5685,20 +5363,7 @@ export class AIAgentOrchestrator {
         agentsUsed.push('SYMPTOM_FREE_ROUTE');
       }
 
-      // 2026-08-20 — LANE B eligibility: symptom-free route + zero farmer-text
-      // symptoms → context-driven (crop/stage/DAS) rule selection is allowed.
-      // 2026-09-03 — DB INTENT CONTRACT: a DIRECT / 0-round advisory intent
-      // (observation_intent_master) with zero farmer-text symptoms is Lane B
-      // eligible even when the query router did not emit a symptom-free route.
-      // Live trace f3d958cb (FERTILIZER_SCHEDULE, rice grain_filling, DAS 82)
-      // never reached Lane B because eligibility keyed on the router list only.
-      // 2026-09-04 — live trace_mtmm5w7f_fldzgc ("आता कोणते खत द्यावे", rice/booting):
-      // `hasSymptoms` is inductionResult.symptoms.length>0 evaluated AFTER induction
-      // enrichment injected AFFECTED_PART_LEAF + SEVERITY_MEDIUM (metadata), so it was
-      // true while __textOnlySymptomCount (pre-enrichment) was 0 and the DIRECT
-      // contract held. Lane B was skipped → 0 rules → PHOTO_REQUEST. Eligibility now
-      // counts REAL observations in the current (enriched) array via the same
-      // isRealObservation() classifier the contract uses.
+      // Note: docs/changelog.
       const __laneBRealSymptomCount = Array.isArray((inductionResult as any)?.symptoms)
         ? (inductionResult as any).symptoms.filter((s: any) => isRealObservation(String(s?.symbol ?? s))).length
         : 0;
@@ -5801,11 +5466,7 @@ export class AIAgentOrchestrator {
       // PHASE-9.1-FIX PATCH 3: Use LOCKED crop context if available (from previous clarification)
       let cropContextAuthority: CropContextAuthority | null = null;
       
-      // 2026-12-06: this turn's land context is read from the database on every turn and is the
-      // authority. The session copy was preferred before, so a copy saved days ago kept feeding an
-      // old stage / day count into the pipeline (live cases: brinjal "nursery, DAS 20" for a
-      // transplanted crop at day 27; wheat DAS 3 at day 6). The session copy is now used only
-      // when this turn has no crop context of its own.
+      // Note: docs/changelog.
       const _freshCropContextAuthority = landContext
         ? buildCropContextFromLandContext({
             current_crop: landContext.current_crop,
@@ -5846,12 +5507,10 @@ export class AIAgentOrchestrator {
       if (hasCropContext) {
         console.log(`      🌾 CropContextAuthority: ${cropContextAuthority!.crop_name} (${cropContextAuthority!.growth_stage}, DAS: ${cropContextAuthority!.days_since_sowing})`);
         
-        // PATCH 3: CRITICAL - Ensure observation extractor cannot override crop context
-        // crop_schedules is the ONLY authority for crop identification in land chat
+        // Note: docs/changelog.
         console.log('      ✅ PATCH 3: crop_schedules is authoritative - observation.crop will NOT override');
       } else {
-        // v7.7 FIX: Infer crop from farmer message when no land context
-        // The farmer may explicitly mention the crop (e.g., "ऊसाच्या" = sugarcane)
+        // Note: docs/changelog.
         const CROP_MENTION_PATTERNS: Record<string, RegExp> = {
           'SUGARCANE': /ऊस|ऊसा|उस|गन्ना|गन्ने|sugarcane|cane/i,
           'COTTON': /कापूस|कापस|कपास|cotton/i,
@@ -5960,13 +5619,7 @@ export class AIAgentOrchestrator {
       console.log(`      Contradictions: ${understandingResult.contradiction_detected.length}`);
       console.log(`      Clarification required: ${understandingResult.clarification_required}`);
       
-      // PHOTO EVIDENCE → OBSERVATIONS (2026-09-23)
-      // Only codes validated against observation_master reach this point, and
-      // only those at/above photo_diagnosis_policy.observation_min_confidence
-      // are treated as observed (like a farmer's card selection). Tentative
-      // codes are NOT injected: the brain's normal clarification path asks the
-      // farmer. No literal thresholds and no clarification skipping here — the
-      // brain's own completeness logic decides what to ask next.
+      // Note: docs/changelog.
       if (photoEvidence && photoEvidence.confirmed_observations.length > 0) {
         for (const o of photoEvidence.confirmed_observations) {
           const photoKey = o.observation_code as ObservationKey;
@@ -5992,7 +5645,6 @@ export class AIAgentOrchestrator {
       const authoredObservations = new AuthoredObservationSet();
       const allObservationsForPreAuth = new Set<string>(); // backward-compat flat set
       
-      // FIX B1 (2026-07-27): the previous gate was purely SYNTACTIC — it
       const _obsIndexWarm = (() => {
         try { return !!_observationIndexReady(); } catch { return false; }
       })();
@@ -6036,12 +5688,7 @@ export class AIAgentOrchestrator {
       
       let filteredOutCount = 0;
 
-      // 2026-12-26 — SIGN UNDERSTANDING (owner's design, step 2). Before any card is considered, the language
-      // model reads the farmer's own message and says, by meaning, which of the crop's signs the farmer states,
-      // may mean, or denies (agents/stated-sign-grounder.ts). Only codes from the crop's own sign list in the
-      // database are accepted. The Decision Brain's policy (system_config `decision_policy`) turns each into
-      // evidence, a confirm question, or nothing. Live case (wheat, 23 and 25 Dec): the farmer wrote the signs,
-      // zero were counted, and cards for unrelated causes were shown.
+      // Note: docs/changelog.
       (this as any).__signsToConfirm = [];
       (this as any).__deniedSigns = (
         (((((options.sessionState as any)?.pendingClarificationObservationKeys ?? []) as unknown[]).length > 0) &&
@@ -6050,11 +5697,7 @@ export class AIAgentOrchestrator {
           : []
       ).map((k) => String(k ?? '').trim().toLowerCase()).filter(Boolean);
       let _signUnderstandingRan = false;
-      // 2026-12-27 — ONE "ALREADY ASKED" LIST PER QUESTION. A typed message continues the open problem only when
-      // cards are still pending, the pending clarification was not cleared as stale this turn, and the question
-      // type is unchanged. Otherwise it is a new question and starts with nothing asked. index.ts empties the
-      // stored list only after this turn, so before this the cards of an older question were still held back
-      // (live case 27 Dec, wheat: both nitrogen cards removed because they were offered two hours earlier).
+      // Note: docs/changelog.
       const _continuesOpenProblemTurn =
         ((((options.sessionState as any)?.pendingClarificationObservationKeys ?? []) as unknown[]).length > 0) &&
         (this as any).__staleClarificationClearedThisTurn !== true &&
@@ -6108,10 +5751,7 @@ export class AIAgentOrchestrator {
           }
           const _turnEvidence = Array.from(new Set([..._acceptedCodes, ..._ledgerCodes]));
 
-          // 2026-12-27 — ONLY "MAY MEAN" SIGNS. The understanding step is not sure enough to count any sign, but it
-          // has one or more signs the farmer may mean. The farmer is asked exactly those (one tap), not the whole
-          // sign list of the question type (live case 27 Dec: the same sentence scored 0.75 and ten unrelated
-          // cards were shown).
+          // Note: docs/changelog.
           if (_understood.ran && _turnEvidence.length === 0 && ((this as any).__signsToConfirm as string[]).length > 0) {
             const _cfLang = String(options.language || 'en').toLowerCase().split('-')[0];
             const _cfCards: any[] = [];
@@ -6165,9 +5805,7 @@ export class AIAgentOrchestrator {
             }
           }
 
-          // THE DECISION POINT (owner's design, steps 4 and 7), same function as the card-pick turn:
-          // enough evidence → go on to the validated recommendation; not enough → ask the farmer for the
-          // sign that separates the remaining causes, the unsure signs first.
+          // Note: docs/changelog.
           if (_understood.ran && _turnEvidence.length > 0) {
             const { decideOutcome, describeDecision } = await import('../decision/decision-policy.ts');
             const _policy = loadDecisionPolicy();
@@ -6296,10 +5934,7 @@ export class AIAgentOrchestrator {
                 }
               }
             }
-            // 2026-12-27 — A TYPED QUESTION IS ANSWERED ON ITS OWN SIGNS. Reached when the decision is ALLOW, or ASK
-            // with nothing left to ask. Before, the turn went on into the older flow, which shows cards for every
-            // typed question and did not carry the stated signs (live case 27 Dec: the farmer was offered the sign
-            // he had just typed). The stated signs now go to the same confirmed-evidence path a card pick uses.
+            // Note: docs/changelog.
             if (_typedDecision.top_hypothesis_id && (options as any).__evidenceReentry !== true) {
               _answerOnEvidence = { codes: [..._turnEvidence], reason: `${_typedDecision.outcome}_${_typedDecision.reason}` };
             }
@@ -6352,11 +5987,7 @@ export class AIAgentOrchestrator {
         }
       }
 
-      // Add from observation keys.
-      // 2026-12-26 — WORD LISTS DO NOT DECIDE. When the understanding step above ran, a key that came from the
-      // word lists in code is only a suggestion (CANDIDATE: it may become a card, never evidence). A key the
-      // farmer tapped arrives in the app's own `[obs_keys:…]` marker and stays evidence. When the understanding
-      // step could not run, the earlier behaviour is kept for that turn.
+      // Note: docs/changelog.
       const _tappedKeys = new Set<string>();
       for (const m of String(farmerMessage ?? '').matchAll(/\[obs_keys:([^\]]+)\]/gi)) {
         for (const k of m[1].split(',')) { const t = k.trim().toLowerCase(); if (t) _tappedKeys.add(t); }
@@ -6404,8 +6035,7 @@ export class AIAgentOrchestrator {
           const norm = acceptSymbol(s?.symbol);
           if (norm) {
             allObservationsForPreAuth.add(norm);
-            // Tag based on induction source
-            // 2026-12-26 — a pattern match from the word lists is a suggestion once the understanding step ran.
+            // Note: docs/changelog.
             const inductionAuthority = s.source === 'LLM_SEMANTIC_EXTRACTOR' 
               ? ObservationAuthority.INFERRED 
               : (_signUnderstandingRan ? ObservationAuthority.CANDIDATE : ObservationAuthority.EXTRACTED);
@@ -6424,8 +6054,7 @@ export class AIAgentOrchestrator {
         console.log(`   📊 [SYMBOL_CONTRACT] Total rejected (empty/blank only, casing NOT a rejection reason): ${filteredOutCount}`);
       }
       
-      // 2026-09-23: photo codes that passed the confidence gate carry CONFIRMED
-      // authority (validated against observation_master by the perception engine).
+      // Note: docs/changelog.
       if (photoEvidence && photoEvidence.confirmed_observations.length > 0) {
         console.log(`   📸 Adding ${photoEvidence.confirmed_observations.length} photo codes as CONFIRMED`);
         photoEvidence.confirmed_observations.forEach(({ observation_code: code }) => {
@@ -6447,15 +6076,11 @@ export class AIAgentOrchestrator {
       }
       
       
-      // LANGUAGE-AGNOSTIC ARCHITECTURE: LLM-First Symptom Fallback
-
-      // ═══════════════════════════════════════════════════════════════════════════
+      // Note: docs/changelog.
       if (allObservationsForPreAuth.size === 0 && landContext && landContext.current_crop) {
         const intentCode = semanticExtraction?.intent_code || inductionResult?.intent_code || 'UNKNOWN_OBSERVATION';
 
-        // PR-7 F3: IOM-fallback preconditions.
-        // TDZ FIX: `intentConfidence` is declared later in this same function
-        // scope; reading it here threw ReferenceError and aborted the turn.
+        // Note: docs/changelog.
         const iomLockConfidence = Number(
           (this as any)._intentLock?.confidence
             ?? semanticExtraction?.intent_confidence
@@ -6495,9 +6120,7 @@ export class AIAgentOrchestrator {
               const weights = getEvidenceWeights();
               const scored = scoreEvidenceSet(
                 (chosen as any[]).map((r) => {
-                  // Enrich from observation_master so `quality` and `diagnostic` are
-                  // real signals rather than constants. `_getObservationMaster` is the
-                  // preloaded in-memory index; a miss simply leaves the fields null.
+                  // Note: docs/changelog.
                   const om = _getObservationMaster(r.observation_code);
                   return {
                     observation_code: r.observation_code,
@@ -6512,10 +6135,7 @@ export class AIAgentOrchestrator {
                 }),
                 weights,
               );
-              // Confidence floor is a NUMBER from system_config, never an enum list.
-              // A new assertion_strength value needs no code change: it receives
-              // `assertionDefault` and is judged on its computed confidence.
-              // Default 0 = admit everything (no behaviour change until configured).
+              // Note: docs/changelog.
               const minConf = weights.minInjectConfidence;
               const admitted = minConf > 0
                 ? scored.filter((s) => s.evidence_confidence >= minConf)
@@ -6713,7 +6333,6 @@ export class AIAgentOrchestrator {
                   fallback: string[] | string,
                 ): Promise<string[] | string> => {
                   try {
-                    // P3a hotfix (2026-07-22): system_config columns are
                     const { data } = await this.supabase
                       .from('system_config')
                       .select('config_value')
@@ -6802,7 +6421,6 @@ export class AIAgentOrchestrator {
 
       // Phase I-8 — Seed the per-request ObservationLedger (append-only) from
       try {
-        // FIX (2026-07-29) — EVIDENCE IDENTITY REPAIR.
         const CANON_RE = /^[A-Z0-9_]+$/;           // intent / rule identifiers
         const CANON_OBS_RE = /^[a-z0-9_]+$/;       // observation identifiers
         const seenSeed = new Set<string>();
@@ -6871,10 +6489,6 @@ export class AIAgentOrchestrator {
       }
 
 
-      // Phase H — Fix 1: Direct-mode VETO on symptom signal.
-      // 2026-08-26 — VETO input is EVIDENCE only (CONFIRMED/EXTRACTED authority).
-      // CANDIDATE/INFERRED codes are candidate space (questions to ask), never
-      // symptom signal: counting them vetoed DIRECT/0 advisory intents.
       {
         const informativeNow = authoredObservations
           .getConfirmedAndExtractedCodes()
@@ -6901,11 +6515,6 @@ export class AIAgentOrchestrator {
         }
 
 
-        // Fix F: For DIRECT-hard intents (e.g. GENERAL_CROP_INFO), seed the rule
-        // EDIT 1 (2026-08-20) — IOM rows for DIRECT/0 intents are rule-candidate
-        // hints, NOT evidence. Seeding them made the authority derive DIAGNOSIS
-        // mode with zero confirmed observations and forced a symptom questionnaire
-        // onto pure advisory questions (e.g. FERTILIZER_SCHEDULE).
         if (directHardBypass && directContractNoSymptoms) {
           console.log(
             `   ⏭️ [DIRECT_HARD_IOM_SEED_SKIPPED] intent=${intentCode} reason=direct_contract_no_symptoms`,
@@ -7004,8 +6613,7 @@ export class AIAgentOrchestrator {
         shouldBlockDiagnosis = true;
       }
       
-      // BUG 5 FIX: Pass authority metadata into canonical state for rule evaluator
-      // Separate confirmed/extracted observations from inferred/synthetic
+      // Note: docs/changelog.
       const confirmedObsCodes = authoredObservations.getConfirmedAndExtractedCodes();
       const syntheticObsCodes = [...allObservationsForPreAuth].filter(
         code => !confirmedObsCodes.includes(code)
@@ -7053,20 +6661,7 @@ export class AIAgentOrchestrator {
       });
       (this as any).__conversationState = conversationState; // accessible to trace emit
       console.log(`   🧊 [CONVERSATION_STATE] frozen mode=${conversationState.mode} clarify=${conversationState.clarification_required}(${conversationState.clarification_reason}) coverage=${conversationState.coverage.toFixed(2)} confirmed=${conversationState.confirmed.length} unknown=${conversationState.unknown.length}`);
-      // NOTE: The primary [BRAIN_TRACE] emit was here. It ran BEFORE the
-
-      // Phase H — Fix 2: ConversationState owns clarification. Sync the
-      // legacy boolean so downstream gates stay consistent without recomputing.
-      // 2026-09-03 — DB INTENT CONTRACT EXEMPTION (single definition, reused by
-      // the three vetoes below). A DB-declared DIRECT/0-round advisory intent
-      // whose turn produced ZERO farmer-text symptoms keeps its contract:
-      // synthetic/inferred codes (stage, NDVI, IOM seeds) may not force the
-      // symptom-clarification loop. Same exemption the F3 preempt (EDIT 2) and
-      // BYPASS_CLARIFICATION_VETO already apply; it was missing here, on
-      // INTENT_AUTHORITY_OVERRIDE and on OBS_TO_HYP_GAP, which is exactly the
-      // path the live 2026-08-29 FERTILIZER_SCHEDULE / HARVEST_TIMING turns took
-      // (DIRECT_HARD_BYPASS → CONVERSATION_VETO → INTENT_AUTHORITY_OVERRIDE →
-      // DIAGNOSIS_FIRST → 0 hypotheses → photo request).
+      // Note: docs/changelog.
       const __dbDirectContractExempt =
         (this as any).__directContractNoSymptoms === true && __advisoryIntentForState;
       if (conversationState.clarification_required) {
@@ -7097,9 +6692,7 @@ export class AIAgentOrchestrator {
           .from(allObservationsForPreAuth)
           .filter((c) => isRealObservation(String(c)));
         (this as any)._lastRealObservations = _rc;
-        // 2026-12-06: the CONFIRMED+EXTRACTED set of this turn, for the session evidence ledger.
-        // _lastRealObservations above also counts CANDIDATE / SYNTHETIC codes and must not be
-        // persisted as farmer-confirmed evidence.
+        // Note: docs/changelog.
         (this as any)._lastConfirmedObservationCodes = Array.from(confirmedObsCodes as Iterable<string>);
         try { ((this as any).__graphRuntimeState as GraphRuntimeState | undefined)?.setLastRealObservations(_rc); } catch {}
       } catch { /* audit-only, never throw */ }
@@ -7149,11 +6742,7 @@ export class AIAgentOrchestrator {
         1 // Kept for backward compatibility
       );
       
-      // v4.0: Enhanced activation check - crop damage OR terminal damage OR photo-detected issues
-      // PHASE-19 v2.0: If photo detected high-confidence issues, force diagnosis mode
-      // 2026-09-23: a photo whose validated evidence contains at least one
-      // confirmed observation is a diagnostic request; the model's own issue
-      // confidence no longer decides the mode.
+      // Note: docs/changelog.
       let photoForcedDiagnosis = false;
       if (photoEvidence && photoEvidence.confirmed_observations.length > 0) {
         console.log(`   📸 [PHOTO DIAGNOSIS TRIGGER] ${photoEvidence.confirmed_observations.length} confirmed photo observations - DIAGNOSIS mode`);
@@ -7208,11 +6797,7 @@ export class AIAgentOrchestrator {
         mandatoryGraphRealObsCount > 0 ||
         _confirmedObsSignal ||
         (_landCropSignal && !__advisoryIntentForState);
-      // 2026-09-03 — requiresAgronomicReasoningIntent() is
-      // observation_intent_master.routing_target='SYMBOLIC_BRAIN', which in the
-      // live DB is TRUE for every brain intent including DIRECT/0 advisory ones
-      // (FERTILIZER_SCHEDULE, HARVEST_TIMING, IRRIGATION_QUERY, PHI_SAFETY_QUERY…).
-      // The override must not discard the DB clarification contract for those.
+      // Note: docs/changelog.
       if (isDiagnosticIntent && __dbDirectContractExempt && !diagnosisOnlyModeActive && !diagnosisWithOptionalClarification) {
         console.log(
           `🧭 [INTENT_AUTHORITY] intent=${intentCode} is SYMBOLIC_BRAIN but DB contract is DIRECT/0 with zero ` +
@@ -7235,8 +6820,7 @@ export class AIAgentOrchestrator {
         }
         agentsUsed.push('INTENT_AUTHORITY_OVERRIDE');
       }
-      // Hard invariant — never allow a diagnostic intent to run without the graph branch.
-      // 2026-10-06 — DIRECT/0 contract intents (DB-declared, e.g. maturity/harvest) are exempt; they were crashing into ERROR_RECOVERY.
+      // Note: docs/changelog.
       if (isDiagnosticIntent && !__dbDirectContractExempt && queryRoute.route === 'GENERAL_INFO' && !diagnosisWithOptionalClarification && !diagnosisOnlyModeActive) {
         throw new Error(`ROUTE_AUTHORITY_VIOLATION: diagnostic intent=${intentCode} but route=GENERAL_INFO`);
       }
@@ -7336,9 +6920,6 @@ export class AIAgentOrchestrator {
             [...((authoredObservations as any)?.listByAuthority?.(ObservationAuthority.EXTRACTED) ?? [])]
               .map((c: unknown) => String(c).trim().toLowerCase()),
           );
-          // ── FIX A (2026-08-08) — EMBEDDED obs_keys → FARMER-CONFIRMED ─────
-          // Codes harvested from the UI markers enter the ledger at CONFIRMED
-          // authority so they survive the stale purge and reach the graph.
           try {
             const _embeddedObs: string[] = ((this as any).__embeddedConfirmedObs || []) as string[];
             if (_embeddedObs.length > 0) {
@@ -7415,10 +6996,6 @@ export class AIAgentOrchestrator {
           const bridged = preBridged.filter((b) => knownSet.has(String(b.canonical_code).toLowerCase()));
           const bridgedCanonical: string[] = bridged.map((b) => b.canonical_code);
 
-          // P0 EVIDENCE GATE (2026-08-27, rev 2): the trusted-evidence contract lives in
-          // decision/symbolic-reasoner.ts::deriveTrustedEvidence — CONFIRMED (any source)
-          // + EXTRACTED from deterministic farmer-text extractors only. INFERRED /
-          // SYNTHETIC / CANDIDATE (IOM space) / LLM-sourced EXTRACTED never enter.
           try {
             const { deriveTrustedEvidence } = await import('../decision/symbolic-reasoner.ts');
             const te = deriveTrustedEvidence(authoredObservations, bridged, knownSet);
@@ -7442,11 +7019,7 @@ export class AIAgentOrchestrator {
           const resolvedCanonicalCodes: string[] = resolved.map((r) => r.code);
           const ignoredCanonicalCodes: string[] = resolvedCanonicalCodes.filter((code) => !isRealObservation(code));
 
-          // EVIDENCE PROVENANCE CONTRACT:
-          // deriveTrustedEvidence() has already separated farmer-confirmed and
-          // trusted perceived evidence from INFERRED / IOM / synthetic space.
-          // IOM peers remain clarification candidates only; they never become
-          // GraphTruth.canonical_observations.
+          // Note: docs/changelog.
           const trustedEvidence = (this as any)._trustedEvidence as
             | { confirmed?: string[]; perceived?: string[] }
             | null;
@@ -7496,10 +7069,7 @@ export class AIAgentOrchestrator {
           }));
           assertDecisionGraphOrder(this as any, traceId, 'POST_EVIDENCE_FREEZE');
           (this as any)._evidenceFrozen = true;
-          // P4: from here on, the turn is committed to producing a populated
-          // decision_output (real decision OR structured no-decision).
-          // T1 — BUILD IMMUTABLE GRAPH TRUTH BEFORE ANY HYPOTHESIS EVALUATION.
-          // The first graph pass must never consume mutable pre-lock pipeline values.
+          // Note: docs/changelog.
           try {
             const existingGraphTruth = (this as any)._graphTruth as GraphTruth | null;
             if (existingGraphTruth) {
@@ -7574,11 +7144,7 @@ export class AIAgentOrchestrator {
                   : 1.0,
             };
             const graphOut = await evaluateHypothesisGraph(graphInput);
-            // 2026-09-03 — DECISION COHERENCE: graphOut.candidates is ranked
-            // (confidence → required_match_pct → positive matches); [0] is the
-            // winning hypothesis. Its hypothesis_rule_mapping edge set is the
-            // only set the primary rule may be served from (see
-            // layered-rule-evaluator P0a).
+            // Note: docs/changelog.
             try {
               const _winHyp = graphOut.candidates[0] ?? null;
               (this as any).__winningHypothesisId = _winHyp?.hypothesis_id ?? null;
@@ -7586,8 +7152,7 @@ export class AIAgentOrchestrator {
                 Array.isArray(_winHyp?.candidate_rule_ids) ? [..._winHyp.candidate_rule_ids] : [];
             } catch { /* trace-only */ }
             if (graphOut.candidates.length === 0 && conversationState.clarification_required && __dbDirectContractExempt) {
-              // 2026-09-03 — zero hypotheses on a DIRECT/0 advisory turn is the
-              // expected shape (no symptom → no hypothesis); Lane B answers it.
+              // Note: docs/changelog.
               console.log(
                 `[OBS_TO_HYP_GAP] trace=${traceId} intent=${intentCode} hypotheses=0 ` +
                 `action=none (DB DIRECT/0 contract kept; context lane owns the turn)`
@@ -7664,7 +7229,6 @@ export class AIAgentOrchestrator {
                 `rules=${merged.rules.length} orphans=${merged.orphan_rule_ids.length} state=${merged.graph_state} merge=engineB`,
               );
 
-              // HANDOFF INVARIANT FIX (2026-07-25): the merged snapshot is the
               try {
                 if (merged.hypotheses.length > 0) {
                   const mergedHypIds = merged.hypotheses.map(h => h.id);
@@ -7738,8 +7302,7 @@ export class AIAgentOrchestrator {
               }
 
 
-              // PATCH 3 (BUG 3) — Orchestrator-boundary [OBS_TO_HYP] trace so
-              // a single grep on trace= reconstructs the full edge chain.
+              // Note: docs/changelog.
               const obsSample = (_graphObservations ?? []).slice(0, 12).join(',');
               const hypSample = hypIds.slice(0, 12).join(',');
               assertDecisionGraphOrder(this as any, traceId, 'OBS_TO_HYP');
@@ -8023,7 +7586,6 @@ export class AIAgentOrchestrator {
             // GRAPH CONTRACT — Clarification options must originate from the
             try {
               const graphClarification = await buildHypothesisClarificationOptions({
-              // 2026-08-01: explicit lane precedence (ASL → SSOT → bio-state → land)
               cultivation_method: (
                 (this as any)._aslPreloaded?.crop?.cultivation_method
                 ?? (this as any)._sessionSSOT?.cultivation_method
@@ -8250,11 +7812,9 @@ export class AIAgentOrchestrator {
           canonicalContext: canonicalContext, // PHASE-21: Single canonical context (read-only)
           diagnosisRulesFired: false,
           farmerMessage: farmerMessage,
-          // Phase J — Hand the frozen ConversationState to the clarification
-          // subsystem so it stops reading legacy observation/session state.
+          // Note: docs/changelog.
           conversationState: (this as any).__conversationState,
-          // R1 FIX — pass canonical intent_code so the clarification engine
-          // can query intent_observation_mapping for curated observations.
+          // Note: docs/changelog.
           intent_code: intentCode
         };
         
@@ -8625,8 +8185,7 @@ export class AIAgentOrchestrator {
       
       // Static imports at top of file
       
-      // CRITICAL FIX v5.2: Prioritize SemanticExtractor intent (which correctly classifies via LLM)
-      // over NLU Agent's primary_intent (which always returns UNKNOWN as it's a perception-only layer)
+      // Note: docs/changelog.
       const detectedIntent = semanticExtraction?.intent_code || 
                               nluOutput?.intent_classification?.primary_intent || 'GENERAL_QUERY';
       const intentConfidence = semanticExtraction?.intent_confidence || 
@@ -8832,9 +8391,6 @@ export class AIAgentOrchestrator {
           (this as any).__conversationState?.mode === 'DIAGNOSIS' ||
           (this as any).__conversationState?.mode === 'MIXED'
         );
-      // EDIT 3 (2026-08-20) — a DB-declared DIRECT/0 intent with no farmer-text
-      // symptoms keeps its symptom-free exemption; authority mode alone may not
-      // veto it. SYMPTOM_DRIVEN intents are unaffected.
       const __directContractBypassNow =
         !!(this as any).__directContractNoSymptoms && isAdvisoryRoute(intentCode);
       if (observationAuthorityRequiresClarification && isSymptomFreeRoute && !__directContractBypassNow) {
@@ -8950,9 +8506,6 @@ export class AIAgentOrchestrator {
         
         // TRUST-FIRST: Rule-Driven Options MUST Take Priority
         let finalClarificationOptions: string[];
-        // 2026-08-14 — keep the TRANSLATED option OBJECTS (farmer-language label
-        // + recovered observation_key). The render below must ship these, not the
-        // raw English rule options (which also lose observation_key).
         let finalClarificationOptionObjects: Array<{ label: string; observation_key?: string; [k: string]: any }> = [];
         let clarificationSource: 'DECISION_RULES' | 'GRAPH_EMPTY' = 'GRAPH_EMPTY';
         // IOM-FIRST INVARIANT (Neuro-Symbolic Contract)
@@ -8980,12 +8533,8 @@ export class AIAgentOrchestrator {
               language: options.language || 'mr',
               max: 3,
               confirmed: (this as any).__conversationState?.confirmed ?? [],
-              // FIX 3 — carry forward pending keys from the previous turn
-              // so we never re-offer the exact option the farmer just tapped.
+              // Note: docs/changelog.
               pending: (options.sessionState as any)?.pendingClarificationObservationKeys ?? [],
-              // 2026-08-04 — thread the cultivation lane + context so the
-              // applicability gate can enforce (was blind → transplant-only
-              // hypotheses survived on direct-seeded fields).
               trace_id: traceId,
               cultivation_method: (
                 (this as any)._aslPreloaded?.crop?.cultivation_method
@@ -9015,8 +8564,6 @@ export class AIAgentOrchestrator {
             `candidates=${observationStateCandidates.length} source=intent_observation_mapping`
           );
           {
-            // 2026-08-13 — route observation-state candidates through the same
-            // farmer-language translation gate as the rule-driven branch.
             const _xlObsState = await translateClarificationOptions(
               observationStateCandidates.map((o: any) => ({ label: o.label, observation_key: o.observation_key })),
               options.language || 'mr',
@@ -9096,8 +8643,6 @@ export class AIAgentOrchestrator {
                 farmerMessage,
                 landContext?.current_crop,
               ),
-              // 2026-08-14 — render the TRANSLATED objects (farmer-language label +
-              // observation_key). Raw rule options are English and key-less.
               options: finalClarificationOptionObjects.length > 0
                 ? finalClarificationOptionObjects
                 : (finalClarificationOptions.length > 0
@@ -9134,10 +8679,6 @@ export class AIAgentOrchestrator {
           clarificationSource,
         };
         
-        // GAP B (2026-08-07) — stash a reference so the SINGLE EXIT POINT can
-        // recover the prepared cards when the turn degrades to a fallback and
-        // ships zero options. Production case: 111-char STAGE_FALLBACK message
-        // with options=0 while 9 prepared cards existed.
         (this as any).__preparedClarification = pendingClarificationResponse;
 
         console.log(`   📋 Clarification PREPARED (will use only if symbolic brain finds 0 rules)`);
@@ -9258,14 +8799,7 @@ export class AIAgentOrchestrator {
       
       console.log('   📋 Using RULE ENGINE path for this question');
       
-      // 2026-08-30: the legacy Agent-1B Visual block was removed. It called
-      // processVisualAgent() with `{ image_url, text_context }` while
-      // VisualAgentInput requires image_data / text_context / crop_context /
-      // diagnostic_goals, so it threw on every invocation and its only
-      // observable output was a misleading 'Visual_FALLBACK' trace entry.
-      // Photo evidence reaches the Decision Brain through the PHOTO EVIDENCE
-      // path above (diagnose_photo route -> loadPhotoEvidenceForTurn ->
-      // observationKeys).
+      // Note: docs/changelog.
       console.log('   ✅ NLU processed:', nluOutput?.intent_classification?.primary_intent || 'GENERAL_QUERY');
       
       // PHASE 1B: CONTEXT LOADING (with NLU output) - with error boundary
@@ -9320,11 +8854,7 @@ export class AIAgentOrchestrator {
             ambiguities: nluOutput!.clarification_strategy?.questions_to_ask?.map((q: any) => q.question_text_en) || []
           },
           
-          // VISUAL ANALYSIS — 2026-08-30: the legacy Visual Agent that fed this
-          // never returned a value (see the removal note above), so this was
-          // always `undefined` in practice. Left explicitly undefined rather
-          // than removed, because MultiModalFusionInput declares the field and
-          // the fusion engine already handles its absence.
+          // Note: docs/changelog.
           visual_analysis: undefined,
           
           // SENSOR DATA from soil health (Context Contract)
@@ -9444,10 +8974,7 @@ export class AIAgentOrchestrator {
           ? [..._graphTruthForBuild.canonical_observations]
           : [];
 
-        // 2026-12-04: the fusion result carries no weather_data field, so the canonical state
-        // never received the land's weather even when it was loaded. Pass the reading loaded for
-        // this turn (same per-turn value the data card shows). Unknown values stay undefined;
-        // the 24-hour rain is not passed as the 7-day rainfall this builder expects.
+        // Note: docs/changelog.
         const _wxLoadedForCanonical: any = await weatherPromise;
         const _canonicalWeather = (_wxLoadedForCanonical && !_wxLoadedForCanonical.is_default)
           ? {
@@ -9475,15 +9002,8 @@ export class AIAgentOrchestrator {
         // Phase 5 — GraphTruth is the sole authority for crop / stage / observations.
         projectCanonicalStateFromGraphTruth(canonicalState, (this as any)._graphTruth);
 
-        // FIX 2 (2026-08-26): biological_state is an input to GraphTruth,
-        // not a post-freeze writer. CanonicalState must never be rewritten here.
-        // GraphTruth already owns stage + DAS and projection below enforces it.
 
-        // Step 2 — GRAPH TRUTH PROJECTION INVARIANT.
-        // GraphTruth is the sole authority after evidence freeze. No fallback,
-        // induction result, crop schedule, or land-context value may rewrite
-        // crop/stage after projection. Unknown means the graph genuinely lacks
-        // authoritative evidence and must remain unknown until the graph resolves it.
+        // Note: docs/changelog.
         {
           const _gtForAudit = (this as any)._graphTruth as
             | import('../runtime/graph-truth.ts').GraphTruth
@@ -9604,8 +9124,7 @@ export class AIAgentOrchestrator {
           console.log(`   ✅ G2 CONTEXT_COMPLETENESS: PASSED`);
         }
         
-        // Update stage from deterministic calculation if available
-        // v5.1 BUG 3 FIX: Stage immutability guard — canonical stage MUST NOT be overridden
+        // Note: docs/changelog.
         if (contextValidation.reconciled_stage && contextValidation.stage_source !== 'DEFAULT') {
           if (canonicalContext?.is_locked && canonicalContext.growth_stage) {
             console.log(`   🔒 [STAGE IMMUTABILITY] Stage override BLOCKED — canonical stage locked: ${canonicalContext.growth_stage} (attempted: ${contextValidation.reconciled_stage} from ${contextValidation.stage_source})`);
@@ -9734,8 +9253,7 @@ export class AIAgentOrchestrator {
           if (hypothesisResult.needs_clarification && hypothesisResult.decision_path === 'CLARIFICATION_REQUIRED') {
             console.log(`   🔄 Hypothesis arbitration needs clarification: ${hypothesisResult.clarification_reason}`);
             
-            // BUG 4 FIX: Even during clarification, scope rules to top hypothesis to prevent rule explosion
-            // This prevents contradictory domains (smut, red rot, wilt, shoot borer) from all firing simultaneously
+            // Note: docs/changelog.
             if (hypothesisResult.best_hypothesis?.mapped_rule_ids?.length > 0) {
               hypothesisRuleScope = hypothesisResult.best_hypothesis.mapped_rule_ids;
 // @ts-ignore type-only widen (bulk pass 2026-09-26)
@@ -9759,13 +9277,6 @@ export class AIAgentOrchestrator {
         // Use unified crop code normalizer for consistent rule filtering
         const cropForRules = canonicalContext?.crop_code || lockedCropContext?.crop_name || '';
         const cropCodeForFilter = unifiedNormalizeCropCode(cropForRules).toLowerCase();
-        // GRAPH AUTHORITY / LATENCY GATE (2026-08-28, forensic trace_mtcqvkbf):
-        // the full RuleRepo snapshot (~2k rules + 11k aliases) cost 12.1s in-request
-        // and was loaded even when the hypothesis engine produced ZERO rule edges
-        // (HYP_TO_RULE candidate_rules=[]) and the layered lane then evaluated 0
-        // rules. Load the corpus ONLY when some authority can consume it: a
-        // hypothesis rule scope, an engine request for full scope, graph edges,
-        // or confirmed observation evidence for the biotic pre-filter lane.
         const _graphEdgeCount = Array.isArray((this as any)._graphHypothesisRuleIds)
           ? ((this as any)._graphHypothesisRuleIds as unknown[]).length : 0;
         const _confirmedCount = Array.isArray(confirmedObsCodes) ? confirmedObsCodes.length : 0;
@@ -9818,7 +9329,6 @@ export class AIAgentOrchestrator {
         
         // If hypothesis narrowed scope, filter rules (only if pre-filter didn't already apply)
         if (!diagnosticPreFilterApplied && hypothesisRuleScope && hypothesisRuleScope.length > 0) {
-          // CANONICAL-CODE CONTRACT (2026-07-26): rule identity is `id` on
           const _scopeSet = new Set(hypothesisRuleScope!.map((rid) => canonicalSymbolCode(rid)).filter(Boolean));
           const scopedRules = allRulesWithBundled.filter((r: any) =>
             _scopeSet.has(canonicalSymbolCode(r?.id ?? r?.rule_id ?? '')));
@@ -9851,8 +9361,7 @@ export class AIAgentOrchestrator {
         const isPrescriptionGateOverride = prescriptionGate.allowed && 
           canonicalState.data_confidence === 'LOW';
         
-        // Phase H — Fix 7: knowledge caches are now pre-loaded at request init.
-        // This block is intentionally a no-op (single-source preload upstream).
+        // Note: docs/changelog.
         console.log('[KNOWLEDGE_PRELOAD] using request-init caches (Phase H Fix 7)');
         
         // DIRECT INTENT: governed DB authorization for advice categories.
@@ -9913,11 +9422,7 @@ export class AIAgentOrchestrator {
             rulesForEvaluator = [];
           }
         } else if (_graphExecutedFlag && _isDiagnosticIntentForScope) {
-          // FIX 1 — UNIFIED EVIDENCE SCOPE GATE.
-          // Before blocking, consult ALL three survivor stores:
-          //   (a) _graphHypothesisResult.candidates
-          //   (b) GraphRuntimeState.hypothesis_ids
-          //   (c) _graphHypothesisRuleIds
+          // Note: docs/changelog.
           const _grsForScope = (this as any).__graphRuntimeState as GraphRuntimeState | undefined;
           const _storeA: any[] = _graphSurvivors;
           const _storeB: readonly string[] = (_grsForScope?.hypothesis_ids ?? []) as readonly string[];
@@ -9997,12 +9502,6 @@ export class AIAgentOrchestrator {
         // T1 — GraphTruth integrity check before layered rule evaluator
         assertGraphTruthIntegrity((this as any)._graphTruth, 'PRE_LAYERED_RULE_EVALUATOR');
 
-        // ── FIX 2 (2026-08-17) — CONDITION_CODE RECOVERY LANE ────────────────
-        // intent_code is a clarification-phase ROUTING HINT. Once an observation
-        // is CONFIRMED, decision_rules.condition_code is the decision path and
-        // must not be gated by a missing/degraded intent or by empty graph
-        // edges. Only fail-close when there is neither a confirmed observation
-        // nor any candidate rule.
         try {
           const _confirmedForRecovery: string[] = Array.isArray(confirmedObsCodes) ? confirmedObsCodes : [];
           if ((!Array.isArray(rulesForEvaluator) || (rulesForEvaluator as any[]).length === 0) &&
@@ -10062,9 +9561,7 @@ export class AIAgentOrchestrator {
           );
         } catch { /* diagnostic-only */ }
 
-        // FIX 3 (latency) — scope candidate rules to CONFIRMED observations before
-        // the legacy layered lane runs. Narrow only when the scoped subset is
-        // non-empty so no working path loses coverage.
+        // Note: docs/changelog.
         try {
           const _confirmed: string[] = Array.isArray(confirmedObsCodes) ? confirmedObsCodes : [];
           if (_confirmed.length > 0 && Array.isArray(rulesForEvaluator) && rulesForEvaluator.length > 0) {
@@ -10086,11 +9583,7 @@ export class AIAgentOrchestrator {
           }
         } catch { /* scoping is an optimization only */ }
 
-        // 2026-09-09 — INTENT RELEVANCE FOR LANE A CONTEXT ROWS. Lane A grants CONTEXT_SCHEDULE rows stage/DAS
-        // evidence (CONTEXT_EVIDENCE) with no intent check, so the critical-stage irrigation rule (priority 9)
-        // won "which fertiliser now" at heading on 2026-09-07/08 even though Lane B had already dropped it.
-        // Apply the same DB relevance (intent_observation_mapping) to Lane A's CONTEXT_SCHEDULE rows.
-        // CONTEXT_BLOCK rows are constraints and always stay.
+        // Note: docs/changelog.
         try {
           if (Array.isArray(rulesForEvaluator) && (rulesForEvaluator as any[]).length > 0 && intentCode) {
             const _ctxRows = (rulesForEvaluator as any[]).filter(r => String(r?.trigger_class ?? '').toUpperCase() === 'CONTEXT_SCHEDULE');
@@ -10108,9 +9601,7 @@ export class AIAgentOrchestrator {
           }
         } catch (relErr) { console.warn(`[LANE_A_CONTEXT_RELEVANCE] non-fatal: ${(relErr as Error)?.message ?? relErr}`); }
 
-        // FIX 3 — dead-lane short circuit: with zero candidate rules the legacy
-        // evaluator only burns latency and logs ZERO RULES MATCHED. Skip it and
-        // let the deterministic builder own the decision turn.
+        // Note: docs/changelog.
         if (!Array.isArray(rulesForEvaluator) || (rulesForEvaluator as any[]).length === 0) {
           console.warn(`[LAYERED_LANE_SKIPPED] trace=${traceId} reason=NO_CANDIDATE_RULES`);
           layeredRuleResult = evaluateRulesLayered([] as any, canonicalStateWithQuery as any, {
@@ -10125,10 +9616,6 @@ export class AIAgentOrchestrator {
         }
         agentsUsed.push('LAYERED_RULE_EVALUATOR');
 
-        // ── LANE B (2026-08-20) — CONTEXT-DRIVEN RULE SELECTION ──────────────
-        // Zero-observation advisory turns (symptom-free route + DIRECT/0 intent)
-        // select decision_rules by trigger_class + crop/stage/DAS/cultivation,
-        // with NO observation filter. Lane A is untouched.
         try {
           if ((this as any).__laneBEligible === true) {
             const { selectContextRules, toMatchedResponse } =
@@ -10154,8 +9641,7 @@ export class AIAgentOrchestrator {
               traceId: traceId,
             });
 
-            // 2026-09-06 — intent relevance (see context-rule-selector): keep only
-            // schedule rows whose authored codes map to this turn's intent.
+            // Note: docs/changelog.
             try {
               const { filterScheduleCandidatesByIntent } =
                 await import('../decision/context-rule-selector.ts');
@@ -10169,11 +9655,6 @@ export class AIAgentOrchestrator {
             (ctxSel as any).applicable =
               filterDirectIntentCandidates(ctxSel.applicable, _directIntentScope);
             if (ctxSel.applicable.length > 0) {
-              // FIX 7 (2026-08-28): Lane B is ADDITIVE. Context rules never
-              // replace the canonical candidate stream and never overwrite
-              // primary_decision, prescriptions, diagnoses or observations.
-              // They lead only when the canonical stream is EMPTY (the
-              // zero-observation advisory turn Lane B exists for).
               const existing = Array.isArray(layeredRuleResult?.matched_responses)
                 ? layeredRuleResult.matched_responses : [];
               const existingIds = new Set(existing.map((m: any) => String(m?.rule_id ?? '')));
@@ -10220,23 +9701,10 @@ export class AIAgentOrchestrator {
           );
         }
 
-        // ── FIX 6 (2026-08-27) — CONTEXT_BLOCK GATE (graph-authoritative) ────
-        // Replaces FIX 5. A CONTEXT_BLOCK row is admitted only when it is
-        // (G1) context-eligible AND (G2) semantically relevant to this turn
-        // (hypothesis edge / intent→observation mapping / observation / same
-        // condition_code as a candidate). It suppresses a candidate only via an
-        // EXPLICIT graph edge (G3). Safety blocks may lead only when
-        // is_safety_block=true (G4); non-safety BLOCK constraints remain
-        // constraints/advisories and cannot become primary without a valid
-        // graph-backed decision.
         try {
           const _cbCandidates = Array.isArray(layeredRuleResult?.matched_responses)
             ? layeredRuleResult.matched_responses : [];
-          // 2026-09-03 — a Lane-B (zero-symptom advisory) turn with NO candidate
-          // still runs the gate so intent-relevant CONTEXT_BLOCK constraints are
-          // preserved for the final response and audit trail. A non-safety BLOCK
-          // is a constraint, not a positive prescription, and therefore cannot
-          // become primary when no hypothesis-backed decision survives.
+          // Note: docs/changelog.
           const _cbZeroCandidateLaneB =
             _cbCandidates.length === 0 && (this as any).__laneBEligible === true;
           if (_cbCandidates.length > 0 || _cbZeroCandidateLaneB) {
@@ -10269,14 +9737,7 @@ export class AIAgentOrchestrator {
               gate.overlayResponses.length > 0 ||
               gate.advisoryResponses.length > 0;
             if (_cbChanged) {
-              // Lane contract (FIX 7): a hard block leads ONLY when it
-              // established an explicit conflict or no candidate survives;
-              // safety overlays and advisories trail and never own primary.
-              // 2026-09-03 — selection + safety/conflict split live in
-              // resolveContextGateOutcome() (context-rule-selector) so the deno
-              // suite executes this exact path. `safety_blocks` receives ONLY
-              // is_safety_block=true rows; non-safety explicit conflicts still
-              // suppress (and may lead) but never change safety status.
+              // Note: docs/changelog.
               const { resolveContextGateOutcome } =
                 await import('../decision/context-rule-selector.ts');
               const primaryBefore = layeredRuleResult?.primary_decision?.rule_id ?? null;
@@ -10373,10 +9834,7 @@ export class AIAgentOrchestrator {
             ? layeredRuleResult.matched_responses
             : [];
           const candidateIds = new Set<string>();
-          // HYPOTHESIS_GRAPH provenance invariant:
-          // only rules explicitly authorized by surviving hypothesis→rule edges
-          // may be materialized into the hypothesis graph. Context-lane rules
-          // (including CONTEXT_BLOCK/CONTEXT_SCHEDULE) do not become hypotheses.
+          // Note: docs/changelog.
           if (graphRuleIdSet.size > 0) {
             for (const id of safeApplied) {
               const s = typeof id === 'string' ? id : String(id ?? '');
@@ -10642,15 +10100,7 @@ export class AIAgentOrchestrator {
           if ((this as any)._evidenceFrozen) {
             assertDecisionGraphOrder(this as any, traceId, 'BRAIN_TRACE');
           }
-          // 2026-09-05 — DB INTENT CONTRACT EXEMPTION (same rule as INTENT_AUTHORITY /
-          // DIRECT_MODE_CONVERSATION_VETO / OBS_TO_HYP_GAP in layer 2). Live
-          // trace_mtokyona_z7fta7: FERTILIZER_SCHEDULE (DIRECT/0, zero farmer-text
-          // symptoms) → Lane B + CONTEXT_BLOCK_GATE set primary=RICE_NUTR_LATE_N_BLOCK_001,
-          // then THIS router (requiresAgronomicReasoningIntent is true for every
-          // SYMBOLIC_BRAIN intent) nulled layeredRuleResult.primary_decision and forced
-          // observation cards → sentinel → PHOTO_REQUEST. Zero hypotheses is the
-          // expected shape of an advisory turn; the context lane owns it when it
-          // produced a primary.
+          // Note: docs/changelog.
           const _laneOwnsDirectTurn =
             (this as any).__directContractNoSymptoms === true &&
             !!(layeredRuleResult as any)?.primary_decision?.rule_id;
@@ -10788,7 +10238,6 @@ export class AIAgentOrchestrator {
           /* trace must never throw */
         }
         
-        // 2026-07-27 — SINGLE AUTHORITATIVE OBSERVATION STREAM (read-path only)
         const unifiedObservationStream: string[] = (() => {
           const norm = (list: readonly unknown[]): string[] =>
             Array.from(
@@ -10863,10 +10312,6 @@ export class AIAgentOrchestrator {
             const symbolicReasoner = new SymbolicReasoner();
             const factExtractor = new FactExtractor();
             
-            // F2 (2026-07-29): use the REAL authoritative state loader (SSOT).
-            // The hand-built literal below is now only a degraded fallback used
-            // when the loader fails (no land row / RPC error). It is tagged so
-            // downstream confidence penalties are attributable.
             let authoritativeLandState: AuthoritativeLandState | null = null;
             const _aslLandId = (landContext as any)?.land_id ?? (landContext as any)?.id ?? options.landId ?? null;
             if (_aslLandId && farmerId && tenantId) {
@@ -10914,7 +10359,6 @@ export class AIAgentOrchestrator {
                 crop_code: canonicalCropCode(landContext.current_crop) || null,
                 growth_stage: landContext.growth_stage || null,
                 stage_uuid: (landContext as any).stage_uuid || null,
-                // F1 (2026-07-29): cultivation lane must survive the fallback path
                 cultivation_method:
                   ((landContext as any)?.biological_state?.cultivation_method
                     ?? (this as any)._sessionSSOT?.cultivation_method
@@ -10986,12 +10430,9 @@ export class AIAgentOrchestrator {
               canonicalState,  // Pass actual CanonicalState, not a fragment
               authoritativeLandState,  // Now properly structured
               farmerMessage,  // Add missing 4th argument (user query)
-              // 2026-07-27: was `[...allObservationsForPreAuth]` — the second,
               [...unifiedObservationStream]
             );
             
-            // Execute symbolic rules
-            // P0 GRAPH AUTHORITY (2026-08-27): only surviving hypothesis→rule edges may fire.
             const symbolicResult = await symbolicReasoner.executeRules(symbolicFacts, authoritativeLandState, {
               allowFuzzyMatch: false,
               urgencyOverride: false,
@@ -11029,10 +10470,7 @@ export class AIAgentOrchestrator {
               
               // Also merge recommendations if any
               if (symbolicResult.recommendations && symbolicResult.recommendations.length > 0) {
-                // P0-1: FiredRule nests its payload under `.actions`. Reading r.action /
-                // r.description / r.product / r.dosage yielded undefined for every rule,
-                // discarding action_type, narration, product and dosage from all rules.
-                // The `any` cast is removed so the compiler enforces FiredRule from here on.
+                // Note: docs/changelog.
                 layeredRuleResult.prescriptions = [
                   ...(layeredRuleResult.prescriptions || []),
                   ...symbolicResult.recommendations.map((r) => ({
@@ -11258,10 +10696,7 @@ export class AIAgentOrchestrator {
                         options: multiMatchResult.clarification_output.options.map(opt => ({
                           value: opt.id,
                           label: opt.label[options.language || 'mr'] || opt.label.mr,
-                          // Surface the observation key at top level so persistence
-                          // (pending_clarification_observation_keys) and the next-turn
-                          // selection resolver find a real code instead of falling back
-                          // to the SYMBOLIC_ID_LEAK heuristic.
+                          // Note: docs/changelog.
                           observation_key: opt.maps_to?.observation_keys?.[0] || '',
                           maps_to: opt.maps_to
                         })),
@@ -11495,8 +10930,7 @@ export class AIAgentOrchestrator {
       
       // LAYER 3: RULE EVALUATION (Symbolic Brain - No LLM)
       const layer3Start = Date.now();
-      // 2026-09-03 — layer2_understanding was declared but never written, so every
-      // persisted runtime_trace showed layers 2/4/5 at 0 ms (live rows 2026-08-29).
+      // Note: docs/changelog.
       layerTimings.layer2_understanding = layer3Start - layer2Start;
       (this as any).__layer3Start = layer3Start;
       _step('rules', 'start');
@@ -11504,8 +10938,7 @@ export class AIAgentOrchestrator {
       console.log('\n⚙️ [LAYER 3] Rule Evaluation...');
       console.log(`   [${traceId}] PHASE 4: Executing Rule Engine with Decision Graph Bridge...`);
       
-      // CRITICAL FIX: Pass landContext directly to buildRuleEngineInput
-      // The contextState does NOT contain land_context, so we must pass it separately
+      // Note: docs/changelog.
       const ruleEngineInput = this.buildRuleEngineInput(
         fusedIntelligence,
         diagnosticState,
@@ -11632,17 +11065,13 @@ export class AIAgentOrchestrator {
                 data_authority_rank: layeredRuleResult.primary_decision.data_authority_rank || null,
               },
               expected_outcomes: {
-                // 2026-09-06 — efficacy is NOT confidence. decision_rules has no efficacy
-                // column; renderers show a yield figure only from roi_yield_gain_pct.
+                // Note: docs/changelog.
                 efficacy_percent: 0,
                 time_to_visible_effect_days: '3-5',
                 success_indicators: layeredRuleResult.primary_decision.success_indicators || []
               }
             };
-            // 2026-09-07 — the recovered decision must not keep the sentinel's envelope. Live
-            // trace_mtqr25oy_g59g2x served RICE_NUTR_LATE_N_BLOCK_001 while decision_id stayed
-            // "needs_evidence_*" and status stayed NEEDS_MORE_EVIDENCE, so TURN_END, the audit chip and
-            // session decision-tracking all recorded "no decision" for a turn that gave one.
+            // Note: docs/changelog.
             if (String(decisionOutput.status ?? '').toUpperCase() === 'NEEDS_MORE_EVIDENCE') {
               decisionOutput.status = 'SUCCESS';
               decisionOutput.decision_id = `decision_${Date.now().toString(36)}`;
@@ -11695,7 +11124,6 @@ export class AIAgentOrchestrator {
         // Also attach matched_responses for additional recovery options
         if (layeredRuleResult.matched_responses && layeredRuleResult.matched_responses.length > 0) {
           decisionOutput.matched_responses = layeredRuleResult.matched_responses;
-          // 2026-08-20 — one advisory block per confirmed observation.
           if (!decisionOutput.secondary_decisions?.length) {
             decisionOutput.secondary_decisions = buildSecondaryDecisions(
               { matched_responses: layeredRuleResult.matched_responses },
@@ -11778,7 +11206,6 @@ export class AIAgentOrchestrator {
                             decisionOutput.primary_decision?.application_details?.rule_id;
       const primaryActionType = decisionOutput.primary_decision?.action_type;
 
-      // FORENSIC FIX (2026-06-28): Add confidence + observation-evidence guard
       const invariantObsCount = Array.from(allObservationsForPreAuth || []).length;
       const invariantRulesMatched = (layeredRuleResult as any)?.rules_matched
         ?? (layeredRuleResult as any)?.matched_rules?.length
@@ -11815,7 +11242,6 @@ export class AIAgentOrchestrator {
         if (!decisionOutput.matched_responses && layeredRuleResult?.matched_responses?.length) {
           decisionOutput.matched_responses = layeredRuleResult.matched_responses;
         }
-        // 2026-08-20 — one advisory block per confirmed observation (immediate path).
         if (!decisionOutput.secondary_decisions?.length && decisionOutput.matched_responses?.length) {
           decisionOutput.secondary_decisions = buildSecondaryDecisions(
             { matched_responses: decisionOutput.matched_responses },
@@ -11932,11 +11358,7 @@ export class AIAgentOrchestrator {
       
       // PHASE-19: PHOTO REQUEST ON LOW CONFIDENCE + NO RULES
       const rulesAppliedCount = decisionOutput.rules_applied?.length || 0;
-      // 2026-09-04 — the NEEDS_MORE_EVIDENCE sentinel (action_type ESCALATE_TO_EXPERT,
-      // no rule_id; see rule-engine-executor.generateNeedsMoreEvidenceDecision: "downstream
-      // must NOT render this as advice") is NOT a recommendation. Live
-      // trace_mtn1l8je_iv4uhe rendered it as "Recommended product / FOLIAR SPRAY" because
-      // rules_applied=1 (a matched-but-not-primary rule) made this predicate false.
+      // Note: docs/changelog.
       const _primaryIsSentinel =
         String(decisionOutput.primary_decision?.action_type ?? '').toUpperCase() === 'ESCALATE_TO_EXPERT' &&
         !(decisionOutput.primary_decision as any)?.rule_id &&
@@ -12032,7 +11454,6 @@ export class AIAgentOrchestrator {
       if (hasNoRecommendations && !hasNoPhoto) {
         console.warn(`\n⚠️ [MANDATORY_FALLBACK] No rules matched with photo present - generating SSOT clarification`);
         
-        // CANONICAL-CODE CONTRACT (2026-07-26): decision_rules.crop_code is stored
         const rawCropForFallback =
           (canonicalContext as any)?.crop_code ??
           landContext?.current_crop ??
@@ -12124,9 +11545,7 @@ export class AIAgentOrchestrator {
         };
       }
       
-      // 2026-09-23: photo evidence is attached for traceability only. The old
-      // unconditional +0.15 confidence boost is removed — the photo already
-      // counts through the observations it contributed.
+      // Note: docs/changelog.
       if (photoEvidence) {
         decisionOutput = {
           ...decisionOutput,
@@ -12189,8 +11608,7 @@ export class AIAgentOrchestrator {
           actions_filtered_out: decisionOutput.blocked_actions || []
         });
         
-        // If ALL actions were filtered, return farmer-friendly clarification
-        // CRITICAL FIX: Never expose internal intent names like "GENERAL_QUERY" to farmers
+        // Note: docs/changelog.
         if (lockValidation.filtered_actions.length === 0 && allActions.length > 0) {
           console.warn(`   🚫 P0-E: ALL actions filtered by intent lock - returning farmer-friendly clarification`);
           
@@ -12210,10 +11628,7 @@ export class AIAgentOrchestrator {
               question_id: `intent_mismatch_${Date.now()}`,
               text_en: 'Could you describe your problem in more detail so I can help you better?',
               i18n_key: clarification.i18n_key,
-              // 2026-09-04 — labels from system_config `clarification_option_<CODE>_<lang>`
-              // (same convention as clarification_intro_<lang> used by
-              // generateDefaultClarification). Falls back to the code only when the
-              // key is absent (logged), so the gap is visible instead of blank cards.
+              // Note: docs/changelog.
               options: clarification.option_codes.map(code => {
                 const _lang = String(options.language || 'mr').toLowerCase().split('-')[0];
                 const _l = String(getConfigRaw<string>(`clarification_option_${code}_${_lang}`, '') || getConfigRaw<string>(`clarification_option_${code}_en`, '') || '').trim();
@@ -12655,8 +12070,6 @@ export class AIAgentOrchestrator {
     }
   }
   
-  // CRITICAL FIX: Fetch comprehensive land context including soil, NDVI history, and crop schedule
-  // LATENCY BATCH L5 (2026-07-29): per-turn memoized wrapper.
   private fetchComprehensiveLandContext(landId: string, farmerId: string): Promise<any> {
     const memo = turnMemoStorage.getStore();
     const key = `land:${landId}:${farmerId}`;
@@ -12724,9 +12137,7 @@ export class AIAgentOrchestrator {
           .limit(1)
           .maybeSingle(),
 
-        // FIX 4 (2026-08-29): land region for decision_rules.region_code gating.
-        // Same SSOT derivation ai-smart-schedule already uses
-        // (lands.state_id → states.code → 'IN-'||code, exposed by v_land_region).
+        // Note: docs/changelog.
         this.supabase
           .from('v_land_region')
           .select('region_code, state_code')
@@ -12873,18 +12284,7 @@ export class AIAgentOrchestrator {
           console.warn(`[PHENOLOGY_RECONCILIATION] failed err=${(e as Error).message}`);
         }
 
-        // ── S3 — persist confirmed biological stage transitions ─────────────
-        // Single writer: apply_stage_transitions evaluates stage_transition_conditions,
-        // runs evaluate_stage_validation and appends to stage_transition_log.
-        // Persisted, non-calendar transitions become the ledger tier on the next
-        // resolve_crop_phenology call, so the brain stops re-deriving stage from DAS.
-        // 2026-08-30 — P0-RC9 (crop biological stage engine audit): a chat turn is READ-ONLY
-        // on stage authority unless feature flag `chat_stage_persist` is enabled for this
-        // tenant/farmer. Live 2026-08-29 17:28: this write persisted an NDVI plateau
-        // transition mid-conversation and, through trg_notify_schedule_reconcile, moved the
-        // farmer's harvest task 24 days earlier without notice. phenology-daily (01:30) is
-        // the single writer; the resolver's on-the-fly preview [B] already lets this turn
-        // reason on evidence-driven stage without persisting it.
+        // Note: docs/changelog.
         const stagePersistFlag = await isFlagEnabled(
           this.supabase as any,
           'chat_stage_persist',
@@ -12990,10 +12390,7 @@ export class AIAgentOrchestrator {
         console.warn(`[BIO_CONSTRAINT_GRAPH] wire_error land=${landId} err=${(e as Error).message}`);
       }
 
-      // 2026-12-12 — OPEN OPERATIONS. The operation windows (sowing, transplanting, harvest ...) open
-      // on this land today, from public.resolve_open_operations_for_land. Read only when
-      // system_config.stage_operation_policy.enabled is true; otherwise the list stays empty and
-      // rule matching is exactly as before.
+      // Note: docs/changelog.
       let openOperations: string[] = [];
       if (StageKnowledgeCache.isStageOperationPolicyEnabled()) {
         try {
@@ -13036,10 +12433,6 @@ export class AIAgentOrchestrator {
           `🧬 [BIO_STATE_CREATE_RESULT] created=true land=${landId} ` +
             `stage=${biological_state.growth_stage} das=${biological_state.das}`,
         );
-        // F3 (2026-07-29): bind the cultivation lane AS SOON AS the biological
-        // state is locked — every stage-cache lookup made during context
-        // assembly must already resolve inside the correct lane. The later
-        // SessionSSOT binding re-enters the same lane (idempotent).
         try {
           StageKnowledgeCache.enterCultivationLane(biological_state.cultivation_method ?? null);
           console.log(
@@ -13069,11 +12462,7 @@ export class AIAgentOrchestrator {
 
       // CRITICAL FIX: Prioritize crop_schedules, but FALLBACK to lands.current_crop
       const storedCropName = cropSchedule?.crop_name || land.current_crop || null;
-      // 2026-12-03 — Crop key. Every DB lookup downstream (intent scope, crop vocabulary, decision rules,
-      // crop-names cache) matches lower(current_crop) against the crop code. When the stored name is a
-      // display label that is not the code, carry the resolver's crop code (crops.value) instead; the
-      // reply's crop name still comes from the crop-names cache by code. A stored name that already
-      // equals the code is passed through unchanged.
+      // Note: docs/changelog.
       const resolvedCropCode = phenology?.crop_code ? String(phenology.crop_code).trim().toLowerCase() : null;
       const effectiveCropName =
         resolvedCropCode && String(storedCropName ?? '').trim().toLowerCase() !== resolvedCropCode
@@ -13175,8 +12564,7 @@ export class AIAgentOrchestrator {
         } : null,
         soil_tested: !!soilHealth,
         
-        // NDVI data with trend analysis (CRITICAL FOR DECISION BRAIN)
-        // CRITICAL FIX: Use correct column names - 'date' not 'captured_at', no 'health_status' column
+        // Note: docs/changelog.
         ndvi: ndviData ? {
           value: ndviData.ndvi_value,
           mean_ndvi: ndviData.mean_ndvi,
@@ -13196,13 +12584,7 @@ export class AIAgentOrchestrator {
           is_fresh: (ndviData as any).is_fresh ?? null
         } : null,
         
-        // NDVI HISTORY for multi-signal intelligence
-        // CRITICAL FIX: Use 'date' column, health_status is computed
-        // v2.2 (audit F-4) FOLLOW-UP: the history query now reads
-        // v_ndvi_decision_grade, which exposes `acquisition_date` and has no
-        // `date` / `mean_ndvi` column — the old mapper produced
-        // captured_at=undefined on every history row. Prefer the view column,
-        // keep the legacy fallbacks so a raw ndvi_data row still maps.
+        // Note: docs/changelog.
         ndvi_history: (ndviHistory || []).map((h: any) => ({
           value: h.ndvi_value ?? h.mean_ndvi ?? null,
           captured_at: h.acquisition_date ?? h.date ?? null,
@@ -13318,9 +12700,6 @@ export class AIAgentOrchestrator {
     return 'poor';
   }
   
-  // Build data audit object for debugging - shows what data was found/missing
-  // 2026-08-17 — i18n: farmer-visible chips/labels come from ui_translations
-  // (data_audit.*) in the farmer's language. Never hardcode English here.
   private buildDataAudit(landContext: any, weatherData: any, language?: string): DataAudit {
     const auditLang = (language || (this as any).__farmerLanguage || 'en') as string;
 
@@ -13376,10 +12755,7 @@ export class AIAgentOrchestrator {
       missing_reasons: !ndvi ? ['No satellite NDVI data available'] : []
     };
     
-    // Weather audit — 2026-10-05: read the canonical shape returned by
-    // fetchWeatherDataUncached (temperature_c / humidity_percent /
-    // rainfall_last_24h_mm / forecast_24h). Callers that pass fused
-    // intelligence (no `current`) fall back to the per-land weather reading.
+    // Note: docs/changelog.
     const remembered = landContext?.land_id
       ? (this as any).__weatherByLand?.get?.(landContext.land_id)
       : undefined;
@@ -13449,8 +12825,6 @@ export class AIAgentOrchestrator {
     } as DataAudit;
   }
   
-  // Fetch weather data - NOW CONNECTED TO REAL DATA
-  // LATENCY BATCH L5 (2026-07-29): per-turn memoized wrapper (see land ctx above).
   private fetchWeatherData(sessionId: string, landId?: string): Promise<any> {
     const memo = turnMemoStorage.getStore();
     const key = `weather:${landId || 'none'}`;
@@ -13465,9 +12839,7 @@ export class AIAgentOrchestrator {
     return p;
   }
 
-  // 2026-10-05: remember the canonical weather per land so every data-audit
-  // path (including ones that only hold fused intelligence) shows the real
-  // reading instead of "Weather data unavailable".
+  // Note: docs/changelog.
   private rememberWeather(landId: string | undefined, w: any): any {
     if (landId && w && !w.is_default) {
       const store = ((this as any).__weatherByLand ??= new Map<string, any>());
@@ -13477,9 +12849,7 @@ export class AIAgentOrchestrator {
   }
 
   private async fetchWeatherDataUncached(sessionId: string, landId?: string): Promise<any> {
-    // 2026-12-04 — Weather is read by the land's own weather cell through the
-    // shared loader read (loadLandCellWeather). A fact that is not known stays
-    // null with a reason; it is never replaced by 0 or a default.
+    // Note: docs/changelog.
     const unknownWeather = (reason: string) => ({
       is_default: true,
       status: 'UNKNOWN' as const,
@@ -13612,8 +12982,7 @@ export class AIAgentOrchestrator {
           result.soil_type = land.soil_type;
         }
         
-        // CRITICAL FIX: Use correct column names from soil_health schema
-        // Schema columns: nitrogen_kg_per_ha, phosphorus_kg_per_ha, potassium_kg_per_ha, ph_level
+        // Note: docs/changelog.
         const { data: soilHealth } = await this.supabase
           .from('soil_health')
           .select('nitrogen_kg_per_ha, phosphorus_kg_per_ha, potassium_kg_per_ha, ph_level, organic_carbon, test_date')
@@ -13647,10 +13016,7 @@ export class AIAgentOrchestrator {
           };
         }
         
-        // CRITICAL FIX: Use 'date' column not 'captured_at', and no 'health_status' column
-        // Schema columns: ndvi_value, date, mean_ndvi
-        // v2.2 (audit F-4): decision-grade view; acquisition_date is the
-        // true satellite date, never the pipeline run date.
+        // Note: docs/changelog.
         const { data: ndviRecord } = await this.supabase
           .from('v_ndvi_decision_grade')
           .select('ndvi_value, acquisition_date, quality_score, confidence_level')
@@ -13671,8 +13037,7 @@ export class AIAgentOrchestrator {
           };
         }
         
-        // CRITICAL FIX: Use 'crop_variety' not 'variety'
-        // Schema columns: crop_name, crop_variety, sowing_date, expected_harvest_date, is_active
+        // Note: docs/changelog.
         const { data: cropSchedule } = await this.supabase
           .from('crop_schedules')
           .select('crop_name, crop_variety, sowing_date, expected_harvest_date, is_active')
@@ -13922,9 +13287,7 @@ export class AIAgentOrchestrator {
       pest_disease_state: {
         pest_code: pestCode !== 'UNKNOWN' ? pestCode : undefined,
         disease_code: diseaseCode !== 'UNKNOWN' ? diseaseCode : undefined,
-        // 2026-08-30: see the note in buildNLUOutputWithRuleMapping.
-        // economic-calculator.ts turns this into yield-at-risk, so a default of
-        // 20 fabricated every rupee figure the farmer was shown.
+        // Note: docs/changelog.
         affected_area_percent:
           nluEntities.affected_area_percent ??
           fused.unified_context?.problem?.affected_area_percent ??
@@ -14124,8 +13487,7 @@ export class AIAgentOrchestrator {
     const nluIntent = (nluOutput.intent_classification?.primary_intent || 'GENERAL_QUERY') as NLUIntent;
     const intent = (frozenIntent && frozenIntent !== 'UNKNOWN' ? frozenIntent : nluIntent) as NLUIntent;
     
-    // Build extracted entities from NLU output + fused intelligence
-    // CRITICAL FIX: Prioritize fused intelligence crop code, then NLU, then use as-is
+    // Note: docs/changelog.
     const cropCodeFromFusion = fused.unified_context?.crop?.code;
     const cropCodeFromNLU = nluOutput.crop_identification?.crop_code;
     const finalCropCode = (cropCodeFromFusion && cropCodeFromFusion !== 'UNKNOWN') ? cropCodeFromFusion :
@@ -14144,11 +13506,7 @@ export class AIAgentOrchestrator {
                   fused.unified_context?.crop?.stage as any,
       pest_code: nluOutput.entities_extracted?.pest_mentioned?.canonical,
       disease_code: nluOutput.entities_extracted?.disease_mentioned?.canonical,
-      // 2026-08-30: was `|| 20`. A fabricated severity suppressed
-      // Q_AFFECTED_AREA / Q_PEST_DENSITY (rule-module-resolver.ts:293,335),
-      // earned an unearned +0.1 confidence (:428), and reached the farmer as a
-      // stated measurement. 2026-09-23: the vision model's area guess is no
-      // longer used — severity is never taken from the photo model.
+      // Note: docs/changelog.
       affected_area_percent:
         fused.visual_analysis?.severity_quantification?.affected_area_percent ??
         undefined,
@@ -14474,9 +13832,7 @@ export class AIAgentOrchestrator {
 // @ts-ignore type-only widen (bulk pass 2026-09-26)
       .catch(() => {});
     
-    // 2026-12-27 — a turn that failed gives NO farming advice. The farmer is told that the question could not be
-    // checked and is asked to send it again (system_config `could_not_check_reply_<lang>`). Open cards are
-    // closed by the session save, so the question is asked afresh.
+    // Note: docs/changelog.
     const _failText = readConfigText('could_not_check_reply', language, `err_${sessionId}`)?.text
       ?? getUiString('chat.error_retry', language);
     const _failReply = buildPlainTextReply({

@@ -130,15 +130,22 @@ export function plantingLayoutLine(l: PlantingLayout): string | null {
   return `About ${l.plants_total} ${words} are needed for ${l.area_acres} acre: ${rows}, with a gap of ${l.plant_gap_ft} feet from one to the next.`;
 }
 
+/** 2026-12-29 — the count alone, for the nursery card; the distances belong on the transplanting card. */
+export function plantingCountLine(l: PlantingLayout): string | null {
+  if (l.plants_total == null || l.area_acres == null) return null;
+  return `About ${l.plants_total} ${UNIT_WORDS[l.planting_unit] ?? UNIT_WORDS.plant} are needed for ${l.area_acres} acre.`;
+}
+
 /**
- * Spacing rules written for the whole country (a table of every state's spacing) are not placed once
- * the farmer's own layout is known; a spacing rule of the land's own state stays.
+ * A spacing rule answers "which distance?". Once the farmer's own layout is known it is answered, so no spacing rule is
+ * placed: not the table of every state, and (2026-12-28) not the one of the land's own state, which put other furrow
+ * distances and sett counts beside the ones the farmer chose. Without a layout they are all placed as before.
  */
 export function spacingRulesAnsweredByLayout(
-  rules: Array<{ rule_id: string; condition_code?: string | null; region_code?: string | null }>, layout: PlantingLayout | null | undefined,
+  rules: Array<{ rule_id: string; condition_code?: string | null }>, layout: PlantingLayout | null | undefined,
 ): Set<string> {
   if (!layout) return new Set();
-  return new Set(rules.filter((r) => norm(r.condition_code) === "spacing_query" && !norm(r.region_code)).map((r) => r.rule_id));
+  return new Set(rules.filter((r) => norm(r.condition_code) === "spacing_query").map((r) => r.rule_id));
 }
 
 const COLUMNS = "id, crop_code, cultivation_method, region_code, university_code, planting_unit, row_gap_ft, pair_gap_ft, plant_pitch_ft, plant_gap_ft, plants_per_acre_printed, irrigation_type, source_code, source_locator, sort_order";

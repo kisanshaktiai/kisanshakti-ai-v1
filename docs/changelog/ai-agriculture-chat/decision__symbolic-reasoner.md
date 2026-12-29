@@ -139,3 +139,152 @@ Moved out of the source file on 2026-12-12, word for word, so the deployed funct
  * VERSION: 2.0.0 - Graph-Authorized Execution
  */
 ```
+
+## Moved 2026-12-28
+
+Change-log entries and dated fix notes moved out of the source file, word for word, to keep the function under the deploy size limit.
+
+```text
+ * 2026-12-25 UTC — loadAuthorizedRules reads decision_rules through the same two filters as the other lanes (data/rule-repository.ts
+ *   SERVABILITY_OR and phiInvariantOr). Before this the graph lane had no waiting-period filter, so a product rule withheld by the
+ *   snapshot and by the direct lane could still be loaded here.
+```
+
+## Comments moved on 2026-12-29 to keep the function under the deploy size limit; no code changed
+
+### Line 1036, above: `if (PRECONDITION_TOKEN_KEYS.has(key)) {`
+
+```text
+      // PRECONDITION TOKEN KEYS (F14) — trigger/context. Registered observation codes are
+      // evaluated exactly like `observations:` (any-of; evidence → context token → FAIL).
+      // Unregistered values keep legacy metadata behaviour but are reported upstream.
+```
+
+### Line 1009, above: `const DIRECT_BOOLEAN_FACTS: Record<string, (f: SymbolicFact) => boolean | null> = {`
+
+```text
+    // Boolean facts that are directly measured/authoritative (no threshold in code).
+    // Every other boolean weather/soil flag key (high_humidity, low_temperature,
+    // soil_moisture_low, …) is NON-EVALUABLE ⇒ FAIL; express it numerically.
+```
+
+### Line 939, above: `let evidenceAnchored = false;`
+
+```text
+    // evidence_anchored: at least one satisfied condition was an EXACT match against
+    // gated evidence (all_observations). Context-only matches (stage / DAS / NDVI /
+    // weather / soil) never anchor a rule — spec P0 §1.
+```
+
+### Line 931, above: `evaluateConditionsJson(`
+
+```text
+  // ─────────────────────────────────────────────────────────────────────────
+  // (4) CONDITION SEMANTICS — exact, fail-closed
+  // ─────────────────────────────────────────────────────────────────────────
+```
+
+### Line 891, above: `.or(SERVABILITY_OR)`
+
+```text
+        // SERVABILITY GATE (2026-09-03): the DB computes is_farmer_servable
+        // (active ∧ not deprecated ∧ not banned/restricted ∧ chemical rows
+        // need dose + PHI + expert_approved). Only servable rows may become a
+        // recommendation; block rows (rule_intent='block' / is_safety_block)
+        // stay loaded because a banned-chemical block is non-servable by
+        // construction and must still be able to block.
+```
+
+### Line 757, above: `const isBlockGate = rule.rule_intent === 'block' || rule.is_safety_block === true`
+
+```text
+          // Block gates (rule_intent='block' / is_safety_block / action_type='block') are the fail-safe
+          // side of uncertainty: withholding them would REMOVE a spray/PHI/re-entry block, which inverts
+          // block_action. They fire as before, flagged. Live 2026-09-05: 75 of 105 withheld rules were gates.
+```
+
+### Line 748, above: `const unresolvedPre: string[] = match.unresolved_preconditions ?? [];`
+
+```text
+        // UNCERTAINTY POLICY (F14) — decision_rules.uncertainty_handling_mode is the rule's own
+        // instruction for unproven context. Applied only when the match left a precondition
+        // token unresolved. No mode / other modes ⇒ fire, flagged.
+```
+
+### Line 737, above: `if (needsFarmerEvidence && !match.evidence_anchored) {`
+
+```text
+        // FARMER_EVIDENCE rules must be anchored to an exact trusted-evidence match;
+        // CONTEXT_TOKEN rules must be anchored to an intent-derived context token;
+        // CONTEXT_SUFFICIENT rules fire on exact context conditions alone.
+```
+
+### Line 609, above: `private gateEvidence(evidence: EvidenceInput | null | undefined): string[] {`
+
+```text
+  // ─────────────────────────────────────────────────────────────────────────
+  // EVIDENCE GATE — CONFIRMED ∪ trusted PERCEIVED only
+  // ─────────────────────────────────────────────────────────────────────────
+```
+
+### Line 566, above: `private resolveAuthorization(`
+
+```text
+  // ─────────────────────────────────────────────────────────────────────────
+  // AUTHORIZATION — hypothesis→rule graph is the ONLY authority
+  // ─────────────────────────────────────────────────────────────────────────
+```
+
+### Line 500, above: `export function deriveTrustedEvidence(`
+
+```text
+// ─────────────────────────────────────────────────────────────────────────────
+// TRUSTED EVIDENCE CONTRACT — the ONLY way observations become rule evidence.
+// Pure function; the orchestrator calls it after the observation bridge.
+//   confirmed : CONFIRMED authority, any source (tap / photo / direct statement)
+//   perceived : EXTRACTED authority whose `source` is in the trusted allowlist
+//   never     : INFERRED, SYNTHETIC, CANDIDATE, or EXTRACTED from an LLM source
+// Codes are returned post-bridge canonical and restricted to observation_master
+// (`knownCanonical`) when that set is supplied.
+// ─────────────────────────────────────────────────────────────────────────────
+```
+
+### Line 348, above: `let evidenceClass: RuleEvidenceClass = 'NONE';`
+
+```text
+  // Evidence class from observation_master: any FARMER_EVIDENCE / UNKNOWN code ⇒ farmer evidence
+  // is mandatory (fail-closed). Only when EVERY referenced code is a context token is the
+  // rule satisfiable by intent-derived context.
+```
+
+### Line 296, above: `export function resolveObservationCodeClass(code: unknown, lookup: ObservationLookup = DB_OBSERVATION_LOOKUP):`
+
+```text
+/**
+ * Evidence class of ONE observation code, from observation_master ONLY.
+ *   is_farmer_observable === false ⇒ CONTEXT_TOKEN (intent/context marker, never farmer evidence)
+ *   true / null                    ⇒ FARMER_EVIDENCE
+ *   index cold or code unknown     ⇒ UNKNOWN (callers treat as FARMER_EVIDENCE — fail-closed)
+ */
+```
+
+### Line 76, above: `trusted_perceived_sources: ['OBSERVATION_KEYS_INDUCTION', 'LANGUAGE_INDUCTION', 'STATED_SIGN_GROUNDER'],`
+
+```text
+  // Deterministic farmer-text extractors only (see orchestrator authority tags).
+  // LLM_SEMANTIC_EXTRACTOR / EVIDENCE_LOSS_RECOVERY / IOM_* are intentionally absent.
+  // 2026-12-26 — STATED_SIGN_GROUNDER added: a sign the farmer's own message states. The model only
+  // proposes it; agents/stated-sign-grounder.ts accepts it only when the code is one of the crop's own
+  // sign nodes in the database and the quoted words are really in the farmer's message.
+```
+
+### Line 39, above: `export interface EnginePolicy {`
+
+```text
+// ─────────────────────────────────────────────────────────────────────────────
+// ENGINE POLICY (NOT agronomic knowledge). These govern how the engine
+// aggregates DB-owned rule confidence_score values and breaks ties. They are
+// DB-overridable via system_config key `symbolic_reasoner_engine_policy`
+// (JSON object with the same keys). Nothing here can authorize a rule.
+// ─────────────────────────────────────────────────────────────────────────────
+```

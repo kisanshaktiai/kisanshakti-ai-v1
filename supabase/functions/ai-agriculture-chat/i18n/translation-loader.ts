@@ -111,11 +111,7 @@ export function translateCause(
   return getTranslation(simplifiedCause, language);
 }
 
-// ─────────────────────────────────────────────────────────────────────────
-// PAGINATION HELPER — pulls an entire table in PAGE_SIZE windows.
-// Uses range() offset paging (works for any table; no unique-cursor needed).
-// Stops when a short page returns, or MAX_PAGES is hit (logged as a warning).
-// ─────────────────────────────────────────────────────────────────────────
+// Note: docs/changelog.
 async function loadAllRows(
   supabaseClient: any,
   table: string,

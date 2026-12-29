@@ -18,3 +18,15 @@ Archived 2026-12-26; no code changed.
 // 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/agents__symbolic-rules-bridge.md; no code changed.
 
 ```
+
+## Comments moved on 2026-12-29 to keep the function under the deploy size limit; no code changed
+
+### Line 70, above: `type KeywordInput = string[] | RuleExecutionInput | {`
+
+```text
+// KEYWORD MATCHING - Uses database rules
+
+// BUG FIX #3: Implement actual keyword matching instead of empty stub
+
+// Input type for matchRulesByKeywords - supports string array or object
+```

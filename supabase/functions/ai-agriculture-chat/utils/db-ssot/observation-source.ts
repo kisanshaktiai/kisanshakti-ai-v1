@@ -64,13 +64,7 @@ function isFresh(): boolean {
   return state.loadedAt !== null && Date.now() - state.loadedAt < TTL_MS;
 }
 
-/**
- * PARALLEL PAGINATION. PostgREST hard-caps a response at 1000 rows, so a 14k
- * row table needs 15 requests. Issuing them serially cost ~10 s; here we ask
- * for the exact count once and then fetch the pages concurrently (bounded),
- * preserving page order when assembling. Row set and ordering are identical
- * to the serial version — this is purely a transport-level change.
- */
+// Note: docs/changelog.
 const MAX_CONCURRENT_PAGES = 6;
 
 async function pagedLoad<T>(

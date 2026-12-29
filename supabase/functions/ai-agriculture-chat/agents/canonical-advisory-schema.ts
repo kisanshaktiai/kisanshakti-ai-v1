@@ -311,10 +311,7 @@ export function buildMultiRuleAdvisory(
     return (b.data_authority_rank || 0) - (a.data_authority_rank || 0);
   });
   
-  // ═══ 1 RULE = 1 BLOCK ═══
-  // Each secondary is a confirmed observation with its OWN DB rule, so it keeps
-  // its own verbatim action text and its own dose. Nothing is ever copied
-  // between rules — that is what rule atomicity protects against.
+  // Note: docs/changelog.
   const secondaryObs = sorted.slice(0, 3).map((d: any) => ({
     rule_id: d.rule_id || 'UNKNOWN',
     cause: d.cause || d.cause_name || '',

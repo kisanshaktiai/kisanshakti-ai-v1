@@ -1,5 +1,5 @@
 // CHANGE LOG (newest first)
-// 2026-12-26 19:38 UTC — Archive: docs/changelog/ai-agriculture-chat/i18n__observation-label-loader.md
+// 2026-12-28 19:15 UTC — Archive: docs/changelog/ai-agriculture-chat/i18n__observation-label-loader.md
 export const OBSERVATION_LOADER_VERSION = '1.1.0';
 
 import { canonicalObsCode, canonicalCropCode } from '../utils/canonical-code.ts';
@@ -24,9 +24,7 @@ export interface ObservationLabel {
   display_text: string;
   description_text: string;
   icon: string;
-  /** v1.1.0: true when display_text is a synthetic code fallback (no DB row
-   *  in farmer language or English). Farmer-facing callers should DROP options
-   *  whose label is_fallback; internal/debug callers may keep it. */
+  // Note: docs/changelog.
   is_fallback?: boolean;
   /** v1.1.0: which language the label actually resolved in ('mr'|'en'|…),
    *  or null when only a code fallback was available. Used by the
@@ -87,12 +85,7 @@ export async function loadObservationLabels(
 
     if (error) console.error(`   ❌ DB error: ${error.message}`);
 
-    // Resolution priority (RC-3 crop-aware, v1.1.0 language-aware):
-    //   crop-specific + farmer-lang
-    //   crop-agnostic + farmer-lang   ('all'/'universal'/'*'/NULL)
-    //   crop-specific + en
-    //   crop-agnostic + en
-    // Rows for a DIFFERENT crop are ignored entirely (RC-3).
+    // Note: docs/changelog.
     const pickTranslation = (canon: string): { row: any; lang: string } | null => {
       const rows = (translations ?? []).filter((t: any) => canonicalObsCode(t.observation_code) === canon);
       if (rows.length === 0) return null;
@@ -187,7 +180,6 @@ export function getObservationIcon(code: string): string {
   return OBSERVATION_ICONS[code.toUpperCase()] || '❓';
 }
 
-// 2026-07-09 21:15 UTC — Neutralized DEFAULT_CLARIFICATION_CODES to [].
 export const DEFAULT_CLARIFICATION_CODES: string[] = [];
 
 export default {

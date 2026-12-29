@@ -1,11 +1,6 @@
 /**
  * CHANGE LOG (newest first)
- * 2026-12-27 — Prompt: write in the language's own script and say every fact in the farmer's language. Two new checks
- *   without word lists: a line left in the working language (untranslatedLines) and a word mixing two Indic scripts
- *   (strayScriptWords); both ask for one rewrite, and a draft that still has them is kept, not replaced by the facts
- *   card. A model reply with text around its JSON is read (parseJsonObject).
- * 2026-12-26 — numbersBacked: numbers that stand in the database fact text itself are backed.
- * 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/agents__explainer.md; no code changed.
+ * 2026-12-28 19:05 UTC — Archive: docs/changelog/ai-agriculture-chat/agents__explainer.md
  */
 
 export type FactRole = 'situation' | 'cause' | 'action' | 'input' | 'method' | 'safety' | 'check' | 'note';
@@ -31,8 +26,7 @@ export interface ExplainedCard {
   verification: { numbers_ok: boolean; script_ok: boolean; critic_flags: string[]; attempts: number };
 }
 
-/* ── quantity extraction: unit-agnostic, no vocabulary ─────────────────────────────────────────── */
-// Zero code points of the Indic digit blocks (Devanagari, Bengali, Gurmukhi, Gujarati, Odia, Tamil, Telugu, Kannada, Malayalam).
+// Note: docs/changelog.
 const INDIC_DIGIT_ZEROS = [0x0966, 0x09E6, 0x0A66, 0x0AE6, 0x0B66, 0x0BE6, 0x0C66, 0x0CE6, 0x0D66];
 /** Fold every Indic digit to its ASCII digit. Script-agnostic; touches nothing else. */
 export function toAsciiDigits(text: string): string {
@@ -58,9 +52,7 @@ export function numbersBacked(text: string, frame: FactFrame): { ok: boolean; of
   }
   if (Number.isFinite(Number(frame.das))) allowed.push(Number(frame.das));
   if (Number.isFinite(Number(frame.area_acres))) allowed.push(Number(frame.area_acres));
-  // 2026-12-26 — a number written inside the database's own fact text (a variety name, a product strength,
-  // a day window) is a fact, not an invention. Live case 25 Dec: a variety code in the rule text was read
-  // as an "unbacked number" and the whole farmer-language explanation was thrown away.
+  // Note: docs/changelog.
   for (const f of frame.facts) {
     for (const m of toAsciiDigits(String(f.gloss ?? '')).matchAll(/\d+(?:[.,]\d+)?/g)) allowed.push(parseFloat(m[0].replace(',', '.')));
   }
@@ -70,12 +62,7 @@ export function numbersBacked(text: string, frame: FactFrame): { ok: boolean; of
   }
   return { ok: offending.length === 0, offending };
 }
-/**
- * Script integrity, list-free: in a non-Latin target language, a Latin-script token is acceptable ONLY if it
- * appears verbatim in the facts (brand names, formulation codes, units the DB itself wrote). Anything else is
- * an English word that leaked through — no vocabulary needed to catch it.
- */
-// Pesticide formulation codes are printed on the pack the farmer buys; they are never an English leak.
+// Note: docs/changelog.
 const FORMULATION_CODES = new Set(['wp', 'ec', 'sc', 'wg', 'sg', 'sl']);
 export function scriptIntegrity(text: string, frame: FactFrame, targetIsLatin: boolean): { ok: boolean; leaks: string[] } {
   if (targetIsLatin) return { ok: true, leaks: [] };
@@ -88,13 +75,7 @@ export function scriptIntegrity(text: string, frame: FactFrame, targetIsLatin: b
   return { ok: leaks.size === 0, leaks: Array.from(leaks) };
 }
 
-/**
- * 2026-12-27 — A line left in the working language when the farmer's language is not written in Latin letters.
- * The word check above accepts any Latin word that stands in the facts, so a fact sentence copied as given
- * passed it (live case 27 Dec: the dose line and two notes reached a Marathi farmer in English). A product
- * name is a few Latin words; a run of five or more Latin-script words in a row is a sentence. Numbers and
- * punctuation between the words do not break the run; a word of any other script does.
- */
+// Note: docs/changelog.
 export function untranslatedLines(lines: ReadonlyArray<unknown>): string[] {
   const out: string[] = [];
   for (const raw of lines) {
@@ -107,11 +88,7 @@ export function untranslatedLines(lines: ReadonlyArray<unknown>): string[] {
   }
   return out;
 }
-/**
- * 2026-12-27 — A word that mixes letters of two Indic scripts (live case 27 Dec: one Odia letter inside a
- * Marathi word). The Indic blocks are 128 code points each from U+0900 to U+0D7F; a word whose letters fall
- * in more than one of them is returned.
- */
+// Note: docs/changelog.
 export function strayScriptWords(text: string): string[] {
   const out = new Set<string>();
   for (const m of String(text ?? '').matchAll(/[\p{L}\p{M}]+/gu)) {
@@ -225,9 +202,7 @@ export async function explainDecision(opts: {
       return { ...factsOnly, verification: { numbers_ok: false, script_ok: script.ok, critic_flags: critique, attempts } };
     }
     if (attempts > maxRepairs) {
-      // 2026-12-27 — a draft whose facts, numbers and words are right but which still carries a copied line or
-      // a wrong letter after the rewrite is kept (it was accepted before these two checks existed); the
-      // farmer's-language text is of more use to the farmer than the working-language facts card.
+      // Note: docs/changelog.
       if (scriptWords.ok) {
         console.warn(`[EXPLAINER] trace=${opts.traceId ?? '-'} lang=${lang} attempts=${attempts} kept with untranslated_lines=${untranslated.length} stray_script_words=${strayLetters.length}`);
         return { greeting: draft.greeting ?? factsOnly.greeting, what_happened: draft.what_happened ?? '', why: draft.why ?? '', how_to_fix: draft.how_to_fix ?? '',

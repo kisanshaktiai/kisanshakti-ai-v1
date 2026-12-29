@@ -16,3 +16,14 @@ Archived 2026-12-26; no code changed.
 
 
 ```
+
+## Comments moved on 2026-12-29 to keep the function under the deploy size limit; no code changed
+
+### Line 89, above: `export interface PreservedCanonicalContext {`
+
+```text
+// MAIN RESOLUTION FUNCTION (PHASE-8 CORE)
+
+// Resolve clarification plan based on ObservationKeys ONLY.
+// PRESERVED CANONICAL CONTEXT (DEPRECATED - USE CanonicalContext)
+```

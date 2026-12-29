@@ -105,3 +105,74 @@ Moved out of the source file on 2026-12-23 08:15, word for word, so the deployed
  *   solution (src/lib/sprayPlan.ts) from config spray defaults returned here.
  * Change-log entries before 2026-12-01 for this file are kept in docs/changelog/ai-agriculture-chat/photo__general-scan.md (moved 2026-12-12 to keep the function under the deploy size limit; no code changed).
 ```
+
+## Comments moved on 2026-12-29 to keep the function under the deploy size limit; no code changed
+
+### Line 772, above: `export const GENERAL_SCAN_SYSTEM_PROMPT = [`
+
+```text
+// ── Harness prompt — instruct by meaning, no crop or language words ────────
+//
+// Static on purpose: the same text for every farmer and language, so the
+// provider's automatic prompt caching applies (system prompt + schema are the
+// stable prefix). Everything that varies — language, photos, farmer words —
+// goes in the user message. Audited 2026-11-23: ~1,230 tokens (o200k).
+```
+
+### Line 581, above: `function regulatoryLookup(regulatory: RegulatoryRow[], rotation: RotationRow[] | null) {`
+
+```text
+/**
+ * Removes banned and restricted ingredients (whole-word match, so a mixture
+ * naming one is removed too), flags watch-list ones, and takes the mode-of-
+ * action group from chemical_rotation_group when the ingredient is listed.
+ * regulatory === null means the list could not be read → no chemicals (fail closed).
+ */
+```
+
+### Line 544, above: `export function withholdProductsUnlessSure(m: GeneralManagement, status: GeneralScanResponse['status']): Gener`
+
+```text
+// ── Products only for a sure identification ────────────────────────────────
+
+/** Biological agents and chemical ingredients are shown only when the server marked the identification completed. */
+```
+
+### Line 526, above: `export function decideGeneralStatus(`
+
+```text
+/**
+ * The server, not the model, decides how the result is presented:
+ * unusable photo → retake; not agricultural → completed (agri gate answer);
+ * model abstained, category unknown, or confidence
+ * under the configured floor → needs_follow_up (shown as "not sure" with the
+ * candidates); otherwise completed.
+ */
+```
+
+### Line 338, above: `export function cleanSprayPlan(v: any, category: GeneralScanCategory, actionable: boolean): GeneralSprayPlan {`
+
+```text
+/**
+ * Structural rules of a sprayable tank (formulation chemistry, not crop logic):
+ * valid role and units; granules / dusts / baits are not sprayed; a herbicide is
+ * sprayed alone (kept only for a weed result); no two products of the same
+ * mode-of-action group; no live biopesticide beside a fungicide or bactericide; at most LIST_LIMITS.spray_products products plus
+ * LIST_LIMITS.spray_adjuvants adjuvant; a dose needs a unit.
+ */
+```
+
+### Line 1, above: `import { callAITask, resolveAITaskChain } from '../../_shared/aiConfig.ts';`
+
+```text
+/**
+ * ═══════════════════════════════════════════════════════════════════════════
+ * GENERAL SCAN — land-less identification of any crop, weed, pest or disease
+ *
+ * REPO: kisanshaktiai/kisanshakti-ai-v1  (farmer app)
+ * PATH: supabase/functions/ai-agriculture-chat/photo/general-scan.ts
+ *
+ * CHANGE LOG (newest first, keep entries short)
+ * 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/photo__general-scan.md; no code changed.
+ */
+```

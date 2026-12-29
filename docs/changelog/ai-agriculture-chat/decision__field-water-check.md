@@ -31,3 +31,14 @@ Entries moved from the source header on 2026-12-26; no code changed.
  *     passed through as is.
  * ═══════════════════════════════════════════════════════════════════════════
 ```
+
+## Comments moved on 2026-12-29 to keep the function under the deploy size limit; no code changed
+
+### Line 132, above: `const newest = lws.find((r) => num(r.rain_24h_mm) !== null) ?? null;`
+
+```text
+  // ── 1. Rain and the watering record ─────────────────────────────────────
+  // The day's row is complete once its rain is known; a newer row with rain still empty is a day
+  // the weather pipeline has not finished, so the rain window and the estimate both use the
+  // newest completed row (its date is printed in every sentence that uses it).
+```

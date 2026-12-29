@@ -1,6 +1,5 @@
 // DB-backed stage symbol resolver.
-// 2026-12-14 — canonicalize() takes the crop, so a stage keeps the name its crop's own chain gives it
-//   (utils/stage-normalizer.ts normalizeStageForDB).
+// 2026-12-28 19:05 UTC — Archive: docs/changelog/ai-agriculture-chat/decision__stage-symbol-resolver.md
 
 import { normalizeStageForDB } from '../utils/stage-normalizer.ts';
 import { normalizeStageKey, stageFamily, stagesEquivalent } from '../runtime/stage-family-shim.ts';

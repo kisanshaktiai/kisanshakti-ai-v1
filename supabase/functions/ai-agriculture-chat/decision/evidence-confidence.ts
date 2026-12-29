@@ -103,10 +103,7 @@ function clamp01(n: number): number {
 
 function normScore(v: number | null | undefined, scaleMax: number): number | null {
   if (typeof v !== 'number' || !Number.isFinite(v)) return null;
-  // Values already on 0–1 pass through. Anything larger is divided by the
-  // configured scale maximum (system_config: evidence_quality_score_scale_max).
-  // observation_master curates these on 0–100; dividing by 10 saturated 99.9%
-  // of rows to 1.0 and made `quality` a constant.
+  // Note: docs/changelog.
   if (v <= 1) return clamp01(v);
   const max = Number.isFinite(scaleMax) && scaleMax > 0 ? scaleMax : 100;
   return clamp01(v / max);

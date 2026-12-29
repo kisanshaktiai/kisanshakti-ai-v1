@@ -1,10 +1,4 @@
-/**
- * CHANGE LOG (newest first)
- * 2026-12-27 UTC — New. Farmer sentences that live only in system_config, and the reply shape that shows them as text.
- *
- * Text rows: `<base>_<lang>` with `<base>_en` as fallback. No sentence is written in code: a missing row returns null
- * and logs an error, and the caller decides what happens then.
- */
+// Note: docs/changelog.
 import { getConfigRaw } from '../utils/db-ssot/system-config-cache.ts';
 
 export interface ConfigText { text: string; lang_used: string }

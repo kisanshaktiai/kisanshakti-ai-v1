@@ -2,8 +2,6 @@
  * ═══════════════════════════════════════════════════════════════════════════
  * PHENOLOGY RECONCILER — Runtime stage adjudication (authority first, confidence second)
  * ═══════════════════════════════════════════════════════════════════════════
- * 2026-12-12 — the winning stage follows crop_stage_master.canonical_stage_id when its row is an operation or
- *   an alternative name (same rule as public.resolve_crop_phenology); only with stage_operation_policy.enabled.
  * Runs BEFORE buildBiologicalState() locks the invariant.
  * Generic, crop-agnostic. No hardcoded agronomy. No DB writes.
  *
@@ -31,7 +29,7 @@
  *                            conflicts). A missing policy row => tier UNAVAILABLE (fail closed).
  * ═══════════════════════════════════════════════════════════════════════════
  * CHANGE LOG (newest first)
- * 2026-12-23 08:15 UTC — Change-log entries before 2026-12-01 moved to docs/changelog/ai-agriculture-chat/runtime__phenology-reconciler.md; no code changed.
+ * 2026-12-28 19:05 UTC — Archive: docs/changelog/ai-agriculture-chat/runtime__phenology-reconciler.md
  * ═══════════════════════════════════════════════════════════════════════════
  */
 
@@ -92,11 +90,7 @@ export interface StageEvidencePolicy {
   };
 }
 
-/**
- * Mirror of the migration default (20260830_stage_evidence_authority_p1.sql §0). Used ONLY
- * when the policy row is absent, and then logged as [STAGE_EVIDENCE_POLICY_MISSING]; the
- * photo tier is unavailable in that state regardless (the SQL helper returns nothing).
- */
+// Note: docs/changelog.
 const FALLBACK_AUTHORITY_RANK = Object.freeze([
   'morphology', 'farmer_observation', 'sensor', 'thermal_model', 'variety_calendar', 'calendar', 'unknown',
 ]);
@@ -239,10 +233,7 @@ export async function reconcilePhenology(
   // ── Candidate: GDD model (authority thermal_model) ────────────────────────
   let gddCandidate: PhenologyCandidate | null = null;
   try {
-    // v12 (wiring fix): land_gdd_daily columns are cumulative_gdd / obs_date (verified live
-    // 2026-08-30). v7–v11 selected gdd_accumulated / gdd_date, which do not exist — PostgREST
-    // errored and the silent catch disabled this tier on every turn. The resolver row
-    // exposes the land's GDD as current_gdd, not gdd_accumulated.
+    // Note: docs/changelog.
     const { data: gddRows, error: gddErr } = await supabase
       .from('land_gdd_daily')
       .select('cumulative_gdd, obs_date')
@@ -414,9 +405,7 @@ export async function reconcilePhenology(
     console.warn(`[PHENOLOGY_RECON] transition tier unavailable land=${landId} err=${msg}`);
   }
 
-  // ── Candidate: morphological field evidence (photos of THIS crop on THIS land) ──
-  // Provenance and cycle rules live in SQL (stc_morphology_evidence) — one definition for
-  // the nightly writer, the SQL resolver preview and this runtime reader.
+  // Note: docs/changelog.
   let morphologyUnavailable: string | null = policyPresent ? null : 'policy_missing';
   try {
     if (policyPresent) {

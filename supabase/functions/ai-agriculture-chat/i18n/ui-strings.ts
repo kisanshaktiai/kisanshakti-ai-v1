@@ -41,15 +41,7 @@ export type UiStringKey =
   | 'chat.error_retry';
 
 
-/**
- * DISASTER FALLBACK ONLY.
- *
- * `ui_translations` in the database is the single author of every
- * farmer-facing server string. This SEED map exists purely so a cold start
- * that cannot reach the DB still renders something non-broken. It is a
- * verbatim mirror of the current en/hi/mr rows — if you change copy, change
- * the DB row first and then refresh this mirror. Never author new copy here.
- */
+// Note: docs/changelog.
 const SEED: Record<UiStringKey, Record<string, string>> = {
 
   'preference.organic_ask': {
@@ -185,11 +177,7 @@ const uiTranslations = new Map<string, string>();   // `${key}::${lang}` → tex
 let uiTranslationsLoadedAt = 0;
 const UI_TTL_MS = 3_600_000;
 
-/**
- * Load the whole `ui_translations` table once per cold start (DB is SSOT).
- * PostgREST caps a single select at 1000 rows and the catalog (62 keys × 14
- * languages) is already past that — page with an explicit range window.
- */
+// Note: docs/changelog.
 export async function loadUiTranslations(supabase: any): Promise<void> {
   if (Date.now() - uiTranslationsLoadedAt < UI_TTL_MS && uiTranslations.size > 0) return;
   try {
@@ -226,8 +214,7 @@ export function getUiString(key: UiStringKey, language: string): string {
   if (fromUi) return fromUi;
 
   const fromDb = getTranslation(key, lang);
-  // getTranslation() returns a de-underscored key echo when nothing is cached.
-  // 2026-12-27 — both sides are flattened: the echo keeps the dot of the key, so it was shown to farmers as text.
+  // Note: docs/changelog.
   const flat = (x: string) => x.toUpperCase().replace(/[._\s-]+/g, ' ').trim();
   if (fromDb && flat(fromDb) !== flat(key)) {
     return fromDb;
@@ -296,9 +283,7 @@ export const MODE_OPTION_VALUES: Record<string, FarmingMode> = {
   'mode.organic': 'organic_only',
 };
 
-// ── FIX 1: tap resolution by LABEL (chips send display text, not keys) ───────
-
-/** Trim, drop leading emoji/pictographs, collapse whitespace, lowercase Latin. */
+// Note: docs/changelog.
 export function normalizeChip(text: string): string {
   return (text ?? '')
     .toString()

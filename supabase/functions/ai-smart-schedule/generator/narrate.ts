@@ -53,7 +53,7 @@ import { buildTaskRequest, classifyAIFailure, getAPIEndpoint, hasAIProviderKey, 
 export interface NarrationAIContext { db: { from(table: string): any }; farmerId?: string | null }
 type NarrationRoute = { chain: AICatalogModel[]; params: AIRouteParams; emergency: boolean };
 import { isTechnicalLine } from "./farmer-text.ts";
-import { FORMULA_RE, numbersOf } from "./compose-farmer-text.ts";
+import { FORMULA_RE, numbersOf, plainDigits } from "./compose-farmer-text.ts";
 /** fact_terms: product names of this task that stay as printed (never translated). */
 export interface NarratableTask { task_name: string; task_description: string; instructions?: string[]; fact_terms?: string[]; }
 const CHUNK_SIZE = 4; const MAX_CONCURRENCY = 4; const NARRATION_BUDGET_MS = 90_000; const MAX_OUTPUT_TOKENS = 8_000; const RETRY_DELAYS_MS = [2_000, 5_000]; const MAX_RETRY_AFTER_MS = 8_000; let rateLimited = false;
@@ -167,7 +167,7 @@ async function narrateChunk(chunk: NarratableTask[], offset: number, language: s
     if (parsed.length < chunk.length) { attempts.push({ model_key: m.model_key, outcome: "incomplete", http_status: res.status }); throw new RetryableError(`llm_incomplete_${parsed.length}/${chunk.length}`, null); }
     attempts.push({ model_key: m.model_key, outcome: "ok", http_status: res.status, key_slot: pick.slot });
     await recordAITaskCall(ai.db, { task: "schedule.compose", functionName: "ai-smart-schedule", model: m, modelRequested: route.chain[0], ok: true, httpStatus: res.status, latencyMs: Date.now() - callStarted, usage: readAIUsage(responseJson), farmerId: ai.farmerId ?? null, emergency: route.emergency, metadata: { caller: "narrateChunk", attempts }, key: { slot: pick.slot, pool: pick.pool, group: pick.group } });
-    return { items: parsed.map((p) => ({ ...p, i: offset + Number(p.i) })), provider, model };
+    return { items: parsed.map((p) => ({ ...p, ...(p.name != null ? { name: plainDigits(p.name) } : {}), ...(p.desc != null ? { desc: plainDigits(p.desc) } : {}), ...(Array.isArray(p.instructions) ? { instructions: p.instructions.map(plainDigits) } : {}), i: offset + Number(p.i) })), provider, model };
   } catch (error) { lastError = error; if (!attempts.length || attempts[attempts.length - 1].model_key !== m.model_key) attempts.push({ model_key: m.model_key, outcome: (error as Error)?.name === "AbortError" ? "timeout" : "error" }); console.error(`[narrate] ${provider}/${model} failed: ${(error as Error)?.message}`); } }
   if (lastModel && route.chain.length) await recordAITaskCall(ai.db, { task: "schedule.compose", functionName: "ai-smart-schedule", model: lastModel, modelRequested: route.chain[0], ok: false, errorClass: lastStatus ? classifyAIFailure(lastStatus, "") : signal.aborted ? "timeout" : "other", httpStatus: lastStatus, latencyMs: Date.now() - callStarted, farmerId: ai.farmerId ?? null, emergency: route.emergency, metadata: { caller: "narrateChunk", attempts, detail: (lastError as Error)?.message ?? null }, key: lastKey && lastKey.slot !== null ? { slot: lastKey.slot, pool: lastKey.pool, group: lastKey.group } : null });
   throw lastError instanceof Error ? lastError : new Error(String(lastError));

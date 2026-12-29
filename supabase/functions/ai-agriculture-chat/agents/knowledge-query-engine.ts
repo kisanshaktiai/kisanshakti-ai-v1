@@ -149,10 +149,7 @@ async function cropProvider(input: KnowledgeQueryInput, crop: string): Promise<K
 
   if (error || !data) return null;
 
-  // 2026-12-07 — the crop's name alone is not an answer. When the crop master row carries no
-  // description, season or duration, this provider used to return "Crop: <name>" as a VERIFIED
-  // answer at 0.98 confidence, and the farmer received only that (live: jowar, sugarcane).
-  // With no fact to give, the provider declines so the stage provider / evidence gap can run.
+  // Note: docs/changelog.
   const _hasFact = !!String(data.description ?? '').trim() || !!String(data.season ?? '').trim() || data.duration_days != null;
   if (!_hasFact) return null;
   const label = localLabel(data, input.language) || getFullCropName(crop);
@@ -408,8 +405,7 @@ async function weedProvider(input: KnowledgeQueryInput, crop: string): Promise<K
 }
 
 async function pestProvider(input: KnowledgeQueryInput, crop: string): Promise<KnowledgeQueryOutput | null> {
-  // TDZ FIX (2026-10-09): `started` was declared below the try block but read
-  // inside it — ReferenceError on the named-pest path. Hoisted above the try.
+  // Note: docs/changelog.
   const started = performance.now();
   // First resolve a named pest dynamically from the DB vocabulary. This is
   // what lets a farmer ask for "BPH" in any script without a hardcoded list.
@@ -490,9 +486,7 @@ async function pestProvider(input: KnowledgeQueryInput, crop: string): Promise<K
 }
 
 async function herbicideKnowledgeProvider(input: KnowledgeQueryInput, crop: string): Promise<KnowledgeQueryOutput | null> {
-  // No dedicated approved herbicide knowledge master exists in the verified
-  // schema. Do not repurpose conditional treatment rules as static facts.
-  // Named regulatory status questions are still answered by chemicalStatusProvider.
+  // Note: docs/changelog.
   return null;
 }
 
@@ -596,11 +590,7 @@ export async function queryKnowledgePlane(input: KnowledgeQueryInput): Promise<K
   const crop = canonicalCrop(input);
   const topic = detectTopic(input.farmer_message, input.knowledge_subject);
 
-  // A general knowledge turn should normally be phrased as a fact/explanation
-  // query. When the semantic classifier has already supplied the GENERAL intent,
-  // we still allow the provider because that classifier is the authority on
-  // multilingual meaning. These terms are used only to disambiguate the
-  // structured provider, never to grant a decision.
+  // Note: docs/changelog.
   const knowledgeOperation = hasKnowledgeOperation(input.farmer_message);
 
   // Regulatory status is safe to resolve directly only when a chemical name is

@@ -138,10 +138,7 @@ ABSOLUTELY FORBIDDEN - NEVER OUTPUT THESE:
 ❌ clarification_type, clarification_options
 ❌ diagnosis, causes, solutions`;
 
-  // 2026-09-27 — AI model SSOT: model chain from registry task brain.nlu (was OpenAI
-  // AI_MODELS.openai.default, then a hardcoded native gemini-2.0-flash call that Google shut down
-  // 2026-06-01 and that answered 404). Same 300-token budget, temperature 0.1 where the model's
-  // contract allows one, same 4 s limit (LATENCY L7), same fence-strip + JSON.parse.
+  // Note: docs/changelog.
   try {
     const r = await callAITask({
       db,
@@ -355,14 +352,7 @@ export async function processNLUAgent(input: Partial<NLUAgentInput> & { raw_inpu
   const processingTime = Date.now() - startTime;
   console.log(`⚡ [NLU] Perception complete in ${processingTime}ms, AI used: ${!!aiResult}, observations: ${rawObservations.length}`);
   
-  // PURE PERCEPTION OUTPUT - NO intent, NO entities, NO clarification
-
-  // Type-only note: the returned literal below carries a few fields
-  // (identification_source value, safety_flags.contains_harmful_advice_request,
-  // next_agent_recommendation.reason_code) that are valid at runtime but do not
-  // structurally match the shared types.ts interfaces owned outside this task.
-  // The literal is asserted via `as unknown as NLUAgentOutput` at the end to avoid
-  // both excess/missing-property structural checks without altering any values.
+  // Note: docs/changelog.
   return {
     understanding_metadata: {
       nlu_version: NLU_VERSION,
