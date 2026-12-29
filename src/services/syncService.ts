@@ -968,20 +968,20 @@ class SyncService {
   private async downloadSubscriptionData(client: any, userId: string, tenantId: string): Promise<void> {
     console.log('📥 [Sync] Fetching subscription data (gating layer)...');
 
-    // 1) Subscription plans (reference data — fetch all active + tenant-specific)
+    // 1) Plans, usage logs and payment records are not readable by the browser:
+    // they come from the verified session in one call.
     try {
-      const { data: plans, error } = await client
-        .from('subscription_plans')
-        .select('*')
-        .eq('is_active', true);
-      if (error) {
-        console.warn('⚠️ [Sync] Failed to fetch plans:', error);
-      } else if (plans && plans.length > 0) {
-        await localDB.saveSubscriptionPlans(plans.map((p: any) => ({ ...p })));
-        console.log(`✅ [Sync] Saved ${plans.length} subscription plans`);
+      const overview = await farmerAuthService.getSubscriptionOverview();
+      const { useAuthStore } = await import('@/stores/authStore');
+      if (useAuthStore.getState().user?.id !== userId) return; // signed out or switched meanwhile
+      if (overview.plans?.length) await localDB.saveSubscriptionPlans(overview.plans);
+      if (overview.usage?.length) await localDB.saveUsageLogs(overview.usage);
+      if (overview.payments?.length) {
+        await localDB.savePaymentRecords(overview.payments.map((p: any) => ({ ...p, farmer_id: userId })));
       }
+      console.log('✅ [Sync] Saved plans, usage and payments');
     } catch (e) {
-      console.warn('⚠️ [Sync] Plans download failed (non-critical):', e);
+      console.warn('⚠️ [Sync] Plans, usage and payments download failed (non-critical):', e);
     }
 
     // 2) Farmer subscriptions (strict tenant + farmer isolation)
@@ -1001,45 +1001,6 @@ class SyncService {
       }
     } catch (e) {
       console.warn('⚠️ [Sync] Subscription download failed (non-critical):', e);
-    }
-
-    // 3) Usage logs (current billing period only — last 90 days for safety)
-    try {
-      const ninetyDaysAgo = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString();
-      const { data: logs, error } = await client
-        .from('subscription_usage_logs')
-        .select('*')
-        .eq('tenant_id', tenantId)
-        .eq('farmer_id', userId)
-        .gte('created_at', ninetyDaysAgo);
-      if (error) {
-        console.warn('⚠️ [Sync] Failed to fetch usage logs:', error);
-      } else if (logs && logs.length > 0) {
-        await localDB.saveUsageLogs(logs.map((l: any) => ({ ...l })));
-        console.log(`✅ [Sync] Saved ${logs.length} usage logs`);
-      }
-    } catch (e) {
-      console.warn('⚠️ [Sync] Usage logs download failed (non-critical):', e);
-    }
-
-    // 4) Payment records (tenant-scoped — farmer linkage via invoice/subscription)
-    try {
-      const { data: payments, error } = await client
-        .from('payment_records')
-        .select('*')
-        .eq('tenant_id', tenantId)
-        .order('created_at', { ascending: false })
-        .limit(50);
-      if (error) {
-        console.warn('⚠️ [Sync] Failed to fetch payment records:', error);
-      } else if (payments && payments.length > 0) {
-        await localDB.savePaymentRecords(
-          payments.map((p: any) => ({ ...p, farmer_id: userId }))
-        );
-        console.log(`✅ [Sync] Saved ${payments.length} payment records`);
-      }
-    } catch (e) {
-      console.warn('⚠️ [Sync] Payment records download failed (non-critical):', e);
     }
   }
 

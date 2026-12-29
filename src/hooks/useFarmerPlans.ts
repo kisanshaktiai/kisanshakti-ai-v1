@@ -1,5 +1,5 @@
-import { useQuery } from '@tanstack/react-query';
-import { supabaseWithAuth } from '@/integrations/supabase/client';
+import { useEffect, useMemo } from 'react';
+import { useSubscriptionOverview } from '@/hooks/useSubscriptionOverview';
 import { useAuthStore } from '@/stores/authStore';
 
 export interface FarmerPlanRow {
@@ -41,41 +41,26 @@ function writeLocal(tenantId: string, plans: FarmerPlanRow[]) {
 }
 
 /**
- * Fetches farmer-tier subscription plans only (Kisan / Shakti / AI PRO).
- * - Server-side filtered via SECURITY DEFINER RPC `get_farmer_subscription_plans`.
- * - 30-min React Query cache → ~1 DB hit / user / 30 min at 1M-user scale.
+ * Farmer-tier subscription plans only (Kisan / Shakti / AI PRO).
+ * - Read through the verified session (`get_farmer_subscription_plans` on the server).
  * - localStorage fallback for cold-start / offline.
  * - Defensive client-side filter strips any non-farmer rows.
  */
 export function useFarmerPlans() {
   const { user } = useAuthStore();
   const tenantId = user?.tenantId ?? '';
+  const overview = useSubscriptionOverview();
 
-  return useQuery({
-    queryKey: ['plans', 'farmer', tenantId],
-    enabled: !!user?.id && !!tenantId,
-    staleTime: 30 * 60 * 1000, // 30 min
-    gcTime: 60 * 60 * 1000, // 1 h
-    refetchOnWindowFocus: false,
-    placeholderData: () => readLocal(tenantId) ?? undefined,
-    queryFn: async (): Promise<FarmerPlanRow[]> => {
-      const client = supabaseWithAuth(user!.id, tenantId) as any;
-      const { data, error } = await client.rpc('get_farmer_subscription_plans', {
-        p_tenant_id: tenantId,
-      });
+  const fetched = overview.data?.plans;
+  const fresh = useMemo(
+    () => (fetched ? (fetched as FarmerPlanRow[]).filter((p) => p.plan_category === 'farmer') : null),
+    [fetched],
+  );
 
-      if (error) {
-        // Fallback: try local cache so the page still renders
-        const cached = readLocal(tenantId);
-        if (cached) return cached;
-        throw error;
-      }
+  useEffect(() => {
+    if (tenantId && fresh) writeLocal(tenantId, fresh);
+  }, [tenantId, fresh]);
 
-      const rows = (data ?? []) as FarmerPlanRow[];
-      // Defense-in-depth: drop anything not in farmer category
-      const safe = rows.filter((p) => p.plan_category === 'farmer');
-      writeLocal(tenantId, safe);
-      return safe;
-    },
-  });
+  const data = fresh ?? (tenantId ? readLocal(tenantId) : null) ?? undefined;
+  return { data, isLoading: !data && overview.isLoading };
 }
