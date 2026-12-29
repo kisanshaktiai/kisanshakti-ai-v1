@@ -55,6 +55,8 @@ Rules carry season (371), soil, irrigation and variety limits. No code reads `se
 
 1,878 of 2,779 servable rules have no source row in `rule_source_evidence`. 124 of them carry a product.
 
+**Approval is not proven.** 1,618 servable rules are marked `expert_approved`. In 390 of them, 177 with a product, `approved_by` holds the unfilled placeholder `<<AGRONOMIST_NAME>>`; 267 more have it empty. A real reviewer must confirm them, the 177 product rules first.
+
 ### Finding 7. Monitoring runs, but the farmer does not get it
 4,582 alerts since the start: push sent 0, seen about 35, acted on 9, almost all expired. 568 decisions are logged: feedback 0, weather 0, soil 0, cause filled in 28. The system cannot learn from outcomes.
 
@@ -85,7 +87,7 @@ These numbers show that the machine follows its data. They do not show that the 
 | 3 | Stage must fit the crop's age: when it does not, use the calendar of the land's method, state and planting season; reset the stage when the schedule changes; one calendar for chat and schedule | code and SQL | finding 2 |
 | 4 | Cause needs two different signs, or one sign plus a fitting stage or weather. One sign alone only for a pest or mark the farmer can see for certain, marked by an agronomist | setting and SQL | finding 4 |
 | 5 | Rewrite signs crop by crop: 3 to 6 plain things to see, on which leaf, which pattern, no disease name. Add stage, weather and look-alike signs. Start: rice, chilli, soybean, tomato, brinjal, gram, rajma | SQL with sources, agronomist review | findings 3, 5 |
-| 6 | First-aid row | owner approval | finding 8 |
+| 6 | First-aid row; a real agronomist confirms the 177 product rules whose approver is a placeholder | owner | findings 6, 8 |
 | 7 | "Did it work?" after 5 to 7 days, saved with the decision; push the alerts that matter | code and app | finding 7 |
 | 8 | Test bench with an agronomist's expected answers, run before each deploy | tests | wrong data found before the farmer finds it |
 | 9 | Remove the old pipeline when 7 and 8 have run for some weeks | code, with approval | finding 9 |
