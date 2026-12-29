@@ -44,6 +44,8 @@ export interface ObservationHypothesisResolution {
   eliminated_reason?: string | null;
   /** 2026-12-28 — why the cause may not be confirmed on this turn (hypothesis-graph-evaluator.ts) */
   confirm_blocked?: string | null;
+  /** this land's weather and soil against the cause (land-environment.ts) */
+  environment?: any;
 }
 
 export type ObservationEdgeResult = 'MATCHED' | 'PARTIAL_MATCH_ONLY' | 'NO_MATCH';
@@ -91,6 +93,7 @@ const toResolution = (c: any): ObservationHypothesisResolution => ({
   decisive_matches: Array.isArray(c.decisive_matches) ? c.decisive_matches : [],
   eliminated_reason: c.eliminated_reason ?? null,
   confirm_blocked: c.confirm_blocked ?? null,
+  environment: c.environment ?? null,
 });
 
 export async function resolveHypothesesFromObservations(

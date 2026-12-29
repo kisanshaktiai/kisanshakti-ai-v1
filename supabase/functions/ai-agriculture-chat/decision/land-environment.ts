@@ -8,6 +8,7 @@
  */
 
 import { getConfigJson } from '../utils/db-ssot/system-config-cache.ts';
+import { isPlaceholderSoil, pickSoilRow } from '../utils/soil-rows.ts';
 
 export type EnvironmentRole = 'rule_out' | 'rank';
 export type EnvironmentStatus = 'PASS' | 'FAIL' | 'NO_DATA';
@@ -203,15 +204,16 @@ export function loadLandEnvironment(
 
 async function readLandEnvironment(supabase: any, landId: string, asOf: string, historyDays: number = 60): Promise<LandEnvironment> {
   const from = addDays(asOf, -Math.max(60, Math.ceil(historyDays)));
-  const [gdd, lws, soil] = await Promise.all([
+  const [gdd, lws, soil, land] = await Promise.all([
     supabase.from('land_gdd_daily').select('obs_date, tmax_c, tmin_c')
       .eq('land_id', landId).gte('obs_date', from).lte('obs_date', asOf),
     supabase.from('land_weather_state')
       .select('metric_date, temperature_c, humidity_percent, rain_24h_mm, total_rainfall_mm, wind_speed_kmh, lwd_est_hours, root_depletion_mm, raw_mm, computed_at')
       .eq('land_id', landId).gte('metric_date', from).lte('metric_date', asOf),
     supabase.from('soil_health')
-      .select('ph_level, nitrogen_level, phosphorus_level, potassium_level, moisture_status, texture, soil_type, source, test_date, updated_at')
+      .select('ph_level, nitrogen_level, phosphorus_level, potassium_level, moisture_status, texture, soil_type, source, test_date, updated_at, data_quality_flags')
       .eq('land_id', landId).order('updated_at', { ascending: false }).limit(20),
+    supabase.from('lands').select('cell_key').eq('id', landId).limit(1),
   ]);
   for (const r of [gdd, lws, soil]) if (r?.error) throw new Error(r.error.message);
 
@@ -220,6 +222,18 @@ async function readLandEnvironment(supabase: any, landId: string, asOf: string, 
   for (const r of gdd.data ?? []) {
     const d = str(r.obs_date)?.slice(0, 10); if (!d) continue;
     const x = day(d); x.tmax_c = num(r.tmax_c); x.tmin_c = num(r.tmin_c);
+  }
+  // A land without heat-unit rows still has its weather cell's own measured day maximum and minimum.
+  const cell = str(land?.data?.[0]?.cell_key);
+  if (cell && (gdd.data ?? []).length < Math.ceil(Math.max(60, historyDays) * 0.8)) {
+    const agg = await supabase.from('weather_aggregates').select('aggregate_date, temp_max_celsius, temp_min_celsius')
+      .eq('location_key', cell).eq('temp_source', 'observed').gte('aggregate_date', from).lte('aggregate_date', asOf).limit(1000)
+      .then((r: any) => r, (e: unknown) => ({ data: [], error: { message: (e as Error)?.message ?? 'read failed' } }));
+    if (agg?.error) console.warn(`[LAND_ENV_CELL_TEMP_FAILED] land=${landId} err=${agg.error.message}`);
+    for (const r of agg?.data ?? []) {
+      const d = str(r.aggregate_date)?.slice(0, 10); if (!d) continue;
+      const x = day(d); x.tmax_c ??= num(r.temp_max_celsius); x.tmin_c ??= num(r.temp_min_celsius);
+    }
   }
   // land_weather_state can hold more than one row for a day: the latest computed row wins.
   const lwsRows = [...(lws.data ?? [])].sort((a: any, b: any) =>
@@ -238,8 +252,8 @@ async function readLandEnvironment(supabase: any, landId: string, asOf: string, 
       ? Math.round((dr / rawMm) * 1000) / 1000
       : x.depletion_ratio ?? null;
   }
-  const soilRows = (soil.data ?? []) as any[];
-  const s = soilRows.find((r) => measuredSoilSources().includes(String(r.source ?? '').toLowerCase())) ?? soilRows[0] ?? null;
+  const soilRows = ((soil.data ?? []) as any[]).filter((r) => !isPlaceholderSoil(r));
+  const s = soilRows.find((r) => measuredSoilSources().includes(String(r.source ?? '').toLowerCase())) ?? pickSoilRow(soilRows);
   return {
     land_id: landId,
     as_of: asOf,

@@ -570,6 +570,9 @@ import { buildCountQuestion, countAnswerFor, COUNT_CODES, numberOnlyReply, openC
 import { landRegionForLimits } from '../decision/spray-gate.ts';
 import { expertBlocks } from '../decision/expert-answer.ts';
 import { answerQuestion, factsAreEnough, isAnyTimeType, isQuestionIntent, questionMinFit, scheduleRuleDueNow, type QuestionAnswer, type QuestionInput } from '../decision/question-lane.ts';
+import { landEvidenceText } from '../decision/land-evidence.ts';
+import { loadLandEnvironment } from '../decision/land-environment.ts';
+import { isSoilTest, pickSoilRow } from '../utils/soil-rows.ts';
 import { answerFromLand, askOfLand, loadCropNames, settings as landRoomSettings, type LandAsk } from '../decision/land-room.ts';
 import { loadCauseName } from '../decision/confirmed-cause-reply.ts';
 import { matchEmergency, readEmergencyGate } from '../decision/emergency-gate.ts';
@@ -1132,6 +1135,20 @@ export class AIAgentOrchestrator {
     r.decision_output.metadata = { ...r.decision_output.metadata, land_ask: ask, question_rule_ids: got.rule_ids };
     r.dataAudit = this.buildDataAudit(a.landContext, null);
     return r;
+  }
+
+  /** What this land's own data says about the confirmed cause; index.ts puts it under the answer. Never throws. */
+  private async keepLandEvidence(decision: { outcome: string; top_hypothesis_id: string | null }, causes: ReadonlyArray<any>, landId: string | null, ctx: any, language: unknown): Promise<void> {
+    try {
+      if (decision.outcome !== 'ALLOW' || !decision.top_hypothesis_id || !landId) return;
+      const [env, cause] = await Promise.all([loadLandEnvironment(this.supabase, landId), loadCauseName(this.supabase, decision.top_hypothesis_id, language)]);
+      const n = Number(ctx?.ndvi?.value);
+      (this as any).__landEvidence = landEvidenceText({
+        language: String(language ?? 'mr'), das: typeof ctx?.days_since_sowing === 'number' ? ctx.days_since_sowing : null, stage: ctx?.growth_stage ?? null, env, cause: cause || null,
+        fit: causes.find((h) => h.hypothesis_id === decision.top_hypothesis_id)?.environment ?? null,
+        ndvi: ctx?.ndvi?.value != null && Number.isFinite(n) && ctx.ndvi.date ? { value: n, date: String(ctx.ndvi.date).slice(0, 10) } : null,
+      });
+    } catch (e) { console.warn(`[LAND_EVIDENCE] skipped: ${(e as Error).message}`); }
   }
 
   /** The cards of the open question, shown again as they were: same labels, same sign codes, nothing newly asked. */
@@ -1732,6 +1749,7 @@ export class AIAgentOrchestrator {
     (this as any).__signsToConfirm = [];
     (this as any).__deniedSigns = [];
     (this as any).__brainDecision = null;
+    (this as any).__landEvidence = null;
     (this as any)._lastDeniedObservationCodes = null;
     // Note: docs/changelog.
     (this as any)._lastConfirmedObservationCodes = null;
@@ -3000,6 +3018,7 @@ export class AIAgentOrchestrator {
             _pickPolicy,
           );
           (this as any).__brainDecision = _pickDecision;
+          await this.keepLandEvidence(_pickDecision, optionGraphResolution.hypotheses, _pickLandId, landContextForOptionSelection ?? landContext, options.language);
           console.log(`   ⚖️ [BRAIN_DECISION] trace=${traceId} turn=card_pick evidence=[${optionEvidence.real_codes.join(',')}] ${_describeDecision(_pickDecision, _pickPolicy)}`);
           agentsUsed.push(`BRAIN_DECISION_${_pickDecision.outcome}`);
           // Note: docs/changelog.
@@ -5756,6 +5775,7 @@ export class AIAgentOrchestrator {
               _policy,
             );
             (this as any).__brainDecision = _typedDecision;
+            await this.keepLandEvidence(_typedDecision, _typedResolution.hypotheses, options.landId ?? null, landContext, options.language);
             console.log(`   ⚖️ [BRAIN_DECISION] trace=${traceId} turn=typed evidence=[${_turnEvidence.join(',')}] ${describeDecision(_typedDecision, _policy)}`);
             agentsUsed.push(`BRAIN_DECISION_${_typedDecision.outcome}`);
             if (_typedDecision.outcome === 'ASK') {
@@ -11851,8 +11871,7 @@ export class AIAgentOrchestrator {
           .select('*')
           .eq('land_id', landId)
           .order('test_date', { ascending: false })
-          .limit(1)
-          .maybeSingle(),
+          .limit(20),
         
         this.supabase
           .from('v_ndvi_decision_grade')
@@ -11902,7 +11921,7 @@ export class AIAgentOrchestrator {
         }
         return String(rc).trim().toUpperCase();
       })();
-      const { data: soilHealth } = soilResult as any;
+      const soilHealth = pickSoilRow((soilResult as any).data); // never a placeholder row
       const { data: ndviData } = ndviLatestResult as any;
       const { data: ndviHistory } = ndviHistoryResult as any;
       const { data: cropSchedule } = cropScheduleResult as any; // TYPE-FIX: widen Supabase Promise.all destructures to any
@@ -12292,7 +12311,7 @@ export class AIAgentOrchestrator {
           tested_at: soilHealth.test_date,  // Schema uses test_date
           confidence_level: soilHealth.confidence_level
         } : null,
-        soil_tested: !!soilHealth,
+        soil_tested: isSoilTest(soilHealth),
         
         // Note: docs/changelog.
         ndvi: ndviData ? {
@@ -12698,14 +12717,14 @@ export class AIAgentOrchestrator {
         }
         
         // Note: docs/changelog.
-        const { data: soilHealth } = await this.supabase
+        const { data: _soilRows } = await this.supabase
           .from('soil_health')
-          .select('nitrogen_kg_per_ha, phosphorus_kg_per_ha, potassium_kg_per_ha, ph_level, organic_carbon, test_date')
+          .select('nitrogen_kg_per_ha, phosphorus_kg_per_ha, potassium_kg_per_ha, ph_level, organic_carbon, test_date, updated_at, source, data_quality_flags')
           .eq('land_id', landId)
           .order('test_date', { ascending: false })
-          .limit(1)
-          .maybeSingle();
+          .limit(20);
         
+        const soilHealth: any = pickSoilRow(_soilRows);
         if (soilHealth) {
           result.soil_test_results = {
 // @ts-ignore type-only widen (bulk pass 2026-09-26)

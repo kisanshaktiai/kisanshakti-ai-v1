@@ -2877,6 +2877,13 @@ serve(async (req) => {
         if (_cardText.trim()) { console.log(`   🗣️ [CARD_IS_CONTENT] ${advisorCard.source.explained_by}`); responseContent = _cardText; }
       }
 
+      // the land's own data behind a confirmed cause (decision/land-evidence.ts), under the answer and in the card
+      const _le: { title: string; text: string } | null = (orch as any)?.__landEvidence ?? null;
+      if (_le && !_adviceHeld && String(responseContent ?? '').trim()) {
+        responseContent = [String(responseContent).trim(), `${_le.title}\n${_le.text}`].join('\n\n');
+        if (advisorCard && typeof advisorCard === 'object') advisorCard.extras = [_le, ...(Array.isArray(advisorCard.extras) ? advisorCard.extras : [])];
+        console.log(`[LAND_EVIDENCE_PLACED][${traceId}] card=${!!advisorCard}`);
+      }
       // Note: docs/changelog.
       if (_waterCheck && !_waterCheck.placed) {
         try {

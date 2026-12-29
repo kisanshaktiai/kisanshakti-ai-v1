@@ -4,6 +4,7 @@
 
 // AUTHORITATIVE STATE LOADER v2.0.0 - SSOT ENFORCED
 
+import { pickSoilRow } from '../utils/soil-rows.ts';
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
 import { getConfigJson, getConfigNumber } from '../utils/db-ssot/system-config-cache.ts';
 
@@ -592,11 +593,10 @@ export async function loadAuthoritativeLandState(
       // 3. Soil health (latest test) — FIXED: soil_texture → texture
       supabase
         .from('soil_health')
-        .select('ph_level, organic_carbon, nitrogen_kg_per_ha, phosphorus_kg_per_ha, potassium_kg_per_ha, texture, test_date, created_at')
+        .select('ph_level, organic_carbon, nitrogen_kg_per_ha, phosphorus_kg_per_ha, potassium_kg_per_ha, texture, test_date, created_at, updated_at, source, data_quality_flags')
         .eq('land_id', landId)
         .order('test_date', { ascending: false })
-        .limit(1)
-        .maybeSingle(),
+        .limit(20),
       
       // Note: docs/changelog.
       supabase
@@ -669,7 +669,7 @@ export async function loadAuthoritativeLandState(
     }
     
     // PROCESS SOIL HEALTH
-    const soilHealth = soilHealthResult.data;
+    const soilHealth = pickSoilRow(soilHealthResult.data);
     let soilTestAgeDays: number | null = null;
     let soilDataFresh = false;
     

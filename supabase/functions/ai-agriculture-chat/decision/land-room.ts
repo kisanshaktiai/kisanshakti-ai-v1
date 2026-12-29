@@ -4,6 +4,7 @@
 // The AI only reads what is asked. Every sentence is a stored text (system_config land_room_texts) filled with stored values.
 import { callAITask } from '../../_shared/aiConfig.ts';
 import { aiRegistryClient } from '../utils/db-ssot/ai-registry-client.ts';
+import { isSoilTest, pickSoilRow } from '../utils/soil-rows.ts';
 import { getConfigJson } from '../utils/db-ssot/system-config-cache.ts';
 
 export interface Season { crop: string; sown: string | null; ended: string | null; harvested: boolean }
@@ -206,7 +207,7 @@ export async function loadLandRecord(supabase: any, ctx: any, landId: string, la
   const real = seasons.filter((z: any) => z.end_type !== 'cancelled' && code(z.crop_id, z.crop_name));
   const z = real.sort((a: any, b: any) => String(b.ended_on ?? '').localeCompare(String(a.ended_on ?? '')))[0];
   // rows that only fill the table (regional defaults, test data, map estimates) are not a soil test of this land
-  const test = soil.find((x: any) => low(x.source) !== 'soilgrid' && !JSON.stringify(x.data_quality_flags ?? '').includes('SEEDED_PLACEHOLDER'));
+  const picked = pickSoilRow(soil); const test = isSoilTest(picked) ? picked : null;
   const w = water.find((x: any) => low(x.value) === low(l.water_source)); const lang = low(language).split('-')[0]; const bio = ctx?.biological_state ?? ctx?.phenology ?? null;
   const cropCode = sched ? low(canonical(String(bio?.crop_code ?? sched.crop_name ?? ''))) : null;
   let free: string | null = sched?.expected_harvest_date ? String(sched.expected_harvest_date).slice(0, 10) : null;
