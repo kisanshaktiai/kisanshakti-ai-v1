@@ -6,9 +6,8 @@
 -- 2. The stage is read from that calendar every time. A stored calendar guess, or a stage of an earlier schedule or method, no longer counts.
 --    An observed stage (photo, field event) counts for the length of that stage. Heat units and satellite count only when the age allows it.
 -- 3. The nightly job writes the stage from the same calendar.
--- 4. Three texts (mr, hi, en): the chat asks for crop, date and method when a field has no running season.
 --
--- Changes 3 functions, adds 1 function and 9 text rows. No DELETE, no DROP. No farm data is changed by this file.
+-- Changes 3 functions, adds 1 function. No DELETE, no DROP. No farm data is changed by this file.
 -- Affects: crop stage in the chat, on the land page and in the nightly job. Undo: docs/decision-brain/audit-v2/UNDO_stage_calendar_20261229.sql
 
 CREATE OR REPLACE FUNCTION public.crop_stage_windows_for_land(
@@ -736,21 +735,8 @@ BEGIN
 END;
 $function$;
 
-INSERT INTO public.system_config (config_key, config_value, description) VALUES
-  ('season_ask_crop_and_date_mr', '"या शेतात सध्या कोणते पीक आहे आणि त्याची पेरणी किंवा लागवड कोणत्या तारखेला केली? इथेच लिहा, उदाहरण: गहू, 10 नोव्हेंबर. मग मी लगेच तुमच्या प्रश्नाचे उत्तर देतो."'::jsonb, 'ai-agriculture-chat: The land has no running crop: asks for the crop and the sowing or planting date in the chat.'),
-  ('season_ask_crop_and_date_hi', '"इस खेत में अभी कौन सी फसल है और उसकी बुवाई या रोपाई किस तारीख को हुई? यहीं लिखें, उदाहरण: गेहूं, 10 नवंबर. फिर मैं तुरंत आपके सवाल का जवाब दूंगा."'::jsonb, 'ai-agriculture-chat: The land has no running crop: asks for the crop and the sowing or planting date in the chat.'),
-  ('season_ask_crop_and_date_en', '"Which crop is in this field now, and on what date was it sown or planted? Write it here, for example: wheat, 10 November. Then I will answer your question at once."'::jsonb, 'ai-agriculture-chat: The land has no running crop: asks for the crop and the sowing or planting date in the chat.'),
-  ('season_ask_date_mr', '"पीक: {crop}. याची पेरणी किंवा लागवड कोणत्या तारखेला केली? इथेच लिहा, उदाहरण: 10 नोव्हेंबर. शेतात दुसरे पीक असेल तर त्याचे नावही लिहा."'::jsonb, 'ai-agriculture-chat: The land has no running crop, but the crop is known: asks for the date. {crop} = crop name.'),
-  ('season_ask_date_hi', '"फसल: {crop}. इसकी बुवाई या रोपाई किस तारीख को हुई? यहीं लिखें, उदाहरण: 10 नवंबर. खेत में दूसरी फसल हो तो उसका नाम भी लिखें."'::jsonb, 'ai-agriculture-chat: The land has no running crop, but the crop is known: asks for the date. {crop} = crop name.'),
-  ('season_ask_date_en', '"Crop: {crop}. On what date was it sown or planted? Write it here, for example: 10 November. If another crop is in the field, write its name too."'::jsonb, 'ai-agriculture-chat: The land has no running crop, but the crop is known: asks for the date. {crop} = crop name.'),
-  ('season_ask_method_mr', '"{crop} कोणत्या पद्धतीने लावले आहे? {methods}"'::jsonb, 'ai-agriculture-chat: The crop is grown in more than one way: asks which one. {crop} = crop name, {methods} = the ways.'),
-  ('season_ask_method_hi', '"{crop} किस तरीके से लगाई है? {methods}"'::jsonb, 'ai-agriculture-chat: The crop is grown in more than one way: asks which one. {crop} = crop name, {methods} = the ways.'),
-  ('season_ask_method_en', '"How was the {crop} planted? {methods}"'::jsonb, 'ai-agriculture-chat: The crop is grown in more than one way: asks which one. {crop} = crop name, {methods} = the ways.')
-ON CONFLICT (config_key) DO NOTHING;
-
--- Read-only check. texts_present must be 9. stage_now is the new stage; stage_shown_before is what the land page still shows until tonight's job.
+-- Read-only check. version must be 10. stage_now is the new stage; stage_shown_before is what the land page still shows until tonight's job.
 SELECT left(l.id::text, 8) AS field, r.crop_code, r.current_das AS day, l.crop_stage AS stage_shown_before, r.growth_stage AS stage_now,
-       (SELECT e FROM unnest(r.evidence_sources) e WHERE e LIKE 'calendar:%' LIMIT 1) AS calendar, r.resolver_version AS version,
-       (SELECT count(*) FROM public.system_config WHERE config_key LIKE 'season\_ask\_%') AS texts_present
+       (SELECT e FROM unnest(r.evidence_sources) e WHERE e LIKE 'calendar:%' LIMIT 1) AS calendar, r.resolver_version AS version
   FROM public.lands l CROSS JOIN LATERAL public.resolve_crop_phenology(l.id) r
  WHERE l.deleted_at IS NULL ORDER BY 2, 3;

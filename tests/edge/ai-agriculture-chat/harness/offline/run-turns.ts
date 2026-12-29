@@ -46,8 +46,8 @@ for (const c of cases) {
     script.fn = ({ task, system, user }: any) => {
       if (t.llm_fail?.includes(task)) return null;
       if (task === 'classify') return JSON.stringify({ intent_code: t.intent ?? 'GENERAL_CROP_INFO', confidence: t.intent_conf ?? 0.95, execution_mode: t.mode ?? 'DECISION', knowledge_subject: 'NONE' });
-      // crop, date and method the farmer says for a field without a running season (decision/stated-season.ts)
-      if (task === 'season') return JSON.stringify(t.season ?? { asks: true, needs_standing_crop: true });
+      // what the farmer asks about this land (decision/land-room.ts): { ask, facts?, crop?, crop_words?, type? }
+      if (task === 'land') return JSON.stringify(t.land_ask ?? { ask: 'problem' });
       if (task === 'signs') return JSON.stringify({ stated: (t.signs ?? []).map((s: any) => typeof s === 'string' ? { code: s, confidence: 0.95, words: text } : s), denied: (t.denied ?? []).map((s: string) => ({ code: s, confidence: 0.95, words: text })) });
       // question lane: which approved texts answer the question. t.picks = [numbers], or OFFLINE_PICKS = file {"crop|question": [numbers]}.
       // Prompts without an answer are written to OFFLINE_PROMPTS, so a reader outside this script can answer them.

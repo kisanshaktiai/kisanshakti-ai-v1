@@ -1,5 +1,3 @@
-// CHANGE LOG (newest first)
-// 2026-12-29 04:00 UTC — Archive: docs/changelog/ai-agriculture-chat/index.md
 const BUILD_TAG = "ai-agri-chat::canonical-context-exit::2026-08-04T18:40Z";
 console.log(`[ai-agriculture-chat] BOOT ${BUILD_TAG}`);
 // [GRAPH_GATE_BUILD] — grep marker so an uploaded log can prove whether the
@@ -364,9 +362,6 @@ async function persistRuntimeTraceSafetyNet(params: {
         // Note: docs/changelog.
         crop_code: (String(_rtc.context?.canonical?.crop_code ?? _rtc.context?.crop ?? '').trim().toLowerCase() || null) ?? params.cropCode ?? null,
         growth_stage: (String(_rtc.context?.canonical?.growth_stage ?? _rtc.context?.stage ?? '').trim().toLowerCase() || null) ?? params.growthStage ?? null,
-        // Only response_source is a physical audit column today; the richer
-        // Knowledge Plane fields live in ai_chat_messages.metadata until a
-        // schema migration is explicitly approved.
         ..._auditPatch,
       };
       let { error: _auditInsertError } = await params.supabase.from('ai_chat_audit_logs').insert(_auditInsertData);
@@ -453,8 +448,6 @@ serve(async (req) => {
       messages = [],
       landId,
       sessionId,
-      // 2026-09-23: photos arrive only as a completed diagnosis from the
-      // diagnose_photo route; raw image URLs are no longer analysed here.
       photoDiagnosisId = null,
       language = 'en',
       metadata = {},
@@ -815,8 +808,6 @@ serve(async (req) => {
       );
     }
 
-    // NOTE: General-chat requests are routed to the separate `ai-general-chat`
-    // edge function by the client. This function is symbolic-brain only.
 
 
 
@@ -835,8 +826,6 @@ serve(async (req) => {
           ? (lastUserMessage as any).selected_value
           : '');
       const tappedMode = resolveTappedFarmingMode(explicitValue || userMessageContent, detectedLanguage);
-      // FIX C: when the client omits land_id, resolve the farmer's active land
-      // instead of silently dropping the write.
       let modeLandId: string | null = landId ?? null;
       if (tappedMode && !modeLandId) {
         try {
@@ -1170,8 +1159,6 @@ serve(async (req) => {
     const farmerProfilePromise = loadFarmerProfileLite(supabase, finalFarmerId, detectedLanguage);
     // Persisted farming preference (organic flow). Resolved when the profile is awaited.
     let farmingPreference: FarmingPreference = 'unset';
-    // Land-scoped farming mode. SSOT = active crop_schedules.farming_type,
-    // land_crops.farming_type is the legacy mirror (self-heals on read).
     let farmingMode: FarmingMode = 'unset';
     let farmingModeSource = 'none';
     if (landId) {
@@ -1222,7 +1209,6 @@ serve(async (req) => {
           // P1-BUG FIX: Pass lockedCropContext for OPTION_SELECTED context preservation
           lockedCropContext: sessionState.lockedCropContext,
           session_ssot: (sessionState as any).session_ssot ?? null,
-          stated_season: (sessionState as any).stated_season ?? null,
           // PART 10: Pass problems_discussed for session continuity
           problems_discussed: sessionState.problems_discussed || [],
           last_query_hash: sessionState.last_query_hash,
@@ -1233,7 +1219,6 @@ serve(async (req) => {
 
     console.log('✅ [Orchestrator] Response type:', orchestratorResponse.type);
 
-    // 2026-12-27 — notes of other rules whose own pesticide checks do not pass leave before any reply text is written.
     if (orchestratorResponse.decision_output) {
       const { holdUncheckedNotes } = await import('./decision/spray-gate.ts');
       await holdUncheckedNotes(supabase, orchestratorResponse.decision_output, traceId);
@@ -1748,8 +1733,6 @@ serve(async (req) => {
                 
                 console.log(`   ✅ Primary decision RECOVERED: rule_id=${firstMatch.rule_id}, action_type=${(firstMatch as any).action_type}`);
               } else {
-                // PRIORITY 4: No eligible responses - generate system fallback
-                // PRODUCTION OBSERVABILITY: Log full diagnostic context before fallback
                 const rawMatchedCount = Array.isArray(rawDecisionOutput.matched_responses) ? rawDecisionOutput.matched_responses.length : 0;
                 const layeredMatchedCount = Array.isArray(rawDecisionOutput.layered_rule_result?.matched_responses) ? rawDecisionOutput.layered_rule_result.matched_responses.length : 0;
                 const layeredPrimary = rawDecisionOutput.layered_rule_result?.primary_decision;
@@ -1889,8 +1872,6 @@ serve(async (req) => {
                         (orchestratorResponse.communication as any)?.main_message?.full_text?.en ||
                         'Information not available';
     } else if (isKnowledgePlaneResponse) {
-      // Knowledge Plane is deterministic DB knowledge. Do not send it through
-      // decision-action formatting, advisor cards, or decision-only heuristics.
       console.log(`   📚 [KnowledgePlane] Using deterministic response provider=${
         (orchestratorResponse.decision_output as any)?.metadata?.knowledge_provider || 'unknown'
       }`);
@@ -2271,8 +2252,6 @@ serve(async (req) => {
               console.log(
                 `[OBSERVATION_CONTRACT_POSTGATE] trace=${traceId} promoted=${_postGate.promoted} hydrated=${_postGate.hydrated} options=${_postGate.option_count} reason=${_postGate.reason}`,
               );
-              // If we promoted to CLARIFICATION_QUESTION, prefer the question
-              // text over the gate-generated escalation content.
               if ((orchestratorResponse as any).type === 'CLARIFICATION_QUESTION') {
                 const q = (orchestratorResponse as any).question;
                 if (q && typeof q === 'object' && (q.text_en || q.text)) {
@@ -2290,8 +2269,6 @@ serve(async (req) => {
         } else {
           // PRESCRIPTION GATE PASSED - Continue with LLM formatting
           
-          // SANITY CHECK: Prevent impossible stage calculations before LLM formatting
-          // Uses reconciled values from renderContext
           const daysAfterSowing = finalDaysSinceSowing;
           const currentGrowthStage = finalGrowthStage?.toUpperCase();
           
@@ -2304,8 +2281,6 @@ serve(async (req) => {
               console.error(`🚨 SANITY CHECK FAILED: ${currentGrowthStage} stage for ${daysAfterSowing} DAS crop`);
               console.error(`   Overriding to GERMINATION stage in landContext`);
               
-              // Override to safe stage in landContext for LLM
-              // PHASE 1 — biological SSOT lock wins; only the resolver may set stage.
               if (landContext) {
                 if (!blockStageWriteIfLocked(landContext, 'sanity-check-impossible-harvest', 'GERMINATION')) {
                   landContext.growth_stage = 'GERMINATION';
@@ -2319,8 +2294,6 @@ serve(async (req) => {
             }
           }
         
-          // Ensure decision_output includes rich SSOT fields (action_text/reason_text/knowledge_text)
-          // so narration can always be generated from decision_rules, not templates.
           const decisionOutputForFormatting = orchestratorResponse.decision_output;
           hydrateDecisionOutputRichText(decisionOutputForFormatting);
 
@@ -2334,7 +2307,6 @@ serve(async (req) => {
               gender: profile.gender,
               farmer_name: profile.farmer_name,
             });
-            // Resolution chain: land_crops.farming_type wins; farmers.farming_preference is the fallback.
             const profilePreference = normalizeFarmingPreference((profile as any).farming_preference);
             if (farmingMode !== 'unset') {
               farmingPreference = farmingModeToPreference(farmingMode);
@@ -2419,9 +2391,6 @@ serve(async (req) => {
           responseContent = await getResponseContent(orchestratorResponse, detectedLanguage);
         }
 
-        // The deterministic builder emits English. Never ship English to a
-        // non-English farmer on the timeout path — force-translate with the
-        // same dosage-gated path used on the happy path.
         if (detectedLanguage !== 'en' && responseContent) {
           try {
             const _fbPre = responseContent;
@@ -2549,8 +2518,6 @@ serve(async (req) => {
       console.log(`   🔄 Response not in target language, applying translation`);
       const _preTranslate = responseContent;
       const _translated = await forceTranslateResponse(responseContent, detectedLanguage, { db: supabase, farmerId: finalFarmerId, traceId });
-      // Deterministic safety gate: never ship a rewrite that altered/dropped a
-      // dosage number or symbolic product name.
       responseContent = isKnowledgePlaneResponse
         ? (verifyKnowledgeTranslationFidelity(_preTranslate, _translated) ? _translated : _preTranslate)
         : (verifyTranslationFidelity(_preTranslate, _translated, actions_returned) ? _translated : _preTranslate);
@@ -2605,7 +2572,6 @@ serve(async (req) => {
     } catch (_wcErr) {
       console.warn(`[FIELD_WATER_CHECK_SKIP][${traceId}] err=${(_wcErr as Error).message}`);
     }
-    // 2026-12-28 — question lane: every block is put into the farmer's language on its own and kept only when its numbers survive.
     {
       const _qb = (orchestratorResponse.metadata as any)?.text_blocks;
       if (Array.isArray(_qb) && _qb.length > 0) {
@@ -2647,7 +2613,6 @@ serve(async (req) => {
             // Note: docs/changelog.
             const _intentKnown = String(_zs.intent_code).trim().toUpperCase() !== 'UNKNOWN';
             if (_pos.in_scope || _intentKnown) {
-              // 2026-12-28 — nothing before and nothing after: say honestly that there is no checked information
               const { readConfigText: _rct } = await import('./decision/config-reply-text.ts');
               const _honest = _pos.previous.length === 0 && _pos.next.length === 0 && !_waterCheck ? _rct('question_no_data_reply', _lang, traceId) : null;
               const _own = _honest ? await (await import('./decision/expert-answer.ts')).expertBlocks({ supabase, mode: 'question', question: userMessageContent,
@@ -2659,7 +2624,6 @@ serve(async (req) => {
               const _outBlocks = await Promise.all(_blocks.map(_trOne));
               const _en = _blocks.join('\n\n');
               _schedulePositionDbText = _en;
-              // 2026-12-07 — a water question gets the field water check right after the field facts.
               const _waterOut = _waterCheck ? [_waterCheck.header, ..._waterCheck.blocks] : [];
               if (_waterCheck) _waterCheck.placed = true;
               const _out = [_outBlocks[0], ..._waterOut, ..._outBlocks.slice(1)].filter(Boolean).join('\n\n');
@@ -2679,8 +2643,6 @@ serve(async (req) => {
         if (_positionReply) {
           responseContent = _positionReply;
           try { (orchestratorResponse as any)._skipForceTranslate = true; } catch { /* noop */ }
-          // The text is an advisory note. The orchestrator's own type for an empty turn can be
-          // PHOTO_REQUEST (seen live), which would present this reply as a request for a photo.
           (orchestratorResponse as any).type = 'ADVISORY_RESPONSE';
         } else {
         try {
@@ -2728,8 +2690,6 @@ serve(async (req) => {
     // Note: docs/changelog.
     const isStoredTextReply = !!(orchestratorResponse.metadata as any)?.fixed_text_source;
     if (isDecisionResponse && !isClarificationOrPhotoResponse && !isKnowledgePlaneResponse && !isStoredTextReply) {
-      // Only validate actual decision/treatment responses. Knowledge Plane
-      // responses are fact answers with zero action rows by design.
       validationResult = validateResponseBeforeSave({
         decision_brain_source,
         actions_returned,
@@ -2869,8 +2829,6 @@ serve(async (req) => {
           const { lookupMarketProductDetails } = await import('./agents/market-product-lookup.ts');
           const _ai = _d.primary_decision?.application_details?.active_ingredient || null;
           const _prods = _ai ? await lookupMarketProductDetails(supabase, _ai, detectedLanguage, 6, finalTenantId) : [];
-          // the explainer's model chain comes from the AI model registry (task brain.explain); the
-          // service-role client reads the route and writes the usage ledger for this farmer.
           const { explainerLLM: _explainerLLM } = await import('./agents/llm-response-formatter.ts');
           const _explainTrace = (orchestratorResponse.metadata as any)?.trace_id ?? null;
           // Note: docs/changelog.
@@ -2881,7 +2839,6 @@ serve(async (req) => {
                 top_hypothesis_id: _bd.top_hypothesis_id ?? null,
                 given_signs: Array.isArray((orch as any)?._lastConfirmedObservationCodes)
                   ? ((orch as any)._lastConfirmedObservationCodes as unknown[]).map((c) => String(c ?? '')) : [],
-                // 2026-12-27 — signs the farmer said are absent are not listed again as signs to check
                 denied_signs: Array.isArray((orch as any)?._lastDeniedObservationCodes)
                   ? ((orch as any)._lastDeniedObservationCodes as unknown[]).map((c) => String(c ?? '')) : [],
               }
@@ -2909,7 +2866,6 @@ serve(async (req) => {
             ?? getUiString('chat.error_retry', detectedLanguage);
         }
       }
-      // 2026-12-27 — held advice is held everywhere the app can read it: the reply, the saved message and its data.
       if (advisorCard?.source?.product_withheld === true) _adviceHeld = true;
 
       // Note: docs/changelog.
@@ -2939,8 +2895,6 @@ serve(async (req) => {
         }
       }
 
-      // Store assistant response with language-appropriate content
-      // FIXED: Now includes tokens_used tracking for cost monitoring
       const tokensUsed = llmFormatterOutput?.tokens_used || null;
       
       await supabase.from('ai_chat_messages').insert({
@@ -3045,8 +2999,6 @@ serve(async (req) => {
     const recommendationsProvided = orchestratorResponse.type === 'DECISION_PROVIDED' && 
       (actions_returned && actions_returned.length > 0);
     
-    // Extract target info from primary action for session tracking
-    // CRITICAL FIX: Search multiple possible locations for pest/crop data
     const primaryAction = actions_returned?.find(a => a.type === 'primary');
     const decisionOutput = orchestratorResponse.decision_output;
     
@@ -3088,7 +3040,6 @@ serve(async (req) => {
       const _isCard = _finalType === 'CLARIFICATION_QUESTION' ||
         _finalType === 'CLARIFICATION_NEEDED' ||
         _finalType === 'DIAGNOSTIC_ESCALATION';
-      // 2026-12-28 — one card is a real question ("send a photo"): the farmer gets it, so its state must be saved too.
       if (_isCard && _finalOptions.length < 1 && _metaOptions.length < 1) {
         console.warn(
           `[ZERO_OPTION_CARD_SUPPRESSED] type=${_finalType} options=${_finalOptions.length} ` +
@@ -3121,8 +3072,6 @@ serve(async (req) => {
         .map((o: any) => (o?.observation_key || ''))
         .filter((k: string) => k.toLowerCase() !== 'photo_upload' && k.toLowerCase() !== 'none_of_these');
 
-    // Contract invariant: a clarification turn without any option is a dead-end
-    // card for the farmer — surface it loudly instead of silently shipping it.
     if (isClarificationResponse && rawOptions.length === 0) {
       console.error(
         `[CLARIFICATION_OPTIONS_LOST] type=${orchestratorResponse.type} ` +
@@ -3315,8 +3264,6 @@ serve(async (req) => {
       }
     }
     
-    // CAUSAL CHAINING: Check if current issue might be consequence of previous diagnosis
-    // e.g., poor growth after stem holes → likely consequence of Shoot Borer
     const previousBorerDiagnosis = currentProblems.find(p => 
       p.diagnosis && (p.diagnosis.includes('BORER') || p.diagnosis.includes('SHOOT') || p.diagnosis.includes('STEM'))
     );
@@ -3390,8 +3337,6 @@ serve(async (req) => {
 
     const decisionTracking = {
       session_ssot: _ssotForSession,
-      // crop, date and method the farmer said for a field without a running season (decision/stated-season.ts)
-      stated_season: (orchestratorResponse.metadata as any)?.stated_season ?? (sessionState as any)?.stated_season ?? null,
       confirmed_observation_keys: cumulativeConfirmedObservationKeys,
       asked_observation_keys: cumulativeAskedObservationKeys,
       denied_observation_keys: cumulativeDeniedObservationKeys,
@@ -3573,8 +3518,6 @@ serve(async (req) => {
 
 // HELPER FUNCTIONS
 
-// Normalize message content to English for NLU processing
-// @deprecated REMOVED — normalizeToEnglish had only 23 hardcoded mappings,
 function normalizeToEnglish(content: string): string {
   return content;
 }
@@ -3640,8 +3583,6 @@ function verifyTranslationFidelity(
     .map((a: any) => a?.product_name)
     .filter((p: any) => typeof p === 'string' && p.trim().length > 0 && p !== 'N/A');
 
-  // Product names legitimately transliterate (Urea → युरिया). Never reject the
-  // translation for this — warn and keep it. Dosage NUMBERS above stay hard-gated.
   for (const product of products) {
     if (!translatedNorm.includes(norm(product)) && norm(original).includes(norm(product))) {
       console.warn(`[TRANSLATION_FIDELITY] product transliterated/absent: "${product}" — keeping translation`);
@@ -3689,8 +3630,6 @@ function buildSchedulePositionReply(
   return blocks;
 }
 
-// Every number in a text as a normalised whole token: native digits → ASCII, thousands commas
-// removed, "4.0" and "4" equal. Used so a translated number is matched exactly, never as a substring.
 function numberTokensOf(text: string): string[] {
   const raw = toAsciiDigits(String(text ?? '')).match(/\d+(?:,\d{3})*(?:\.\d+)?/g) ?? [];
   return raw.map((t) => {
@@ -3726,7 +3665,6 @@ function verifyKnowledgeTranslationFidelity(original: string, translated: string
       return false;
     }
   }
-  // 2026-12-28 — a number that is not in the source text is refused too: "2000 g" came back as "2000 g (200 g per acre)".
   const known = new Set(numberTokens);
   const added = [...translatedNumbers].filter((n) => !known.has(n));
   if (added.length > 0) {
@@ -3736,8 +3674,6 @@ function verifyKnowledgeTranslationFidelity(original: string, translated: string
   return true;
 }
 
-// Force translate response to target language.
-// Force-translate response to target language using LLM.
 async function forceTranslateResponse(
   content: string,
   targetLang: string,
@@ -3943,7 +3879,6 @@ function validateResponseBeforeSave(params: {
     const crop = orchestratorResponse.dataAudit?.land?.current_crop?.toUpperCase() || '';
     const hasCropScheduleData = orchestratorResponse.dataAudit?.crop_schedule?.found === true;
     
-    // CRITICAL FIX: Also check decision_output.input_context for crop data when dataAudit is incomplete
     const inputContext = (orchestratorResponse.decision_output as any)?.input_context || {};
     const fallbackDays = inputContext.days_after_sowing || inputContext.farmer_context?.days_after_sowing;
     const fallbackStage = inputContext.crop_stage || inputContext.farmer_context?.crop_stage;
@@ -4154,8 +4089,6 @@ function generateValidationFailureFallback(
     return parts.join('\n\n');
   }
   
-  // Original fallback when no actions available
-  // English-only fallback — forceTranslateResponse() handles localization at runtime
   return `🌾 **Hello Farmer Friend!**
 
 I encountered a technical issue while preparing recommendations. Please provide the following information:
@@ -4565,8 +4498,6 @@ async function getResponseContent(response: OrchestratorResponse, language: stri
       const comm = response.communication;
       const decisionOutput = response.decision_output;
       
-      // Step 1: Try FarmerCommunication structure FIRST (preferred - already translated)
-      // This includes both sections format AND full_text format (LLM-first path)
       const communicationText = flattenCommunicationToText(comm, language);
       if (communicationText && communicationText.length > 50) {
         console.log(`   ✅ Using FarmerCommunication text (${communicationText.length} chars)`);
@@ -4796,8 +4727,6 @@ async function buildFormattedRecommendationsList(
       if (_safety.length) primaryText += `\n   ⚠️ ${_safety.join(' · ')}`;
       // CHECK
       if (_checks.length) primaryText += `\n   ✅ Check: ${_checks.slice(0, 3).join('; ')}`;
-      // Efficacy ONLY when the rule carries a measured yield gain (roi_yield_gain_pct);
-      // expected_outcomes.efficacy_percent was derived from confidence_score and is not rendered.
       const _yieldGain = app.roi_yield_gain_pct ?? richData.roi_yield_gain_pct ?? null;
       if (typeof _yieldGain === 'number' && _yieldGain > 0) primaryText += ` | 📈 yield gain up to ${_yieldGain}%`;
     }
@@ -4834,8 +4763,6 @@ async function buildFormattedRecommendationsList(
       console.warn(`[SECONDARY_RULE_BLOCKS] failed: ${(secErr as Error).message}`);
     }
 
-    // FIX 4 — farming-mode matrix on the fallback/timeout path so the collapsed
-    // organic teaser is not lost when the LLM formatter never ran.
     try {
       const _organicSource = (primary?.application_details?.organic_alternative
         ?? richData?.organic_alternative ?? '') as string;
@@ -5467,8 +5394,6 @@ function transformOrchestratorResponse(
 
     case 'SYSTEM_ERROR':
     default:
-      // CRITICAL FIX: Try to provide helpful response instead of error
-      // Use fallback advice from error response if available
       const fallbackAdvice = response.error?.fallback_advice;
       const errLandCtx = deriveLandCtx(response as any);
       const ctxPrompt = buildContextAwareFallback(errLandCtx, language);
@@ -5551,8 +5476,6 @@ function generateQuickRepliesFromCommunication(
   const hasChemicalAction = /SPRAY|PESTICIDE|FUNGICIDE|INSECTICIDE/i.test(primaryActionType);
   const hasBiologicalAction = /BIOLOGICAL|TRICHOGRAMMA|IPM|INTEGRATED/i.test(primaryActionType);
   
-  // Generate language-specific context-aware questions
-  // English-only context-aware questions — LLM narration layer translates at runtime
   if (hasPest || hasDisease || hasSpray) {
     questions.push(`💊 When should I spray ${cropName || 'my crop'} again?`);
     questions.push('💰 How much crop loss will this treatment prevent?');

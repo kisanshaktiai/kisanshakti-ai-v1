@@ -111,14 +111,18 @@ Step 4 must come together with step 5: with today's signs, asking for two would 
 
 | Part | File |
 |---|---|
-| Stage: one calendar for chat, nightly job and schedule | `supabase/migrations/20261229180000_stage_one_calendar_and_season_texts.sql` |
-| Field without a season: ask in the chat, then answer | `ai-agriculture-chat` (`decision/stated-season.ts`) |
+| Stage: one calendar for chat, nightly job and schedule | `supabase/migrations/20261229180000_stage_one_calendar.sql` |
+| The land's own room and the next crop: MPKV sowing windows, rotation, texts, district link | `supabase/migrations/20261229200000_land_room_and_next_crop.sql` |
+| Chat | `ai-agriculture-chat`, `decision/land-room.ts` |
 | Undo of the stage part | `UNDO_stage_calendar_20261229.sql` |
 
-Tests on a private copy of the live rows: the old functions gave the same nine stages as the live database. With the fix the cane field of day 172 is
-"tillering" (MPKV adsali calendar, day 60 to 179) and the field of day 379 is "harvest" (suru calendar); the other seven keep their stage. The SQL and the
-schedule engine gave the same season and day windows in 3,650 of 3,650 comparisons (every sowing day of a year). 220 chats on fields with a running crop gave
-the same answers as before. Seven chats on fields without a season: six were asked, or answered, as designed; with the AI switched off the old text appears.
+Stage tests on a private copy: the old functions gave the same nine stages as the live database; with the fix the cane field of day 172 is "tillering" (MPKV
+adsali calendar) and the field of day 379 is "harvest"; the other seven keep their stage. The SQL and the schedule engine agreed in 3,650 of 3,650 comparisons.
 
-Known limits: the crop and date stay in that chat only; the farmer still makes the schedule in the app to record the season. Cane raised from bud chips has
-no stage before it is planted in the field (as before). The sowing date counts from the farmer's words as the AI reads them, which was scripted in the tests.
+Land room tests: 24 questions on eight lands through the real handler (Marathi, Hindi, English). 147 diagnosis chats gave the same answers as before.
+
+Correction of finding 5: the 10 "entered by hand" soil tests are test data (`SEEDED_PLACEHOLDER`, note "Testing dataset"). No field has a real soil test.
+The diagnosis code still reads these rows as soil values; the land room does not show them.
+
+Limits: the AI's sorting of the question was scripted in the tests. MPKV prints no dates for summer green gram, so only the season is named. The rotation
+rules are not yet approved by an agronomist (`expert_approved = false`). Market price is not weighed in the choice. New schedules read the new sowing windows too.

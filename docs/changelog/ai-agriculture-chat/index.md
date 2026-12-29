@@ -737,3 +737,284 @@ In-code note that stood above `case 'DIAGNOSTIC_ESCALATION' as any: {`:
         // symbolic_decision_id set via ..._auditPatch below (duplicate removed to avoid TS2783)
         // FIX 3 (2026-08-29): was hardcoded [] — read the collector snapshot.
 ```
+
+## Comments moved on 2026-12-29 (3) to keep the function under the deploy size limit; no code changed
+
+### Line 5551, above: `if (hasPest || hasDisease || hasSpray) {`
+
+```text
+  // Generate language-specific context-aware questions
+  // English-only context-aware questions — LLM narration layer translates at runtime
+```
+
+### Line 5467, above: `const fallbackAdvice = response.error?.fallback_advice;`
+
+```text
+      // CRITICAL FIX: Try to provide helpful response instead of error
+      // Use fallback advice from error response if available
+```
+
+### Line 4834, above: `try {`
+
+```text
+    // FIX 4 — farming-mode matrix on the fallback/timeout path so the collapsed
+    // organic teaser is not lost when the LLM formatter never ran.
+```
+
+### Line 4796, above: `const _yieldGain = app.roi_yield_gain_pct ?? richData.roi_yield_gain_pct ?? null;`
+
+```text
+      // Efficacy ONLY when the rule carries a measured yield gain (roi_yield_gain_pct);
+      // expected_outcomes.efficacy_percent was derived from confidence_score and is not rendered.
+```
+
+### Line 4565, above: `const communicationText = flattenCommunicationToText(comm, language);`
+
+```text
+      // Step 1: Try FarmerCommunication structure FIRST (preferred - already translated)
+      // This includes both sections format AND full_text format (LLM-first path)
+```
+
+### Line 4154, above: `return 🌾 **Hello Farmer Friend!**`
+
+```text
+  // Original fallback when no actions available
+  // English-only fallback — forceTranslateResponse() handles localization at runtime
+```
+
+### Line 3943, above: `const inputContext = (orchestratorResponse.decision_output as any)?.input_context || {};`
+
+```text
+    // CRITICAL FIX: Also check decision_output.input_context for crop data when dataAudit is incomplete
+```
+
+### Line 3736, above: `async function forceTranslateResponse(`
+
+```text
+// Force translate response to target language.
+// Force-translate response to target language using LLM.
+```
+
+### Line 3726, above: `const known = new Set(numberTokens);`
+
+```text
+  // 2026-12-28 — a number that is not in the source text is refused too: "2000 g" came back as "2000 g (200 g per acre)".
+```
+
+### Line 3689, above: `function numberTokensOf(text: string): string[] {`
+
+```text
+// Every number in a text as a normalised whole token: native digits → ASCII, thousands commas
+// removed, "4.0" and "4" equal. Used so a translated number is matched exactly, never as a substring.
+```
+
+### Line 3640, above: `for (const product of products) {`
+
+```text
+  // Product names legitimately transliterate (Urea → युरिया). Never reject the
+  // translation for this — warn and keep it. Dosage NUMBERS above stay hard-gated.
+```
+
+### Line 3573, above: `function normalizeToEnglish(content: string): string {`
+
+```text
+// Normalize message content to English for NLU processing
+// @deprecated REMOVED — normalizeToEnglish had only 23 hardcoded mappings,
+```
+
+### Line 3317, above: `const previousBorerDiagnosis = currentProblems.find(p =>`
+
+```text
+    // CAUSAL CHAINING: Check if current issue might be consequence of previous diagnosis
+    // e.g., poor growth after stem holes → likely consequence of Shoot Borer
+```
+
+### Line 3123, above: `if (isClarificationResponse && rawOptions.length === 0) {`
+
+```text
+    // Contract invariant: a clarification turn without any option is a dead-end
+    // card for the farmer — surface it loudly instead of silently shipping it.
+```
+
+### Line 3090, above: `if (_isCard && _finalOptions.length < 1 && _metaOptions.length < 1) {`
+
+```text
+      // 2026-12-28 — one card is a real question ("send a photo"): the farmer gets it, so its state must be saved too.
+```
+
+### Line 3047, above: `const primaryAction = actions_returned?.find(a => a.type === 'primary');`
+
+```text
+    // Extract target info from primary action for session tracking
+    // CRITICAL FIX: Search multiple possible locations for pest/crop data
+```
+
+### Line 2941, above: `const tokensUsed = llmFormatterOutput?.tokens_used || null;`
+
+```text
+      // Store assistant response with language-appropriate content
+      // FIXED: Now includes tokens_used tracking for cost monitoring
+```
+
+### Line 2911, above: `if (advisorCard?.source?.product_withheld === true) _adviceHeld = true;`
+
+```text
+      // 2026-12-27 — held advice is held everywhere the app can read it: the reply, the saved message and its data.
+```
+
+### Line 2883, above: `denied_signs: Array.isArray((orch as any)?._lastDeniedObservationCodes)`
+
+```text
+                // 2026-12-27 — signs the farmer said are absent are not listed again as signs to check
+```
+
+### Line 2871, above: `const { explainerLLM: _explainerLLM } = await import('./agents/llm-response-formatter.ts');`
+
+```text
+          // the explainer's model chain comes from the AI model registry (task brain.explain); the
+          // service-role client reads the route and writes the usage ledger for this farmer.
+```
+
+### Line 2730, above: `validationResult = validateResponseBeforeSave({`
+
+```text
+      // Only validate actual decision/treatment responses. Knowledge Plane
+      // responses are fact answers with zero action rows by design.
+```
+
+### Line 2681, above: `(orchestratorResponse as any).type = 'ADVISORY_RESPONSE';`
+
+```text
+          // The text is an advisory note. The orchestrator's own type for an empty turn can be
+          // PHOTO_REQUEST (seen live), which would present this reply as a request for a photo.
+```
+
+### Line 2661, above: `const _waterOut = _waterCheck ? [_waterCheck.header, ..._waterCheck.blocks] : [];`
+
+```text
+              // 2026-12-07 — a water question gets the field water check right after the field facts.
+```
+
+### Line 2649, above: `const { readConfigText: _rct } = await import('./decision/config-reply-text.ts');`
+
+```text
+              // 2026-12-28 — nothing before and nothing after: say honestly that there is no checked information
+```
+
+### Line 2607, above: `{`
+
+```text
+    // 2026-12-28 — question lane: every block is put into the farmer's language on its own and kept only when its numbers survive.
+```
+
+### Line 2551, above: `responseContent = isKnowledgePlaneResponse`
+
+```text
+      // Deterministic safety gate: never ship a rewrite that altered/dropped a
+      // dosage number or symbolic product name.
+```
+
+### Line 2421, above: `if (detectedLanguage !== 'en' && responseContent) {`
+
+```text
+        // The deterministic builder emits English. Never ship English to a
+        // non-English farmer on the timeout path — force-translate with the
+        // same dosage-gated path used on the happy path.
+```
+
+### Line 2336, above: `const profilePreference = normalizeFarmingPreference((profile as any).farming_preference);`
+
+```text
+            // Resolution chain: land_crops.farming_type wins; farmers.farming_preference is the fallback.
+```
+
+### Line 2321, above: `const decisionOutputForFormatting = orchestratorResponse.decision_output;`
+
+```text
+          // Ensure decision_output includes rich SSOT fields (action_text/reason_text/knowledge_text)
+          // so narration can always be generated from decision_rules, not templates.
+```
+
+### Line 2306, above: `if (landContext) {`
+
+```text
+              // Override to safe stage in landContext for LLM
+              // PHASE 1 — biological SSOT lock wins; only the resolver may set stage.
+```
+
+### Line 2292, above: `const daysAfterSowing = finalDaysSinceSowing;`
+
+```text
+          // SANITY CHECK: Prevent impossible stage calculations before LLM formatting
+          // Uses reconciled values from renderContext
+```
+
+### Line 2273, above: `if ((orchestratorResponse as any).type === 'CLARIFICATION_QUESTION') {`
+
+```text
+              // If we promoted to CLARIFICATION_QUESTION, prefer the question
+              // text over the gate-generated escalation content.
+```
+
+### Line 1891, above: `console.log(   📚 [KnowledgePlane] Using deterministic response provider=${`
+
+```text
+      // Knowledge Plane is deterministic DB knowledge. Do not send it through
+      // decision-action formatting, advisor cards, or decision-only heuristics.
+```
+
+### Line 1750, above: `const rawMatchedCount = Array.isArray(rawDecisionOutput.matched_responses) ? rawDecisionOutput.matched_respons`
+
+```text
+                // PRIORITY 4: No eligible responses - generate system fallback
+                // PRODUCTION OBSERVABILITY: Log full diagnostic context before fallback
+```
+
+### Line 1235, above: `if (orchestratorResponse.decision_output) {`
+
+```text
+    // 2026-12-27 — notes of other rules whose own pesticide checks do not pass leave before any reply text is written.
+```
+
+### Line 1173, above: `let farmingMode: FarmingMode = 'unset';`
+
+```text
+    // Land-scoped farming mode. SSOT = active crop_schedules.farming_type,
+    // land_crops.farming_type is the legacy mirror (self-heals on read).
+```
+
+### Line 838, above: `let modeLandId: string | null = landId ?? null;`
+
+```text
+      // FIX C: when the client omits land_id, resolve the farmer's active land
+      // instead of silently dropping the write.
+```
+
+### Line 818, above: `// LANGUAGE DETECTION & CONSISTENCY CHECK`
+
+```text
+    // NOTE: General-chat requests are routed to the separate `ai-general-chat`
+    // edge function by the client. This function is symbolic-brain only.
+```
+
+### Line 456, above: `photoDiagnosisId = null,`
+
+```text
+      // 2026-09-23: photos arrive only as a completed diagnosis from the
+      // diagnose_photo route; raw image URLs are no longer analysed here.
+```
+
+### Line 367, above: `..._auditPatch,`
+
+```text
+        // Only response_source is a physical audit column today; the richer
+        // Knowledge Plane fields live in ai_chat_messages.metadata until a
+        // schema migration is explicitly approved.
+```
+
+### Line 1, above: `const BUILD_TAG = "ai-agri-chat::canonical-context-exit::2026-08-04T18:40Z";`
+
+```text
+// CHANGE LOG (newest first)
+// 2026-12-29 04:00 UTC — Archive: docs/changelog/ai-agriculture-chat/index.md
+```
