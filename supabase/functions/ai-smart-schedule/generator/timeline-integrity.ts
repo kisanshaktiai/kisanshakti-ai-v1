@@ -51,7 +51,12 @@ export function labelStageClock(tasks: BaselineTask[], order: StagePosition[], t
 
 export type TimingConfidence = "verified" | "indicative" | "unknown";
 export const HARVEST_REVIEW_LINE = "The harvest date of this variety is not verified. Decide the harvest from the crop's maturity signs in the field, not from the calendar.";
+/** 2026-12-29: the harvest age a state source prints for the season is kept on the card; the signs still decide the day. */
+export const REGIONAL_HARVEST_LINE = "This is the harvest age printed for your region and season. Cut when the crop also shows its maturity signs in the field.";
+export const VARIETY_HARVEST_LINE = "This is the harvest age documented for your variety. Cut when the crop also shows its maturity signs in the field.";
 export const AFTER_HARVEST_LINE = "This work starts after your own harvest. Its date moves with the day you harvest.";
+/** 2026-12-29: water, weeding and field walks go on while a crop is picked; they are not work after the harvest. */
+export const WHILE_HARVEST_LINE = "Go on with this work until your last harvest.";
 const WINDOW_LINE = /\b(?:DAS \d+ to \d+|\d+ to \d+ days after (?:sowing|planting|transplanting|the earlier crop was cut))\b/;
 
 /**
@@ -65,7 +70,9 @@ export function labelPlantingClock(tasks: BaselineTask[], propagationMaterial: s
   let relabelled = 0;
   const after = material.startsWith("ratoon") ? "days after the earlier crop was cut" : "days after planting";
   const onClock = (line: string) => String(line)
-    .replace(DAS_RANGE, `$1 to $2 ${after}`).replace(DAS_POINT, `$1 ${after}`);
+    .replace(DAS_RANGE, `$1 to $2 ${after}`).replace(DAS_POINT, `$1 ${after}`)
+    // 2026-12-29: a crop put in as cuttings or setts was told to use "certified seed".
+    .replace("using certified seed of this variety; the seed quantity is pending verification for this crop, variety and method.", material.startsWith("ratoon") ? "$&" : `using healthy ${material.replace(/_/g, " ")}s of this variety. The number you need follows from the distance between rows and plants.`);
   for (const t of tasks) {
     const before = JSON.stringify([t.task_description, t.instructions]);
     t.task_description = onClock(t.task_description ?? "");
@@ -92,12 +99,29 @@ export function markTimingConfidence(tasks: BaselineTask[], order: StagePosition
     let confidence: TimingConfidence = derived ? "indicative" : "verified";
     const review: string[] = [];
     if (!maturityVerified && harvestStageIds.has(p.stage.id)) {
-      confidence = "unknown"; review.push("VARIETY_MATURITY_CLOCK_NOT_VERIFIED");
+      review.push("VARIETY_MATURITY_CLOCK_NOT_VERIFIED");
+      const documentedVariety = lower(p.stage.variety_window_reliability) === "verified_documented_duration";
+      if (t.task_type === "harvest" && (documentedVariety || p.stage.regional_window_source)) {
+        // The window comes from the variety's documented duration, or from the farmer's own state and season: it is
+        // shown, as an indication.
+        t.instructions = [...new Set([...(t.instructions ?? []).filter((l) => l !== t.task_description), documentedVariety ? VARIETY_HARVEST_LINE : REGIONAL_HARVEST_LINE])];
+        t.resources = { ...resOf(t), timing: { confidence: "indicative", basis: documentedVariety ? p.stage.variety_window_source : p.stage.regional_window_source, calendar_reliability: p.stage.variety_window_reliability ?? null }, review_required: review };
+        harvestReview += 1;
+        continue;
+      }
+      confidence = "unknown";
       const stripped = (t.instructions ?? []).filter((l) => !WINDOW_LINE.test(String(l)));
       // The review sentence belongs on the harvest card, once. The cards after it say what they wait for.
       const isHarvest = t.task_type === "harvest";
-      const line = isHarvest ? HARVEST_REVIEW_LINE : AFTER_HARVEST_LINE;
-      if (WINDOW_LINE.test(String(t.task_description ?? "")) || !String(t.task_description ?? "").trim()) t.task_description = line;
+      // 2026-12-29: only work on a stage that follows the harvest waits for it. On the harvest stage itself, or on
+      // a crop stage that runs beside it, the crop is still standing: the card keeps its work and loses its days.
+      const standing = !isHarvest && !["post_harvest", "residue_management"].includes(String(t.task_type)) && !/post[_ ]?harvest|post[_ ]?irrigation/i.test(String(p.stage.growth_stage ?? ""));
+      const line = isHarvest ? HARVEST_REVIEW_LINE : standing ? WHILE_HARVEST_LINE : AFTER_HARVEST_LINE;
+      const text = String(t.task_description ?? "").trim();
+      if (standing && WINDOW_LINE.test(text)) {
+        const kept = text.replace(/\s*\b(?:from|between)\s+(?:DAS \d+ to \d+|\d+ to \d+ days after (?:sowing|planting|transplanting|the earlier crop was cut))\b/, "");
+        t.task_description = WINDOW_LINE.test(kept) ? line : `${kept} ${line}`;
+      } else if (WINDOW_LINE.test(text) || !text) t.task_description = line;
       t.instructions = stripped.includes(line) || t.task_description === line || !isHarvest ? stripped : [...stripped, line];
       harvestReview += 1;
     } else if (derived) indicative += 1;
@@ -131,6 +155,9 @@ export function transplantDateDecision(stages: ReadonlyArray<{ das_reference?: u
 export function alignAfterHarvest(tasks: BaselineTask[], order: StagePosition[]): { moved: number; from: number | null } {
   const harvest = order.filter((p) => isBiologicalHarvestStage(p.stage.growth_stage) && p.from != null).sort((a, b) => b.rank - a.rank)[0];
   if (!harvest) return { moved: 0, from: null };
+  // 2026-12-29: a crop picked many times goes on after its first picking, so nothing is moved to the day after it
+  // (the red ripe stage of chilli, day 150, was put on day 76).
+  if (order.filter((p) => isBiologicalHarvestStage(p.stage.growth_stage)).length > 1) return { moved: 0, from: null };
   const harvestCard = tasks.filter((t) => t.task_type === "harvest").sort((a, b) => a.days_from_sowing - b.days_from_sowing)[0];
   const start = (harvestCard?.days_from_sowing ?? (harvest.from as number)) + 1;
   let moved = 0;
@@ -254,6 +281,26 @@ export function calendarStageAt(order: StagePosition[], todayDas: number): Stage
   if (!placed.length || todayDas < (placed[0].from as number)) return null;
   const open = placed.filter((p) => todayDas >= (p.from as number) && todayDas <= (p.to as number)).sort((a, b) => b.rank - a.rank)[0];
   return open ?? placed.filter((p) => (p.from as number) <= todayDas).sort((a, b) => (b.to as number) - (a.to as number) || b.rank - a.rank)[0] ?? null;
+}
+
+/**
+ * 2026-12-29 — LAST CLEANING BEFORE THE CARDS ARE FOLDED. (1) A line that repeats the card's own description, or
+ * another line, is dropped. (2) A post-harvest card that holds no practice (only "this work starts after your own
+ * harvest") asks for nothing, so it is not placed. The array is changed in place; what was dropped is named in `gaps`.
+ */
+export function finishSchedule(tasks: BaselineTask[], gaps: string[]): void {
+  const key = (l: unknown) => String(l ?? "").trim().replace(/\s+/g, " ").toLowerCase();
+  for (const t of tasks) {
+    const seen = new Set([key(t.task_description)]);
+    t.instructions = (t.instructions ?? []).filter((l) => { const k = key(l); return k !== "" && !seen.has(k) && !!seen.add(k); });
+  }
+  for (let i = tasks.length - 1; i >= 0; i--) {
+    const t = tasks[i];
+    if (t.task_type !== "post_harvest" || (t.rule_ids ?? []).length) continue;
+    const practice = [t.task_description, ...(t.instructions ?? [])].filter((l) => String(l ?? "").trim() && l !== AFTER_HARVEST_LINE && !WINDOW_LINE.test(String(l)));
+    // Another card of the stage may lead with this one's window; alone it says nothing.
+    if (!practice.length && !tasks.some((o) => o !== t && o.stage_uuid === t.stage_uuid && o.task_type !== "monitoring")) { tasks.splice(i, 1); gaps.push("post_harvest_card_without_practice_not_placed"); }
+  }
 }
 
 export interface GateFinding { code: string; task?: string; detail?: string }

@@ -83,7 +83,7 @@ import { plantingLayoutOptions, resolvePlantingLayout, saveLandIrrigationType } 
 import { loadWaterEngine } from "./db/water-engine.ts";
 import { consolidateByStage } from "./generator/stage-work-plan.ts";
 import { applyRuleStageOffsets, biologicalStageOrder, sequenceTasks } from "./generator/stage-sequence.ts";
-import { alignAfterHarvest, calendarStageAt, closeNurseryWorkAtTransplant, detailedStepsOf, labelPlantingClock, labelStageClock, markTimingConfidence, runQualityGates, transplantDateDecision, withholdConflictingSeedRate } from "./generator/timeline-integrity.ts";
+import { alignAfterHarvest, calendarStageAt, closeNurseryWorkAtTransplant, detailedStepsOf, finishSchedule, labelPlantingClock, labelStageClock, markTimingConfidence, runQualityGates, transplantDateDecision, withholdConflictingSeedRate } from "./generator/timeline-integrity.ts";
 import { narratePendingSchedules, narrateScheduleTasks } from "./generator/narrate-pending.ts";
 import { sanitizeTaskText, hasFarmerText, isTechnicalLine } from "./generator/farmer-text.ts";
 import { loadLandContext } from "./db/land-context.ts";
@@ -542,6 +542,7 @@ serve(async (req) => {
       const timing = markTimingConfidence(baseline.tasks, order, varietyProfile.maturity.verified, harvestSide);
       if (timing.indicative) baseline.gaps.push("stage_calendar_indicative_variety_phenology_unverified");
       if (timing.harvest_review) baseline.gaps.push("harvest_date_requires_review_maturity_unverified");
+      finishSchedule(baseline.tasks, baseline.gaps);
       const plan = consolidateByStage(baseline.tasks);
       baseline.tasks.splice(0, baseline.tasks.length, ...sequenceTasks(plan.tasks, order));
       // One seed-rate authority per card: a conflicting computed quantity is withheld for review.

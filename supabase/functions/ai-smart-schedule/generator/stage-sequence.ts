@@ -24,6 +24,10 @@ import { workGroupOf, type WorkGroup } from "./stage-work-plan.ts";
 
 /** Same day, same stage: inputs are placed before the operation they belong to; water follows the operation; the check comes last. */
 const WORK_ORDER: Record<WorkGroup, number> = { nutrition: 1, field_work: 2, water: 3, crop_check: 4 };
+/** 2026-12-29: a standing crop is weeded before it is fed, or the fertilizer feeds the weeds. On the day of sowing or
+ *  planting itself the weed work (a pre-emergence spray) still comes after the crop is in the ground. */
+const workOrder = (t: BaselineTask, plantingDays: ReadonlySet<number>): number =>
+  t.task_type === "weed_management" && !plantingDays.has(t.days_from_sowing) ? 0 : WORK_ORDER[workGroupOf(t.task_type)];
 
 export interface StagePosition { rank: number; from: number | null; to: number | null; stage: StageRow }
 
@@ -84,9 +88,11 @@ export function applyRuleStageOffsets(tasks: BaselineTask[], offsets: ReadonlyMa
 /** Final order of the schedule. Also writes the biological stage rank onto every card. */
 export function sequenceTasks(tasks: BaselineTask[], order: StagePosition[]): BaselineTask[] {
   for (const t of tasks) { const p = positionOf(t, order); if (p) t.stage_order = p.rank; }
+  // Planting days: the day of a sowing card, and of the work filed under the transplanting stage itself.
+  const plantingDays = new Set(tasks.filter((t) => t.task_type === "sowing" || String(positionOf(t, order)?.stage.growth_stage ?? "").toLowerCase() === "transplanting").map((t) => t.days_from_sowing));
   return [...tasks].sort((a, b) =>
     a.days_from_sowing - b.days_from_sowing ||
     a.stage_order - b.stage_order ||
-    WORK_ORDER[workGroupOf(a.task_type)] - WORK_ORDER[workGroupOf(b.task_type)] ||
+    workOrder(a, plantingDays) - workOrder(b, plantingDays) ||
     a.task_name.localeCompare(b.task_name));
 }

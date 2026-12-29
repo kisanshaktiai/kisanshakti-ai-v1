@@ -140,7 +140,8 @@ function foldSameStageRuleCards(tasks: BaselineTask[]): BaselineTask[] {
   if (!anchors.size) return tasks;
   const out: BaselineTask[] = [];
   for (const t of tasks) {
-    const anchor = FOLDABLE_TYPES.has(t.task_type) && !isBaseline(t) ? anchors.get(keyOf(t)) : undefined;
+    // 2026-12-29: work counted back from the harvest (the last irrigation) has its own day and stays its own card.
+    const anchor = FOLDABLE_TYPES.has(t.task_type) && !isBaseline(t) && (t.resources as Record<string, unknown> | undefined)?.days_before_harvest == null ? anchors.get(keyOf(t)) : undefined;
     if (!anchor || anchor === t) { out.push(t); continue; }
     const text = [t.task_description, ...(t.instructions ?? [])].map((x) => String(x ?? "").trim()).filter(Boolean);
     anchor.instructions = [...(anchor.instructions ?? []), ...text.filter((x) => !(anchor.instructions ?? []).includes(x))];

@@ -130,6 +130,12 @@ export function plantingLayoutLine(l: PlantingLayout): string | null {
   return `About ${l.plants_total} ${words} are needed for ${l.area_acres} acre: ${rows}, with a gap of ${l.plant_gap_ft} feet from one to the next.`;
 }
 
+/** 2026-12-29 — the count alone, for the nursery card; the distances belong on the transplanting card. */
+export function plantingCountLine(l: PlantingLayout): string | null {
+  if (l.plants_total == null || l.area_acres == null) return null;
+  return `About ${l.plants_total} ${UNIT_WORDS[l.planting_unit] ?? UNIT_WORDS.plant} are needed for ${l.area_acres} acre.`;
+}
+
 /**
  * A spacing rule answers "which distance?". Once the farmer's own layout is known it is answered, so no spacing rule is
  * placed: not the table of every state, and (2026-12-28) not the one of the land's own state, which put other furrow

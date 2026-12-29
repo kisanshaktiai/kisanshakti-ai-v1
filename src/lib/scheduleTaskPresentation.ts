@@ -81,7 +81,8 @@ export function buildScheduleTaskPresentation(
     : rawHow.filter((x) => !looksUntranslated(x, effectiveLanguage));
   const how: string[] = [];
   if (effectiveLanguage !== 'en' && localizedHow.length) how.push(...localizedHow);
-  how.push(...safeRawHow.filter((x) => !how.includes(x)));
+  // Checked line by line: detailed_steps and instructions hold the same lines, so a line was shown twice.
+  for (const x of safeRawHow) if (!how.includes(x)) how.push(x);
   if (!how.length) {
     const fallbackDescription = effectiveLanguage === 'en'
       ? rawDescription

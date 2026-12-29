@@ -86,9 +86,13 @@ export function foldWatchBriefs(tasks: BaselineTask[], evidence: FoldableEvidenc
     (briefsByStage.get(key) ?? briefsByStage.set(key, []).get(key)!).push(brief);
   }
   if (!briefsByStage.size) return tasks;
+  // 2026-12-29: a stage whose scouting card already names the problems and their signs keeps this list as data only;
+  // it was also added to the stage's water-stress card, so the same signs stood on two cards.
+  const keyOf = (t: BaselineTask) => String(t.stage_key ?? t.anchor_stage ?? "");
+  const named = new Set(tasks.filter((t) => Array.isArray((t.resources as Record<string, unknown> | undefined)?.scouting_signs)).map(keyOf));
   for (const t of tasks) {
     if (t.task_type !== "monitoring") continue;
-    const key = String(t.stage_key ?? t.anchor_stage ?? "");
+    const key = keyOf(t);
     const all = briefsByStage.get(key);
     if (!all || !all.length) continue;
     const res = (t.resources ??= {}) as Record<string, unknown>;
@@ -108,7 +112,7 @@ export function foldWatchBriefs(tasks: BaselineTask[], evidence: FoldableEvidenc
     res.watch_list = ranked;                       // structured, for the UI
     res.watch_count = ranked.length;
     res.watch_dropped_not_observable = all.length - observable.length;
-    const lines = ranked.filter((b) => b.visible).map((b) => b.symptom ? `Look for: ${b.symptom}` : watchLine(b as unknown as WatchBrief));
+    const lines = named.has(key) ? [] : ranked.filter((b) => b.visible).map((b) => b.symptom ? `Look for: ${b.symptom}` : watchLine(b as unknown as WatchBrief));
     if (lines.length) lines.push(SCOUTING_ACTION_LINE);
     t.instructions = [...(t.instructions ?? []), ...lines.filter((l) => !(t.instructions ?? []).includes(l))];
   }

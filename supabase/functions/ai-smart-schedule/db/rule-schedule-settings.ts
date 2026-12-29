@@ -8,6 +8,8 @@
 //   schedule_excluded_reason      the rule answers a question the farmer has already answered in the
 //                                 schedule form (variety, season, method, water system), or is not a
 //                                 field operation; it stays available everywhere else;
+//   schedule_days_before_harvest  the work is done this many days before the harvest day (2026-12-29), for
+//                                 example the last irrigation; the card moves with the harvest card;
 //   irrigation_depth_mm_min/max   depth of ONE irrigation as the source prints it for the rule's stage.
 // Which rule replaces which is data, written after reading both texts. Nothing is guessed from
 // categories or crop names. Read tolerantly: without the columns every rule is used as before.
@@ -19,18 +21,21 @@ export interface RuleScheduleSetting {
   replaces: string[];
   excludedReason: string | null;
   depthMm: { min: number; max: number } | null;
+  daysBeforeHarvest?: number | null;
 }
 type Row = Record<string, unknown>;
 const list = (v: unknown): string[] => (Array.isArray(v) ? v : []).map((x) => String(x).trim()).filter(Boolean);
 
 export function ruleScheduleSetting(r: Row): RuleScheduleSetting {
   const lo = Number(r.irrigation_depth_mm_min ?? NaN), hi = Number(r.irrigation_depth_mm_max ?? r.irrigation_depth_mm_min ?? NaN);
+  const before = r.schedule_days_before_harvest != null ? Number(r.schedule_days_before_harvest) : NaN;
   return {
     rule_id: String(r.rule_id),
     irrigationMethods: list(r.irrigation_method_applicable).map((x) => x.toLowerCase()),
     replaces: list(r.schedule_replaces_rule_ids),
     excludedReason: String(r.schedule_excluded_reason ?? "").trim() || null,
     depthMm: Number.isFinite(lo) && Number.isFinite(hi) && lo > 0 && hi >= lo ? { min: lo, max: hi } : null,
+    daysBeforeHarvest: Number.isFinite(before) && before > 0 ? before : null,
   };
 }
 
@@ -40,7 +45,10 @@ export async function getRuleScheduleSettings(supabase: SupabaseClient, ruleIds:
   for (let i = 0; i < ids.length; i += CHUNK) {
     const part = ids.slice(i, i + CHUNK);
     try {
-      let { data, error } = await supabase.from("decision_rules").select("rule_id, irrigation_method_applicable, schedule_replaces_rule_ids, schedule_excluded_reason, irrigation_depth_mm_min, irrigation_depth_mm_max").in("rule_id", part);
+      const typed = "rule_id, irrigation_method_applicable, schedule_replaces_rule_ids, schedule_excluded_reason, irrigation_depth_mm_min, irrigation_depth_mm_max";
+      let { data, error } = await supabase.from("decision_rules").select(`${typed}, schedule_days_before_harvest`).in("rule_id", part) as { data: unknown; error: unknown };
+      // A database without the newest column still gives every older setting.
+      if (error) ({ data, error } = await supabase.from("decision_rules").select(typed).in("rule_id", part) as never);
       if (error) ({ data, error } = await supabase.from("decision_rules").select("rule_id, irrigation_method_applicable").in("rule_id", part) as never);
       if (error) continue;
       for (const r of (data ?? []) as Row[]) { const s = ruleScheduleSetting(r); out.set(s.rule_id, s); }

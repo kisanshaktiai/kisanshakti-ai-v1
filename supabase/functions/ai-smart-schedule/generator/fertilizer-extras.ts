@@ -11,11 +11,24 @@ const r2 = (v: number) => Number(v.toFixed(2));
 const label = (s: StageRow | null) => String(s?.growth_stage ?? "").replace(/_/g, " ");
 const acres = (a: number) => `${r2(a)} acre${r2(a) === 1 ? "" : "s"}`;
 
-export function manureTask(fert: FertilizerPlan, stages: StageRow[], dasOf: (s: StageRow, d: number | null) => number | null, areaHa: number | null, areaAcres: number | null): BaselineTask | null {
+/**
+ * 2026-12-29 — for a crop raised in a nursery the manure goes into the FIELD before transplanting. It was put on the
+ * first stage of the graph, which is the nursery, so the nursery card asked for 16 tonnes of manure. With no land
+ * preparation stage it now stands the printed number of days before planting, or on the planting day itself when the
+ * source prints none. `plantingDay` is the day the crop goes into the field (0 for a crop sown in the field).
+ */
+export function manureTask(fert: FertilizerPlan, stages: StageRow[], dasOf: (s: StageRow, d: number | null) => number | null, areaHa: number | null, areaAcres: number | null, plantingDay = 0): BaselineTask | null {
   if (!fert.manure || areaHa == null || areaAcres == null || !stages.length) return null;
   const placed = stages.map((s) => ({ s, d: dasOf(s, s.das_min) })).filter((x): x is { s: StageRow; d: number } => x.d != null).sort((a, b) => a.d - b.d);
   if (!placed.length) return null;
-  const { s, d } = placed.find((x) => /land[_ ]?prep/i.test(String(x.s.growth_stage ?? ""))) ?? placed[0];
+  const landPrep = placed.find((x) => /land[_ ]?prep/i.test(String(x.s.growth_stage ?? "")));
+  const lead = fert.manure.daysBeforePlanting ?? null;
+  const atPlanting = placed.find((x) => x.d === plantingDay) ?? placed[0];
+  const d = lead != null ? plantingDay - lead : (landPrep ?? atPlanting).d;
+  // Filed under land preparation when that stage holds the day, else under another stage that holds it before planting,
+  // else under the stage that starts on the planting day.
+  const holds = (x: { s: StageRow; d: number }) => d >= x.d && d <= (dasOf(x.s, x.s.das_max) ?? x.d);
+  const s = (landPrep && holds(landPrep) ? landPrep : placed.find((x) => x.d < plantingDay && !/nursery/i.test(String(x.s.growth_stage ?? "")) && holds(x)) ?? (lead == null ? landPrep : null) ?? atPlanting).s;
   const total = Number((fert.manure.tPerHa * areaHa).toFixed(1));
   if (!(total > 0)) return null;
   return {
@@ -24,7 +37,7 @@ export function manureTask(fert: FertilizerPlan, stages: StageRow[], dasOf: (s: 
     days_from_sowing: d, anchor_type: "STAGE", anchor_stage: s.stage_code || s.growth_stage, gdd_target: s.gdd_min ?? null,
     stage_key: s.stage_code, stage_uuid: s.id, stage_name: s.growth_stage, stage_order: 1, priority: "high", weather_dependent: false,
     nutrient: null, quantity: null, estimated_cost: null, rule_ids: [], confidence: fert.provenance.confidence ?? null, source_refs: [fert.provenance],
-    instructions: [], precautions: [], resources: { requirement_semantics: "BASELINE", manure: { tonnes: total, t_per_ha: fert.manure.tPerHa } },
+    instructions: [], precautions: [], resources: { requirement_semantics: "BASELINE", ...(d < 0 ? { phase: "PRE_SEASON" } : {}), window: { from_das: d, to_das: Math.max(d, plantingDay), clock: "sowing", anchor_event: "field_planting" }, manure: { tonnes: total, t_per_ha: fert.manure.tPerHa } },
   };
 }
 

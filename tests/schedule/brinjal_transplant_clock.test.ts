@@ -18,11 +18,13 @@ async function firstDay(migrated: boolean, transplantDate: string | null = INPUT
 }
 
 describe("brinjal transplanted — stage clock", () => {
-  it("before the migration: field stages are counted from nursery sowing (the live bug)", async () => {
+  // 2026-12-29: the generator itself now reads das_reference when clock_reference holds the default "sowing",
+  // so a crop whose rows were never migrated is dated right too.
+  it("before the migration: field stages are still counted from the transplanting date", async () => {
     const d = await firstDay(false);
-    expect(d.vegetative).toBe(7);      // seedlings still in the nursery
-    expect(d.flowering).toBe(35);
-    expect(d.harvest).toBe(60);
+    expect(d.vegetative).toBe(28 + 7);
+    expect(d.flowering).toBe(28 + 35);
+    expect(d.harvest).toBe(28 + 60);
   });
 
   it("after the migration: field stages are counted from the farmer's transplanting date (28-day seedlings)", async () => {

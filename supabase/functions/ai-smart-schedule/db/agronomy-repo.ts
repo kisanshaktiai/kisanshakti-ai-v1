@@ -141,13 +141,58 @@ export function applyVarietyStageWindows(rows:StageRow[],windows:VarietyStageWin
   return out.sort((a,b)=>(a.das_min??0)-(b.das_min??0)||String(a.stage_code??"").localeCompare(String(b.stage_code??"")));
 }
 
+/**
+ * 2026-12-29 — THE CLOCK A STAGE COUNTS ON. crop_stage_master holds it twice: das_reference (read by the database
+ * functions, the daily reconciler and the chat) and clock_reference (read only by this generator). On tomato, onion
+ * and chilli the first says "transplanting" and the second still holds its default "sowing", so every field card was
+ * dated from nursery sowing: a nitrogen dose fell 20 days before the seedlings were in the field. A named nursery or
+ * transplanting clock always wins over the default.
+ */
+export function withEffectiveClock<T extends {das_reference:string|null;clock_reference:string|null}>(r:T):T {
+  const norm=(v:unknown)=>String(v??"").trim().toLowerCase();
+  const clock=norm(r.clock_reference), das=norm(r.das_reference);
+  return (!clock||clock==="sowing")&&(das==="transplanting"||das==="nursery_sowing")?{...r,clock_reference:das}:r;
+}
+
+/** 2026-12-29 — a rule written for the ratoon is not used on a planted crop, nor the reverse. Any other value fits every crop. */
+export function ruleFitsCropCycle(ruleCycle:unknown,cropCycle:string|null):boolean {
+  const rule=String(ruleCycle??"").trim().toLowerCase(), ratoon=String(cropCycle??"").trim().toLowerCase()==="ratoon";
+  return rule==="ratoon"?ratoon:rule==="plant"?!ratoon:true;
+}
+
+/**
+ * 2026-12-29 — THE HARVEST OF A SHORTER VARIETY. The stage graph is written for the crop; a named variety can be ripe
+ * before the graph's harvest stage begins (chickpea: harvest stage day 140, documented duration of the variety 110 to
+ * 115 days). The harvest card then stood after the end of the crop cycle and was dropped, and without a harvest card no
+ * schedule is saved. The documented duration of the variety is the authority: its days become the harvest window, a
+ * stage that would start later is left out, and the stage before it ends the day before. No other stage is moved.
+ * Applies only when the duration is documented, counts on the harvest stage's own clock and ends before that stage.
+ */
+export function fitHarvestToVariety(rows:StageRow[],duration:{min:number|null;max:number|null;reference:string|null;tier:string|null}|null):StageRow[] {
+  if(!duration||duration.max==null||!(duration.max>0)||isUnverifiedTier(duration.tier)) return rows;
+  const harvests=rows.filter(r=>isBiologicalHarvestStage(r.growth_stage));
+  if(harvests.length!==1) return rows;
+  const h=harvests[0], clock=(v:unknown)=>String(v??"").trim().toLowerCase();
+  const counted=clock(duration.reference)==="transplanting"?"transplanting":["sowing","direct_sowing","nursery_sowing"].includes(clock(duration.reference))?"sowing":null;
+  const stageClock=clock(h.clock_reference)==="transplanting"?"transplanting":"sowing";
+  if(!counted||counted!==stageClock||h.das_min==null||duration.max>=h.das_min) return rows;
+  const from=duration.min!=null&&duration.min>0&&duration.min<=duration.max?duration.min:duration.max, to=duration.max;
+  const sameClock=(r:StageRow)=>(clock(r.clock_reference)==="transplanting"?"transplanting":"sowing")===stageClock;
+  return rows.flatMap(r=>{
+    if(r===h) return [{...r,das_min:from,das_max:to,variety_window_source:"variety_cultivation_agronomy",variety_window_reliability:"verified_documented_duration"}];
+    if(!sameClock(r)||r.das_min==null||r.das_max==null||/^post[_ ]?harvest$/i.test(String(r.growth_stage??""))) return [r];
+    if(r.das_min>=from) return [];
+    return [r.das_max>=from?{...r,das_max:from-1}:r];
+  }).sort((a,b)=>(a.das_min??0)-(b.das_min??0)||String(a.stage_code??"").localeCompare(String(b.stage_code??"")));
+}
+
 export async function getStages(supabase:SupabaseClient,cropCode:string,cropCycle:string|null,cultivationMethod:string|null,varietyId:string|null=null,regional:RegionalStageScope|null=null):Promise<StageRow[]> {
   let q=supabase.from("crop_stage_master").select("id, crop_code, growth_stage, stage_code, das_min, das_max, das_reference, clock_reference, gdd_min, gdd_max, base_temperature_c, cultivation_method, crop_cycle, is_moisture_critical, kc_coefficient, boundary_grace_days, stage_node_type, phenology_index").eq("crop_code",cropCode).eq("is_active",true).order("das_min",{ascending:true,nullsFirst:true});
   if(cropCycle) q=q.or(`crop_cycle.eq.${cropCycle},crop_cycle.eq.universal,crop_cycle.is.null`);
   const {data}=await q;
   // 2026-11-12: an alias row is a second NAME for a biological stage, not a stage. Counting it
   // duplicated stage cards and stage-anchored tasks (sugarcane plant graph: 6 of 21 rows).
-  let rows=((data||[]) as Array<StageRow&{stage_node_type?:string|null}>).filter(r=>String(r.stage_node_type??"").trim().toLowerCase()!=="alias").map(({stage_node_type:_n,...r})=>r as StageRow);
+  let rows=((data||[]) as Array<StageRow&{stage_node_type?:string|null}>).filter(r=>String(r.stage_node_type??"").trim().toLowerCase()!=="alias").map(({stage_node_type:_n,...r})=>withEffectiveClock(r as StageRow));
   if(cropCycle){const wanted=cropCycle.toLowerCase();const byKey=new Map<string,StageRow>();for(const r of rows){const key=(r.stage_code||r.growth_stage||r.id).toLowerCase();const prev=byKey.get(key);if(!prev){byKey.set(key,r);continue;}const rs=String(r.crop_cycle??"").toLowerCase()===wanted;const ps=String(prev.crop_cycle??"").toLowerCase()===wanted;if(rs&&!ps)byKey.set(key,r);}rows=[...byKey.values()];}
   if(cultivationMethod){const wanted=cultivationMethod.toLowerCase();rows=rows.filter(r=>{const m=String(r.cultivation_method??"").trim().toLowerCase();return !m||m==="any"||m===wanted;});}
   rows=rows.sort((a,b)=>(a.das_min??0)-(b.das_min??0)||String(a.stage_code??"").localeCompare(String(b.stage_code??"")));
@@ -157,8 +202,13 @@ export async function getStages(supabase:SupabaseClient,cropCode:string,cropCycl
   }
   if(!varietyId||!rows.length) return rows;
   const {data:windows,error}=await supabase.from("variety_phenology_profile").select("stage_uuid, das_min_override, das_max_override, das_reference, cultivation_method, source, calendar_reliability").eq("variety_id",varietyId).eq("is_active",true);
-  if(error) return rows;
-  return applyVarietyStageWindows(rows,(windows??[]) as VarietyStageWindow[],cultivationMethod);
+  const fitted=error?rows:applyVarietyStageWindows(rows,(windows??[]) as VarietyStageWindow[],cultivationMethod);
+  // A variety with its own calendar already has its harvest there.
+  if(!cultivationMethod||fitted.some(r=>r.variety_window_source&&isBiologicalHarvestStage(r.growth_stage))) return fitted;
+  const {data:doc,error:docError}=await supabase.from("variety_cultivation_agronomy").select("duration_days_min, duration_days_max, duration_reference, evidence_tier").eq("variety_id",varietyId).eq("cultivation_method",cultivationMethod).eq("is_active",true).maybeSingle();
+  if(docError||!doc) return fitted;
+  const num=(v:unknown)=>v!=null&&Number.isFinite(Number(v))?Number(v):null;
+  return fitHarvestToVariety(fitted,{min:num(doc.duration_days_min),max:num(doc.duration_days_max),reference:doc.duration_reference??null,tier:doc.evidence_tier??null});
 }
 
 /** Where a resolved seed rate came from, best (most specific + verified) first. */
@@ -176,7 +226,7 @@ export interface SeedRateResult { kgPerAcre:number; rationale:string|null; prove
   varietyTuned:boolean;
   /** Cross-check: true when the rate falls outside the authored crop-standard band for this crop × method. */
   outsideCropBand:boolean; }
-import { isUnverifiedTier, resolvedMaturityDas } from "../generator/agronomy-scientific-contract.ts";
+import { isUnverifiedTier, resolvedMaturityDas, isBiologicalHarvestStage } from "../generator/agronomy-scientific-contract.ts";
 const RPC_TGW_UNVERIFIED="default_20g_UNVERIFIED";
 /** hybrid vs non-hybrid family of a DB variety-type token (opv_*, inbred → non_hybrid). */
 function seedRateFamily(varietyType: unknown): "hybrid" | "non_hybrid" {
@@ -325,7 +375,7 @@ export async function getSeedRate(
   return null;
 }
 
-export interface FertilizerPlan { n_kg_ha:number|null;p2o5_kg_ha:number|null;k2o_kg_ha:number|null;splits:Array<Record<string,unknown>>;gaps:string[];provenance:Provenance;cultivation_context:string|null;basis:FertilizerBasis; /** Bulk manure the same recommendation prints (tonnes per hectare) and how it is given. */ manure?:{tPerHa:number;note:string|null}|null; /** The weekly schedule the source prints for drip fertigation. */ fertigation?:FertigationSchedule|null; }
+export interface FertilizerPlan { n_kg_ha:number|null;p2o5_kg_ha:number|null;k2o_kg_ha:number|null;splits:Array<Record<string,unknown>>;gaps:string[];provenance:Provenance;cultivation_context:string|null;basis:FertilizerBasis; /** Bulk manure the same recommendation prints (tonnes per hectare) and how it is given. */ manure?:{tPerHa:number;note:string|null;/** Printed days before planting in the field, when the source gives them. */daysBeforePlanting?:number|null}|null; /** The weekly schedule the source prints for drip fertigation. */ fertigation?:FertigationSchedule|null; }
 export interface FertigationPeriod { week_from:number;week_to:number;doses:number;N:number;P2O5:number;K2O:number; }
 /** Nutrient in kg per acre for each printed period (not per dose). */
 export interface FertigationSchedule { periods:FertigationPeriod[]; source:string|null; }
@@ -353,7 +403,7 @@ export async function getFertilizerPlan(supabase:SupabaseClient,cropCode:string,
   if(!selection)return null;
   const best=selection.row as Record<string,unknown>;const gaps:string[]=[...selection.gaps];let splitParsed:unknown=best.split_schedule;
   if(typeof splitParsed==="string"){const trimmed=splitParsed.trim();if(!trimmed)splitParsed=null;else{try{splitParsed=JSON.parse(trimmed);}catch{splitParsed=null;gaps.push("fertilizer_split_schedule_unparseable");}}}
-  const splits=Array.isArray(splitParsed)?splitParsed:splitParsed&&typeof splitParsed==="object"?Object.values(splitParsed):[];return{n_kg_ha:best.n_kg_ha!=null?Number(best.n_kg_ha):null,p2o5_kg_ha:best.p2o5_kg_ha!=null?Number(best.p2o5_kg_ha):null,k2o_kg_ha:best.k2o_kg_ha!=null?Number(best.k2o_kg_ha):null,splits:splits as Array<Record<string,unknown>>,gaps,basis:selection.basis,provenance:{table:"fertilizer_recommendation_master",row_id:String(best.id),source:(best.source as string)??null,authority:(best.authority as string)??null,confidence:best.confidence!=null?Number(best.confidence):null},cultivation_context:best.cultivation_context!=null?String(best.cultivation_context):null,manure:Number(best.organic_manure_t_ha)>0?{tPerHa:Number(best.organic_manure_t_ha),note:best.organic_manure_note!=null?String(best.organic_manure_note).trim()||null:null}:null,fertigation:parseFertigation(best.fertigation_schedule)};
+  const splits=Array.isArray(splitParsed)?splitParsed:splitParsed&&typeof splitParsed==="object"?Object.values(splitParsed):[];return{n_kg_ha:best.n_kg_ha!=null?Number(best.n_kg_ha):null,p2o5_kg_ha:best.p2o5_kg_ha!=null?Number(best.p2o5_kg_ha):null,k2o_kg_ha:best.k2o_kg_ha!=null?Number(best.k2o_kg_ha):null,splits:splits as Array<Record<string,unknown>>,gaps,basis:selection.basis,provenance:{table:"fertilizer_recommendation_master",row_id:String(best.id),source:(best.source as string)??null,authority:(best.authority as string)??null,confidence:best.confidence!=null?Number(best.confidence):null},cultivation_context:best.cultivation_context!=null?String(best.cultivation_context):null,manure:Number(best.organic_manure_t_ha)>0?{tPerHa:Number(best.organic_manure_t_ha),note:best.organic_manure_note!=null?String(best.organic_manure_note).trim()||null:null,daysBeforePlanting:best.organic_manure_days_before_planting!=null&&Number(best.organic_manure_days_before_planting)>=0?Number(best.organic_manure_days_before_planting):null}:null,fertigation:parseFertigation(best.fertigation_schedule)};
 }
 
 /** Clock-origin names used by this crop's stage graphs (e.g. the values of clock_reference/das_reference). DB-derived; no crop-specific list. */
@@ -375,7 +425,7 @@ export async function getIrrigationGuidelines(supabase:SupabaseClient,cropCode:s
   return rows.filter((r:Record<string,unknown>)=>r.irrigation_interval_days!=null||r.water_requirement_mm!=null).map((r:Record<string,unknown>)=>({stageId:(r.stage_master_id as string)??null,growthStage:(r.growth_stage as string)??null,dasStart:r.das_start!=null?Number(r.das_start):null,dasEnd:r.das_end!=null?Number(r.das_end):null,intervalDays:r.irrigation_interval_days!=null?Number(r.irrigation_interval_days):null,waterMm:r.water_requirement_mm!=null?Number(r.water_requirement_mm):null,notes:(r.notes as string)??null,criticalMoisturePercent:r.critical_moisture_percent!=null?Number(r.critical_moisture_percent):null,provenance:{table:"crop_baseline_guidelines_v2",row_id:(r.id as string)??null,source:(r.source_reference as string)??null}}));
 }
 
-export interface FieldActionRule {water_volume_per_acre?:string|null;region_code?:string|null;rule_id:string;category:string|null;action_type:string|null;action_text:string|null;stage_applicable:unknown;priority:number|null;phi_days:number|null;chemical_class:string|null;scientific_source:string|null;biological_group:string|null;etl_threshold:string|null;dosage_per_acre:string|null;contraindications:unknown;organic_alternative?:string|null;ipm_level?:number|string|null;expert_approved:boolean|null;crop_age_days_min?:number|null;crop_age_days_max?:number|null;condition_code?:string|null;schedule_role?:string|null;/** How the input is applied (e.g. seed_treatment_slurry): DB column. */application_method?:string|null;/** Rules this one is done after, on the same day (DB order of operations). */sequence_after?:string[]|null;}
+export interface FieldActionRule {water_volume_per_acre?:string|null;region_code?:string|null;rule_id:string;category:string|null;action_type:string|null;action_text:string|null;stage_applicable:unknown;priority:number|null;phi_days:number|null;chemical_class:string|null;scientific_source:string|null;biological_group:string|null;etl_threshold:string|null;dosage_per_acre:string|null;contraindications:unknown;organic_alternative?:string|null;ipm_level?:number|string|null;expert_approved:boolean|null;crop_age_days_min?:number|null;crop_age_days_max?:number|null;condition_code?:string|null;schedule_role?:string|null;/** How the input is applied (e.g. seed_treatment_slurry): DB column. */application_method?:string|null;crop_cycle?:string|null;/** The rule states the crop's standard N-P-K soil dose. */is_programme_dose?:boolean|null;/** Rules this one is done after, on the same day (DB order of operations). */sequence_after?:string[]|null;}
 const regionFilter=(regionCode:string|null):string=>regionCode?`region_code.is.null,region_code.eq.${regionCode}`:`region_code.is.null`;
 const methodFilter=(methods:string[]|null|undefined):string=>`cultivation_method_applicable.is.null,cultivation_method_applicable.ov.{${[...new Set(["any",...(methods??[]).filter(Boolean)])].join(",")}}`;
 /**
@@ -390,7 +440,7 @@ export async function scopeRulesToUniversity<T extends {rule_id?:unknown;categor
 }
 export async function getFieldActionRules(supabase:SupabaseClient,cropCode:string,regionCode:string|null,methods:string[]):Promise<FieldActionRule[]>{
   const FIELD_ACTION_RULE_LIMIT=1000;
-  const {data}=await supabase.from("decision_rules").select("rule_id, category, action_type, action_text, stage_applicable, priority, phi_days, chemical_class, scientific_source, biological_group, etl_threshold, dosage_per_acre, water_volume_per_acre, contraindications, crop_code, organic_alternative, ipm_level, expert_approved, crop_age_days_min, crop_age_days_max, condition_code, application_method, sequence_after, region_code").eq("is_active",true).eq("requires_field_action",true).eq("trigger_class","CONTEXT_SCHEDULE").eq("is_safety_block",false).neq("is_farmer_servable",false).or(PHI_INVARIANT_OR).or(`crop_code.ilike.${cropCode},crop_code.ilike.ALL`).or(regionFilter(regionCode)).or(methodFilter(methods)).limit(FIELD_ACTION_RULE_LIMIT);
+  const {data}=await supabase.from("decision_rules").select("rule_id, category, action_type, action_text, stage_applicable, priority, phi_days, chemical_class, scientific_source, biological_group, etl_threshold, dosage_per_acre, water_volume_per_acre, contraindications, crop_code, organic_alternative, ipm_level, expert_approved, crop_age_days_min, crop_age_days_max, condition_code, application_method, sequence_after, region_code, crop_cycle, is_programme_dose").eq("is_active",true).eq("requires_field_action",true).eq("trigger_class","CONTEXT_SCHEDULE").eq("is_safety_block",false).neq("is_farmer_servable",false).or(PHI_INVARIANT_OR).or(`crop_code.ilike.${cropCode},crop_code.ilike.ALL`).or(regionFilter(regionCode)).or(methodFilter(methods)).limit(FIELD_ACTION_RULE_LIMIT);
   const rows=(data||[]) as FieldActionRule[];
   // 2026-11-13 — SCHEDULE OPERATIONS filed under another trigger class. Core practices (seed
   // treatment, nursery bed, puddling, gap filling) are stored as general advice rules, so they never
@@ -399,7 +449,7 @@ export async function getFieldActionRules(supabase:SupabaseClient,cropCode:strin
   // its use elsewhere are untouched. Only an expert-approved rule is served (fail closed): these texts
   // carry rates and doses. Read tolerantly: without the columns nothing is added.
   try{
-    const extra=await supabase.from("decision_rules").select("rule_id, category, action_type, action_text, stage_applicable, priority, phi_days, chemical_class, scientific_source, biological_group, etl_threshold, dosage_per_acre, water_volume_per_acre, contraindications, crop_code, organic_alternative, ipm_level, expert_approved, crop_age_days_min, crop_age_days_max, schedule_role, schedule_stage, condition_code, application_method, sequence_after, region_code").eq("is_active",true).eq("schedule_role","operation").eq("expert_approved",true).eq("is_safety_block",false).neq("is_farmer_servable",false).or(PHI_INVARIANT_OR).or(`crop_code.ilike.${cropCode},crop_code.ilike.ALL`).or(regionFilter(regionCode)).or(methodFilter(methods)).limit(FIELD_ACTION_RULE_LIMIT);
+    const extra=await supabase.from("decision_rules").select("rule_id, category, action_type, action_text, stage_applicable, priority, phi_days, chemical_class, scientific_source, biological_group, etl_threshold, dosage_per_acre, water_volume_per_acre, contraindications, crop_code, organic_alternative, ipm_level, expert_approved, crop_age_days_min, crop_age_days_max, schedule_role, schedule_stage, condition_code, application_method, sequence_after, region_code, crop_cycle, is_programme_dose").eq("is_active",true).eq("schedule_role","operation").eq("expert_approved",true).eq("is_safety_block",false).neq("is_farmer_servable",false).or(PHI_INVARIANT_OR).or(`crop_code.ilike.${cropCode},crop_code.ilike.ALL`).or(regionFilter(regionCode)).or(methodFilter(methods)).limit(FIELD_ACTION_RULE_LIMIT);
     if(!extra.error){
       const have=new Set(rows.map(r=>r.rule_id));
       for(const r of (extra.data||[]) as Array<Record<string,unknown>>){
@@ -452,10 +502,10 @@ export async function getDiagnosticCodes(supabase:SupabaseClient,codes:string[])
   }catch{ return null; }
 }
 
-export interface ObservationRuleRef {rule_id:string;stage_applicable:unknown;priority:number|null;category:string|null;condition_code:string|null;etl_threshold:string|null;action_text:string|null;cultivation_method_applicable?:unknown;is_farmer_servable?:boolean|null;is_safety_block?:boolean|null;}
+export interface ObservationRuleRef {rule_id:string;stage_applicable:unknown;priority:number|null;category:string|null;condition_code:string|null;etl_threshold:string|null;action_text:string|null;cultivation_method_applicable?:unknown;is_farmer_servable?:boolean|null;is_safety_block?:boolean|null;crop_cycle?:string|null;region_code?:string|null;}
 export const SCOUTING_RULE_CATEGORIES=["pest","disease","weed","stress","ipm","proactive_pest","proactive_monitoring"];
 export async function getObservationRules(supabase:SupabaseClient,cropCode:string,regionCode:string|null,methods:string[]):Promise<ObservationRuleRef[]>{
-  const OBSERVATION_RULE_LIMIT=2000;const {data}=await supabase.from("decision_rules").select("rule_id, stage_applicable, priority, category, condition_code, etl_threshold, action_text, crop_code, cultivation_method_applicable, is_farmer_servable, is_safety_block").eq("is_active",true).eq("trigger_class","OBSERVATION").in("category",SCOUTING_RULE_CATEGORIES).or(`crop_code.ilike.${cropCode},crop_code.ilike.ALL`).or(regionFilter(regionCode)).or(methodFilter(methods)).limit(OBSERVATION_RULE_LIMIT);return(data||[]).filter((r:Record<string,unknown>)=>{
+  const OBSERVATION_RULE_LIMIT=2000;const {data}=await supabase.from("decision_rules").select("rule_id, stage_applicable, priority, category, condition_code, etl_threshold, action_text, crop_code, cultivation_method_applicable, is_farmer_servable, is_safety_block, crop_cycle, region_code").eq("is_active",true).eq("trigger_class","OBSERVATION").in("category",SCOUTING_RULE_CATEGORIES).or(`crop_code.ilike.${cropCode},crop_code.ilike.ALL`).or(regionFilter(regionCode)).or(methodFilter(methods)).limit(OBSERVATION_RULE_LIMIT);return(data||[]).filter((r:Record<string,unknown>)=>{
     if(r.is_farmer_servable===false || r.is_safety_block===true)return false;
     if(methods.some(x=>String(x).toLowerCase()==="transplanted") && /(?:^|_)DSR(?:_|$)/i.test(String(r.rule_id)))return false;
     const scoped=Array.isArray(r.cultivation_method_applicable)?r.cultivation_method_applicable.map(x=>String(x).toLowerCase()):[];
