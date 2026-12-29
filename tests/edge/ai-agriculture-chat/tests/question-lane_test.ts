@@ -1,6 +1,6 @@
 // Question lane: timing of a rule, the AI's picks, and the text shown. No network, no database.
 import { deepStrictEqual, ok, strictEqual } from 'node:assert/strict';
-import { readPicks, ruleBlock, type RuleOption, timingOf } from '../../../../supabase/functions/ai-agriculture-chat/decision/question-lane.ts';
+import { isShortWindow, readPicks, ruleBlock, type RuleOption, timingOf, withDose } from '../../../../supabase/functions/ai-agriculture-chat/decision/question-lane.ts';
 
 const land = { stage: 'tillering', das: 37, crop: 'wheat' };
 const start = new Map([['sowing', 0], ['tillering', 25], ['jointing', 50], ['harvest', 145]]);
@@ -26,4 +26,18 @@ Deno.test('the timing and the condition are said before the advice', () => {
   ok(ruleBlock(opt('A', 'earlier'), 37).startsWith('The time for this has passed'));
   ok(ruleBlock(opt('A', 'now', { treats: ['Nitrogen deficiency'] }), 37).startsWith('Only when your crop has Nitrogen deficiency'));
   strictEqual(ruleBlock(opt('A'), 37), 'text A');
+});
+
+Deno.test('due today needs a short day window of the rule itself', () => {
+  ok(isShortWindow({ crop_age_days_min: 21, crop_age_days_max: 21 }, 15));
+  ok(isShortWindow({ crop_age_days_min: 30, crop_age_days_max: 45 }, 15));
+  ok(!isShortWindow({ crop_age_days_min: 25, crop_age_days_max: 60 }, 15));
+  ok(!isShortWindow({ crop_age_days_min: null, crop_age_days_max: null }, 15));
+});
+
+Deno.test('a dose that stands only in the dose column is shown under the text', () => {
+  strictEqual(withDose('Spray the mix.', { active_ingredient: 'ZnSO4', dosage_per_acre: '1 kg/acre' }), 'Spray the mix.\nDose per acre: ZnSO4 - 1 kg/acre');
+  strictEqual(withDose('Give 52 kg urea.', { active_ingredient: 'Urea', dosage_per_acre: '52 kg/acre' }), 'Give 52 kg urea.');
+  strictEqual(withDose('Give 152 kg.', { active_ingredient: 'Urea', dosage_per_acre: '52 kg/acre' }), 'Give 152 kg.\nDose per acre: Urea - 52 kg/acre');
+  strictEqual(withDose('Loan text.', { dosage_per_acre: 'Premium Rs 4000' }), 'Loan text.');
 });

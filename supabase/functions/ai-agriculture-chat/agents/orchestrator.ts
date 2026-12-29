@@ -1,4 +1,6 @@
 // CHANGE LOG (newest first)
+// 2026-12-29 UTC (2) — A fertiliser, water or field-work question goes to the question lane unless a schedule rule with a short day
+//   window is due; rules without days no longer answer it. When the AI cannot read the list, the schedule lane still answers.
 // 2026-12-29 UTC — The pest limit of the land's state is used for the count question, a typed number and the card (pest_limit_by_region).
 // 2026-12-28 UTC (3) — THE APP ANSWERS ITSELF. Where no approved rule fits, decision/expert-answer.ts shows stored facts from
 //   the cause table, the stage notes and the library that the AI picked by number, without dose or product. No reply sends the farmer away.
@@ -4545,13 +4547,14 @@ export class AIAgentOrchestrator {
             };
             const [_signs, _due] = await Promise.all([
               (this as any).__typedReplySigns ?? this.readStatedSigns(farmerMessage, landContext, canonicalContext, options.language, traceId),
-              String((_qMeta as any)?.clarification_mode ?? '').toUpperCase() === 'DIRECT' ? scheduleRuleDueNow(_qIn).catch(() => false) : false,
+              String((_qMeta as any)?.clarification_mode ?? '').toUpperCase() === 'DIRECT' ? scheduleRuleDueNow(_qIn).catch(() => null) : null,
             ]);
             (this as any).__typedReplySigns = _signs;
             const _hasSign = ((_signs?.accepted?.length ?? 0) + (_signs?.to_confirm?.length ?? 0)) > 0;
             console.log(`[QUESTION_LANE_ENTRY] trace=${traceId} intent=${_qIntent} states_a_sign=${_hasSign} schedule_rule_due=${_due}`);
-            if (!_hasSign && !_due) {
-              const _read = await answerQuestion(_qIn, questionMinFit());
+            const _read = !_hasSign && _due !== 'due' ? await answerQuestion(_qIn, questionMinFit()) : undefined;
+            // the AI could not read the approved list and a schedule rule is open: the schedule lane answers
+            if (_read !== undefined && !(_read === null && _due === 'open')) {
               const _own = _read && _read.blocks.length > 0 ? _read : null;
               // no approved rule answers it: the app's own checked answer comes first, the live facts after it
               const _expert = _own && (_own.rule_ids.length > 0 || factsAreEnough(_qIntent)) ? []

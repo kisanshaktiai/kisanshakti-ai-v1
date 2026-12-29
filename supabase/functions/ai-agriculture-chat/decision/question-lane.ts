@@ -1,5 +1,8 @@
 /**
  * CHANGE LOG (newest first)
+ * 2026-12-29 UTC (2) — scheduleRuleDueNow: "due today" needs a short day window (setting question_due_window_days). Rules without
+ *   days, or open for many weeks, answered "which fertiliser, how much" with a micronutrient mix in place of the crop's dose.
+ *   A dose that stands only in the dose column is shown under the rule's text.
  * 2026-12-29 UTC — For question types in `question_any_time_types` (insurance, schemes, price, next crop) the crop's age does not matter.
  *   The fit scale is explained to the AI, and its limit is a setting of its own (question_pick_min_fit).
  *   A state rule that names a national rule in `supersedes_rule_id` replaces it in that state.
@@ -73,7 +76,7 @@ async function loadOptions(q: QuestionInput): Promise<RuleOption[]> {
   const [scope, rules, stages, causes] = await Promise.all([
     q.supabase.from('direct_intent_rule_scope').select('rule_category').eq('intent_code', q.intent).eq('is_active', true),
     q.supabase.from('decision_rules')
-      .select('rule_id, category, cause, action_text, reason_text, action_type, rule_intent, trigger_class, supersedes_rule_id, growth_stage, stage_applicable, crop_age_days_min, crop_age_days_max, cultivation_method_applicable, region_code, priority, active_ingredient, input_class, etl_applicable')
+      .select('rule_id, category, cause, action_text, reason_text, action_type, rule_intent, trigger_class, supersedes_rule_id, growth_stage, stage_applicable, crop_age_days_min, crop_age_days_max, cultivation_method_applicable, region_code, priority, active_ingredient, dosage_per_acre, input_class, etl_applicable')
       .eq('is_active', true).or(SERVABILITY_OR).or(phiInvariantOr()).in('crop_code', [crop, crop.toUpperCase()]).limit(1000),
     q.supabase.from('crop_stage_master').select('growth_stage, das_min, cultivation_method, crop_cycle, is_active').eq('crop_code', crop).limit(200),
     q.supabase.from('hypothesis_master').select('*').eq('crop_code', crop).eq('is_active', true).limit(200),
@@ -114,7 +117,7 @@ async function loadOptions(q: QuestionInput): Promise<RuleOption[]> {
     if (isChemicalRow(r, gate) || hasFormulation(text)) { if (category !== 'weed' || t.when !== 'now') continue; }
     // a pest or disease rule with a dose in its words but no product column: the checks cannot see its product, so it waits for the cause
     if (/^(pest|disease)$/.test(category) && hasDoseWords(text)) continue;
-    out.push({ rule_id: String(r.rule_id), category, text, ...t, priority: Number(r.priority ?? 0), treats: treats.get(String(r.rule_id)) ?? [], about: String(r.cause ?? '').replace(/\s+/g, ' ').trim() });
+    out.push({ rule_id: String(r.rule_id), category, text: withDose(text, r), ...t, priority: Number(r.priority ?? 0), treats: treats.get(String(r.rule_id)) ?? [], about: String(r.cause ?? '').replace(/\s+/g, ' ').trim() });
   }
   const rank: Record<When, number> = { now: 0, any_time: 1, later: 2, earlier: 3 };
   const dist = (o: RuleOption) => (q.das === null || o.from_day === null ? 0 : Math.abs(o.from_day - q.das));
@@ -196,18 +199,35 @@ export async function answerQuestion(q: QuestionInput, minFit: number): Promise<
   }
 }
 
-/** True when a schedule rule of this question type is due on the land today: the existing schedule lane then answers with its card. */
-export async function scheduleRuleDueNow(q: QuestionInput): Promise<boolean> {
-  if (isAnyTimeType(q.intent)) return false;
+/** Pure. True when the rule has a first and a last day of its own, at most `maxDays` apart. */
+export function isShortWindow(row: any, maxDays: number): boolean {
+  const lo = row?.crop_age_days_min, hi = row?.crop_age_days_max;
+  return lo != null && hi != null && Number(hi) - Number(lo) <= (Number.isFinite(maxDays) && maxDays >= 0 ? maxDays : 15);
+}
+
+/** Pure. The rule's text; its product and dose are added when no figure of the dose stands in the text. */
+export function withDose(text: string, row: any): string {
+  const product = String(row?.active_ingredient ?? '').trim(), dose = String(row?.dosage_per_acre ?? '').trim();
+  if (!product) return text; // without a product the dose column holds other notes ("loan facility")
+  const figures = dose.match(/\d+(?:\.\d+)?/g) ?? [];
+  if (figures.length === 0 || figures.some((n) => new RegExp(`(?<![\\d.])${n.replace('.', '\\.')}(?![\\d]|\\.\\d)`).test(text))) return text;
+  return `${text}\nDose per acre: ${product} - ${dose}`;
+}
+
+/** 'due' = a schedule rule of this question type with a short day window is due today, and the schedule lane answers with its card.
+ *  'open' = only rules without days or with a long window are open; the schedule lane answers only when the AI could not read the list. */
+export async function scheduleRuleDueNow(q: QuestionInput): Promise<'due' | 'open' | null> {
+  if (isAnyTimeType(q.intent)) return null;
   const { data } = await q.supabase.from('direct_intent_rule_scope').select('rule_category').eq('intent_code', q.intent).eq('is_active', true);
   const cats = new Set(list((data ?? []).map((r: any) => r.rule_category)));
-  if (cats.size === 0) return false;
+  if (cats.size === 0) return null;
   const now = await selectContextRules(q.supabase, {
     cropCode: q.cropCode, growthStage: q.growthStage, das: q.das, cultivationMethod: q.cultivationMethod, regionCode: q.regionCode, traceId: q.traceId } as any);
   const own = now.applicable.filter((r: any) => cats.has(low(r?.category)));
-  if (own.length === 0) return false;
+  if (own.length === 0) return null;
   const kept = await filterScheduleCandidatesByIntent(q.supabase, own, q.intent, q.cropCode, q.traceId);
-  return kept.kept.length > 0;
+  if (kept.kept.length === 0) return null;
+  return kept.kept.some((r: any) => isShortWindow(r, Number(getConfigRaw<unknown>('question_due_window_days', 15)))) ? 'due' : 'open';
 }
 
 /** True when the live facts answer this question type by themselves. Without the setting every type counts as answered. */
