@@ -69,3 +69,52 @@ In-code note that stood above `export const UNREGISTERED_CROPS: Record<string, s
  * lowercased, since DB rows legitimately use them as applicability scope.
  */
 ```
+
+## Comments moved on 2026-12-29 (2) to keep the function under the deploy size limit; no code changed
+
+### Line 1, above: `export const CROP_CODE_NORMALIZER_VERSION = '2.0.0';`
+
+```text
+// 2026-12-28 19:15 UTC — Archive: docs/changelog/ai-agriculture-chat/utils__crop-code-normalizer.md
+// ═══════════════════════════════════════════════════════════════════════════
+// CROP CODE NORMALIZER — Single Source of Truth  (v2.0.0, 2026-08-08)
+// ═══════════════════════════════════════════════════════════════════════════
+// CANONICAL WIRE FORMAT (final decision, crop_code audit 2026-08-08):
+//   lowercase snake_case values of  public.crops.value  (UNIQUE constraint).
+//   e.g. 'sugarcane', 'cotton', 'pigeon_pea', 'green_gram', 'grapes'.
+//
+// WHAT CHANGED vs v1.0.0 (and why):
+//   • v1 normalized to UPPERCASE SHORT codes ('SC','CTN','SOY','WHT'...) — a
+//     third vocabulary matching NEITHER the DB (lowercase full names,
+//     1,802/1,866 decision_rules verified) NOR the UPPER full-name literals
+//     in agents. Short codes leaked into canonical_hint_mapping (42 rows) and
+//     observation_translations (18 rows). v2 outputs the DB value directly.
+//   • v1 mapped unknown crops to 'ALL' — silent scope escalation (a farmer
+//     with an unrecognized crop received ALL-crop rules; Invariant-8
+//     violation). v2 returns '' (falsy) so existing `|| undefined` / `|| ''`
+//     guards route to clarification instead. Strict variant provided below.
+//   • v1 targets 'TUR','GRAM','MUNG','URAD','GRP' do not exist in crops.value
+//     (verified 2026-08-08: canonical are pigeon_pea, chickpea, green_gram,
+//     black_gram, grapes). v2 maps aliases to the verified values.
+//   • 'TURMERIC'/'HALDI' and 'GINGER'/'ADRAK' were mapped to codes ('TUR_C',
+//     'GNG') that have NO row in crops master. v2 does NOT invent codes for
+//     them — see UNREGISTERED_CROPS. Register them in public.crops first.
+//   • 'PEPPER' alias removed: ambiguous between crops.value 'chilli' and
+//     'capsicum' (both exist). Ambiguous input → clarification, not a guess.
+//     ('MIRCHI'/'मिरची'/'मिर्च' remain → 'chilli'.)
+//
+// DROP-IN COMPATIBILITY (verified against live import graph, 182 files):
+//   Exported symbols unchanged: CROP_CODE_NORMALIZER_VERSION,
+//   normalizeCropCode(raw): string, getFullCropName(code): string,
+//   getCropCodeVariants(raw): string[].
+//   • orchestrator.ts calls `.toLowerCase()` on normalizeCropCode() output —
+//     return type stays `string`; output is already lowercase (no-op).
+//   • bundled-rules/loader.ts & layered-rule-evaluator.ts lowercase the
+//     variants and match rule.crop_code — v2 variants now INCLUDE the
+//     canonical lowercase value (v1 did not; matching only worked via the
+//     legacy shotgun). Legacy SHORT/UPPER variants retained transitionally
+//     so any contaminated DB rows still match until Phase-cleanup runs.
+//   • getFullCropName keeps v1 behavior (UPPERCASE display name) — it is
+//     DISPLAY-ONLY. Never write its output to any crop_code column.
+// ═══════════════════════════════════════════════════════════════════════════
+```

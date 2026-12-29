@@ -279,6 +279,8 @@ export async function reconcilePhenology(
             (s: any) =>
               s.cultivation_method != null &&
               rowEligible(s) &&
+              windowFits(s) && // heat units alone never place a crop in a stage its age does not allow
+
               s.gdd_min !== null &&
               s.gdd_max !== null &&
               latestGdd >= Number(s.gdd_min) &&
@@ -391,7 +393,10 @@ export async function reconcilePhenology(
           confirmation,
           evidence: { trigger, stored_confidence: stored, age_days: transitionAgeDays, evaluated_at: ts },
         };
-        candidates.push(transitionCandidate);
+        // From resolver version 10 the database reads the calendar fresh for this land, so a stored calendar guess (which can
+        // belong to an earlier schedule or method) is no evidence, and stored evidence is already weighed there.
+        if (Number(phenologyRow?.resolver_version ?? 0) >= 10) transitionCandidate = null;
+        else candidates.push(transitionCandidate);
         anchorLog.push(
           `transition:trigger=${trigger || 'unknown'} stored=${stored.toFixed(2)} ` +
           `age_days=${transitionAgeDays ?? 'null'} conf=${conf.toFixed(2)} authority=${authority}`,

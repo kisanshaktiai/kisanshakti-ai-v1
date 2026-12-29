@@ -38,6 +38,8 @@ export function timingOf(row: any, land: { stage: string | null; das: number | n
   if (anyStage && lo === null && hi === null) return { when: 'any_time', from_day: null };
   const starts = stages.map((s) => stageStart.get(s)).filter((n): n is number => typeof n === 'number');
   const from = lo ?? (starts.length ? Math.min(...starts) : null);
+  // no crop stands in the field: work before or at sowing is for now, the rest comes later
+  if (land.stage === null && land.das === null) return { when: from === null ? 'any_time' : from <= 0 ? 'now' : 'later', from_day: from };
   const compat = !anyStage && land.stage ? stageCompatibility(low(land.stage), stages, land.crop) : null;
   const stageOk = anyStage || !!(compat && (compat.exact || compat.family));
   const ageOk = land.das === null || ((lo === null || land.das >= lo) && (hi === null || land.das <= hi));

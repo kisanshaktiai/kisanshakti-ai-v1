@@ -106,3 +106,19 @@ Step 4 must come together with step 5: with today's signs, asking for two would 
 ## 6. Not checked
 - Live behaviour of version 193, real AI sign reading and translation on it, and speed on it (49 logged turns since 15 December, older versions: middle 14.4 s, slowest tenth 23.5 s).
 - Photo diagnosis from end to end, the app screens, and the correctness of each rule text.
+
+## 7. Fix of findings 1 and 2 (29 December 2026, written and tested offline, not live yet)
+
+| Part | File |
+|---|---|
+| Stage: one calendar for chat, nightly job and schedule | `supabase/migrations/20261229180000_stage_one_calendar_and_season_texts.sql` |
+| Field without a season: ask in the chat, then answer | `ai-agriculture-chat` (`decision/stated-season.ts`) |
+| Undo of the stage part | `UNDO_stage_calendar_20261229.sql` |
+
+Tests on a private copy of the live rows: the old functions gave the same nine stages as the live database. With the fix the cane field of day 172 is
+"tillering" (MPKV adsali calendar, day 60 to 179) and the field of day 379 is "harvest" (suru calendar); the other seven keep their stage. The SQL and the
+schedule engine gave the same season and day windows in 3,650 of 3,650 comparisons (every sowing day of a year). 220 chats on fields with a running crop gave
+the same answers as before. Seven chats on fields without a season: six were asked, or answered, as designed; with the AI switched off the old text appears.
+
+Known limits: the crop and date stay in that chat only; the farmer still makes the schedule in the app to record the season. Cane raised from bud chips has
+no stage before it is planted in the field (as before). The sowing date counts from the farmer's words as the AI reads them, which was scripted in the tests.

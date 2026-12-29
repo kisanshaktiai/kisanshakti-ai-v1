@@ -1222,6 +1222,7 @@ serve(async (req) => {
           // P1-BUG FIX: Pass lockedCropContext for OPTION_SELECTED context preservation
           lockedCropContext: sessionState.lockedCropContext,
           session_ssot: (sessionState as any).session_ssot ?? null,
+          stated_season: (sessionState as any).stated_season ?? null,
           // PART 10: Pass problems_discussed for session continuity
           problems_discussed: sessionState.problems_discussed || [],
           last_query_hash: sessionState.last_query_hash,
@@ -3389,6 +3390,8 @@ serve(async (req) => {
 
     const decisionTracking = {
       session_ssot: _ssotForSession,
+      // crop, date and method the farmer said for a field without a running season (decision/stated-season.ts)
+      stated_season: (orchestratorResponse.metadata as any)?.stated_season ?? (sessionState as any)?.stated_season ?? null,
       confirmed_observation_keys: cumulativeConfirmedObservationKeys,
       asked_observation_keys: cumulativeAskedObservationKeys,
       denied_observation_keys: cumulativeDeniedObservationKeys,

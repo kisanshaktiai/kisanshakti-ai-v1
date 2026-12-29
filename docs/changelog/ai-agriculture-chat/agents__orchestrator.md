@@ -2179,3 +2179,1112 @@ In-code note that stood above `private fetchWeatherData(sessionId: string, landI
       // FIX 1: raw farmer text (any script) is pre-canonical noise — never
       // treat as a contract violation. Silently forward to canonical resolver.
 ```
+
+## Comments moved on 2026-12-29 (2) to keep the function under the deploy size limit; no code changed
+
+### Line 14151, above: `return [i18n:${i18nKey}][reason:${reason}];`
+
+```text
+    // Return empty string - caller should use symbolic output instead
+    // This maintains backward compatibility while encouraging migration
+```
+
+### Line 14146, above: `const i18nKey = authority_block.${authority.toLowerCase()};`
+
+```text
+    // SYMBOLIC: Return an i18n_key marker that narration layer will resolve
+    // The actual text rendering happens in narration layer
+```
+
+### Line 14062, above: `// PHASE 8: GREETING RESPONSE GENERATOR - SYMBOLIC ONLY`
+
+```text
+  // [STEP 7 REMOVED] applyPHIBlocking / applyPollinatorBlocking — SafetyGuardian
+  // owns product substitution and blocked_actions population end-to-end.
+```
+
+### Line 13884, above: `// @ts-ignore type-only widen (bulk pass 2026-09-26)`
+
+```text
+    // PHASE-14: Log error to ai_chat_messages instead of nonexistent system_errors table
+    // This ensures errors are visible in audit trail (non-blocking fire-and-forget)
+```
+
+### Line 13843, above: `private handleOrchestrationError(`
+
+```text
+  // Handle orchestration errors - ENHANCED: Provides helpful advice instead of just error
+```
+
+### Line 13491, above: `// @ts-ignore type-only widen (bulk pass 2026-09-26)`
+
+```text
+      // PHASE-14: Log to ai_chat_messages.error_details instead of nonexistent system_errors table
+      // This stores error info as metadata on assistant messages for debugging
+```
+
+### Line 13208, above: `const rawCropCode = landCurrentCrop ||  // ALWAYS trust land's current crop`
+
+```text
+    // Priority: Land Context > Canonical State (enriched) > NLU entities > Fusion > fallback
+```
+
+### Line 13204, above: `const canonicalCrop = canonicalState?.crop_type && canonicalState.crop_type !== 'UNKNOWN'`
+
+```text
+    // CRITICAL FIX: Use canonical state crop (enriched from LLM semantic extractor + induction)
+```
+
+### Line 13186, above: `const bioStageAuthoritative: string | undefined =`
+
+```text
+    // FIX 2 (STAGE INVARIANT): BiologicalState is the sole authority for stage.
+    // Never let downstream fallbacks reintroduce a different stage.
+```
+
+### Line 13013, above: `private async fetchHistoricalData(farmerId: string, landId?: string): Promise<any> {`
+
+```text
+  // Fetch historical data - ENHANCED: Now queries dedicated soil_health and ndvi_data tables
+```
+
+### Line 13010, above: `// Fetch historical data - ENHANCED: Now queries dedicated soil_health and ndvi_data tables`
+
+```text
+  // normalizeWeatherData removed — was dead code (never called). 
+  // fetchWeatherData now returns canonical format directly from weather_current table.
+```
+
+### Line 12957, above: `console.log(🌤️ [Orchestrator] Weather reading unknown for land ${landId} (reason: ${cw.reason ?? 'UNKNOWN'})`
+
+```text
+        // No current reading for the cell. Rain and forecast are still carried
+        // when they exist, so a known fact is not thrown away with the unknown one.
+```
+
+### Line 12737, above: `let direction: 'IMPROVING' | 'STABLE' | 'DECLINING';`
+
+```text
+    // Determine direction based on slope (inverted because newest is first)
+    // CANONICAL: Use English symbols - narration layer handles translation
+```
+
+### Line 12701, above: `private calculateNDVITrend(history: Array<{ ndvi_value?: number; mean_ndvi?: number; captured_at: string }>): `
+
+```text
+  // Calculate NDVI trend from historical data
+  // Calculate NDVI trend from historical data
+```
+
+### Line 12671, above: `transplant_date: cropSchedule.transplant_date ?? null,`
+
+```text
+          // 2026-12-13 — canonical context reads crop_schedule.transplant_date (it logged transplant=null).
+```
+
+### Line 12644, above: `captured_at: (ndviData as any).acquisition_date ?? (ndviData as any).date,`
+
+```text
+          // v2.2: true acquisition date. Cast matches the existing
+          // `(ndviData as any)` convention above — the row is untyped.
+```
+
+### Line 12611, above: `soil_health: soilHealth ? {`
+
+```text
+        // Soil health data (FULL DATA for rule engine)
+        // CRITICAL FIX: Use correct column names from schema
+```
+
+### Line 12606, above: `current_crop_variety_id: (land as any).current_crop_variety_id ?? cropSchedule?.variety_id ?? null,`
+
+```text
+        // 2026-12-11: variety id of the crop on this land (read by the variety-resistance lookup).
+```
+
+### Line 12483, above: `const biological_state: BiologicalState | null = buildBiologicalState(`
+
+```text
+      // 2026-12-13 — the resolver row has no variety; the active schedule's variety is carried into the locked state.
+```
+
+### Line 12383, above: `const reRpc = await this.supabase`
+
+```text
+                // Re-resolve so this turn reasons on the persisted stage (ledger tier).
+```
+
+### Line 12271, above: `// @ts-ignore type-only widen (bulk pass 2026-09-26)`
+
+```text
+        // v7 — composed wrapper: resolve_biological_profile → pure resolve_crop_phenology.
+```
+
+### Line 12224, above: `console.warn('⚠️ [Orchestrator] Land fetch failed or farmer does not own this land:', landError?.message || 'A`
+
+```text
+        // SECURITY: If land not found OR farmer doesn't own this land, return null
+        // This prevents data leakage across farmers
+```
+
+### Line 12167, above: `this.supabase`
+
+```text
+        // Latest NDVI - v2.2 (audit F-4): decision-grade view only (optical,
+        // quality >= 0.55, ndvi_value never NULL). Raw ndvi_data ordered by
+        // date returns Sentinel-1 rows with NULL NDVI on top.
+```
+
+### Line 11532, above: `const topRules = (await getRulesForCrop(`
+
+```text
+        // SSOT: Load top observable_characteristics for this crop/stage from decision_rules
+```
+
+### Line 11379, above: `const farmerProfile = await this.getFarmerProfile(farmerId, options.language || 'mr');`
+
+```text
+        // Generate farmer communication using the working communicationGenerator pattern
+```
+
+### Line 11079, above: `organic_alternative: layeredRuleResult.primary_decision.organic_alternative || null,`
+
+```text
+                // PRODUCTION FIX: Propagate ALL rich agronomic fields for deterministic builder
+```
+
+### Line 11021, above: `if (layeredRuleResult.primary_decision &&`
+
+```text
+        // CRITICAL: If ruleEngine.execute() returned empty primary_decision but layeredRuleResult has one,
+        // use layeredRuleResult.primary_decision as the authoritative source
+```
+
+### Line 11017, above: `if (layeredRuleResult) {`
+
+```text
+      // CRITICAL FIX: Attach layered_rule_result to decisionOutput for index.ts recovery
+```
+
+### Line 10798, above: `const totalRulesMatched = layeredRuleResult?.rules_matched || 0;`
+
+```text
+      // DEFERRED CLARIFICATION: Only return clarification if symbolic brain found 0 rules
+```
+
+### Line 10629, above: `const symbolicHasPrimaryDecision = layeredRuleResult?.primary_decision ||`
+
+```text
+              // WORLD-CLASS CLARIFICATION: Multi-Match Detection for Competing Diagnoses
+```
+
+### Line 10595, above: `const allObsFlat = symbolicFacts?.all_observations || [];`
+
+```text
+              // FIX 8B: POST-DECISION VALIDATION — Block misrouted biotic→abiotic decisions
+```
+
+### Line 10550, above: `for (const mr of (symbolicResult.matched_responses || [])) {`
+
+```text
+                // P0-1: matched_responses is already flat and populated straight from the
+                // DB row (symbolic-reasoner.ts ~line 496), alongside firedRules.push().
+```
+
+### Line 10502, above: `context_tokens: authoredObservations.getCodesByAuthority(ObservationAuthority.CANDIDATE).map((c) => canonicalO`
+
+```text
+              // Intent-derived candidate space (never evidence). The reasoner keeps only codes
+              // whose observation_master row is is_farmer_observable=false (context tokens).
+```
+
+### Line 10267, above: `console.log(`
+
+```text
+          // Retain forensic detail on a separate line — auditors still grep
+          // POST_RULE for winner_score / action_text / prescription flags.
+```
+
+### Line 10177, above: `try {`
+
+```text
+            // F4 — HARD ROUTER: force observation-card response, refuse rule fallback.
+```
+
+### Line 10153, above: `assertSnapshotNotCorrupt(_snap, _legacyHypIds.length, traceId);`
+
+```text
+          // FAIL LOUD — snapshot says N hypotheses but legacy projection is 0.
+          // This is the split-brain the surgical fix exists to prevent.
+```
+
+### Line 10056, above: `if (`
+
+```text
+        // A non-safety context constraint with no graph-backed primary decision
+        // is not a treatment authorization. Keep it visible as a constraint but
+        // fail closed for prescription.
+```
+
+### Line 10026, above: `const candidates: CandidateRecommendation[] = (layeredRuleResult.matched_responses || [])`
+
+```text
+          // Scientific validation is a treatment/diagnosis gate. A context-only
+          // BLOCK constraint is neither a diagnosis nor a treatment and must
+          // not promote prescription_allowed.
+```
+
+### Line 10006, above: `(this as any).__navigatorOutput = navOutput;`
+
+```text
+          // v3 Phase 4 — expose to downstream emission sites for active-mode override.
+```
+
+### Line 9731, above: `primary_decision: streamWasEmpty`
+
+```text
+                // A context-only zero-candidate lane may expose advisory/constraint
+                // rows, but cannot promote a BLOCK/CONTEXT_BLOCK into primary.
+```
+
+### Line 9710, above: `(ctxSel as any).applicable =`
+
+```text
+            // Enforce the identical positive direct-intent category authority
+            // on Lane B; stage_general and IOM rank alone are never permission.
+```
+
+### Line 9696, above: `regionCode: (landContext as any)?.region_code ?? null,`
+
+```text
+              // REGION GATE (2026-09-03): 'IN-MH' etc. from v_land_region (FIX 4); null = unresolved → fail-closed
+```
+
+### Line 9598, above: `const _beforeDirectScope = rulesForEvaluator.length;`
+
+```text
+        // Revalidate after every legacy recovery path: a candidate is not
+        // authorized solely by intent degradation, crop/stage or condition_code.
+```
+
+### Line 9424, above: `const { loadDirectIntentScope, filterDirectIntentCandidates } =`
+
+```text
+        // DIRECT INTENT: governed DB authorization for advice categories.
+        // This is not a new diagnostic graph/clarification authority.
+```
+
+### Line 9387, above: `if (!diagnosticPreFilterApplied && hypothesisRuleScope && hypothesisRuleScope.length > 0) {`
+
+```text
+        // If hypothesis narrowed scope, filter rules (only if pre-filter didn't already apply)
+```
+
+### Line 9376, above: `const nonPestRules = allRulesWithBundled.filter((r: any) => !pestRules.includes(r));`
+
+```text
+            // Prepend pest rules at high priority, then keep remaining rules as fallback
+```
+
+### Line 9299, above: `graph_truth: (this as any)._graphTruth ?? null,`
+
+```text
+            // Step 3 — GraphTruth is the sole authority; engine will override
+            // crop_group and observations from the frozen node and log drift.
+```
+
+### Line 9218, above: `const { getCalibratedThreshold } = await import('../decision/confidence-calculator.ts');`
+
+```text
+        // G4: CONFIDENCE_THRESHOLD - Will be checked after rule evaluation
+        // Get calibrated threshold for this crop + stage
+```
+
+### Line 9118, above: `const enrichedCropName = canonicalState.crop_type && canonicalState.crop_type !== 'UNKNOWN'`
+
+```text
+        // G2: CONTEXT_COMPLETENESS - Block if crop=UNKNOWN OR stage=DEFAULT without sowing_date
+```
+
+### Line 9027, above: `const _graphTruthForBuild = (this as any)._graphTruth as GraphTruth | null;`
+
+```text
+        // Strip metadata (CROP_IDENTIFIED, *_UNKNOWN, PHOTO_NOT_PROVIDED, ACTION_*, CONTEXT_*)
+        // so downstream rule/hypothesis engines never see it as evidence.
+```
+
+### Line 8992, above: `const gddResultForCanonical = phenologyResult ? {`
+
+```text
+        // PHASE 2.5 FIX: Pass GDD phenology result as the MOST AUTHORITATIVE stage source
+```
+
+### Line 8987, above: `const inductionSymptoms = getSymptomSymbolsForRules(inductionResult);`
+
+```text
+        // Build the canonical state from all available data sources
+        // ENHANCED: Use Language Induction symbols as fallback/enrichment
+```
+
+### Line 8882, above: `// Get crop code from landContext or NLU (prioritize landContext - ground truth)`
+
+```text
+        // CONTEXT CONTRACT: Build comprehensive input for fusion engine
+        // Every modality MUST carry: crop, area, soil, NDVI data from landContext
+```
+
+### Line 8768, above: `if (effectiveCanDirectAnswer && !options.photoDiagnosisId) {`
+
+```text
+      // CRITICAL: Only allow LLM-first for NON-agricultural queries (use deterministic flag)
+```
+
+### Line 8755, above: `const forceSymbolicPath = hasLandContextForRouting || hasSymptoms || needsRules || shouldRunSymbolicBrain;`
+
+```text
+      // DETERMINISTIC ROUTING DECISION (evaluated exactly once)
+      // Symbolic path takes priority when: land context exists OR symptoms detected OR rules needed
+```
+
+### Line 8750, above: `const isNonAgricultural = ['GREETING', 'APP_HELP'].includes(queryRoute.route);`
+
+```text
+      // FIX: Routing determinism - if symbolic path is chosen, invalidate direct-answer flag
+```
+
+### Line 8536, above: `ruleDrivenClarification = null;`
+
+```text
+                // CONTEXT_CONTRADICTION / INSUFFICIENT_EVIDENCE → drop options;
+                // downstream NLU fallback path handles the empty case.
+```
+
+### Line 8360, above: `const inductionNeedsClarification = (`
+
+```text
+      // Calculate induction-based clarification threshold
+      // Clarification needed if: low symbol coverage AND low aggregated confidence AND no symptoms extracted
+```
+
+### Line 8353, above: `console.log(   🌾 Induction enrichment: ${inductionResult.symptoms.length} supplementary symbols (coverage=${(`
+
+```text
+        // STABILIZATION v4.0 ISSUE 3: Demote induction log - enrichment only, not routing authority
+```
+
+### Line 8348, above: `const inductionBasedBypass = shouldRunSymbolicBrain || inductionResult.symptoms.length > 0;`
+
+```text
+      // Determine if we have sufficient symbol coverage to proceed to symbolic brain
+      // If coverage is low AND no agricultural symptoms detected, prepare clarification
+```
+
+### Line 8340, above: `if (bypassClarification) {`
+
+```text
+      // CRITICAL FIX 4: Check if clarification should be BYPASSED
+      // Skip clarification when farmer already selected an option
+```
+
+### Line 8195, above: `const storedCrossCropSymptoms = (this as any)._crossCropSymptoms as Set<string> | undefined;`
+
+```text
+      // CRITICAL FIX: Inject cross_crop_symptoms into NLU output for diagnostic-flow-controller
+```
+
+### Line 8144, above: `if (matchedObservation && nluOutput) {`
+
+```text
+      // CRITICAL: Inject matched observation into NLU output if farmer selected an option
+```
+
+### Line 8083, above: `const translated = await translateClarificationOptions(`
+
+```text
+              // Translate raw observation codes to farmer language WITHOUT dropping observation_key.
+```
+
+### Line 8051, above: `if (clarificationScope === 'IDENTIFY_LOCATION' && canonicalContext) {`
+
+```text
+        // PHASE-21: HARD INVARIANT - IDENTIFY_LOCATION is ILLEGAL with canonical context
+```
+
+### Line 7979, above: `const auditLoggerEarly = getAuditLogger();`
+
+```text
+        // Initialize audit logger and log the understanding gate decision (static import at top)
+```
+
+### Line 7807, above: `const isAdvisoryRouteForGate =`
+
+```text
+      // STAGE 4B: UNDERSTANDING-BASED CLARIFICATION GATE
+      // DB intent contract is authoritative; routeQuery can never veto or grant
+      // clarification bypass on its own.
+```
+
+### Line 7742, above: `question: {`
+
+```text
+              // CRITICAL: Add `question` object with `options` array for proper transform
+```
+
+### Line 7719, above: `try {`
+
+```text
+            // FIX 33: Translate diagnosis-first options (was skipped - caused raw English codes in Marathi UI)
+```
+
+### Line 7683, above: `biological_state: (landContext as any)?.biological_state ?? null,`
+
+```text
+                // 2026-12-13 — the locked stage state, so its confidence reaches the graph (soft gate when low).
+```
+
+### Line 7681, above: `pending_obs_keys: [...((((this as any).__askedKeysThisQuestion ?? []) as string[]))],`
+
+```text
+                // 2026-12-27 — the per-question list (empty for a new question), same as the decision point above.
+```
+
+### Line 7678, above: `confirm_first_observations: ((this as any).__signsToConfirm ?? []) as string[],`
+
+```text
+                // 2026-12-26 — signs the farmer may have meant are asked first; denied signs are not asked.
+```
+
+### Line 7673, above: `perceived_observations: Array.isArray((this as any)._lastRealObservations)`
+
+```text
+                // Current-turn grounded evidence + last turn's asked keys, so
+                // the diagnosis-first card advances instead of repeating.
+```
+
+### Line 7654, above: `...((options.landId ?? (landContext as any)?.land_id ?? (landContext as any)?.id)`
+
+```text
+                // 2026-12-27 (3) — with the land id, so region and weather checks also apply to these cards.
+```
+
+### Line 7514, above: `try {`
+
+```text
+          // ─── SNAPSHOT (Engine A) ─────────────────────────────────────────
+```
+
+### Line 7453, above: `assertGraphTruthIntegrity(`
+
+```text
+          // T1/T9 — REUSE THE SINGLE LOCKED GRAPH TRUTH FOR THE TURN.
+          // No second GraphTruth build: rebuilding here would create a second authority.
+```
+
+### Line 7440, above: `if (isDiagnosticIntent && !(this as any)._graphExecuted) {`
+
+```text
+            // TASK 1 — GRAPH INVARIANT: diagnostic intents cannot silently
+            // continue when the hypothesis graph did not execute. Fail closed.
+```
+
+### Line 7346, above: `const cs: any = (this as any).__conversationState ?? conversationState;`
+
+```text
+              // Audit-side ConversationState attachment. Isolated so a frozen-state
+              // TypeError does NOT skip the critical writes above.
+```
+
+### Line 7329, above: `(this as any)._lastStructuredGapReason =`
+
+```text
+              // P2/P6: carry the graph's machine-readable gap classification to
+              // the exit invariant so no-decision responses are explainable.
+```
+
+### Line 7315, above: `const snap = (this as any)._graphSnapshot as GraphRuntimeSnapshot | undefined;`
+
+```text
+              // Union with merged snapshot IDs so Engine A survivors are not
+              // dropped when Engine B eliminated all candidates (handoff invariant).
+```
+
+### Line 7261, above: `const engineAForMerge = priorSnap && priorSnap.rule_nodes.length > 0`
+
+```text
+              // Reconstruct Engine A candidates from a prior snapshot by walking
+              // rule_nodes (the pure builder never stores rule_id as a hypothesis).
+```
+
+### Line 7253, above: `try {`
+
+```text
+            // ─── SNAPSHOT (Engine B merge) ────────────────────────────────
+```
+
+### Line 7235, above: `{`
+
+```text
+            // FIX 1 — defensive setter guard (never downgrade a populated result to 0 candidates)
+```
+
+### Line 6970, above: `const _staleKeys = new Set(`
+
+```text
+          // ── S2 — CURRENT-TURN OBSERVATION PURGE ────────────────────────────
+```
+
+### Line 6839, above: `let diagnosisWithOptionalClarification = cropDamageResult.diagnosis_mode === 'DIAGNOSIS_WITH_CLARIFICATION';`
+
+```text
+      // v4.0: For DIAGNOSIS_WITH_CLARIFICATION, allow optional confirmation but still run rules
+```
+
+### Line 6832, above: `let diagnosisOnlyModeActive = cropDamageResult.diagnosis_mode === 'DIAGNOSIS_ONLY' ||`
+
+```text
+      // If Diagnosis-Only Mode is activated, SKIP CLARIFICATION entirely
+      // v5.1: Removed preAuthorityResult.nlu_bypassed — using only v5 authority-aware detector
+```
+
+### Line 6809, above: `const shouldActivateDiagnosisMode = diagnosisOnlyCheck.activate ||`
+
+```text
+      // v5.1: `preAuthorityResult.nlu_bypassed` removed — authority-aware crop damage detector is the SSOT.
+      // Defensive guard against any future scope drift.
+```
+
+### Line 6794, above: `const diagnosisOnlyCheck = shouldActivateDiagnosisOnlyMode(`
+
+```text
+      // Check if Diagnosis-Only Mode should be activated
+      // v4.0: Now also activated by non-terminal crop damage
+```
+
+### Line 6791, above: `// Check if Diagnosis-Only Mode should be activated`
+
+```text
+      // v5.1: Removed legacy v4 terminal damage path (preAuthorityResult.nlu_bypassed)
+      // Authority-aware v5 detector handles all terminal detection with proper authority filtering.
+```
+
+### Line 6768, above: `if (cropDamageResult.requires_diagnosis) {`
+
+```text
+      // v4.0: If crop damage detected (any level that requires diagnosis), enforce CROP authority
+```
+
+### Line 6761, above: `// v5.1: Enforced authority derived ONLY from authority-aware v5 detector`
+
+```text
+      // v5.1: REMOVED legacy v4 resolveDiagnosticAuthorityFromObservations — dual detector caused
+```
+
+### Line 6745, above: `try {`
+
+```text
+      // v5.0: Use AUTHORITY-AWARE crop damage detection (only CONFIRMED+EXTRACTED trigger terminal gate)
+      // Expose real observation count for [ORCHESTRATOR_EXIT] boundary audit
+```
+
+### Line 6568, above: `console.log(`
+
+```text
+          // FIX 2 — contract held: candidate space must not break the DIRECT contract.
+```
+
+### Line 6353, above: `try {`
+
+```text
+        // Fix 3 — biological contradiction now runs against classifier truth,
+        // not any mutated graph state.
+```
+
+### Line 6292, above: `try {`
+
+```text
+          // Non-destructive recovery: re-seed from classifier so the graph
+          // never runs on an empty symptom set when we already know one exists.
+```
+
+### Line 6270, above: `console.log(   📊 [OBSERVATION_CHECKPOINT] Stage=POST_COLLECTION, count=${allObservationsForPreAuth.size}, cod`
+
+```text
+      // v5.1: OBSERVATION PIPELINE CHECKPOINT — trace observation count through pipeline
+```
+
+### Line 6247, above: `if (crossCropSymptomsList.length > 0) {`
+
+```text
+      // v6.0: Cross-crop symptoms injection — DB is authority, no hardcoded block-list.
+```
+
+### Line 6230, above: `if (directModeBypass) {`
+
+```text
+              // Advisory-direct: if intent itself is a valid observation code (e.g. FERTILIZER_SCHEDULE),
+```
+
+### Line 6075, above: `if (isIntentCandidateCode(norm)) {`
+
+```text
+            // SURGICAL FIX 1 — intent_observation_mapping expansion is candidate space.
+```
+
+### Line 5946, above: `(this as any)._lastConfirmedObservationCodes = [..._turnEvidence];`
+
+```text
+                // The stated signs stay with the conversation, so the card pick is judged together with them.
+```
+
+### Line 5907, above: `canonical_context: {`
+
+```text
+                // 2026-12-27 — with the land id, so a cause ruled out by region or weather gives no card.
+```
+
+### Line 5798, above: `const _continuesOpenProblem = _continuesOpenProblemTurn;`
+
+```text
+          // A typed message continues the open problem only when cards are still pending, the pending
+          // clarification was not cleared as stale this turn, and the question type is unchanged.
+```
+
+### Line 5795, above: `const _ledgerCodes: string[] = [];`
+
+```text
+          // ONE EVIDENCE SET: the signs stated now plus the signs already confirmed earlier in this
+          // conversation (the session ledger; index.ts empties it when a new question starts).
+```
+
+### Line 5768, above: `let _answerOnEvidence: { codes: string[]; reason: string } | null = null;`
+
+```text
+      // 2026-12-27 — set when the decision point can answer on the farmer's own signs (see below the block).
+```
+
+### Line 5659, above: `console.log('   🎯 Stage 4: Understanding Completeness Check...');`
+
+```text
+      // NOTE: Cross-crop symptoms will be injected into nluOutput AFTER NLU processing (line ~2760)
+```
+
+### Line 5539, above: `console.log(      🔐 Using LOCKED CropContext: ${lockedCropContext.crop_name});`
+
+```text
+        // PATCH 3: Reuse locked context - only when this turn carries no land crop context
+```
+
+### Line 5523, above: `let cropContextAuthority: CropContextAuthority | null = null;`
+
+```text
+      // PHASE-9.1-FIX PATCH 3: Use LOCKED crop context if available (from previous clarification)
+```
+
+### Line 5483, above: `const code = obsKeys[0]`
+
+```text
+          // Prefer the first canonical code as `code`; fall back to the
+          // normalized surface label when no annotation is present.
+```
+
+### Line 5223, above: `} else {`
+
+```text
+          // landContext will be null — rule engine uses 'VEGETATIVE' as default downstream
+```
+
+### Line 5219, above: `console.log(   ✅ [PATCH 2 v7.7] DIAGNOSTIC BYPASS: Intent ${intentCode} is diagnostic — proceeding with defau`
+
+```text
+          // v7.7: Diagnostic intents proceed with default stage — symptoms are actionable
+```
+
+### Line 5049, above: `const routeDirectModeBypass =`
+
+```text
+      // The keyword router is only a hint. It may authorize DIRECT behavior only
+      // when the DB intent contract independently says clarification_mode=DIRECT.
+```
+
+### Line 4956, above: `dataAudit: landContext ? this.buildDataAudit(landContext, await weatherPromise) : undefined,`
+
+```text
+              // 2026-12-03 — full data audit (land, soil, NDVI, schedule, weather), same builder as the other exits.
+```
+
+### Line 4595, above: `for (const [from, to] of Object.entries(aliasedMap)) {`
+
+```text
+          // SURGICAL FIX 1 — keep the text-derived provenance set in sync with aliasing.
+```
+
+### Line 4515, above: `}`
+
+```text
+        // Continue — downstream layers fail closed via assertSessionSSOT when
+        // they need SSOT, rather than propagating null everywhere.
+```
+
+### Line 4505, above: `StageKnowledgeCache.enterOpenOperations((landContext as any)?.open_operations ?? []);`
+
+```text
+        // 2026-12-12 — re-bind the land's open operations in this async context (same reason as the lane).
+```
+
+### Line 4446, above: `var intentCode = semanticExtraction?.intent_code || 'UNKNOWN';`
+
+```text
+      // CRASH-PROOF LOGGING: Use safe accessors for all fields (v5.1.0 SemanticExtraction)
+```
+
+### Line 4390, above: `// @ts-ignore -- TDZ false positive on intentCode within template literal (type-only)`
+
+```text
+        // CRITICAL FIX: Return proper OrchestratorResponse with required `type` field
+        // and correct `communication.main_message.full_text` structure
+```
+
+### Line 4344, above: `if (_read !== undefined && !(_read === null && _due === 'open')) {`
+
+```text
+            // the AI could not read the approved list and a schedule rule is open: the schedule lane answers
+```
+
+### Line 4252, above: `let expandedObservationCodes: string[] = (mappedCodes?.observation_codes || []) as unknown as string[];`
+
+```text
+      // STEP 2b: Vocabulary bridge expansion (generic ↔ specific)
+      // Adds canonical codes for any aliases and also adds aliases for any canonical codes.
+```
+
+### Line 4206, above: `const _laneForIntent = (`
+
+```text
+      // STEP 1: LLM extracts semantic meaning (any language → English)
+      // v3.0.0: Pass land context so LLM can interpret romanized regional language
+```
+
+### Line 4183, above: `let cropVocabularyBlock = '';`
+
+```text
+      // STABILIZATION v4.0 ISSUE 8: Crop Vocabulary Prompt Enrichment
+      // Fetch crop-specific vocabulary for LLM prompt enrichment (cached, 5-min TTL)
+```
+
+### Line 4133, above: `}`
+
+```text
+        // UNREACHABLE: Both branches above return, so we never continue to NLU
+        // This comment documents that the hard gate is complete
+```
+
+### Line 4126, above: `return await this.openCardsAgain({`
+
+```text
+          // 2026-12-27 — the same cards again, each with its real sign code, and the question sentence of the database.
+```
+
+### Line 4108, above: `real_observations: optionConfirmed,`
+
+```text
+              // the farmer's confirmed signs travel with the no-rule result so the next card set
+              // builds on them instead of asking for them again
+```
+
+### Line 3958, above: `if (!_winHyp?.hypothesis_id && _ssotAsm && _ruleStage && _norm(_ssotAsm.growth_stage) !== _ruleStage) {`
+
+```text
+            // 2026-12-27 — no rule is served on this path, so with a known cause the honest reply below comes first.
+```
+
+### Line 3940, above: `{`
+
+```text
+          // ── S1 (downstream) — biological compatibility of STAGE_FALLBACK ────
+```
+
+### Line 3868, above: `(stateWithQuery.winning_hypothesis_treatment_rule_ids ?? []) as string[],`
+
+```text
+                  // 2026-12-27 — one treatment per confirmed cause: its other treatment rules are not repeated.
+```
+
+### Line 3852, above: `authority_decision: authorityDecision,`
+
+```text
+                // FIX A (CRITICAL): Include authority_decision to prevent default to NONE
+```
+
+### Line 3845, above: `session_state_update: sessionStateUpdate as any,`
+
+```text
+              // CRITICAL: session_state_update tells index.ts to transition decision_state
+```
+
+### Line 3793, above: `const _cHelp = _waiting ? await expertBlocks({`
+
+```text
+                  // while the count is open: how to look for the pest and what helps without a pesticide
+```
+
+### Line 3679, above: `active_ingredient: layeredPrimaryDecision.active_ingredient || null,`
+
+```text
+                  // PRODUCTION FIX: Propagate ALL rich agronomic fields for deterministic builder
+```
+
+### Line 3661, above: `urgency: layeredPrimaryDecision.action_type === 'BLOCK' || layeredPrimaryDecision.action_type === 'URGENT_TREA`
+
+```text
+                // 2026-12-13 — urgency only where the rule's own action type says so; no invented 48-hour window.
+```
+
+### Line 3650, above: `const layeredPrimaryDecision = ruleResult.primary_decision;`
+
+```text
+            // CRITICAL FIX: Build proper primary_decision object from layered_rule_result
+```
+
+### Line 3627, above: `const pd = ruleResult.primary_decision;`
+
+```text
+              // FORENSIC FIX: Extract action from primary_decision when formal arrays are empty
+```
+
+### Line 3605, above: `let actionsToReturn: any[] = [];`
+
+```text
+            // FORENSIC AUDIT FIX v8.0: Build actions from prescriptions > matched_responses > primary_decision
+```
+
+### Line 3522, above: `try {`
+
+```text
+          // PHASE H — Emit canonical ConversationState on OPTION_SELECTED short-circuit
+```
+
+### Line 3453, above: `stage_is_authoritative: hasAuthorativeStage,`
+
+```text
+            // the stage came from the land / locked context, not from the 'VEGETATIVE' default above
+```
+
+### Line 3418, above: `const _winHypConfidence = Number(_winHyp?.confidence_score);`
+
+```text
+          // The farmer sees the confirmed cause's confidence; the rule engine's own number is the
+          // fallback when no hypothesis won.
+```
+
+### Line 3389, above: `const beforeGraphScope = allRulesForOption.length;`
+
+```text
+            // ═══════════════════════════════════════════════════════════════
+```
+
+### Line 3288, above: `biological_state: (landContextForOptionSelection as any)?.biological_state ?? null,`
+
+```text
+              // 2026-12-13 — the locked stage state, so its confidence reaches the graph (soft gate when low).
+```
+
+### Line 3184, above: `biological_state: (landContextForOptionSelection as any)?.biological_state ?? null,`
+
+```text
+              // 2026-12-13 — the locked stage state, so its confidence reaches the graph (soft gate when low).
+```
+
+### Line 3053, above: `denied_observations: _sessionDeniedForPick,`
+
+```text
+            // 2026-12-26 — signs the farmer said are not present, kept with this conversation.
+```
+
+### Line 3051, above: `...(_pickLandId ? { canonical_context: { land_id: _pickLandId } } : {}),`
+
+```text
+            // 2026-12-16 — only the land id, so the graph checks this land's weather / soil (structured rows only).
+```
+
+### Line 3047, above: `predicted_stage_confidence:`
+
+```text
+            // 2026-12-13 — the estimated stage's confidence, so the graph's stage gate is soft when it is low.
+```
+
+### Line 2967, above: `const _snapRule = await getRuleById(confirmedRuleId, this.supabase);`
+
+```text
+              // PERF: served from the shared rule snapshot (no extra DB round-trip).
+              // Exact rule_id equality preserved to match the previous .eq() filter.
+```
+
+### Line 2964, above: `if (confirmedRuleId && confirmedRuleId !== 'UNKNOWN_FALLBACK' && confirmedRuleId !== 'PHOTO_FALLBACK') {`
+
+```text
+          // FIX #1: If cause was confirmed, add cause-specific observations from the confirmed rule
+```
+
+### Line 2916, above: `const allObservations: string[] = [];`
+
+```text
+          // Build canonical state with the clarification answer
+          // v5.0: Tag clarification selection as CONFIRMED, expansions as INFERRED
+```
+
+### Line 2901, above: `const authorityInput = {`
+
+```text
+          // P0-1 FIX: Call authority resolver BEFORE rule evaluation (static import at top)
+```
+
+### Line 2806, above: `let landContextForOptionSelection = landContext;`
+
+```text
+          // FIX B (CRITICAL): Get land context for rule evaluation - use pre-fetched landContext
+```
+
+### Line 2586, above: `(this as any).__openCardsSnapshot = options.sessionState ? { ...(options.sessionState as any) } : null;`
+
+```text
+          // 2026-12-27 — kept for this turn, so the same cards can be shown again if the question type is not clear.
+```
+
+### Line 2577, above: `if ((this as any).__typedReplyToOpenCards === 'SIGNS') pendingOptionsCount = 0;`
+
+```text
+        // the signs are carried by the understanding step further down; the open cards and signs are kept
+```
+
+### Line 2406, above: `console.log(   ✅ Continuing to symbolic pipeline for NDVI + soil + weather rule evaluation);`
+
+```text
+        // Continue to full symbolic pipeline - bundled nutrient/water rules will be evaluated
+```
+
+### Line 2380, above: `console.log(   ✅ Authority allows irrigation - continuing to symbolic pipeline for CPWS rules);`
+
+```text
+        // Authority allows irrigation - continue to symbolic pipeline
+        // Water rules from bundled rules will be evaluated
+```
+
+### Line 2301, above: `}`
+
+```text
+        // No early return - continue to NLU and rule evaluation for proper symbolic decisions
+```
+
+### Line 1959, above: `safeFarmerMessage = safeFarmerMessage`
+
+```text
+        // Strip ALL bracket markers from the text that proceeds to NLU /
+        // language detection. `farmerMessage` (chat history) stays untouched.
+```
+
+### Line 1792, above: `(this as any)._graphHypothesisEdgeMissing = [];`
+
+```text
+    // GraphRuntimeState.setX() is a no-op reset here because `graph` is
+    // constructed fresh a few lines below; nothing to mirror yet.
+```
+
+### Line 1781, above: `if ((options as any).__evidenceReentry !== true) (this as any).__staleClarificationClearedThisTurn = false;`
+
+```text
+    // The "cards cleared" mark belongs to one turn; it was never taken back, so it leaked into every later turn. The
+    // inner call that answers on stated signs keeps it, because index.ts reads it after the turn.
+```
+
+### Line 1776, above: `(this as any).__typedReplySigns = null;`
+
+```text
+    // 2026-12-27 — how a typed message sent while cards are open was read (see A TYPED REPLY WHILE CARDS ARE OPEN).
+```
+
+### Line 1766, above: `(this as any).__signsToConfirm = [];`
+
+```text
+    // 2026-12-26 — per-turn fields of the sign understanding step and the decision point.
+```
+
+### Line 1463, above: `try {`
+
+```text
+    // Stamp frozen graph lineage onto the response so CLARIFICATION_QUESTION
+    // (and every other type) carries the SSOT out of the runtime boundary.
+```
+
+### Line 1410, above: `try {`
+
+```text
+      // Emit handoff check even when the impl throws so we can attribute
+      // GraphRuntime ownership violations from partial failures too.
+```
+
+### Line 1103, above: `const expert = own && (own.rule_ids.length > 0 || factsAreEnough(q.intent)) ? []`
+
+```text
+    // no approved rule answers it: the app's own checked answer comes first, the live facts after it
+```
+
+### Line 1083, above: `cropCodes: [`
+
+```text
+        // the same crop spellings the cause graph resolves, so the sign list is that graph's own
+```
+
+### Line 1012, above: `const langKey = String(a.language || 'en').toLowerCase().split('-')[0];`
+
+```text
+      // The reply goes out in the same shape as a brain question (the shape the app is proven to show as text
+      // with cards), with one card only: send a photo. No sign card, so nothing is asked again.
+```
+
+### Line 745, above: `const withKey = (o: any) =>`
+
+```text
+    // Populate an empty observation_key field from the recovered code so
+    // downstream persistence + the farmer's next-turn selection can map back.
+```
+
+### Line 593, above: `const turnMemoStorage = new AsyncLocalStorage<Map<string, Promise<any>>>();`
+
+```text
+// Request-local so concurrent turns handled by the module-level orchestrator
+// singleton can never share memoized farmer/land/weather data.
+```
+
+### Line 285, above: `LayeredRuleResult as RuleEvaluationResult`
+
+```text
+  // Step 4 — evaluateBundledKeywordRules removed (parallel NLU brain);
+  // Step 4 — hasStrongAgriObservations was only used inside that fallback.
+```
+
+### Line 205, above: `import {`
+
+```text
+// CRITICAL FIX: Import normalization functions from type-mappers for consistent code matching
+```
+
+### Line 163, above: `type DiagnosticState = Partial<DiagnosticSessionState> & { [key: string]: any };`
+
+```text
+// Local permissive alias: orchestrator's diagnostic state carries many
+// runtime-populated fields beyond the strict DiagnosticSessionState shape.
+```
+
+### Line 159, above: `type ContextState = Partial<ContextManagerOutput> & { [key: string]: any };`
+
+```text
+// Local permissive alias: orchestrator's in-flight context object carries many
+// runtime-populated fields beyond the strict ContextManagerOutput shape.
+```
+
+### Line 1, above: `import { createClient } from "npm:@supabase/supabase-js@2.57.2";`
+
+```text
+// CHANGE LOG (newest first)
+// 2026-12-29 04:00 UTC — Archive: docs/changelog/ai-agriculture-chat/agents__orchestrator.md
+```
