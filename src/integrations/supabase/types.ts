@@ -13087,6 +13087,7 @@ export type Database = {
           disease_name_mr: string | null
           humidity_max: number | null
           humidity_min: number | null
+          hypothesis_id: string | null
           id: string
           is_active: boolean | null
           leaf_wetness_hours_min: number | null
@@ -13120,6 +13121,7 @@ export type Database = {
           disease_name_mr?: string | null
           humidity_max?: number | null
           humidity_min?: number | null
+          hypothesis_id?: string | null
           id?: string
           is_active?: boolean | null
           leaf_wetness_hours_min?: number | null
@@ -13152,6 +13154,7 @@ export type Database = {
           disease_name_mr?: string | null
           humidity_max?: number | null
           humidity_min?: number | null
+          hypothesis_id?: string | null
           id?: string
           is_active?: boolean | null
           leaf_wetness_hours_min?: number | null
@@ -13180,6 +13183,34 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "v_crop_codes"
             referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "disease_risk_model_hypothesis_fk"
+            columns: ["hypothesis_id"]
+            isOneToOne: false
+            referencedRelation: "hypotheses"
+            referencedColumns: ["hypothesis_id"]
+          },
+          {
+            foreignKeyName: "disease_risk_model_hypothesis_fk"
+            columns: ["hypothesis_id"]
+            isOneToOne: false
+            referencedRelation: "hypotheses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "disease_risk_model_hypothesis_fk"
+            columns: ["hypothesis_id"]
+            isOneToOne: false
+            referencedRelation: "hypothesis_master"
+            referencedColumns: ["hypothesis_id"]
+          },
+          {
+            foreignKeyName: "disease_risk_model_hypothesis_fk"
+            columns: ["hypothesis_id"]
+            isOneToOne: false
+            referencedRelation: "v_unfirable_hypotheses"
+            referencedColumns: ["hypothesis_id"]
           },
         ]
       }
@@ -17104,6 +17135,163 @@ export type Database = {
           },
           {
             foreignKeyName: "fertilizer_recommendation_master_variety_id_fkey"
+            columns: ["variety_id"]
+            isOneToOne: false
+            referencedRelation: "v_variety_data_quality"
+            referencedColumns: ["variety_id"]
+          },
+        ]
+      }
+      fertilizer_yield_target_equation: {
+        Row: {
+          authority: string | null
+          created_at: string
+          crop_code: string
+          crop_cycle: string | null
+          dose_fraction: number
+          id: string
+          irrigation_type: string | null
+          is_active: boolean
+          k_manure: number
+          k_soil: number
+          k_target: number
+          n_manure: number
+          n_soil: number
+          n_target: number
+          notes: string | null
+          p_manure: number
+          p_soil: number
+          p_target: number
+          region_code: string | null
+          review_status: string
+          season: string | null
+          soil_k_min: number | null
+          soil_n_min: number | null
+          soil_p_min: number | null
+          source: string
+          source_code: string
+          targets_t_ha: number[]
+          university_code: string | null
+          updated_at: string
+          variety_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          authority?: string | null
+          created_at?: string
+          crop_code: string
+          crop_cycle?: string | null
+          dose_fraction?: number
+          id?: string
+          irrigation_type?: string | null
+          is_active?: boolean
+          k_manure?: number
+          k_soil: number
+          k_target: number
+          n_manure?: number
+          n_soil: number
+          n_target: number
+          notes?: string | null
+          p_manure?: number
+          p_soil: number
+          p_target: number
+          region_code?: string | null
+          review_status?: string
+          season?: string | null
+          soil_k_min?: number | null
+          soil_n_min?: number | null
+          soil_p_min?: number | null
+          source: string
+          source_code: string
+          targets_t_ha: number[]
+          university_code?: string | null
+          updated_at?: string
+          variety_id?: string | null
+        }
+        Update: {
+          authority?: string | null
+          created_at?: string
+          crop_code?: string
+          crop_cycle?: string | null
+          dose_fraction?: number
+          id?: string
+          irrigation_type?: string | null
+          is_active?: boolean
+          k_manure?: number
+          k_soil?: number
+          k_target?: number
+          n_manure?: number
+          n_soil?: number
+          n_target?: number
+          notes?: string | null
+          p_manure?: number
+          p_soil?: number
+          p_target?: number
+          region_code?: string | null
+          review_status?: string
+          season?: string | null
+          soil_k_min?: number | null
+          soil_n_min?: number | null
+          soil_p_min?: number | null
+          source?: string
+          source_code?: string
+          targets_t_ha?: number[]
+          university_code?: string | null
+          updated_at?: string
+          variety_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fertilizer_yield_target_equation_crop_code_fkey"
+            columns: ["crop_code"]
+            isOneToOne: false
+            referencedRelation: "crop_code_registry"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "fertilizer_yield_target_equation_crop_code_fkey"
+            columns: ["crop_code"]
+            isOneToOne: false
+            referencedRelation: "v_crop_codes"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "fertilizer_yield_target_equation_source_code_fkey"
+            columns: ["source_code"]
+            isOneToOne: false
+            referencedRelation: "knowledge_sources"
+            referencedColumns: ["source_code"]
+          },
+          {
+            foreignKeyName: "fertilizer_yield_target_equation_source_code_fkey"
+            columns: ["source_code"]
+            isOneToOne: false
+            referencedRelation: "v_sources_currency_due"
+            referencedColumns: ["source_code"]
+          },
+          {
+            foreignKeyName: "fertilizer_yield_target_equation_university_code_fkey"
+            columns: ["university_code"]
+            isOneToOne: false
+            referencedRelation: "agri_university"
+            referencedColumns: ["university_code"]
+          },
+          {
+            foreignKeyName: "fertilizer_yield_target_equation_variety_id_fkey"
+            columns: ["variety_id"]
+            isOneToOne: false
+            referencedRelation: "master_products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fertilizer_yield_target_equation_variety_id_fkey"
+            columns: ["variety_id"]
+            isOneToOne: false
+            referencedRelation: "v_crop_varieties"
+            referencedColumns: ["variety_id"]
+          },
+          {
+            foreignKeyName: "fertilizer_yield_target_equation_variety_id_fkey"
             columns: ["variety_id"]
             isOneToOne: false
             referencedRelation: "v_variety_data_quality"
