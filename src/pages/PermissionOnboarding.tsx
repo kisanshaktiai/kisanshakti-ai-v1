@@ -19,7 +19,7 @@ import { Camera as CapCamera } from '@capacitor/camera';
 import { SpeechRecognition } from '@capacitor-community/speech-recognition';
 import { App as CapApp } from '@capacitor/app';
 import { toast } from '@/hooks/use-toast';
-import { EntryFrame, ENTRY_PRIMARY } from '@/living/EntryFrame';
+import { EntryFrame, ENTRY_QUIET } from '@/living/EntryFrame';
 import {
   checkLivePermission, loadPermissionStates, savePermissionStates, markPermissionIntroDone,
   mapCapState, type PermKey, type PermState,
@@ -214,16 +214,17 @@ export default function PermissionOnboarding() {
 
   return (
     <EntryFrame
+      compact
       icon={ShieldCheck}
       title={t('perm.center.title', 'App Permissions')}
       subtitle={t('perm.center.subtitle', 'Turn on what you need. Change any time in Settings.')}
       footer={(
-        <Button onClick={finish} className={ENTRY_PRIMARY}>
+        <Button onClick={finish} className={ENTRY_QUIET}>
           {t('perm.continue', 'Continue')}
         </Button>
       )}
     >
-      <ul className="space-y-3">
+      <ul className="space-y-2">
         {ITEMS.map((item) => {
           const Icon = item.icon;
           const state = states[item.key];
@@ -234,22 +235,22 @@ export default function PermissionOnboarding() {
           return (
             <li
               key={item.key}
-              className={`rounded-2xl border-2 p-4 ${isOn ? 'border-primary/40 bg-primary/5' : 'border-border bg-background'}`}
+              className={`rounded-xl border p-3 ${isOn ? 'border-primary/40 bg-primary/5' : 'border-border bg-background'}`}
             >
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2">
                 <span
-                  className={`grid h-12 w-12 shrink-0 place-items-center rounded-[32%] ${
+                  className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${
                     isOn ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'
                   }`}
                 >
-                  <Icon className="w-6 h-6" aria-hidden="true" />
+                  <Icon className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <span className="flex-1 min-w-0">
-                  <span className="block text-lg font-semibold text-foreground">
+                  <span className="block text-base font-semibold leading-tight text-foreground">
                     {t(item.titleKey, item.titleFallback)}
                   </span>
                   <span
-                    className={`block text-sm font-medium ${
+                    className={`mt-0.5 block text-xs font-medium leading-tight ${
                       isOn ? 'text-primary' : isBlocked ? 'text-destructive' : 'text-muted-foreground'
                     }`}
                   >
@@ -260,8 +261,32 @@ export default function PermissionOnboarding() {
                         : t('perm.status.off', 'Off')}
                   </span>
                 </span>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => speak(narration)}
+                  className="h-10 w-10 shrink-0 rounded-full"
+                  title={`${t('common.listen', 'Listen')}: ${t(item.titleKey, item.titleFallback)}`}
+                  aria-label={`${t('common.listen', 'Listen')}: ${t(item.titleKey, item.titleFallback)}`}
+                >
+                  <Volume2 className="h-5 w-5" aria-hidden="true" />
+                </Button>
+                {isBlocked && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    onClick={openNativeSettings}
+                    className="h-10 w-10 shrink-0 rounded-full text-destructive"
+                    title={t('perm.openSettings', 'Open Settings')}
+                    aria-label={t('perm.openSettings', 'Open Settings')}
+                  >
+                    <SettingsIcon className="h-5 w-5" aria-hidden="true" />
+                  </Button>
+                )}
                 {/* The switch keeps its size; the label around it gives the thumb a full-height target. */}
-                <label className="grid min-h-[48px] min-w-[56px] shrink-0 place-items-center">
+                <label className="grid min-h-[44px] min-w-[48px] shrink-0 place-items-center">
                   <Switch
                     checked={isOn}
                     disabled={busy === item.key}
@@ -271,39 +296,15 @@ export default function PermissionOnboarding() {
                 </label>
               </div>
 
-              <p className="mt-3 text-base text-muted-foreground leading-snug">
+              <p className="mt-2 text-sm text-muted-foreground leading-snug">
                 {t(item.bodyKey, item.bodyFallback)}
               </p>
-
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => speak(narration)}
-                  className="h-11 rounded-full px-4 text-base gap-2"
-                >
-                  <Volume2 className="w-5 h-5" aria-hidden="true" />
-                  {t('common.listen', 'Listen')}
-                </Button>
-
-                {isBlocked && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={openNativeSettings}
-                    className="h-11 rounded-full px-4 text-base gap-2 border-destructive/40 text-destructive"
-                  >
-                    <SettingsIcon className="w-5 h-5" aria-hidden="true" />
-                    {t('perm.openSettings', 'Open Settings')}
-                  </Button>
-                )}
-              </div>
             </li>
           );
         })}
       </ul>
 
-      <p className="text-sm text-center text-muted-foreground">
+      <p className="text-center text-xs leading-snug text-muted-foreground">
         {Capacitor.isNativePlatform()
           ? t('perm.nativeNote', 'You can change this any time in phone Settings.')
           : t('perm.webNote', 'You can change this any time in your browser settings.')}
