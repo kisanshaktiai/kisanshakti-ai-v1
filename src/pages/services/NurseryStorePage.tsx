@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowRight, Clock, SearchX, Star, TreePine } from 'lucide-react';
+import { ArrowRight, Clock, SearchX, Star } from 'lucide-react';
 import { EmptyState } from '@/components/layout/EmptyState';
 import { Panel, ProviderPage, StatusBadge, type Tone } from '@/components/provider/ProviderUi';
 import { useOfflineStatus } from '@/hooks/useOfflineStatus';
@@ -13,6 +13,7 @@ import { localName, providerWorkspaceService, type LocalNames } from '@/services
 import { FARM_SERVICES_ROUTES } from '@/lib/farmServicesRoutes';
 import { distanceText, farmServicesErrorMessage, plantVarietyText } from '@/lib/farmServicesText';
 import { catalogueLabel, formatDay, formatMoney } from '@/lib/providerText';
+import { nurseryKindPicture } from '@/lib/servicePictures';
 import { availabilityText } from '@/pages/services/ServiceProviders';
 
 const STATE_TONE: Record<NurseryStore['provider']['availability']['state'], Tone> = {
@@ -116,9 +117,7 @@ export default function NurseryStorePage() {
                   {p.photo_paths[0] ? (
                     <img src={nurseryPhotoUrl(p.photo_paths[0])} alt={crop} loading="lazy" className="h-28 w-28 shrink-0 rounded-2xl object-cover bg-muted" />
                   ) : (
-                    <span className="flex h-28 w-28 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-                      <TreePine className="h-10 w-10" strokeWidth={1.5} aria-hidden="true" />
-                    </span>
+                    <img src={nurseryKindPicture(p.item_kind)} alt="" loading="lazy" className="h-28 w-28 shrink-0 rounded-2xl bg-primary/10 object-contain p-2" />
                   )}
                   <div className="flex-1 min-w-0 space-y-1">
                     <p className="text-xl font-bold leading-tight text-foreground break-words">{crop}</p>

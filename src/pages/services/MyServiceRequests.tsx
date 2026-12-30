@@ -257,8 +257,11 @@ export default function MyServiceRequests() {
 
   const picture = (r: FarmRequest, size: 'h-12 w-12' | 'h-10 w-10') => {
     const FamilyIcon = iconFor(r.category_code ?? r.family_code, r.family_code);
+    const painted = servicePicture(r.category_code ?? r.family_code, r.family_code);
     return r.plant?.photo_path ? (
       <img src={nurseryPhotoUrl(r.plant.photo_path)} alt="" loading="lazy" className={cn(size, 'shrink-0 rounded-2xl object-cover bg-muted')} />
+    ) : painted ? (
+      <img src={painted} alt="" loading="lazy" className={cn(size, 'shrink-0 object-contain')} />
     ) : (
       <span className={cn(size, 'grid shrink-0 place-items-center rounded-2xl bg-primary/10 text-primary')}>
         {r.kind === 'NURSERY' ? <TreePine className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" /> : <FamilyIcon className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />}

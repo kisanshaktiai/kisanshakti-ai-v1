@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Camera, ChevronDown, Loader2, Pause, Pencil, Play, Plus, Sprout, TreePine, X } from 'lucide-react';
+import { Camera, ChevronDown, Loader2, Pause, Pencil, Play, Plus, Sprout, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { EmptyState } from '@/components/layout/EmptyState';
 import {
-  BigNumber, ChoiceChips, Field, INPUT_CLASS, NativeSelect, Panel, PrimaryAction, ProviderPage, Question, SaveError, StatusBadge,
+  BigNumber, ChoiceChips, Field, INPUT_CLASS, NativeSelect, Panel, PrimaryAction, ProviderPage, Question, SaveError, StatusBadge, TileGrid,
 } from '@/components/provider/ProviderUi';
 import { useLanguageStore } from '@/stores/languageStore';
 import { nurseryPhotoService, nurseryPhotoUrl, NurseryPhotoError } from '@/services/nurseryPhotoService';
@@ -18,6 +18,7 @@ import {
 } from '@/services/providerWorkspaceService';
 import { PROVIDER_ROUTES } from '@/lib/providerRoutes';
 import { catalogueLabel, formatDay, formatMoney, numberOrNull, providerErrorMessage } from '@/lib/providerText';
+import { nurseryKindPicture } from '@/lib/servicePictures';
 import { cn } from '@/lib/utils';
 
 interface ProductForm {
@@ -332,9 +333,7 @@ export default function ProviderNursery() {
                         className="h-14 w-14 shrink-0 rounded-2xl object-cover bg-muted"
                       />
                     ) : (
-                      <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-primary/10 text-primary">
-                        <TreePine className="h-7 w-7" strokeWidth={1.5} aria-hidden="true" />
-                      </span>
+                      <img src={nurseryKindPicture(item.item_kind)} alt="" loading="lazy" className="h-14 w-14 shrink-0 object-contain" />
                     )}
                     <span className="min-w-0 flex-1">
                       <span className="block text-base font-bold leading-tight text-foreground break-words">{cropName(item.crop_id)}</span>
@@ -509,9 +508,10 @@ export default function ProviderNursery() {
                         </Field>
                       )}
                       <Field label={t('provider.nursery.kindLabel')}>
-                        <ChoiceChips
+                        <TileGrid
                           label={t('provider.nursery.kindLabel')}
-                          options={catalogue.nurseryItemKinds.map((k) => ({ value: k.code, label: kindLabel(k.code) }))}
+                          columns={3}
+                          options={catalogue.nurseryItemKinds.map((k) => ({ value: k.code, label: kindLabel(k.code), picture: nurseryKindPicture(k.code) }))}
                           selected={product.kind ? [product.kind] : []}
                           onToggle={(value) => setProduct({ ...product, kind: value })}
                           disabled={saving}

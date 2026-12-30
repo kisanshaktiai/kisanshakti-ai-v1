@@ -1,13 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowRight, BadgeCheck, Bookmark, Check, ClipboardPen, Send, Star, type LucideIcon } from 'lucide-react';
+import { ArrowRight, BadgeCheck, Bookmark, Check, ClipboardPen, Send, Star } from 'lucide-react';
 import '@/living/living.css';
 import { Button } from '@/components/ui/button';
 import { Panel, PrimaryAction, ProviderPage, SaveError, StatusBadge, type Tone } from '@/components/provider/ProviderUi';
 import { useOfflineStatus } from '@/hooks/useOfflineStatus';
 import { useServiceCatalogue } from '@/hooks/useServiceCatalogue';
-import { useServiceIcons } from '@/hooks/useServiceIcons';
 import { farmServicesService, type NearbyProvider, type NearbyService } from '@/services/farmServicesService';
 import { nurseryPhotoUrl } from '@/services/nurseryPhotoService';
 import { localName, providerWorkspaceService, type LocalNames } from '@/services/providerWorkspaceService';
@@ -48,7 +47,7 @@ function lowestRate(services: NearbyService[]): number | null {
 /** Pills on as many lines as they need, so none hides at the side; exactly one is on. */
 function PillRow({ label, options, value, onChange }: {
   label: string;
-  options: { value: string; label: string; icon?: LucideIcon }[];
+  options: { value: string; label: string; picture?: string | null }[];
   value: string;
   onChange: (value: string) => void;
 }) {
@@ -67,7 +66,7 @@ function PillRow({ label, options, value, onChange }: {
               isOn ? 'bg-primary text-primary-foreground' : 'border border-border bg-card text-foreground',
             )}
           >
-            {option.icon && <option.icon className="h-5 w-5 shrink-0" strokeWidth={1.75} aria-hidden="true" />}
+            {option.picture && <img src={option.picture} alt="" loading="lazy" className="-ms-2 h-9 w-11 shrink-0 rounded-full bg-card object-contain" />}
             {option.label}
           </button>
         );
@@ -92,7 +91,6 @@ export default function ServiceProviders() {
   const askedWork = useSearchParams()[0].get('work') ?? '';
   const isOnline = useOfflineStatus();
   const { catalogue, error: catalogueError } = useServiceCatalogue();
-  const iconFor = useServiceIcons();
   const setDraft = useFarmServicesStore((s) => s.setDraft);
   const [providers, setProviders] = useState<NearbyProvider[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -303,7 +301,7 @@ export default function ServiceProviders() {
                   label={t('farmServices.whichWork')}
                   value={work}
                   onChange={setWork}
-                  options={[{ value: '', label: t('farmServices.allWork') }, ...works.map((w) => ({ value: w.code, label: categoryLabel(w.code), icon: iconFor(w.code, family) }))]}
+                  options={[{ value: '', label: t('farmServices.allWork') }, ...works.map((w) => ({ value: w.code, label: categoryLabel(w.code), picture: servicePicture(w.code, family) }))]}
                 />
               )}
               {providers.length > 1 && (
@@ -322,10 +320,12 @@ export default function ServiceProviders() {
           {shown.map((p) => {
             const crops = (p.store?.crop_ids ?? []).map((id) => localName(cropNames[id], i18n.language)).filter(Boolean);
             const canAsk = takesRequests(p);
+            // His own work on his card; the chosen work when the farmer picked one.
+            const cardPicture = work || askedWork || isNursery ? heroPicture : servicePicture(shownServices(p)[0]?.category_code, family);
             return (
               <article key={p.account_id} className="overflow-hidden rounded-[28px] border border-border bg-card">
                 <div className="lf-paint-leaf relative flex min-h-[132px] items-end">
-                  {heroPicture && <img src={heroPicture} alt="" loading="lazy" className="absolute bottom-0 end-1 h-[124px] w-[62%] object-contain object-right-bottom" />}
+                  {cardPicture && <img src={cardPicture} alt="" loading="lazy" className="absolute bottom-0 end-1 h-[124px] w-[62%] object-contain object-right-bottom" />}
                   <button
                     type="button"
                     aria-pressed={!!p.saved}

@@ -666,7 +666,14 @@ Two links corrected (2026-11-30):
 - **After the harvest card is saved** (`HarvestConfirmDialog`) the farmer goes to that question, only where services are switched on.
 - **Provider pages**: `ProviderHome` (this week from the inbox, who waits, next job), `ProviderRequests` (money, day, distance and amount first), new `ProviderCard` (`/provider/card`: visiting card with a QR code, WhatsApp, photo to print), `ProviderServices` (buttons are no longer cut on narrow phones).
 - **The week's money** (`src/lib/providerWeek.ts`) is agreed rate x amount, called "about". It is not shown when the inbox (last 15 earlier requests) does not reach back to Monday.
-- **Pictures**: `public/service-pictures/*.webp`, 15 ready-made images, 411 KB in all. Nothing is drawn in 3D on the phone. A family without a picture keeps its icon.
+- **Pictures**: `public/service-pictures/*.webp`, ready-made images. Nothing is drawn in 3D on the phone. See the next section.
 - **Link on the card** (`src/lib/publicLink.ts`): the page's own https address; inside an app shell set `VITE_PUBLIC_APP_URL` at build, else the card has no QR code.
 - `formatMoney` shows no paise for whole rupees. `BigNumber` shows its number large again (the global 16 px input rule had made it small). The number mark on the provider's bottom bar is no longer cut.
 - **Not built, because the server does not give it yet**: coming work near a provider, offers to fields, a provider's free days and travel cost for the farmer, voice message, card views, an alert to the provider for a new request.
+
+## 2026-12-30 — A picture for every service
+
+- **Every service in the catalogue has its own picture** (`public/service-pictures/<code in small letters>.webp`), and so do the nursery kinds; machines use the picture of the work they do. `src/lib/servicePictures.ts` is the only place that names them. The scene and family pictures made before stay in use.
+- **A service added to the catalogue later** shows its family's picture until its file is added and its code is put in `SERVICES_WITH_PICTURE`. A new family keeps its line icon. `src/lib/__tests__/servicePictures.test.ts` reads the codes from the migrations and fails when a file is missing or heavier than 40 KB.
+- **Where they show now**: choice of work in `AskForWork` (six first, the rest behind "see all"), work filter and provider cards in `ServiceProviders`, work list in `LandWorkPlan` (the tick sits on the picture), `MyServiceRequests`, `ProviderRequests`, `ProviderServiceForm`, `ProviderEquipment`, `ProviderNursery` and `NurseryStorePage`. A provider's or nursery's own photo always comes first.
+- **Light on the phone** (`vite.config.ts`): the folder is left out of the first install. A picture is fetched when it is shown and then kept on the phone for 30 days.

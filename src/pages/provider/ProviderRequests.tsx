@@ -163,7 +163,9 @@ export default function ProviderRequests() {
     return (
       <div className="flex items-start gap-3">
         {r.plant?.photo_path ? (
-          <img src={nurseryPhotoUrl(r.plant.photo_path)} alt="" loading="lazy" className="h-12 w-12 shrink-0 rounded-2xl object-cover bg-muted" />
+          <img src={nurseryPhotoUrl(r.plant.photo_path)} alt="" loading="lazy" className="h-14 w-16 shrink-0 rounded-2xl object-cover bg-muted" />
+        ) : servicePicture(r.category_code ?? r.family_code, r.family_code) ? (
+          <img src={servicePicture(r.category_code ?? r.family_code, r.family_code)!} alt="" loading="lazy" className="h-14 w-16 shrink-0 object-contain" />
         ) : (
           <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-primary/10 text-primary">
             {r.kind === 'NURSERY' ? <TreePine className="h-6 w-6" strokeWidth={1.75} aria-hidden="true" /> : <FamilyIcon className="h-6 w-6" strokeWidth={1.75} aria-hidden="true" />}

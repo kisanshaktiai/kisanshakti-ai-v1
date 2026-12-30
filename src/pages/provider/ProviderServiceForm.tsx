@@ -14,6 +14,7 @@ import { useServiceIcons } from '@/hooks/useServiceIcons';
 import { providerWorkspaceService, type ServiceInput } from '@/services/providerWorkspaceService';
 import { PROVIDER_ROUTES } from '@/lib/providerRoutes';
 import { paymentIcon } from '@/lib/providerIcons';
+import { servicePicture } from '@/lib/servicePictures';
 import { catalogueLabel, clockValue, monthName, numberOrNull } from '@/lib/providerText';
 
 // Same bounds as the table (20261124140100_provider_workspace_tables.sql).
@@ -248,7 +249,7 @@ export default function ProviderServiceForm() {
               <Question>{t('provider.services.familyQuestion')}</Question>
               <TileGrid
                 label={t('provider.services.familyLabel')}
-                options={shownFamilies.map((c) => ({ value: c.code, label: label(c.code), icon: iconFor(c.code) }))}
+                options={shownFamilies.map((c) => ({ value: c.code, label: label(c.code), icon: iconFor(c.code), picture: servicePicture(c.code) }))}
                 selected={form.family ? [form.family] : []}
                 onToggle={chooseFamily}
                 columns={3}
@@ -269,7 +270,7 @@ export default function ProviderServiceForm() {
                   <Question>{t('provider.services.categoryQuestion')}</Question>
                   <TileGrid
                     label={t('provider.services.categoryLabel')}
-                    options={servicesOfFamily.map((c) => ({ value: c.code, label: label(c.code), icon: iconFor(c.code, form.family) }))}
+                    options={servicesOfFamily.map((c) => ({ value: c.code, label: label(c.code), icon: iconFor(c.code, form.family), picture: servicePicture(c.code, form.family) }))}
                     selected={form.category ? [form.category] : []}
                     onToggle={chooseCategory}
                     disabled={saving}
@@ -282,9 +283,13 @@ export default function ProviderServiceForm() {
           {step === 2 && (
             <>
               <Panel className="flex items-center gap-3">
-                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary text-primary-foreground">
-                  {(() => { const Icon = iconFor(form.category, form.family); return <Icon className="h-6 w-6" aria-hidden="true" />; })()}
-                </span>
+                {servicePicture(form.category, form.family) ? (
+                  <img src={servicePicture(form.category, form.family)!} alt="" className="h-[72px] w-[88px] shrink-0 object-contain" />
+                ) : (
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary text-primary-foreground">
+                    {(() => { const Icon = iconFor(form.category, form.family); return <Icon className="h-6 w-6" aria-hidden="true" />; })()}
+                  </span>
+                )}
                 <span className="flex-1 text-lg font-bold text-foreground break-words">{label(form.category)}</span>
               </Panel>
 

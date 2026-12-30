@@ -215,6 +215,8 @@ export interface TileOption {
   /** A second, smaller line (a count, a rate, …). */
   detail?: string;
   icon?: LucideIcon;
+  /** A painted picture, shown in place of the icon, above the word. */
+  picture?: string | null;
 }
 
 interface TileGridProps {
@@ -233,11 +235,12 @@ interface TileGridProps {
  */
 export function TileGrid({ label, options, selected, onToggle, columns = 2, disabled }: TileGridProps) {
   // Three across: icon over a short name. Two across: icon beside the name, so longer names and a detail line fit.
-  const stacked = columns === 3;
   return (
-    <div role="group" aria-label={label} className={cn('grid gap-2', stacked ? 'grid-cols-3' : 'grid-cols-2')}>
-      {options.map(({ value, label: text, detail, icon: Icon }) => {
+    <div role="group" aria-label={label} className={cn('grid gap-2', columns === 3 ? 'grid-cols-3' : 'grid-cols-2')}>
+      {options.map(({ value, label: text, detail, icon: Icon, picture }) => {
         const isOn = selected.includes(value);
+        // A picture always stands above its word; an icon does so only three across.
+        const stacked = columns === 3 || !!picture;
         return (
           <button
             key={value}
@@ -247,7 +250,7 @@ export function TileGrid({ label, options, selected, onToggle, columns = 2, disa
             onClick={() => { hapticFeedback('light'); onToggle(value); }}
             className={cn(
               'relative flex min-w-0 rounded-2xl border text-foreground transition-colors active:scale-[0.98] disabled:opacity-60',
-              stacked ? cn(Icon ? 'min-h-[92px]' : 'min-h-[56px]', 'flex-col items-center justify-center gap-1.5 px-1.5 py-2.5 text-center') : 'min-h-[64px] items-center gap-2.5 p-2.5 text-left',
+              stacked ? cn(picture ? 'justify-start' : 'justify-center', Icon || picture ? 'min-h-[92px]' : 'min-h-[56px]', 'flex-col items-center gap-1.5 px-1.5 py-2.5 text-center') : 'min-h-[64px] items-center gap-2.5 p-2.5 text-left',
               isOn ? 'border-primary bg-primary/10 ring-1 ring-inset ring-primary' : 'border-border bg-card',
             )}
           >
@@ -256,7 +259,9 @@ export function TileGrid({ label, options, selected, onToggle, columns = 2, disa
                 <Check className="h-3.5 w-3.5" aria-hidden="true" />
               </span>
             )}
-            {Icon && (
+            {picture ? (
+              <img src={picture} alt="" loading="lazy" className={cn('w-full shrink-0 object-contain', columns === 3 ? 'h-16' : 'h-24')} />
+            ) : Icon && (
               <span className={cn('grid h-10 w-10 shrink-0 place-items-center rounded-2xl', isOn ? 'bg-primary text-primary-foreground' : 'bg-primary/10 text-primary')}>
                 <Icon className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
               </span>

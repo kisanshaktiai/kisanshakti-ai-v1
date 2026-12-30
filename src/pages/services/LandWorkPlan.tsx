@@ -19,7 +19,7 @@ import { amountText } from '@/lib/farmServicesText';
 import { hapticFeedback } from '@/lib/haptics';
 import { localDayIso, parseDay } from '@/lib/harvestCard';
 import { formatDay } from '@/lib/providerText';
-import { LAND_PICTURE } from '@/lib/servicePictures';
+import { LAND_PICTURE, servicePicture } from '@/lib/servicePictures';
 import { cn } from '@/lib/utils';
 
 const SCENE: Record<PlanChoice, { wash: string; picture: string }> = {
@@ -173,10 +173,11 @@ export default function LandWorkPlan() {
                   aria-pressed={done}
                   aria-label={t('farmServices.plan.markDone', { work: name })}
                   onClick={() => { hapticFeedback('light'); need.toggleDone(s.key); }}
-                  className="grid h-12 w-12 shrink-0 place-items-center"
+                  className="relative grid h-16 w-16 shrink-0 place-items-center"
                 >
-                  <span className={cn('grid h-9 w-9 place-items-center rounded-full border-2', done ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-background text-transparent')}>
-                    <Check className="h-5 w-5" aria-hidden="true" />
+                  <img src={servicePicture(s.category ?? s.family, s.family) ?? LAND_PICTURE.field} alt="" loading="lazy" className={cn('h-14 w-16 object-contain', done && 'opacity-60')} />
+                  <span className={cn('absolute -bottom-0.5 -start-0.5 grid h-7 w-7 place-items-center rounded-full border-2', done ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-transparent')}>
+                    <Check className="h-4 w-4" aria-hidden="true" />
                   </span>
                 </button>
                 <span className={cn('min-w-0 flex-1', done && 'opacity-60')}>

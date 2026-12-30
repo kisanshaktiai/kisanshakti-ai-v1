@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowRight, Lock, MapPinOff, Phone, TreePine } from 'lucide-react';
+import { ArrowRight, ChevronDown, Lock, MapPinOff, Phone, TreePine } from 'lucide-react';
 import '@/living/living.css';
+import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { EmptyState } from '@/components/layout/EmptyState';
 import {
-  BigNumber, ChoiceChips, INPUT_CLASS, PrimaryAction, ProviderPage, Question, SaveError,
+  BigNumber, INPUT_CLASS, PrimaryAction, ProviderPage, Question, SaveError, TileGrid,
 } from '@/components/provider/ProviderUi';
 import { LandSwitch } from '@/components/services/LandSwitch';
 import { useLands } from '@/hooks/useLands';
@@ -26,6 +27,8 @@ import { cn } from '@/lib/utils';
 
 /** The land unit a land's own size is kept in. */
 const LAND_SIZE_UNIT = 'PER_ACRE';
+/** Kinds of work shown before "more": two rows of three pictures. */
+const FIRST_WORKS = 6;
 
 type DayChoice = 'today' | 'tomorrow' | 'other';
 
@@ -63,6 +66,7 @@ export default function AskForWork() {
 
   const [landId, setLandId] = useState('');
   const [category, setCategory] = useState(draft?.service?.categoryCode ?? draft?.categories?.[0]?.code ?? '');
+  const [showAllWorks, setShowAllWorks] = useState(false);
   const [day, setDay] = useState<DayChoice>(firstDay ? 'other' : 'tomorrow');
   const [otherDate, setOtherDate] = useState(firstDay ?? dayValue(2));
   const [quantity, setQuantity] = useState('');
@@ -144,7 +148,10 @@ export default function AskForWork() {
     }
   };
 
-  const picture = draft.kind === 'NURSERY' ? null : servicePicture(category || draft.familyCode, draft.familyCode);
+  const picture = servicePicture(category || draft.familyCode, draft.familyCode);
+  // The kinds of work to choose from: the first few, with the chosen one always among them.
+  const allWorks = draft.categories ?? [];
+  const firstWorks = showAllWorks ? allWorks : allWorks.filter((c, i) => i < FIRST_WORKS || c.code === category);
   const days: { value: DayChoice; label: string; date: string }[] = [
     { value: 'today', label: t('farmServices.ask.today'), date: dayValue(0) },
     { value: 'tomorrow', label: t('farmServices.ask.tomorrow'), date: dayValue(1) },
@@ -194,13 +201,20 @@ export default function AskForWork() {
           {!draft.service && draft.kind === 'SERVICE' && (draft.categories?.length ?? 0) > 1 && (
             <>
               <Question>{t('farmServices.ask.whichService')}</Question>
-              <ChoiceChips
+              <TileGrid
                 label={t('farmServices.ask.whichService')}
-                options={(draft.categories ?? []).map((c) => ({ value: c.code, label: catalogueLabel('category', c.code) }))}
+                columns={3}
+                options={firstWorks.map((c) => ({ value: c.code, label: catalogueLabel('category', c.code), picture: servicePicture(c.code, draft.familyCode) }))}
                 selected={category ? [category] : []}
                 onToggle={(code) => setCategory(code)}
                 disabled={sending}
               />
+              {firstWorks.length < allWorks.length && (
+                <Button type="button" variant="outline" className="h-12 w-full rounded-full text-base font-semibold" onClick={() => setShowAllWorks(true)}>
+                  {t('farmServices.need.more')}
+                  <ChevronDown className="ml-1.5 h-5 w-5 shrink-0" aria-hidden="true" />
+                </Button>
+              )}
             </>
           )}
 

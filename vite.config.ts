@@ -68,6 +68,8 @@ export default defineConfig(({ mode }) => ({
       strategies: 'generateSW',
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,jpg,jpeg,webp,woff,woff2}'],
+        // Service pictures are fetched when shown (runtime rule below), not all at the first install.
+        globIgnores: ['**/node_modules/**/*', 'service-pictures/**'],
         maximumFileSizeToCacheInBytes: 10 * 1024 * 1024, // 10MB
         // IMPORTANT: keep new workers waiting until the application explicitly activates them.
         // clientsClaim is retained because an explicitly-approved activation must take control
@@ -91,6 +93,15 @@ export default defineConfig(({ mode }) => ({
               cacheName: 'api-cache',
               networkTimeoutSeconds: 10,
               expiration: { maxEntries: 50, maxAgeSeconds: 300 }
+            }
+          },
+          {
+            // A service picture is kept on the phone once seen, so it also shows without network.
+            urlPattern: /\/service-pictures\/[\w-]+\.webp$/,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'service-pictures',
+              expiration: { maxEntries: 200, maxAgeSeconds: 30 * 24 * 60 * 60 }
             }
           },
           {

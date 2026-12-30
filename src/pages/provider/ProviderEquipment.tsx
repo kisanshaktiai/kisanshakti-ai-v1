@@ -10,7 +10,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { EmptyState } from '@/components/layout/EmptyState';
 import {
-  ChoiceChips, Field, INPUT_CLASS, Panel, PrimaryAction, ProviderPage, Question, SaveError, SwitchRow, TileGrid,
+  Field, INPUT_CLASS, Panel, PrimaryAction, ProviderPage, Question, SaveError, SwitchRow, TileGrid,
 } from '@/components/provider/ProviderUi';
 import { useProviderWorkspace } from '@/hooks/useProviderWorkspace';
 import {
@@ -18,6 +18,7 @@ import {
 } from '@/services/providerWorkspaceService';
 import { PROVIDER_ROUTES } from '@/lib/providerRoutes';
 import { catalogueLabel, numberOrNull } from '@/lib/providerText';
+import { equipmentPicture } from '@/lib/servicePictures';
 
 // Same bounds and choices as the table (20261124140100_provider_workspace_tables.sql).
 const TEXT_MAX = 60;
@@ -142,9 +143,7 @@ export default function ProviderEquipment() {
           {equipment.map((item) => (
             <Panel key={item.id} className="space-y-3">
               <div className="flex items-start gap-3">
-                <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-                  <Tractor className="h-7 w-7" strokeWidth={1.75} aria-hidden="true" />
-                </span>
+                <img src={equipmentPicture(item.equipment_type)} alt="" loading="lazy" className="h-[72px] w-[88px] shrink-0 object-contain" />
                 <div className="flex-1 min-w-0">
                   <p className="text-lg font-bold leading-tight text-foreground break-words">{equipmentTitle(catalogue, item)}</p>
                   <p className="text-sm text-muted-foreground break-words mt-1">
@@ -200,9 +199,10 @@ export default function ProviderEquipment() {
                       <p className="text-lg font-bold text-foreground">{typeLabel(catalogue, form.type)}</p>
                     </Field>
                   ) : (
-                    <ChoiceChips
+                    <TileGrid
                       label={t('provider.equipment.typeLabel')}
-                      options={catalogue.equipmentTypes.map((e) => ({ value: e.code, label: typeLabel(catalogue, e.code) }))}
+                      columns={3}
+                      options={catalogue.equipmentTypes.map((e) => ({ value: e.code, label: typeLabel(catalogue, e.code), picture: equipmentPicture(e.code) }))}
                       selected={form.type ? [form.type] : []}
                       onToggle={(type) => setForm((f) => (f ? { ...f, type, attributes: {} } : f))}
                       disabled={saving}

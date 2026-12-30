@@ -1,32 +1,98 @@
 /**
  * Painted pictures of the service catalogue (public/service-pictures/*.webp).
  * They are ordinary small images made ahead of time, so nothing is drawn in
- * 3D on the phone. A family without a picture keeps its icon
- * (src/lib/providerIcons.ts).
+ * 3D on the phone, and a phone fetches only the ones it shows (vite.config.ts
+ * keeps them out of the first install). Every service has a picture of its
+ * own, named after its catalogue code in small letters. A service added to the
+ * catalogue later shows its family's picture until its own is made; a new
+ * family keeps its icon (src/lib/providerIcons.ts).
  */
 const BASE = '/service-pictures';
 const url = (name: string) => `${BASE}/${name}.webp`;
 
 const FAMILY_PICTURE: Record<string, string> = {
   LAND_PREP: 'scene-till',
-  SOWING_PLANTING: 'scene-field',
+  SOWING_PLANTING: 'seed_drill',
   NURSERY: 'seedlings',
   IRRIGATION: 'pump',
   CROP_PROTECTION: 'drone',
-  INTERCULTURE: 'scene-done',
+  INTERCULTURE: 'weeding_manual',
   HARVESTING: 'harvester',
-  RESIDUE: 'scene-harvested',
+  RESIDUE: 'residue_baling',
+  POST_HARVEST: 'cleaning_grading',
   TRANSPORT: 'tempo',
   LABOUR: 'people',
   MACHINERY_HIRE: 'tractor',
+  INFRASTRUCTURE: 'polyhouse_shadenet',
+  SURVEY_ADVISORY: 'land_measurement',
+  ANIMAL_ALLIED: 'veterinary',
+  REPAIR: 'tractor_repair',
 };
 
-/** Pictures of single services that look different from their family. */
-const SERVICE_PICTURE: Record<string, string> = {
-  STUBBLE_SHAVER: 'scene-regrow',
-  SOIL_TESTING: 'scene-bare',
-  FERTILISER_APPLICATION: 'scene-field',
-  CANE_HARVESTER: 'scene-harvested',
+/** Services with a picture of their own: the file is the code in small letters. */
+const SERVICES_WITH_PICTURE = new Set([
+  'PLOUGHING', 'ROTAVATOR', 'CULTIVATOR_HARROW', 'SUBSOILING', 'LASER_LEVELLING', 'BUND_FORMING', 'STONE_STUBBLE_CLEARING', 'EARTHWORK',
+  'FARM_POND', 'TRENCHING', 'FARM_ROAD', 'PUDDLING', 'TERRACING', 'TREE_FELLING', 'ANIMAL_DRAWN_TILLAGE', 'SILT_SPREADING',
+  'SEED_DRILL', 'PRECISION_PLANTER', 'ZERO_TILL_SOWING', 'PADDY_TRANSPLANTER', 'CANE_PLANTER', 'TUBER_PLANTER', 'RAISED_BED',
+  'MULCH_LAYING', 'MANUAL_TRANSPLANTING', 'SEED_TREATMENT_SERVICE', 'WET_DIRECT_SEEDING', 'RESIDUE_SEEDING', 'PIT_DIGGING',
+  'SEEDLING_SUPPLY', 'GRAFTING_BUDDING', 'TISSUE_CULTURE_PLANTS', 'NURSERY_RAISING',
+  'DRIP_INSTALL', 'SPRINKLER_INSTALL', 'MICRO_IRRIGATION_SERVICE', 'PIPELINE_LAYING', 'BOREWELL_DRILLING', 'WELL_WORK',
+  'PUMP_INSTALL_REPAIR', 'SOLAR_PUMP', 'FERTIGATION_UNIT', 'WATER_TANKER', 'WATER_TESTING', 'BOREWELL_PUMP_LIFTING', 'BOREWELL_RECHARGE',
+  'GROUNDWATER_SURVEY', 'FIELD_DEWATERING', 'CHANNEL_CLEANING',
+  'SPRAY_MANUAL', 'SPRAY_POWER', 'SPRAY_TRACTOR', 'SPRAY_BLOWER', 'SPRAY_DRONE', 'FERTILISER_APPLICATION', 'FERTIGATION_SERVICE',
+  'SOIL_TESTING', 'TISSUE_TESTING', 'SCOUTING_IPM', 'BIO_INPUT_SUPPLY', 'RODENT_STORAGE_PEST',
+  'WEEDING_MANUAL', 'WEEDING_POWER', 'EARTHING_UP', 'PRUNING_TRAINING', 'THINNING_DESUCKERING', 'DETRASHING', 'FRUIT_BAGGING',
+  'STAKING_TRELLIS', 'POLLINATION', 'LIVESTOCK_PENNING',
+  'HARVEST_CREW', 'COMBINE_HARVESTER', 'REAPER', 'CANE_HARVESTER', 'CANE_CUTTING_CREW', 'COTTON_PICKING', 'FRUIT_HARVESTING',
+  'ROOT_DIGGER', 'FODDER_HARVESTER', 'PALM_CLIMBING', 'TAPPING_CREW',
+  'RESIDUE_BALING', 'RESIDUE_MULCHER', 'RESIDUE_INCORPORATION', 'STUBBLE_SHAVER', 'STRAW_REAPER',
+  'THRESHING', 'SHELLING_DECORTICATING', 'CLEANING_GRADING', 'DRYING', 'GINNING_PRESSING', 'MILLING_PROCESSING', 'WAXING_PACKING',
+  'RIPENING_CHAMBER', 'COLD_STORAGE', 'WAREHOUSING', 'DEHUSKING_PULPING', 'CURING_BOILING', 'OIL_EXTRACTION', 'JAGGERY_MAKING',
+  'FIBRE_EXTRACTION', 'PARBOILING_POPPING',
+  'TRACTOR_TRAILER', 'PICKUP_TRUCK', 'REEFER_TRANSPORT', 'BULK_TRANSPORT', 'CREW_TRANSPORT', 'LOADING_UNLOADING', 'ANIMAL_TRANSPORT',
+  'BOAT_TRANSPORT',
+  'GENERAL_LABOUR', 'SKILLED_OPERATOR', 'SPECIALIST_CREW', 'CROP_GUARDING',
+  'TRACTOR_HIRE', 'POWER_TILLER_HIRE', 'IMPLEMENT_HIRE', 'EARTHMOVER_HIRE', 'GENERATOR_PUMP_HIRE',
+  'POLYHOUSE_SHADENET', 'FENCING', 'VERMICOMPOST_UNIT', 'ANIMAL_SHED', 'STORAGE_STRUCTURE', 'SOLAR_POWER', 'WATER_STRUCTURES',
+  'PROTECTIVE_NETTING', 'BIOGAS_UNIT',
+  'LAND_MEASUREMENT', 'DRONE_SURVEY', 'REMOTE_SENSING_REPORT', 'AGRONOMY_ADVISORY', 'FARM_PLANNING', 'CERTIFICATION_SUPPORT',
+  'DOCUMENT_SUPPORT', 'MARKET_LINKAGE',
+  'VETERINARY', 'ARTIFICIAL_INSEMINATION', 'FODDER_CHOPPING_BALING', 'DAIRY_EQUIPMENT', 'POULTRY_SERVICE', 'BEEKEEPING_SERVICE',
+  'FISHERY_SERVICE', 'SHEARING', 'SERICULTURE_SERVICE',
+  'TRACTOR_REPAIR', 'WELDING_FABRICATION', 'ELECTRICAL_WORK', 'SPRAYER_REPAIR', 'TYRE_SERVICE', 'SOLAR_REPAIR', 'MOTOR_REWINDING',
+  'BLACKSMITH_CARPENTRY',
+]);
+
+/** Kinds of nursery plant (nursery_item_kinds). */
+const NURSERY_KIND_PICTURE: Record<string, string> = {
+  SEEDLING: 'seedling_supply',
+  SAPLING: 'kind_sapling',
+  GRAFT: 'grafting_budding',
+  TISSUE_CULTURE: 'tissue_culture_plants',
+  SETT_CUTTING: 'kind_sett_cutting',
+  ROOTSTOCK: 'kind_rootstock',
+};
+
+/** Kinds of machine (equipment_types). */
+const EQUIPMENT_PICTURE: Record<string, string> = {
+  TRACTOR: 'tractor',
+  POWER_TILLER: 'power_tiller_hire',
+  TILLAGE_IMPLEMENT: 'implement_hire',
+  SEEDER_PLANTER: 'precision_planter',
+  TRANSPLANTER: 'paddy_transplanter',
+  SPRAYER: 'sprayer_repair',
+  DRONE: 'drone',
+  COMBINE_HARVESTER: 'combine_harvester',
+  CANE_HARVESTER: 'cane_harvester',
+  THRESHER: 'threshing',
+  BALER: 'residue_baling',
+  LASER_LEVELLER: 'laser_levelling',
+  EARTHMOVER: 'earthmover_hire',
+  BOREWELL_RIG: 'borewell_drilling',
+  PUMP_SET: 'pump',
+  TRANSPORT_VEHICLE: 'pickup_truck',
+  TRAILER: 'tractor_trailer',
+  OTHER: 'generator_pump_hire',
 };
 
 const TASK_PICTURE: Record<string, string> = {
@@ -45,8 +111,19 @@ const TASK_PICTURE: Record<string, string> = {
 
 /** The picture of a service or its family; null when neither has one. */
 export function servicePicture(code: string | null | undefined, familyCode?: string | null): string | null {
-  const name = (code && (SERVICE_PICTURE[code] ?? FAMILY_PICTURE[code])) || (familyCode && FAMILY_PICTURE[familyCode]) || null;
+  if (code && SERVICES_WITH_PICTURE.has(code)) return url(code.toLowerCase());
+  const name = (code && FAMILY_PICTURE[code]) || (familyCode && FAMILY_PICTURE[familyCode]) || null;
   return name ? url(name) : null;
+}
+
+/** The picture of a kind of nursery plant; the seedling tray for a kind that has none. */
+export function nurseryKindPicture(kind: string | null | undefined): string {
+  return url((kind && NURSERY_KIND_PICTURE[kind]) || 'seedlings');
+}
+
+/** The picture of a kind of machine; the tractor for a kind that has none. */
+export function equipmentPicture(type: string | null | undefined): string {
+  return url((type && EQUIPMENT_PICTURE[type]) || 'tractor');
 }
 
 /** The picture of a schedule task; the plain field when its kind has none. */
