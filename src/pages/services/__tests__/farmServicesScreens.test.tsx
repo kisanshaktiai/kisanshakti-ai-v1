@@ -1,15 +1,21 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 const mocks = vi.hoisted(() => ({
   online: true,
   farm: {
     enabled: vi.fn(), nearby: vi.fn(), providers: vi.fn(), store: vi.fn(), myRequests: vi.fn(), createRequest: vi.fn(),
-    acceptOffer: vi.fn(), declineOffer: vi.fn(), cancelRequest: vi.fn(), rateRequest: vi.fn(), rateRequestWith: vi.fn(), ratingTags: vi.fn(), myScore: vi.fn(), saveProvider: vi.fn(),
+    acceptOffer: vi.fn(), declineOffer: vi.fn(), cancelRequest: vi.fn(), rateRequest: vi.fn(), rateRequestWith: vi.fn(), ratingTags: vi.fn(), myScore: vi.fn(), saveProvider: vi.fn(), taskServices: vi.fn(),
   },
   provider: { loadCatalogue: vi.fn(), cropNames: vi.fn() },
   lands: [] as Record<string, unknown>[],
+  /** The land's own crop schedule and its tasks, as useTodayTasks gives them. */
+  schedule: null as { id: string } | null,
+  tasks: [] as Record<string, unknown>[],
+  regrows: false,
+  sent: vi.fn(),
 }));
 
 // Strings are checked by key, so the tests do not depend on any language.
@@ -20,6 +26,16 @@ vi.mock('@/i18n/config', () => ({
   default: { language: 'en', exists: () => true, t: (key: string, options?: { defaultValue?: string }) => options?.defaultValue ?? key },
 }));
 vi.mock('@/hooks/useOfflineStatus', () => ({ useOfflineStatus: () => mocks.online }));
+vi.mock('@/living/useTodayTasks', () => ({
+  useTodayTasks: () => ({ allTasks: mocks.tasks, tasks: [], schedule: mocks.schedule, hasSchedule: !!mocks.schedule, isLoading: false, isError: false }),
+}));
+vi.mock('@/hooks/useCropCultivationMethods', () => ({
+  useCropCultivationMethods: () => ({ choices: mocks.regrows ? [{ clockReference: 'ratoon_initiation' }] : [{ clockReference: 'sowing' }], loading: false, error: null }),
+}));
+vi.mock('@/stores/authStore', () => ({
+  useAuthStore: Object.assign((pick: (s: unknown) => unknown) => pick({ user: { id: 'farmer-1' } }), { getState: () => ({ user: { id: 'farmer-1' } }) }),
+}));
+vi.mock('@/lib/publicLink', () => ({ publicLink: (path: string) => `https://app.test${path}`, sendOnWhatsApp: mocks.sent }));
 vi.mock('@/hooks/useLands', () => ({ useLands: () => ({ lands: mocks.lands, isLoading: false }) }));
 vi.mock('@/services/farmServicesService', async () => {
   const actual = await vi.importActual<typeof import('@/services/farmServicesService')>('@/services/farmServicesService');
@@ -38,6 +54,7 @@ import ServiceProviders from '../ServiceProviders';
 import NurseryStorePage from '../NurseryStorePage';
 import AskForWork from '../AskForWork';
 import MyServiceRequests from '../MyServiceRequests';
+import LandWorkPlan from '../LandWorkPlan';
 import { FarmServicesHomeBlock } from '@/components/home/FarmServicesHomeBlock';
 import { useProviderStore } from '@/stores/providerStore';
 import { useFarmServicesStore } from '@/stores/farmServicesStore';
@@ -75,7 +92,7 @@ const nursery = {
 
 function renderAt(path: string, element: JSX.Element, route = path) {
   return render(
-    <MemoryRouter initialEntries={[path]}>
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter initialEntries={[path]}>
       <Routes>
         <Route path={route} element={element} />
         {/* in the app these two are fixed routes, ranked above the ":family" one */}
@@ -83,7 +100,7 @@ function renderAt(path: string, element: JSX.Element, route = path) {
         <Route path="/app/services-near-me/requests" element={<p>other-screen</p>} />
         <Route path="*" element={<p>other-screen</p>} />
       </Routes>
-    </MemoryRouter>,
+    </MemoryRouter></QueryClientProvider>,
   );
 }
 
@@ -92,6 +109,8 @@ describe('Services near me (farmer side)', () => {
     cleanup();
     vi.clearAllMocks();
     mocks.online = true;
+    mocks.schedule = null; mocks.tasks = []; mocks.regrows = false;
+    mocks.farm.taskServices.mockResolvedValue([]);
     localStorage.clear();
     act(() => useProviderStore.setState({ enabled: false, workspace: null, catalogue: catalogue as never }));
     act(() => useFarmServicesStore.setState({ draft: null, nearby: null }));
@@ -105,13 +124,12 @@ describe('Services near me (farmer side)', () => {
 
   it('shows each kind of work with how many providers are near, and opens the kind that is tapped', async () => {
     mocks.farm.nearby.mockResolvedValue({ located: true, families: [{ code: 'LAND_PREP', count: 1 }, { code: 'NURSERY', count: 0 }] });
-    const { container } = renderAt('/app/services-near-me', <ServicesNearMe />);
+    renderAt('/app/services-near-me', <ServicesNearMe />);
     expect(await screen.findByText('Land preparation')).not.toBeNull();
-    expect(screen.getAllByText('farmServices.nearCount')).toHaveLength(2);
-    // the picture stored in the catalogue is the one drawn; a kind without one keeps the built-in picture
-    expect(screen.getByText('Land preparation').closest('button')!.querySelector('path[d="M2 21h20"]')).not.toBeNull();
-    expect(screen.getByText('Nursery').closest('button')!.querySelector('svg')).not.toBeNull();
-    expect(container.querySelectorAll('path[d="M2 21h20"]')).toHaveLength(1);
+    // someone near: the number; nobody near: it says so, and the tile still opens
+    expect(screen.getByText('Land preparation').closest('button')!.textContent).toContain('farmServices.plan.near');
+    expect(screen.getByText('Nursery').closest('button')!.textContent).toContain('farmServices.need.nobody');
+    expect(screen.getByText('Land preparation').closest('button')!.querySelector('img[src^="/service-pictures/"]')).not.toBeNull();
     expect(screen.queryByText('farmServices.notLocatedTitle')).toBeNull();
     fireEvent.click(screen.getByText('Land preparation'));
     expect(await screen.findByText('other-screen')).not.toBeNull();
@@ -134,7 +152,8 @@ describe('Services near me (farmer side)', () => {
     renderAt('/app/services-near-me/LAND_PREP', <ServiceProviders />, '/app/services-near-me/:family');
     expect(await screen.findByText('Test Tractor Service')).not.toBeNull();
     expect(mocks.farm.providers).toHaveBeenCalledWith('LAND_PREP');
-    expect(document.querySelector('path[d="M2 21h20"]')).not.toBeNull();
+    expect(document.querySelector('img[src^="/service-pictures/"]')).not.toBeNull();
+    expect(screen.queryByText('farmServices.jobsDone')).not.toBeNull();
     expect(screen.queryByText('farmServices.state.AVAILABLE')).not.toBeNull();
     expect(screen.queryByText('farmServices.distance')).not.toBeNull();
     expect(screen.queryByText('Ploughing')).not.toBeNull();
@@ -214,6 +233,8 @@ describe('Sorting, saving and asking (farmer side)', () => {
     cleanup();
     vi.clearAllMocks();
     mocks.online = true;
+    mocks.schedule = null; mocks.tasks = []; mocks.regrows = false;
+    mocks.farm.taskServices.mockResolvedValue([]);
     act(() => useProviderStore.setState({ enabled: false, workspace: null, catalogue: catalogue as never }));
     act(() => useFarmServicesStore.setState({ draft: null, nearby: null }));
     mocks.provider.loadCatalogue.mockResolvedValue(catalogue);
@@ -310,9 +331,9 @@ describe('Sorting, saving and asking (farmer side)', () => {
     }));
     mocks.farm.createRequest.mockResolvedValue([openRequest]);
     renderAt('/app/services-near-me/ask', <AskForWork />);
-    expect(await screen.findByText('Test Plot One')).not.toBeNull();
+    expect(await screen.findByText(/Test Plot One/)).not.toBeNull();
     // a land without a location cannot be chosen
-    expect(screen.queryByText('Test Plot Two')).toBeNull();
+    expect(screen.queryByText(/Test Plot Two/)).toBeNull();
     expect((document.getElementById('ask-quantity') as HTMLInputElement).value).toBe('2.5');
     fireEvent.click(screen.getByText('farmServices.ask.send'));
     await waitFor(() => expect(mocks.farm.createRequest).toHaveBeenCalledWith({
@@ -328,7 +349,7 @@ describe('Sorting, saving and asking (farmer side)', () => {
     }));
     mocks.farm.createRequest.mockResolvedValue([]);
     renderAt('/app/services-near-me/ask', <AskForWork />);
-    await screen.findByText('Test Plot One');
+    await screen.findByText(/Test Plot One/);
     expect((document.getElementById('ask-quantity') as HTMLInputElement).value).toBe('1.01');
     fireEvent.click(screen.getByText('farmServices.ask.today'));
     fireEvent.click(screen.getByText('farmServices.ask.send'));
@@ -346,7 +367,7 @@ describe('Sorting, saving and asking (farmer side)', () => {
     }));
     mocks.farm.createRequest.mockRejectedValue(new FarmServicesError('PROVIDER_NOT_ACCEPTING'));
     renderAt('/app/services-near-me/ask', <AskForWork />);
-    await screen.findByText('Test Plot One');
+    await screen.findByText(/Test Plot One/);
     expect(document.getElementById('ask-quantity')).toBeNull();
     fireEvent.click(screen.getByText('farmServices.ask.send'));
     expect(await screen.findByText('farmServices.errors.PROVIDER_NOT_ACCEPTING')).not.toBeNull();
@@ -389,7 +410,7 @@ describe('Sorting, saving and asking (farmer side)', () => {
     const buttons = await screen.findAllByText('farmServices.bookPlants');
     expect(buttons).toHaveLength(1);
     fireEvent.click(buttons[0]);
-    await screen.findByText('Test Plot One');
+    await screen.findByText(/Test Plot One/);
     expect((document.getElementById('ask-quantity') as HTMLInputElement).value).toBe('200');
     mocks.farm.createRequest.mockResolvedValue([]);
     fireEvent.click(screen.getByText('farmServices.ask.send'));
@@ -523,5 +544,130 @@ describe('Sorting, saving and asking (farmer side)', () => {
     await waitFor(() => expect(mocks.farm.nearby).toHaveBeenCalled());
     expect(screen.queryByText('farmServices.requests.title')).toBeNull();
     expect(screen.queryByText('farmServices.title')).not.toBeNull();
+  });
+});
+
+describe('Work of the farmer\'s own field', () => {
+  const land = { id: 'land-1', name: 'Test Plot One', area_acres: 2.5, center_lat: 16.7, center_lon: 74.2, previous_crop_id: 'c-1', last_harvest_date: '2026-12-28' };
+  const nearby = { located: true, families: [{ code: 'LAND_PREP', count: 2 }, { code: 'NURSERY', count: 0 }] };
+  beforeEach(() => {
+    cleanup();
+    vi.clearAllMocks();
+    localStorage.clear();
+    mocks.online = true;
+    mocks.schedule = null; mocks.tasks = []; mocks.regrows = false;
+    mocks.lands = [land];
+    act(() => useProviderStore.setState({
+      enabled: false, workspace: null,
+      catalogue: {
+        ...catalogue,
+        categories: [
+          ...catalogue.categories,
+          { code: 'RESIDUE', parent_code: null, label_en: 'Residue' }, { code: 'STUBBLE_SHAVER', parent_code: 'RESIDUE', label_en: 'Stubble' },
+          { code: 'SOWING_PLANTING', parent_code: null, label_en: 'Sowing' },
+        ],
+      } as never,
+    }));
+    act(() => useFarmServicesStore.setState({ draft: null, nearby: null }));
+    mocks.farm.nearby.mockResolvedValue(nearby);
+    mocks.farm.taskServices.mockResolvedValue([{ task_type: 'land_preparation', category_code: 'LAND_PREP', sort_order: 10 }]);
+  });
+
+  it('while a crop stands, the next task that a service can help with is on top', async () => {
+    mocks.schedule = { id: 's-1' };
+    mocks.tasks = [
+      { id: 't-1', task_name: 'Look at the crop', task_type: 'monitoring', task_date: dayValue(0), status: 'pending' },
+      { id: 't-2', task_name: 'Prepare the field', task_type: 'land_preparation', task_date: dayValue(4), status: 'pending' },
+    ];
+    renderAt('/app/services-near-me', <ServicesNearMe />);
+    expect(await screen.findByText('Prepare the field')).not.toBeNull();
+    expect(screen.queryByText('Look at the crop')).toBeNull();
+    fireEvent.click(screen.getByText('farmServices.need.call'));
+    expect(await screen.findByText('other-screen')).not.toBeNull();
+  });
+
+  it('on a free land the page asks what comes next instead of being empty', async () => {
+    renderAt('/app/services-near-me', <ServicesNearMe />);
+    expect(await screen.findByText('farmServices.need.freeTitle')).not.toBeNull();
+    fireEvent.click(screen.getByText('farmServices.need.answer'));
+    expect(await screen.findByText('other-screen')).not.toBeNull();
+  });
+
+  it('the answer decides the work; a tick stays on the phone, and the answer can be changed', async () => {
+    const open = () => renderAt('/app/services-near-me/land/land-1', <LandWorkPlan />, '/app/services-near-me/land/:landId');
+    open();
+    fireEvent.click(await screen.findByText('farmServices.plan.choice.new_crop'));
+    expect(await screen.findByText('farmServices.plan.step.tillage')).not.toBeNull();
+    // a service that is not in the catalogue is not offered
+    expect(screen.queryByText('farmServices.plan.step.soil_test')).toBeNull();
+    expect(screen.queryByText('farmServices.plan.planted')).not.toBeNull();
+    fireEvent.click(screen.getAllByLabelText('farmServices.plan.markDone')[0]);
+    cleanup();
+    open();
+    expect(await screen.findByText('farmServices.plan.step.tillage')).not.toBeNull();
+    expect(screen.getAllByLabelText('farmServices.plan.markDone')[0].getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(screen.getByText('farmServices.plan.change'));
+    expect(await screen.findByText('farmServices.need.freeTitle')).not.toBeNull();
+  });
+
+  it('"let it grow again" is offered only for a crop that the tables say grows again', async () => {
+    renderAt('/app/services-near-me/land/land-1', <LandWorkPlan />, '/app/services-near-me/land/:landId');
+    await screen.findByText('farmServices.plan.choice.new_crop');
+    expect(screen.queryByText('farmServices.plan.choice.regrow')).toBeNull();
+    cleanup();
+    mocks.regrows = true;
+    renderAt('/app/services-near-me/land/land-1', <LandWorkPlan />, '/app/services-near-me/land/:landId');
+    fireEvent.click(await screen.findByText('farmServices.plan.choice.regrow'));
+    expect(await screen.findByText('farmServices.plan.step.stubble')).not.toBeNull();
+    expect(screen.queryByText('farmServices.plan.step.tillage')).toBeNull();
+    expect(screen.queryByText('farmServices.plan.regrowStart')).not.toBeNull();
+  });
+
+  it('where nobody is near he can invite someone or note down his need', async () => {
+    mocks.farm.providers.mockResolvedValue([]);
+    renderAt('/app/services-near-me/LAND_PREP?work=PLOUGHING', <ServiceProviders />, '/app/services-near-me/:family');
+    expect(await screen.findByText('farmServices.noneTitle')).not.toBeNull();
+    fireEvent.click(screen.getByText('farmServices.invite.send'));
+    expect(mocks.sent).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByText('farmServices.invite.note'));
+    expect(await screen.findByText('other-screen')).not.toBeNull();
+    expect(useFarmServicesStore.getState().draft).toEqual({
+      kind: 'SERVICE', familyCode: 'LAND_PREP', categories: [{ code: 'PLOUGHING', unit: 'PER_ACRE' }],
+    });
+  });
+
+  it('the cost is never less than the provider\'s minimum charge', async () => {
+    act(() => useFarmServicesStore.setState({
+      draft: {
+        kind: 'SERVICE', familyCode: 'LAND_PREP', provider: { accountId: 'p-1', name: 'Test Tractor Service' },
+        service: { id: 's-1', title: 'Ploughing', categoryCode: 'PLOUGHING', rate: 100, unit: 'PER_ACRE', currency: 'INR', minCharge: 600 },
+      },
+    }));
+    renderAt('/app/services-near-me/ask', <AskForWork />);
+    expect(await screen.findByText('farmServices.ask.minApplied')).not.toBeNull();
+    expect(screen.getAllByText(/600/)).toHaveLength(2);
+  });
+
+  it('nobody came: only on the day, and only after a second tap is the job cancelled', async () => {
+    const booked = {
+      ...openRequest, status: 'CONFIRMED', agreed_rate: 1200, agreed_unit: 'PER_ACRE', agreed_date: dayValue(1),
+      provider: { account_id: 'p-1', public_name: 'Test Tractor Service', mobile: '9000000001' },
+    };
+    mocks.farm.myRequests.mockResolvedValue([booked]);
+    renderAt('/app/services-near-me/requests', <MyServiceRequests />);
+    expect(await screen.findByText('farmServices.booked.wet')).not.toBeNull();
+    expect(screen.queryByText('farmServices.booked.nobody')).toBeNull();
+    fireEvent.click(screen.getByText('farmServices.booked.tell'));
+    // the neighbour gets the work and the day, never a name or a number
+    expect(JSON.stringify(mocks.sent.mock.calls)).not.toMatch(/Test Tractor|9000000001/);
+    cleanup();
+    mocks.farm.myRequests.mockResolvedValue([{ ...booked, agreed_date: dayValue(0) }]);
+    mocks.farm.cancelRequest.mockResolvedValue([]);
+    renderAt('/app/services-near-me/requests', <MyServiceRequests />);
+    fireEvent.click(await screen.findByText('farmServices.booked.nobody'));
+    expect(mocks.farm.cancelRequest).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText('farmServices.requests.cancelYes'));
+    await waitFor(() => expect(mocks.farm.cancelRequest).toHaveBeenCalledWith('r-1'));
+    expect(await screen.findByText('other-screen')).not.toBeNull();
   });
 });

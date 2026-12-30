@@ -57,7 +57,8 @@ describe('workspace navigation and the provider_workspace flag', () => {
     const tab = await screen.findByText('provider.nav.business');
     expect(tab.closest('a')?.getAttribute('href')).toBe('/provider/business');
     expect(screen.getByText('provider.nav.requests').closest('a')?.getAttribute('href')).toBe('/provider/requests');
-    expect(screen.getAllByRole('link')).toHaveLength(4);
+    expect(screen.getByText('provider.nav.card').closest('a')?.getAttribute('href')).toBe('/provider/card');
+    expect(screen.getAllByRole('link')).toHaveLength(5);
   });
 
   it('reads the requests while the flag is on and marks the tab with the number of new ones', async () => {

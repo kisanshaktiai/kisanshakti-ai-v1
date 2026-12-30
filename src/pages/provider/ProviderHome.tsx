@@ -1,18 +1,22 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowRight, CalendarOff, Check, ChevronRight, Inbox, MapPin, Store, Wrench, TreePine } from 'lucide-react';
+import { ArrowRight, CalendarOff, Check, ChevronRight, IdCard, Inbox, MapPin, Store, Wrench, TreePine } from 'lucide-react';
+import '@/living/living.css';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/layout/EmptyState';
 import { ReachCard, ReachSheet } from '@/components/identity/ReachCard';
 import { Switch } from '@/components/ui/switch';
-import { NavRow, Panel, PrimaryAction, ProviderPage, SaveError, StatusBadge } from '@/components/provider/ProviderUi';
+import { NavRow, Panel, PrimaryAction, ProviderPage, SaveError } from '@/components/provider/ProviderUi';
 import { useAccountStore } from '@/stores/accountStore';
 import { useProviderWorkspace } from '@/hooks/useProviderWorkspace';
 import { useProviderRequestsStore } from '@/stores/providerRequestsStore';
 import { providerWorkspaceService, type AvailabilityState, type ProviderWorkspace } from '@/services/providerWorkspaceService';
 import { PROVIDER_ROUTES } from '@/lib/providerRoutes';
-import { formatDay } from '@/lib/providerText';
+import { amountText, dayParts, dayValue, familyLabel } from '@/lib/farmServicesText';
+import { catalogueLabel, formatDay, formatMoney, weekdayShort } from '@/lib/providerText';
+import { providerWeek } from '@/lib/providerWeek';
+import { servicePicture } from '@/lib/servicePictures';
 import { cn } from '@/lib/utils';
 
 type StepKey = 'profile' | 'service' | 'hours' | 'reach';
@@ -29,16 +33,9 @@ function setupSteps(workspace: ProviderWorkspace, reachSet: boolean): { key: Ste
 
 const STEP_ICONS = { profile: Store, service: Wrench, hours: CalendarOff, reach: MapPin } as const;
 
-// The big statement: its colour says the state before the words do.
-const STATE_TEXT: Record<AvailabilityState, string> = {
-  AVAILABLE: 'text-primary',
-  BUSY: 'text-warning-foreground',
-  NOT_ACCEPTING: 'text-foreground',
-  OFFLINE: 'text-foreground',
-};
-
 /**
- * Home of the Provider Workspace: how farmers see the provider right now
+ * Home of the Provider Workspace: the work and money of this week, who waits
+ * for his answer, the next job, how farmers see the provider right now
  * (worked out by the server from working hours, busy days and the accepting
  * switch), the four steps to get listed, and shortcuts into the business.
  * The fourth step done is the provider's yes: the listing is asked for at
@@ -49,12 +46,24 @@ export default function ProviderHome() {
   const navigate = useNavigate();
   const account = useAccountStore((s) => s.account);
   const reachIsSet = useAccountStore((s) => !!s.reach.SERVICE_PROVIDER?.is_set);
-  const { workspace, loading, loadError, isOnline, saving, saveError, run, reload } = useProviderWorkspace();
+  const { workspace, catalogue, loading, loadError, isOnline, saving, saveError, run, reload } = useProviderWorkspace();
   const [reachOpen, setReachOpen] = useState(false);
   // Read by the workspace shell every minute; shown here as one row.
   const inbox = useProviderRequestsStore((s) => s.inbox);
   const newRequests = inbox?.new.length ?? 0;
-  const bookedJobs = inbox?.jobs.length ?? 0;
+  // Booked jobs come from the server in the order of their day.
+  const nextJob = inbox?.jobs[0];
+  const today = dayValue(0);
+  const week = inbox ? providerWeek(inbox.jobs, inbox.past, today) : null;
+  const weekMax = Math.max(1, ...(week?.days.map((d) => d.amount) ?? []));
+  // What the waiting requests are worth, only when every one of them can be worked out.
+  const worth = (inbox?.new ?? []).map((r) => {
+    const rate = r.is_direct ? r.quoted_rate : r.my_service?.base_rate;
+    const unit = r.is_direct ? r.quantity_unit : r.my_service?.pricing_unit;
+    return rate != null && unit === r.quantity_unit ? Number(r.quantity) * Number(rate) : null;
+  });
+  const waitingMoney = worth.length > 0 && worth.every((v) => v != null) ? Math.round(worth.reduce<number>((sum, v) => sum + (v ?? 0), 0)) : 0;
+  const currency = inbox?.new[0]?.currency ?? nextJob?.currency ?? inbox?.past[0]?.currency ?? 'INR';
 
   const profile = workspace?.profile ?? null;
   // The Reach can be saved on this screen after the workspace was read.
@@ -89,6 +98,10 @@ export default function ProviderHome() {
       ? t('provider.availability.busyUntil', { date: formatDay(availability.next_free_date) })
       : t(`provider.availability.${state}`)
     : '';
+  const familyOf = (code: string | null | undefined) => catalogue?.categories.find((c) => c.code === code)?.parent_code;
+  const firstService = workspace?.services.find((s) => s.status === 'ACTIVE');
+  const homePicture = firstService ? servicePicture(firstService.category_code, familyOf(firstService.category_code)) : null;
+  const jobPicture = nextJob ? servicePicture(nextJob.category_code ?? nextJob.family_code, nextJob.family_code) : null;
   const activeServices = workspace?.services.filter((s) => s.status === 'ACTIVE').length ?? 0;
   const readyPlants = workspace?.nursery_products.reduce(
     (sum, p) => sum + p.batches.reduce((n, b) => n + Math.max(0, b.total_qty - b.reserved_qty), 0), 0,
@@ -107,28 +120,11 @@ export default function ProviderHome() {
         <>
           <SaveError message={saveError} />
 
-          {profile && (
-            <NavRow
-              icon={Inbox}
-              title={t('provider.requests.title')}
-              summary={newRequests + bookedJobs > 0
-                ? [
-                    newRequests > 0 ? t('provider.requests.newCount', { count: newRequests }) : null,
-                    bookedJobs > 0 ? t('provider.requests.jobsCount', { count: bookedJobs }) : null,
-                  ].filter(Boolean).join(' · ')
-                : t('identity.home.SERVICE_PROVIDER.requestsDescription')}
-              onClick={() => navigate(PROVIDER_ROUTES.requests)}
-              badge={newRequests > 0
-                ? <StatusBadge tone="busy">{newRequests}</StatusBadge>
-                : <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />}
-            />
-          )}
-
-          <div className="lf-sky-band space-y-2.5 rounded-[var(--lf-r)] border border-border p-3">
-            <div className="flex items-center gap-3">
+          <section className="lf-ink overflow-hidden rounded-[30px]" aria-label={t('provider.availability.title')}>
+            <div className="flex items-center gap-3 px-4 pt-4">
               <div className="flex-1 min-w-0">
-                <p className="lf-cap text-muted-foreground">{t('provider.availability.title')}</p>
-                <p className={cn('text-xl font-bold leading-snug break-words', STATE_TEXT[state])}>{availabilityText}</p>
+                <p className="lf-cap lf-ink-soft">{t('provider.availability.title')}</p>
+                <p className={cn('text-xl font-bold leading-snug break-words', state === 'AVAILABLE' && 'lf-ink-key')}>{availabilityText}</p>
               </div>
               {profile && (
                 <label htmlFor="provider-accepting" className="flex min-h-[48px] shrink-0 flex-col items-center justify-center gap-0.5">
@@ -138,24 +134,80 @@ export default function ProviderHome() {
                     disabled={saving || !isOnline}
                     onCheckedChange={(checked) => run(() => providerWorkspaceService.setAccepting(checked))}
                     aria-label={t('provider.availability.acceptingLabel')}
-                    className="h-8 w-14 [&>span]:h-7 [&>span]:w-7 [&>span]:data-[state=checked]:translate-x-6"
+                    className="h-8 w-14 data-[state=unchecked]:bg-muted-foreground [&>span]:h-7 [&>span]:w-7 [&>span]:data-[state=checked]:translate-x-6"
                   />
-                  <span className="text-xs font-semibold text-foreground">{t('provider.availability.acceptingShort')}</span>
+                  <span className="lf-cap font-semibold">{t('provider.availability.acceptingShort')}</span>
                 </label>
               )}
             </div>
-            <p className="lf-cap text-muted-foreground">{t(`provider.availability.hint.${state}`)}</p>
-            {profile && (
-              <Button
-                variant="secondary"
-                className="h-12 w-full rounded-full border border-border bg-background text-base font-semibold text-foreground hover:bg-background/90"
-                onClick={() => navigate(PROVIDER_ROUTES.daysOff)}
-              >
-                <CalendarOff className="mr-2 h-5 w-5 shrink-0" aria-hidden="true" />
-                {t('provider.availability.markBusy')}
-              </Button>
+            {state !== 'AVAILABLE' && <p className="lf-cap lf-ink-soft px-4 pt-1">{t(`provider.availability.hint.${state}`)}</p>}
+
+            {week && (
+              <div className="px-4 pt-3">
+                <div className="flex items-center gap-2">
+                  <div className="min-w-0 flex-1">
+                    <p className="lf-cap lf-ink-soft">{t('provider.today.week')}</p>
+                    <p className="lf-big break-words tabular-nums" style={{ fontSize: 'clamp(30px, 10vw, 44px)' }}>
+                      {week.total > 0 ? formatMoney(week.total, currency) : t('provider.today.jobs', { count: week.jobs })}
+                    </p>
+                    {week.total > 0 && <p className="lf-cap lf-ink-key font-bold">{t('provider.today.about')} · {t('provider.today.jobs', { count: week.jobs })}</p>}
+                  </div>
+                  {homePicture && <img src={homePicture} alt="" className="h-[92px] w-[34%] shrink-0 object-contain" />}
+                </div>
+                {week.total > 0 && (
+                  <ol className="mt-4 grid grid-cols-7 items-end gap-1.5">
+                    {week.days.map((d) => (
+                      <li key={d.date} className="min-w-0 text-center">
+                        <span className={cn('block rounded-lg', d.amount > 0 ? 'bg-accent' : 'bg-background/20')} style={{ height: Math.max(6, Math.round((d.amount / weekMax) * 56)) }} />
+                        <span className={cn('block pt-1 text-xs', d.date === today ? 'lf-ink-key font-bold' : 'lf-ink-soft font-medium')}>
+                          {weekdayShort(new Date(`${d.date}T00:00:00`).getDay())}
+                        </span>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </div>
             )}
-          </div>
+            {profile && (
+              <button type="button" onClick={() => navigate(PROVIDER_ROUTES.daysOff)} className="lf-lab mt-2 flex min-h-[52px] w-full items-center justify-center gap-2 border-t border-background/20 px-4">
+                <CalendarOff className="h-5 w-5 shrink-0" aria-hidden="true" />
+                {t('provider.availability.markBusy')}
+              </button>
+            )}
+          </section>
+
+          {profile && newRequests > 0 && (
+            <button type="button" onClick={() => navigate(PROVIDER_ROUTES.requests)} className="flex w-full items-center gap-3 rounded-[26px] bg-accent p-3.5 text-left text-accent-foreground active:scale-[0.99]">
+              <span className="min-w-0 flex-1">
+                <span className="lf-head block leading-snug">{t('provider.today.waiting', { count: newRequests })}</span>
+                <span className="lf-cap block">{waitingMoney > 0 ? t('provider.today.waitingMoney', { amount: formatMoney(waitingMoney, currency) }) : t('provider.today.waitingSub')}</span>
+              </span>
+              <span className="lf-ink grid h-12 w-12 shrink-0 place-items-center rounded-full"><ArrowRight className="h-6 w-6" aria-hidden="true" /></span>
+            </button>
+          )}
+
+          {profile && nextJob && (
+            <button type="button" onClick={() => navigate(PROVIDER_ROUTES.requests)} className="lf-paint-sky flex w-full items-center gap-2 overflow-hidden rounded-[26px] border border-border ps-4 text-left active:scale-[0.99]">
+              <span className="min-w-0 flex-1 py-3">
+                <span className="lf-cap block font-bold text-info">{t('provider.today.nextJob')}</span>
+                <span className="lf-head block break-words leading-snug text-foreground">{nextJob.my_service?.title || (nextJob.category_code ? catalogueLabel('category', nextJob.category_code) : familyLabel(nextJob.family_code))}</span>
+                <span className="lf-cap block text-foreground">
+                  {[`${dayParts(nextJob.agreed_date ?? nextJob.needed_date).weekday}, ${formatDay(nextJob.agreed_date ?? nextJob.needed_date)}`, amountText(nextJob.quantity, nextJob.quantity_unit, !!catalogue?.pricingUnits.find((u) => u.code === nextJob.quantity_unit)?.is_negotiable), nextJob.farmer?.village].filter(Boolean).join(' · ')}
+                </span>
+              </span>
+              {jobPicture && <img src={jobPicture} alt="" className="h-[92px] w-[36%] shrink-0 object-contain" />}
+            </button>
+          )}
+
+          {profile && listing === 'LISTED' && inbox && newRequests === 0 && !nextJob && (
+            <NavRow
+              icon={IdCard}
+              title={t('provider.card.title')}
+              summary={t('provider.today.noWork')}
+              onClick={() => navigate(PROVIDER_ROUTES.card)}
+              badge={<ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />}
+            />
+          )}
 
           {listing === 'DRAFT' && (
             <Panel className="space-y-4">

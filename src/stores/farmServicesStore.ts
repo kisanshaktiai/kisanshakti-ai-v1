@@ -12,7 +12,7 @@ export interface AskDraft {
   /** The one provider asked; absent when the request goes to everyone near the land. */
   provider?: { accountId: string; name: string };
   /** A provider's own service (one provider). */
-  service?: { id: string; title: string; categoryCode: string; rate: number | null; unit: string; currency: string };
+  service?: { id: string; title: string; categoryCode: string; rate: number | null; unit: string; currency: string; minCharge?: number | null };
   /** Services to choose from when asking everyone: what the nearby providers offer. */
   categories?: { code: string; unit: string }[];
   /** A nursery plant. */

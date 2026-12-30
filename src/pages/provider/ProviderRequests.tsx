@@ -1,8 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  CalendarDays, Check, CheckCheck, ChevronDown, Inbox, Lock, MapPin, Navigation, Pencil, Phone, Star, TreePine, User,
+  CalendarDays, Check, CheckCheck, ChevronDown, Inbox, LandPlot, Lock, MapPin, Navigation, Pencil, Phone, Star, TreePine, User,
 } from 'lucide-react';
+import '@/living/living.css';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { EmptyState } from '@/components/layout/EmptyState';
@@ -22,6 +23,7 @@ import { nurseryPhotoUrl } from '@/services/nurseryPhotoService';
 import { localName, providerWorkspaceService, type LocalNames } from '@/services/providerWorkspaceService';
 import { amountText, dayValue, estimateText, phoneLink, plantVarietyText, rateText } from '@/lib/farmServicesText';
 import { catalogueLabel, formatDay, numberLocale, numberOrNull, providerErrorMessage } from '@/lib/providerText';
+import { servicePicture } from '@/lib/servicePictures';
 import { cn } from '@/lib/utils';
 
 /** Opens the phone's map at a place. */
@@ -229,20 +231,40 @@ export default function ProviderRequests() {
     const offerRate = changing ? numberOrNull(changing.rate) : null;
     const offerValid = !!changing && offerRate != null && offerRate >= 0 && !!changing.date && changing.date >= dayValue(0);
     const hasRate = rate != null && !unitIsOpen(unit);
+    const image = r.plant?.photo_path ? nurseryPhotoUrl(r.plant.photo_path) : servicePicture(r.category_code ?? r.family_code, r.family_code);
+    const amount = amountText(r.quantity, r.quantity_unit, unitIsOpen(r.quantity_unit));
+    const facts = [
+      { key: 'day', icon: CalendarDays, text: formatDay(r.needed_date), wash: 'bg-primary/10' },
+      ...(r.distance_km != null ? [{ key: 'far', icon: MapPin, text: t('provider.requests.aboutKm', { count: r.distance_km }), wash: 'bg-info/15' }] : []),
+      ...(amount ? [{ key: 'amount', icon: LandPlot, text: amount, wash: 'bg-warning/15' }] : []),
+    ];
     return (
-      <Panel key={r.id} className="space-y-2.5 border-primary/40">
-        {head(r, r.needed_date)}
-        {terms(
-          <>
+      <article key={r.id} className="overflow-hidden rounded-[30px] border border-primary/40 bg-card">
+        <div className="lf-paint-sky flex min-h-[116px] items-end justify-between gap-2 ps-4 pt-3">
+          <div className="min-w-0 flex-1 space-y-1 pb-3">
             <StatusBadge tone={r.is_direct ? 'neutral' : 'busy'}>
               {t(r.is_direct ? 'provider.requests.forYou' : 'provider.requests.forAll')}
             </StatusBadge>
+            <h2 className="text-xl font-extrabold leading-snug text-foreground break-words">{titleOf(r)}</h2>
+          </div>
+          {image && <img src={image} alt="" className={cn('h-[112px] w-[46%] shrink-0 object-contain object-right-bottom', r.plant?.photo_path && 'm-2 h-24 w-24 rounded-2xl object-cover')} />}
+        </div>
+        <div className="space-y-3 p-4">
+          <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-1">
+            <div>
+              {estimate && <p className="text-3xl font-extrabold leading-tight tabular-nums text-primary">{estimate}</p>}
+              {hasRate && <p className="lf-cap text-foreground">{rateText(rate, unit, r.currency)}</p>}
+            </div>
             {farmerScore(r)}
-          </>,
-          hasRate ? rateText(rate, unit, r.currency) : null,
-          estimate,
-        )}
-
+          </div>
+          <ul className={cn('grid gap-2', facts.length === 3 ? 'grid-cols-3' : 'grid-cols-2')}>
+            {facts.map(({ key, icon: Icon, text, wash }) => (
+              <li key={key} className={cn('min-w-0 rounded-[20px] px-2.5 py-2.5', wash)}>
+                <Icon className="mb-1 h-5 w-5 text-foreground" strokeWidth={1.75} aria-hidden="true" />
+                <span className="lf-cap block break-words font-bold leading-snug text-foreground">{text}</span>
+              </li>
+            ))}
+          </ul>
         {changing ? (
           <div className="space-y-3">
             <BigNumber
@@ -279,12 +301,12 @@ export default function ProviderRequests() {
           </div>
         ) : (
           <div>
-            <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-2">
-              <Button variant="outline" className="h-12 rounded-full text-base font-semibold" disabled={!!busyId || !isOnline} onClick={() => act(r.id, () => providerRequestsService.respond(r.id, { action: 'REFUSE' }))}>
+            <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,2.4fr)] gap-2">
+              <Button variant="outline" className="h-14 rounded-full text-base font-semibold" disabled={!!busyId || !isOnline} onClick={() => act(r.id, () => providerRequestsService.respond(r.id, { action: 'REFUSE' }))}>
                 {t('provider.requests.no')}
               </Button>
               {hasRate ? (
-                <Button className="h-12 rounded-full text-base font-bold" disabled={!!busyId || !isOnline} onClick={() => act(r.id, () => providerRequestsService.respond(r.id, { action: 'ACCEPT' }))}>
+                <Button className="h-14 rounded-full text-lg font-bold" disabled={!!busyId || !isOnline} onClick={() => act(r.id, () => providerRequestsService.respond(r.id, { action: 'ACCEPT' }))}>
                   <Check className="mr-1.5 h-5 w-5 shrink-0" aria-hidden="true" />
                   {t('provider.requests.yes')}
                 </Button>
@@ -307,7 +329,8 @@ export default function ProviderRequests() {
             )}
           </div>
         )}
-      </Panel>
+        </div>
+      </article>
     );
   };
 

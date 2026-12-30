@@ -657,3 +657,16 @@ Two links corrected (2026-11-30):
 - **Land with an active schedule** (`LandBusyGate.tsx`): said before the form opens; read fresh each time.
 - **Crop list**: crops without a method that has a full calendar are marked "schedule soon" and stand last (`useCropsWithCalendar`). The intercrop list is not marked.
 - **Fixed**: raw cycle codes on screen; "sown today" under a future date; the past-date note's cancel left two dates that contradict; the variety of the land's crop before was taken for the new crop; `record_transplant` was called with a role that may not run it (the schedule function already saves that day).
+
+## 2026-12-30 — Services, both logins: help for the farmer's own field, and the provider's day and card
+
+- **One rule: follow the land, not only the schedule** (`src/lib/landPlan.ts`, `src/hooks/useLandNeed.ts`, tested). While a crop stands, the page shows the next unfinished schedule task that `task_type_service_map` links to a service. A task whose day has passed is not shown, except the harvest of a crop that still stands. On a free land the farmer is asked one question (new crop, let it grow again, empty, not decided) and the work follows his answer. "Let it grow again" shows only when the crop tables have a method counted from `ratoon_initiation`. No day counts and no crop names are in the code.
+- **The answer is on the phone only** (`localStorage`, per farmer and land). It ends when the land gets a new schedule, or after 180 days. Providers do not see it. Saving it on the server needs its own approval.
+- **Farmer pages**: `ServicesNearMe` (need card, picture tiles), new `LandWorkPlan` (`/app/services-near-me/land/:landId`), `ServiceProviders` (`?work=` chooses one service; with nobody near: invite, or note down the need as an open request), `AskForWork` (big days, one land list, cost with the minimum charge), `MyServiceRequests` (booked card: day, phone, wet field, nobody came, tell a neighbour).
+- **After the harvest card is saved** (`HarvestConfirmDialog`) the farmer goes to that question, only where services are switched on.
+- **Provider pages**: `ProviderHome` (this week from the inbox, who waits, next job), `ProviderRequests` (money, day, distance and amount first), new `ProviderCard` (`/provider/card`: visiting card with a QR code, WhatsApp, photo to print), `ProviderServices` (buttons are no longer cut on narrow phones).
+- **The week's money** (`src/lib/providerWeek.ts`) is agreed rate x amount, called "about". It is not shown when the inbox (last 15 earlier requests) does not reach back to Monday.
+- **Pictures**: `public/service-pictures/*.webp`, 15 ready-made images, 411 KB in all. Nothing is drawn in 3D on the phone. A family without a picture keeps its icon.
+- **Link on the card** (`src/lib/publicLink.ts`): the page's own https address; inside an app shell set `VITE_PUBLIC_APP_URL` at build, else the card has no QR code.
+- `formatMoney` shows no paise for whole rupees. `BigNumber` shows its number large again (the global 16 px input rule had made it small). The number mark on the provider's bottom bar is no longer cut.
+- **Not built, because the server does not give it yet**: coming work near a provider, offers to fields, a provider's free days and travel cost for the farmer, voice message, card views, an alert to the provider for a new request.

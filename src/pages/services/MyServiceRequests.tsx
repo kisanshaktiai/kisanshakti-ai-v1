@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
-  CalendarDays, Check, ChevronDown, CircleCheck, ClipboardList, Eye, Lock, MapPin, Phone, Star, TreePine,
+  CalendarDays, Check, ChevronDown, CircleCheck, CircleHelp, ClipboardList, Droplets, Eye, Lock, MapPin, Phone, RotateCcw, Send, Star, TreePine, Users,
 } from 'lucide-react';
+import '@/living/living.css';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/layout/EmptyState';
 import { Panel, ProviderPage, SaveError, StatusBadge } from '@/components/provider/ProviderUi';
@@ -16,8 +17,10 @@ import { nurseryPhotoUrl } from '@/services/nurseryPhotoService';
 import { localName, providerWorkspaceService, type LocalNames } from '@/services/providerWorkspaceService';
 import { FARM_SERVICES_ROUTES } from '@/lib/farmServicesRoutes';
 import {
-  amountText, distanceText, estimateText, farmServicesErrorMessage, phoneLink, plantVarietyText, rateText,
+  amountText, dayParts, dayValue, distanceText, estimateText, farmServicesErrorMessage, phoneLink, plantVarietyText, rateText,
 } from '@/lib/farmServicesText';
+import { publicLink, sendOnWhatsApp } from '@/lib/publicLink';
+import { servicePicture } from '@/lib/servicePictures';
 import { catalogueLabel, formatDay, numberLocale } from '@/lib/providerText';
 import { cn } from '@/lib/utils';
 
@@ -76,6 +79,8 @@ export default function MyServiceRequests() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [confirmCancel, setConfirmCancel] = useState<string | null>(null);
+  /** The booked job where nobody came, waiting for his yes to look for someone else. */
+  const [nobodyCame, setNobodyCame] = useState<string | null>(null);
   const [stars, setStars] = useState<Record<string, number>>({});
   const [words, setWords] = useState<Record<string, string[]>>({});
   const [ratingTags, setRatingTags] = useState<RatingTag[]>([]);
@@ -141,16 +146,19 @@ export default function MyServiceRequests() {
   }, [cropIdsKey]);
 
   /** Runs one write; every write answers with the whole list as the server now holds it. */
-  const act = async (id: string, write: () => Promise<FarmRequest[]>) => {
-    if (busyId) return;
+  const act = async (id: string, write: () => Promise<FarmRequest[]>): Promise<boolean> => {
+    if (busyId) return false;
     setBusyId(id);
     setActionError(null);
     try {
       setRequests(await write());
       setConfirmCancel(null);
+      setNobodyCame(null);
+      return true;
     } catch (e) {
       setActionError(farmServicesErrorMessage(e));
       void load();
+      return false;
     } finally {
       setBusyId(null);
     }
@@ -166,6 +174,19 @@ export default function MyServiceRequests() {
     }
     return r.service_title || catalogueLabel('category', r.category_code ?? r.family_code);
   };
+
+  /** Where the same work can be asked for again. */
+  const againPath = (r: FarmRequest) => (r.kind === 'NURSERY' && r.provider && r.status !== 'DECLINED'
+    ? FARM_SERVICES_ROUTES.store(r.provider.account_id)
+    : FARM_SERVICES_ROUTES.family(r.family_code, r.category_code ?? undefined));
+
+  /** Tells a neighbour about the work: the work and the day only, never a name or a number. */
+  const tellNeighbour = (r: FarmRequest, textKey: 'booked.tellText' | 'booked.doneText') => sendOnWhatsApp(
+    t(`farmServices.${textKey}`, {
+      work: titleOf(r), date: formatDay(r.agreed_date ?? r.needed_date),
+      link: publicLink(FARM_SERVICES_ROUTES.family(r.family_code)) ?? '',
+    }).trim(),
+  );
 
   const offerBlock = (r: FarmRequest, o: RequestOffer) => {
     const estimate = estimateText(r.quantity, r.quantity_unit, o.rate, o.pricing_unit, r.currency);
@@ -209,7 +230,7 @@ export default function MyServiceRequests() {
     );
   };
 
-  const cancelArea = (r: FarmRequest, beside?: ReactNode) => (
+  const cancelArea = (r: FarmRequest) => (
     confirmCancel === r.id ? (
       <div className="space-y-2 rounded-2xl bg-muted p-3">
         <p className="text-base font-semibold text-foreground">{t('farmServices.requests.cancelQuestion')}</p>
@@ -223,17 +244,14 @@ export default function MyServiceRequests() {
         </div>
       </div>
     ) : (
-      <div className="-my-1 flex flex-wrap items-center gap-x-2">
-        <button
-          type="button"
-          disabled={!!busyId}
-          onClick={() => setConfirmCancel(r.id)}
-          className={cn('lf-lab min-h-[48px] rounded-full px-3 text-center text-muted-foreground underline underline-offset-4 disabled:opacity-60', !beside && 'w-full')}
-        >
-          {t('farmServices.requests.cancel')}
-        </button>
-        {beside}
-      </div>
+      <button
+        type="button"
+        disabled={!!busyId}
+        onClick={() => setConfirmCancel(r.id)}
+        className="lf-lab -my-1 min-h-[48px] w-full rounded-full px-3 text-center text-muted-foreground underline underline-offset-4 disabled:opacity-60"
+      >
+        {t('farmServices.requests.cancel')}
+      </button>
     )
   );
 
@@ -248,10 +266,100 @@ export default function MyServiceRequests() {
     );
   };
 
+  /**
+   * A booked job, the way it matters in the village: which day, one button to
+   * phone, and what to do when the field is wet or nobody comes. The day is
+   * changed by talking; the server keeps the one agreed day.
+   */
+  const bookedCard = (r: FarmRequest, provider: NonNullable<FarmRequest['provider']>) => {
+    const day = r.agreed_date ?? r.needed_date;
+    const parts = dayParts(day);
+    const amount = amountText(r.quantity, r.quantity_unit, unitIsOpen(r.quantity_unit));
+    const estimate = estimateText(r.quantity, r.quantity_unit, r.agreed_rate, r.agreed_unit, r.currency);
+    const image = r.plant?.photo_path ? nurseryPhotoUrl(r.plant.photo_path) : servicePicture(r.category_code ?? r.family_code, r.family_code);
+    const dayIsHere = day <= dayValue(0);
+    const helpTile = 'flex min-w-0 flex-col gap-1 rounded-[24px] p-3.5 text-left active:scale-[0.99] disabled:opacity-60';
+    return (
+      <article key={r.id} className="overflow-hidden rounded-[30px] border border-border bg-card">
+        <div className="lf-ink px-4 pb-5 pt-4 text-center">
+          <p className="lf-lab lf-ink-key">{t('farmServices.booked.title')}</p>
+          {image && <img src={image} alt="" className={cn('mx-auto h-[132px] object-contain', r.plant?.photo_path && 'rounded-3xl')} />}
+          <p className="lf-lab lf-ink-soft pt-1">{titleOf(r)}</p>
+          <p className="lf-big">{parts.weekday}</p>
+          <p className="lf-lab">{[`${parts.day} ${parts.month}`, r.land?.name, amount].filter(Boolean).join(' · ')}</p>
+        </div>
+        <div className="space-y-3 p-3.5">
+          <div className="flex flex-wrap items-end justify-between gap-x-3">
+            <div className="min-w-0">
+              <p className="lf-cap text-muted-foreground">{t('farmServices.requests.bookedWith')}</p>
+              <p className="text-lg font-bold leading-tight text-foreground break-words">{provider.public_name}</p>
+            </div>
+            <div className="ml-auto text-right">
+              <p className="lf-lab text-primary">{rateText(r.agreed_rate, r.agreed_unit, r.currency)}</p>
+              {estimate && <p className="lf-cap text-muted-foreground">{t('farmServices.requests.total', { amount: estimate })}</p>}
+            </div>
+          </div>
+          {provider.mobile && (
+            <a href={phoneLink(provider.mobile)} className="flex h-14 items-center justify-center gap-2 rounded-full bg-primary text-lg font-bold text-primary-foreground active:scale-[0.99]">
+              <Phone className="h-6 w-6 shrink-0" aria-hidden="true" />
+              {t('farmServices.requests.call')}
+            </a>
+          )}
+          {nobodyCame === r.id ? (
+            <div className="space-y-2 rounded-2xl bg-muted p-3">
+              <p className="text-base font-semibold text-foreground">{t('farmServices.booked.nobodyQuestion')}</p>
+              <div className="grid grid-cols-2 gap-2">
+                <Button variant="outline" className="h-12 rounded-full text-base" disabled={!!busyId} onClick={() => setNobodyCame(null)}>
+                  {t('farmServices.requests.keep')}
+                </Button>
+                <Button
+                  className="h-12 rounded-full text-base font-bold"
+                  disabled={!!busyId || !isOnline}
+                  onClick={async () => { if (await act(r.id, () => farmServicesService.cancelRequest(r.id))) navigate(FARM_SERVICES_ROUTES.family(r.family_code, r.category_code ?? undefined)); }}
+                >
+                  {t('farmServices.requests.cancelYes')}
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <div className={cn('grid gap-2.5', provider.mobile && r.kind === 'SERVICE' && dayIsHere ? 'grid-cols-2' : 'grid-cols-1')}>
+              {provider.mobile && r.kind === 'SERVICE' && (
+                <a href={phoneLink(provider.mobile)} className={cn(helpTile, 'bg-info/15')}>
+                  <Droplets className="h-6 w-6 text-info" aria-hidden="true" />
+                  <span className="lf-lab leading-snug text-foreground">{t('farmServices.booked.wet')}</span>
+                  <span className="lf-cap font-bold leading-snug text-info">{t('farmServices.booked.wetDo')}</span>
+                </a>
+              )}
+              {dayIsHere && (
+                <button type="button" disabled={!!busyId} onClick={() => setNobodyCame(r.id)} className={cn(helpTile, 'bg-warning/15')}>
+                  <CircleHelp className="h-6 w-6 text-warning" aria-hidden="true" />
+                  <span className="lf-lab leading-snug text-foreground">{t('farmServices.booked.nobody')}</span>
+                  <span className="lf-cap font-bold leading-snug text-foreground">{t('farmServices.booked.nobodyDo')}</span>
+                </button>
+              )}
+            </div>
+          )}
+          {r.kind === 'SERVICE' && !dayIsHere && (
+            <button type="button" onClick={() => tellNeighbour(r, 'booked.tellText')} className="flex w-full items-center gap-3 rounded-[24px] bg-accent p-3.5 text-left text-accent-foreground active:scale-[0.99]">
+              <Users className="h-6 w-6 shrink-0" aria-hidden="true" />
+              <span className="min-w-0 flex-1">
+                <span className="lf-lab block">{t('farmServices.booked.tell')}</span>
+                <span className="lf-cap block">{t('farmServices.booked.tellSub')}</span>
+              </span>
+              <Send className="h-5 w-5 shrink-0" aria-hidden="true" />
+            </button>
+          )}
+          {nobodyCame !== r.id && cancelArea(r)}
+        </div>
+      </article>
+    );
+  };
+
   /** A request that is still moving: sent, answered or booked. */
   const liveCard = (r: FarmRequest) => {
     const amount = amountText(r.quantity, r.quantity_unit, unitIsOpen(r.quantity_unit));
     const provider = r.provider;
+    if (r.status === 'CONFIRMED' && provider) return bookedCard(r, provider);
     return (
       <Panel key={r.id} className={cn('space-y-2.5', r.offers.length > 0 && r.status === 'OPEN' && 'border-primary/40')}>
         <div className="flex items-start gap-3">
@@ -290,25 +398,7 @@ export default function MyServiceRequests() {
           </div>
         )}
 
-        {r.status === 'CONFIRMED' && provider && (
-          <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-0.5 rounded-2xl bg-muted/50 px-3 py-2">
-            <div className="min-w-0">
-              <p className="lf-cap text-muted-foreground">{t('farmServices.requests.bookedWith')}</p>
-              <p className="text-base font-bold leading-tight text-foreground break-words">{provider.public_name}</p>
-            </div>
-            <p className="ml-auto text-sm font-bold text-primary">{rateText(r.agreed_rate, r.agreed_unit, r.currency)}</p>
-          </div>
-        )}
-
-        {cancelArea(r, r.status === 'CONFIRMED' && provider?.mobile ? (
-          <a
-            href={phoneLink(provider.mobile)}
-            className="flex h-12 min-w-[9rem] flex-1 items-center justify-center gap-2 rounded-full bg-primary text-base font-bold text-primary-foreground active:scale-[0.99]"
-          >
-            <Phone className="h-5 w-5 shrink-0" aria-hidden="true" />
-            {t('farmServices.requests.call')}
-          </a>
-        ) : undefined)}
+        {cancelArea(r)}
       </Panel>
     );
   };
@@ -329,9 +419,7 @@ export default function MyServiceRequests() {
     const rated = r.status === 'DONE' && r.farmer_rating != null;
     const open = toRate || (rated && !!openPast[r.id]);
     const unanswered = r.status === 'DECLINED' || r.status === 'EXPIRED';
-    const againTo = r.kind === 'NURSERY' && provider && r.status !== 'DECLINED'
-      ? FARM_SERVICES_ROUTES.store(provider.account_id)
-      : FARM_SERVICES_ROUTES.family(r.family_code);
+    const againTo = againPath(r);
     const line = (
       <>
         {picture(r, 'h-10 w-10')}
@@ -396,6 +484,16 @@ export default function MyServiceRequests() {
             {r.status === 'DONE' && provider && <p className="lf-cap text-muted-foreground">{t('farmServices.requests.doneBy')} {provider.public_name}</p>}
             {starLine(r.farmer_rating ?? 0, t('farmServices.requests.yourStars', { count: r.farmer_rating ?? 0 }))}
             <RatingWordList direction="FARMER_TO_PROVIDER" codes={r.farmer_rating_tags ?? []} />
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" className="h-12 flex-1 whitespace-normal rounded-full px-3 text-sm font-semibold" onClick={() => navigate(againTo)}>
+                <RotateCcw className="mr-1 h-4 w-4 shrink-0" aria-hidden="true" />
+                {t('farmServices.booked.again')}
+              </Button>
+              <Button variant="outline" className="h-12 flex-1 whitespace-normal rounded-full px-3 text-sm font-semibold" onClick={() => tellNeighbour(r, 'booked.doneText')}>
+                <Send className="mr-1 h-4 w-4 shrink-0" aria-hidden="true" />
+                {t('farmServices.booked.tell')}
+              </Button>
+            </div>
             {r.provider_rating != null && (
               <div className="space-y-1.5 rounded-2xl bg-muted/50 p-2.5">
                 <p className="lf-cap font-semibold text-muted-foreground">{t('farmServices.ratings.theyGaveYou')}</p>

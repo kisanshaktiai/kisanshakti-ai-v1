@@ -10,6 +10,11 @@ export function farmServicesErrorMessage(error: unknown): string {
   return code && i18n.exists(key) ? i18n.t(key) : i18n.t('farmServices.errors.generic');
 }
 
+/** Short everyday name of a kind of work for tiles and titles; the catalogue's own name when there is none. */
+export function familyLabel(code: string, labelEn?: string): string {
+  return i18n.t(`farmServices.tile.${code}`, { defaultValue: catalogueLabel('category', code, labelEn) });
+}
+
 /** "4.5 km" in the chosen language. */
 export function distanceText(km: number): string {
   return i18n.t('farmServices.distance', { km: new Intl.NumberFormat(numberLocale(), { maximumFractionDigits: 1 }).format(km) });
@@ -42,6 +47,26 @@ export function rateText(rate: number | null | undefined, unit: string | null | 
 export function estimateText(quantity: number, quantityUnit: string, rate: number | null | undefined, rateUnit: string | null | undefined, currency: string): string | null {
   if (rate == null || !rateUnit || rateUnit !== quantityUnit || !(quantity > 0)) return null;
   return formatMoney(Math.round(quantity * Number(rate)), currency);
+}
+
+/**
+ * The same cost with the provider's minimum charge: never less than the least
+ * he takes for one job. Null when the cost cannot be worked out honestly.
+ */
+export function estimateWithMinimum(
+  quantity: number, quantityUnit: string, rate: number | null | undefined, rateUnit: string | null | undefined, minCharge: number | null | undefined,
+): { work: number; total: number; minimumUsed: boolean } | null {
+  if (rate == null || !rateUnit || rateUnit !== quantityUnit || !(quantity > 0)) return null;
+  const work = Math.round(quantity * Number(rate));
+  const least = Number(minCharge) || 0;
+  return { work, total: Math.max(work, least), minimumUsed: least > work };
+}
+
+/** Weekday, day number and month of a day, each on its own, for a big date. */
+export function dayParts(value: string): { weekday: string; day: string; month: string } {
+  const date = new Date(`${value.slice(0, 10)}T00:00:00`);
+  const part = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(numberLocale(), options).format(date);
+  return { weekday: part({ weekday: 'long' }), day: part({ day: 'numeric' }), month: part({ month: 'long' }) };
 }
 
 /**

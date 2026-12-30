@@ -5,8 +5,49 @@
     "last_updated": "2026-11-24"
   },
   "provider": {
+    "card": {
+      "title": "My card",
+      "area": "{{place}} and {{km}} km around",
+      "scan": "Scan and call me",
+      "send": "Send on WhatsApp",
+      "picture": "Save as a photo",
+      "pictureFailed": "The photo could not be made. Send the card on WhatsApp instead.",
+      "text": "{{name}}: {{work}}. Ask me for work here: {{link}}",
+      "textNoLink": "{{name}}: {{work}}. Find me in the app under services near you.",
+      "notReady": "Your card opens once farmers can see your business.",
+      "finish": "Finish the steps",
+      "moreTitle": "Get more work",
+      "printHint": "Print the photo and stick it on your tractor or shop.",
+      "step": {
+        "rate": "Show your rate",
+        "equipment": "Add your machine",
+        "about": "Write about your work",
+        "accept": "Turn on taking work",
+        "stars": "Get stars for your work"
+      },
+      "stepSub": {
+        "rate": "Farmers ask sooner when they see a rate.",
+        "equipment": "Tractor, sprayer or tools you work with",
+        "about": "Two lines are enough.",
+        "accept": "Farmers cannot ask you while it is off.",
+        "stars": "Ask the farmer to give stars after the work."
+      }
+    },
+    "today": {
+      "week": "Work of this week",
+      "about": "About",
+      "jobs_one": "{{count}} job",
+      "jobs_other": "{{count}} jobs",
+      "waiting_one": "{{count}} farmer is waiting",
+      "waiting_other": "{{count}} farmers are waiting",
+      "waitingMoney": "About {{amount}} of work",
+      "waitingSub": "See and answer",
+      "nextJob": "Next job",
+      "noWork": "No request yet. Send your card to farmers you know."
+    },
     "nav": {
-      "business": "My business",
+      "card": "My card",
+      "business": "Business",
       "requests": "Requests"
     },
     "common": {

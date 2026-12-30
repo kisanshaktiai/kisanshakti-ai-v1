@@ -41,7 +41,11 @@ vi.mock('@/integrations/supabase/client', () => {
 
 vi.mock('@/services/localDB', () => ({ localDB: { getProactiveAlerts: h.cached } }));
 
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import { HarvestConfirmPopup } from '@/components/proactive/HarvestConfirmPopup';
+
+function Where() { return <p data-testid="where">{useLocation().pathname}</p>; }
+const show = () => render(<MemoryRouter><HarvestConfirmPopup /><Where /></MemoryRouter>);
 
 const caneCard = {
   id: 'alert-1', land_id: 'land-1', rule_id: 'HARVEST_CONFIRM_QUESTION', status: 'PENDING',
@@ -75,7 +79,7 @@ const dayOfShownMonth = (day: string) => {
 
 describe('HarvestConfirmPopup', () => {
   it('opens on app open with the days left and both answers', async () => {
-    render(<HarvestConfirmPopup />);
+    show();
     expect(await screen.findByText('Is the harvest of Mala done?')).toBeTruthy();
     expect(screen.getByText('8')).toBeTruthy();   // 15 Jan - 7 Jan
     expect(screen.getByText('Harvest done — enter the date')).toBeTruthy();
@@ -94,7 +98,7 @@ describe('HarvestConfirmPopup', () => {
         trigger_data: { ...caneCard.trigger_data, question: { ...caneCard.trigger_data.question, land_id: 'land-9' } } },
       { ...caneCard, id: 'water', rule_id: 'IRRIGATION_TRIGGER_FAO56', tenant_id: 'tenant-1' },
     ]);
-    render(<HarvestConfirmPopup />);
+    show();
     expect(await screen.findByText('Is the harvest of Mala done?')).toBeTruthy();
     expect(h.cached).toHaveBeenCalledWith('farmer-1');
     // one card at a time: after "remind me tomorrow" nothing else is queued (other tenant / other rule dropped)
@@ -103,17 +107,17 @@ describe('HarvestConfirmPopup', () => {
   });
 
   it('"remind me tomorrow" closes it and keeps it closed for today', async () => {
-    const { unmount } = render(<HarvestConfirmPopup />);
+    const { unmount } = show();
     fireEvent.click(await screen.findByText('Remind me tomorrow'));
     await waitFor(() => expect(screen.queryByText('Is the harvest of Mala done?')).toBeNull());
     unmount();
-    render(<HarvestConfirmPopup />);
+    show();
     await new Promise((r) => setTimeout(r, 0));
     expect(screen.queryByText('Is the harvest of Mala done?')).toBeNull();
   });
 
   it('"harvest done" saves the picked date with the session token', async () => {
-    render(<HarvestConfirmPopup />);
+    show();
     fireEvent.click(await screen.findByText('Harvest done — enter the date'));
     fireEvent.click(dayOfShownMonth('6'));
     fireEvent.click(screen.getByText('Save'));
@@ -123,11 +127,22 @@ describe('HarvestConfirmPopup', () => {
     expect(req.body).toEqual({ action: 'harvest_answer', alertId: 'alert-1', landId: 'land-1', harvested: true, date: '2027-01-06' });
     expect(req.headers['x-session-token']).toBe('session-xyz');
     await waitFor(() => expect(screen.queryByText('Is the harvest of Mala done?')).toBeNull());
+    // services are off for this tenant: he stays where he was
+    expect(screen.getByTestId('where').textContent).toBe('/');
+  });
+
+  it('after "harvest done" the farmer is asked what comes next on that land, where services are on', async () => {
+    localStorage.setItem('ks_farm_services', '1');
+    show();
+    fireEvent.click(await screen.findByText('Harvest done — enter the date'));
+    fireEvent.click(dayOfShownMonth('6'));
+    fireEvent.click(screen.getByText('Save'));
+    await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/app/services-near-me/land/land-1'));
   });
 
   it('a refusal from the server is shown in the farmer\'s language and the card stays', async () => {
     h.invoke.mockResolvedValue({ data: null, error: { context: { json: async () => ({ code: 'HARVEST_DATE_BEFORE_SOWING' }) } } });
-    render(<HarvestConfirmPopup />);
+    show();
     fireEvent.click(await screen.findByText('Harvest done — enter the date'));
     fireEvent.click(dayOfShownMonth('6'));
     fireEvent.click(screen.getByText('Save'));
@@ -138,7 +153,7 @@ describe('HarvestConfirmPopup', () => {
 
   it('no card before the harvest date has passed', async () => {
     vi.setSystemTime(new Date(2027, 0, 5, 9, 0, 0));
-    render(<HarvestConfirmPopup />);
+    show();
     await new Promise((r) => setTimeout(r, 0));
     expect(screen.queryByText('Is the harvest of Mala done?')).toBeNull();
   });

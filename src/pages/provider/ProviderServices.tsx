@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Pause, Pencil, Play, Plus, Trash2, Wrench } from 'lucide-react';
+import '@/living/living.css';
 import { Button } from '@/components/ui/button';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
@@ -13,6 +14,7 @@ import { useServiceIcons } from '@/hooks/useServiceIcons';
 import { providerWorkspaceService } from '@/services/providerWorkspaceService';
 import { PROVIDER_ROUTES } from '@/lib/providerRoutes';
 import { catalogueLabel, serviceRateText } from '@/lib/providerText';
+import { servicePicture } from '@/lib/servicePictures';
 import { cn } from '@/lib/utils';
 
 /**
@@ -64,47 +66,53 @@ export default function ProviderServices() {
           {services.map((service) => {
             const category = catalogue.categories.find((c) => c.code === service.category_code);
             const Icon = iconFor(service.category_code, category?.parent_code);
+            const picture = servicePicture(service.category_code, category?.parent_code);
             const paused = service.status === 'PAUSED';
             return (
-              <Panel key={service.id} className={cn('space-y-3', paused && 'opacity-80')}>
+              <Panel key={service.id} className={cn('space-y-3 rounded-[28px] p-4', paused && 'opacity-80')}>
                 <div className="flex items-start gap-3">
-                  <span className={cn('flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl', paused ? 'bg-muted text-muted-foreground' : 'bg-primary/10 text-primary')}>
-                    <Icon className="h-7 w-7" strokeWidth={1.75} aria-hidden="true" />
-                  </span>
-                  <div className="flex-1 min-w-0">
+                  <div className="flex-1 min-w-0 space-y-1">
+                    <StatusBadge tone={paused ? 'off' : 'good'}>{t(`provider.common.status.${service.status}`)}</StatusBadge>
                     <p className="text-lg font-bold leading-tight text-foreground break-words">{service.title}</p>
                     <p className="text-sm text-muted-foreground break-words">
                       {catalogueLabel('category', service.category_code, category?.label_en)}
                     </p>
                   </div>
-                  <StatusBadge tone={paused ? 'off' : 'good'}>{t(`provider.common.status.${service.status}`)}</StatusBadge>
+                  {picture ? (
+                    <img src={picture} alt="" loading="lazy" className="h-[84px] w-[104px] shrink-0 object-contain" />
+                  ) : (
+                    <span className={cn('flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl', paused ? 'bg-muted text-muted-foreground' : 'bg-primary/10 text-primary')}>
+                      <Icon className="h-7 w-7" strokeWidth={1.75} aria-hidden="true" />
+                    </span>
+                  )}
                 </div>
-                <p className="text-2xl font-bold text-primary">{serviceRateText(service, catalogue.pricingUnits)}</p>
-                <div className="grid grid-cols-3 gap-2">
+                <p className="text-2xl font-extrabold leading-snug text-primary">{serviceRateText(service, catalogue.pricingUnits)}</p>
+                {/* Two rows, so every word is read whole on a narrow phone. */}
+                <div className="grid grid-cols-2 gap-2">
                   <Button
                     variant="outline"
-                    className="h-12 rounded-full"
+                    className="col-span-2 h-12 rounded-full text-base font-semibold"
                     onClick={() => navigate(PROVIDER_ROUTES.serviceEdit(service.id))}
                     disabled={!isOnline}
                     aria-label={t('provider.common.edit')}
                   >
                     <Pencil className="w-4 h-4 mr-1.5" aria-hidden="true" />
-                    <span className="truncate">{t('provider.common.edit')}</span>
+                    <span>{t('provider.common.edit')}</span>
                   </Button>
                   <Button
                     variant="outline"
-                    className="h-12 rounded-full"
+                    className="h-auto min-h-[48px] whitespace-normal rounded-full px-3 text-base leading-tight"
                     disabled={busy}
                     onClick={() => run(() => providerWorkspaceService.setServiceStatus(service.id, paused ? 'ACTIVE' : 'PAUSED'))}
                   >
                     {paused ? <Play className="w-4 h-4 mr-1.5" aria-hidden="true" /> : <Pause className="w-4 h-4 mr-1.5" aria-hidden="true" />}
-                    <span className="truncate">{t(paused ? 'provider.services.resume' : 'provider.services.pause')}</span>
+                    <span>{t(paused ? 'provider.services.resume' : 'provider.services.pause')}</span>
                   </Button>
                   <AlertDialog>
                     <AlertDialogTrigger asChild>
-                      <Button variant="outline" className="h-12 rounded-full" disabled={busy}>
+                      <Button variant="outline" className="h-auto min-h-[48px] whitespace-normal rounded-full px-3 text-base leading-tight" disabled={busy}>
                         <Trash2 className="w-4 h-4 mr-1.5" aria-hidden="true" />
-                        <span className="truncate">{t('provider.common.remove')}</span>
+                        <span>{t('provider.common.remove')}</span>
                       </Button>
                     </AlertDialogTrigger>
                     <AlertDialogContent>

@@ -7,8 +7,8 @@ import { useServiceIcons } from '@/hooks/useServiceIcons';
 import { farmServicesService } from '@/services/farmServicesService';
 import { useFarmServicesStore } from '@/stores/farmServicesStore';
 import { FARM_SERVICES_ROUTES } from '@/lib/farmServicesRoutes';
-import { requestsSummary } from '@/lib/farmServicesText';
-import { catalogueLabel } from '@/lib/providerText';
+import { familyLabel, requestsSummary } from '@/lib/farmServicesText';
+import { servicePicture } from '@/lib/servicePictures';
 import '@/living/living.css';
 import { toneStyle } from '@/living/featureLook';
 
@@ -61,19 +61,20 @@ export function FarmServicesHomeBlock() {
         <div className="lf-ftiles lf-ftiles-narrow1 border-t border-border bg-muted/40 p-3">
           {tiles.map((f) => {
             const Icon = iconFor(f.code);
+            const picture = servicePicture(f.code);
             return (
-              <Link
-                key={f.code}
-                to={FARM_SERVICES_ROUTES.family(f.code)}
-                className="lf-ftile"
-              >
-                <span className="lf-ico" style={toneStyle('success')}>
-                  <Icon className="h-[22px] w-[22px]" strokeWidth={1.9} aria-hidden="true" />
-                  <span className="lf-lockdot" style={{ background: 'hsl(var(--primary))', color: 'hsl(var(--primary-foreground))', width: 'auto', minWidth: 20, padding: '0 5px', fontSize: 12, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
-                    {f.count}
+              <Link key={f.code} to={FARM_SERVICES_ROUTES.family(f.code)} className="lf-ftile">
+                {picture ? (
+                  <img src={picture} alt="" loading="lazy" className="h-12 w-14 shrink-0 object-contain" />
+                ) : (
+                  <span className="lf-ico" style={toneStyle('success')}>
+                    <Icon className="h-[22px] w-[22px]" strokeWidth={1.9} aria-hidden="true" />
                   </span>
+                )}
+                <span className="lf-ftile-label">
+                  {familyLabel(f.code, f.label_en)}
+                  <span className="lf-cap block font-bold text-primary">{t('farmServices.plan.near', { count: f.count })}</span>
                 </span>
-                <span className="lf-ftile-label">{catalogueLabel('category', f.code, f.label_en)}</span>
               </Link>
             );
           })}

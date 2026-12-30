@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowRight, Bookmark, Check, ChevronRight, SearchX, Send, Star, type LucideIcon } from 'lucide-react';
-import { EmptyState } from '@/components/layout/EmptyState';
+import { ArrowRight, BadgeCheck, Bookmark, Check, ClipboardPen, Send, Star, type LucideIcon } from 'lucide-react';
+import '@/living/living.css';
+import { Button } from '@/components/ui/button';
 import { Panel, PrimaryAction, ProviderPage, SaveError, StatusBadge, type Tone } from '@/components/provider/ProviderUi';
 import { useOfflineStatus } from '@/hooks/useOfflineStatus';
 import { useServiceCatalogue } from '@/hooks/useServiceCatalogue';
@@ -12,9 +13,11 @@ import { nurseryPhotoUrl } from '@/services/nurseryPhotoService';
 import { localName, providerWorkspaceService, type LocalNames } from '@/services/providerWorkspaceService';
 import { useFarmServicesStore } from '@/stores/farmServicesStore';
 import { FARM_SERVICES_ROUTES } from '@/lib/farmServicesRoutes';
-import { distanceText, farmServicesErrorMessage } from '@/lib/farmServicesText';
+import { distanceText, familyLabel, farmServicesErrorMessage } from '@/lib/farmServicesText';
+import { publicLink, sendOnWhatsApp } from '@/lib/publicLink';
+import { LAND_PICTURE, servicePicture, unitWhenNobodyIsNear } from '@/lib/servicePictures';
 import { hapticFeedback } from '@/lib/haptics';
-import { catalogueLabel, formatDay, serviceRateText } from '@/lib/providerText';
+import { catalogueLabel, formatDay, formatMoney, serviceRateText } from '@/lib/providerText';
 import { cn } from '@/lib/utils';
 
 const NURSERY_FAMILY = 'NURSERY';
@@ -42,7 +45,7 @@ function lowestRate(services: NearbyService[]): number | null {
   return rates.length > 0 ? Math.min(...rates) : null;
 }
 
-/** A row of pills that scrolls sideways; exactly one is on. */
+/** Pills on as many lines as they need, so none hides at the side; exactly one is on. */
 function PillRow({ label, options, value, onChange }: {
   label: string;
   options: { value: string; label: string; icon?: LucideIcon }[];
@@ -50,7 +53,7 @@ function PillRow({ label, options, value, onChange }: {
   onChange: (value: string) => void;
 }) {
   return (
-    <div role="group" aria-label={label} className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    <div role="group" aria-label={label} className="flex flex-wrap gap-2">
       {options.map((option) => {
         const isOn = option.value === value;
         return (
@@ -60,8 +63,8 @@ function PillRow({ label, options, value, onChange }: {
             aria-pressed={isOn}
             onClick={() => { hapticFeedback('light'); onChange(option.value); }}
             className={cn(
-              'flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-4 text-base transition-colors',
-              isOn ? 'bg-primary text-primary-foreground font-bold' : 'border border-border bg-card text-foreground font-medium',
+              'lf-lab flex min-h-[44px] max-w-full items-center gap-2 rounded-full px-4 py-1 text-left transition-colors',
+              isOn ? 'bg-primary text-primary-foreground' : 'border border-border bg-card text-foreground',
             )}
           >
             {option.icon && <option.icon className="h-5 w-5 shrink-0" strokeWidth={1.75} aria-hidden="true" />}
@@ -78,12 +81,15 @@ function PillRow({ label, options, value, onChange }: {
  * work, put the nearest, the cheapest, the best rated, the free or his saved
  * ones first, keep a provider for later, and ask: one provider for one of his
  * services, or every provider near the land at once. A nursery opens as a
- * store instead.
+ * store instead. Where nobody is near yet the page is not a dead end: he can
+ * invite someone he knows, or note down his need for whoever joins next.
  */
 export default function ServiceProviders() {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const { family = '' } = useParams<{ family: string }>();
+  // The one work he came for (?work=, from the land's own work).
+  const askedWork = useSearchParams()[0].get('work') ?? '';
   const isOnline = useOfflineStatus();
   const { catalogue, error: catalogueError } = useServiceCatalogue();
   const iconFor = useServiceIcons();
@@ -118,13 +124,17 @@ export default function ServiceProviders() {
   }, [cropIdsKey]);
 
   const familyRow = catalogue?.categories.find((c) => c.code === family && c.parent_code === null);
-  const FamilyIcon = iconFor(work || family, family);
   const isNursery = family === NURSERY_FAMILY;
   const units = catalogue?.pricingUnits;
   const categoryLabel = useCallback(
     (code: string) => catalogueLabel('category', code, catalogue?.categories.find((c) => c.code === code)?.label_en),
     [catalogue],
   );
+
+  // He came for one work: it is chosen when someone near offers it, else all are shown.
+  useEffect(() => {
+    if (askedWork && providers?.some((p) => p.services.some((s) => s.category_code === askedWork))) setWork(askedWork);
+  }, [askedWork, providers]);
 
   // The works offered near the farmer, each with the unit most providers charge it in
   // (a request to everyone needs a unit an amount can be given in).
@@ -197,7 +207,7 @@ export default function ServiceProviders() {
     setDraft({
       kind: 'SERVICE', familyCode: family,
       provider: { accountId: p.account_id, name: p.public_name },
-      service: { id: s.id, title: s.title, categoryCode: s.category_code, rate: s.base_rate, unit: s.pricing_unit, currency: s.currency },
+      service: { id: s.id, title: s.title, categoryCode: s.category_code, rate: s.base_rate, unit: s.pricing_unit, currency: s.currency, minCharge: s.min_charge },
     });
     navigate(FARM_SERVICES_ROUTES.ask);
   };
@@ -208,6 +218,25 @@ export default function ServiceProviders() {
     setDraft({ kind: 'SERVICE', familyCode: family, categories: askable });
     navigate(FARM_SERVICES_ROUTES.ask);
   };
+  // Nobody near: his need can still be written down for the provider who joins before that day.
+  const familyServices = (catalogue?.categories ?? []).filter((c) => c.parent_code === family);
+  const noteNeed = () => {
+    const unit = unitWhenNobodyIsNear(family);
+    const first = familyServices.filter((c) => c.code === askedWork);
+    setDraft({
+      kind: 'SERVICE', familyCode: family,
+      categories: [...first, ...familyServices.filter((c) => c.code !== askedWork)].map((c) => ({ code: c.code, unit })),
+    });
+    navigate(FARM_SERVICES_ROUTES.ask);
+  };
+  const workName = askedWork && familyServices.some((c) => c.code === askedWork)
+    ? categoryLabel(askedWork) : familyLabel(family, familyRow?.label_en);
+  const invite = () => {
+    const link = publicLink('/');
+    sendOnWhatsApp([t('farmServices.invite.text', { work: workName }), link].filter(Boolean).join(' '));
+  };
+  const heroPicture = servicePicture(work || askedWork || family, family);
+
   const canAskEveryone = !isNursery && askable.length > 0 && (providers ?? []).filter(takesRequests).length > 1;
 
   const sortOptions = [
@@ -220,8 +249,8 @@ export default function ServiceProviders() {
 
   return (
     <ProviderPage
-      title={familyRow ? catalogueLabel('category', family, familyRow.label_en) : t('farmServices.title')}
-      eyebrow={providers ? t('farmServices.providersCount', { count: providers.length }) : undefined}
+      title={familyRow ? familyLabel(family, familyRow.label_en) : t('farmServices.title')}
+      eyebrow={providers && providers.length > 0 ? t('farmServices.providersCount', { count: providers.length }) : undefined}
       backTo={FARM_SERVICES_ROUTES.home}
       pending={!catalogue || (!providers && !error && isOnline)}
       loadError={error ?? catalogueError}
@@ -236,7 +265,35 @@ export default function ServiceProviders() {
       {catalogue && providers && (
         <div className="space-y-3">
           {providers.length === 0 && (
-            <EmptyState icon={SearchX} title={t('farmServices.noneTitle')} description={t('farmServices.noneDescription')} />
+            <>
+              <div className="lf-paint lf-paint-sky px-4 pb-4 pt-4 text-center">
+                <img src={heroPicture ?? LAND_PICTURE.field} alt="" className="mx-auto max-h-[190px] w-[82%] object-contain" />
+                <h2 className="lf-big pt-1 text-foreground">{t('farmServices.noneTitle')}</h2>
+                <p className="lf-lab text-foreground">{workName}</p>
+              </div>
+              <Panel className="space-y-3 p-4">
+                <div>
+                  <h2 className="lf-head text-foreground">{t('farmServices.invite.title')}</h2>
+                  <p className="lf-cap text-muted-foreground">{t('farmServices.invite.body')}</p>
+                </div>
+                <Button className="h-14 w-full whitespace-normal rounded-full text-base font-bold" onClick={invite}>
+                  <Send className="mr-1.5 h-5 w-5 shrink-0" aria-hidden="true" />
+                  {t('farmServices.invite.send')}
+                </Button>
+              </Panel>
+              {!isNursery && familyServices.length > 0 && (
+                <button type="button" onClick={noteNeed} className="flex w-full items-center gap-3 rounded-[24px] border border-border bg-card p-3.5 text-left active:scale-[0.99]">
+                  <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-primary/10 text-primary">
+                    <ClipboardPen className="h-6 w-6" strokeWidth={1.75} aria-hidden="true" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="lf-head block text-foreground">{t('farmServices.invite.note')}</span>
+                    <span className="lf-cap block text-muted-foreground">{t('farmServices.invite.noteSub')}</span>
+                  </span>
+                  <ArrowRight className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+                </button>
+              )}
+            </>
           )}
 
           {providers.length > 0 && (
@@ -266,24 +323,9 @@ export default function ServiceProviders() {
             const crops = (p.store?.crop_ids ?? []).map((id) => localName(cropNames[id], i18n.language)).filter(Boolean);
             const canAsk = takesRequests(p);
             return (
-              <Panel key={p.account_id} className="space-y-3">
-                <div className="flex items-start gap-3">
-                  <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-                    <FamilyIcon className="h-7 w-7" strokeWidth={1.75} aria-hidden="true" />
-                  </span>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-lg font-bold leading-tight text-foreground break-words">{p.public_name}</p>
-                    <p className="text-sm text-muted-foreground">
-                      {distanceText(p.distance_km)}
-                      {p.rating_count > 0 && p.rating_average != null && (
-                        <span className="ml-2 inline-flex items-center gap-1">
-                          <Star className="h-4 w-4 fill-current text-warning" aria-hidden="true" />
-                          {Number(p.rating_average).toFixed(1)} ({p.rating_count})
-                        </span>
-                      )}
-                      {p.rating_average == null && <span className="ml-2 font-semibold">{t('farmServices.ratings.newProvider')}</span>}
-                    </p>
-                  </div>
+              <article key={p.account_id} className="overflow-hidden rounded-[28px] border border-border bg-card">
+                <div className="lf-paint-leaf relative flex min-h-[132px] items-end">
+                  {heroPicture && <img src={heroPicture} alt="" loading="lazy" className="absolute bottom-0 end-1 h-[124px] w-[62%] object-contain object-right-bottom" />}
                   <button
                     type="button"
                     aria-pressed={!!p.saved}
@@ -291,12 +333,32 @@ export default function ServiceProviders() {
                     disabled={!isOnline}
                     onClick={() => toggleSaved(p)}
                     className={cn(
-                      'flex h-12 w-12 shrink-0 items-center justify-center rounded-full active:scale-95 disabled:opacity-60',
-                      p.saved ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground',
+                      'absolute start-3 top-3 flex h-12 w-12 items-center justify-center rounded-full active:scale-95 disabled:opacity-60',
+                      p.saved ? 'bg-primary text-primary-foreground' : 'bg-card text-foreground',
                     )}
                   >
                     <Bookmark className={cn('h-6 w-6', p.saved && 'fill-current')} aria-hidden="true" />
                   </button>
+                  {p.jobs_completed > 0 && (
+                    <span className="lf-cap relative m-3 inline-flex items-center gap-1.5 rounded-full bg-card px-3 py-1 font-bold text-primary">
+                      <BadgeCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      {t('farmServices.jobsDone', { count: p.jobs_completed })}
+                    </span>
+                  )}
+                </div>
+                <div className="space-y-3 p-4">
+                <div>
+                  <p className="text-lg font-bold leading-tight text-foreground break-words">{p.public_name}</p>
+                  <p className="lf-cap flex flex-wrap items-center gap-x-3 text-muted-foreground">
+                    {p.rating_count > 0 && p.rating_average != null && (
+                      <span className="inline-flex items-center gap-1 font-bold text-foreground">
+                        <Star className="h-4 w-4 fill-current text-warning" aria-hidden="true" />
+                        {Number(p.rating_average).toFixed(1)} ({p.rating_count})
+                      </span>
+                    )}
+                    {p.rating_average == null && <span className="font-semibold">{t('farmServices.ratings.newProvider')}</span>}
+                    <span>{distanceText(p.distance_km)}</span>
+                  </p>
                 </div>
                 <StatusBadge tone={STATE_TONE[p.availability.state]}>{availabilityText(t, p.availability)}</StatusBadge>
 
@@ -307,33 +369,25 @@ export default function ServiceProviders() {
                     s.includes_material ? t('provider.services.includesMaterial') : null,
                   ].filter(Boolean);
                   return (
-                    <button
-                      key={s.id}
-                      type="button"
-                      disabled={!canAsk}
-                      onClick={() => askProvider(p, s)}
-                      className="block w-full rounded-2xl bg-muted px-4 py-3 text-left active:scale-[0.99] disabled:active:scale-100"
-                    >
-                      <span className="flex items-baseline justify-between gap-3">
-                        <span className="text-base font-semibold text-foreground break-words">{s.title}</span>
-                        <span className="shrink-0 text-base font-bold text-primary">{serviceRateText(s, catalogue.pricingUnits)}</span>
-                      </span>
-                      {includes.length > 0 && (
-                        <span className="mt-1 flex flex-wrap gap-x-3 text-sm text-muted-foreground">
-                          {includes.map((text) => (
-                            <span key={text} className="inline-flex items-center gap-1">
-                              <Check className="h-4 w-4 text-primary" aria-hidden="true" />{text}
-                            </span>
-                          ))}
-                        </span>
-                      )}
+                    <div key={s.id} className="rounded-[22px] bg-muted/60 p-3.5">
+                      <p className="lf-lab text-foreground break-words">{s.title}</p>
+                      <p className="text-2xl font-extrabold leading-snug text-primary">{serviceRateText(s, catalogue.pricingUnits)}</p>
+                      <p className="lf-cap flex flex-wrap gap-x-3 text-foreground">
+                        {includes.map((text) => (
+                          <span key={text} className="inline-flex items-center gap-1">
+                            <Check className="h-4 w-4 text-primary" aria-hidden="true" />{text}
+                          </span>
+                        ))}
+                        {Number(s.min_charge) > 0 && <span>{t('farmServices.minCharge', { amount: formatMoney(Number(s.min_charge), s.currency) })}</span>}
+                        {(s.payment_methods ?? []).map((m) => <span key={m} className="text-muted-foreground">{catalogueLabel('paymentMethod', m)}</span>)}
+                      </p>
                       {canAsk && (
-                        <span className="mt-3 flex h-12 items-center justify-center gap-1 rounded-xl bg-primary text-base font-bold text-primary-foreground">
+                        <Button className="mt-2.5 h-14 w-full whitespace-normal rounded-full text-base font-bold" onClick={() => askProvider(p, s)}>
                           {t('farmServices.askThis')}
-                          <ChevronRight className="h-5 w-5" aria-hidden="true" />
-                        </span>
+                          <ArrowRight className="ml-1.5 h-5 w-5 shrink-0" aria-hidden="true" />
+                        </Button>
                       )}
-                    </button>
+                    </div>
                   );
                 })}
 
@@ -360,7 +414,8 @@ export default function ServiceProviders() {
                     </button>
                   </>
                 )}
-              </Panel>
+                </div>
+              </article>
             );
           })}
         </div>

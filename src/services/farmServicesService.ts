@@ -1,5 +1,6 @@
 import { supabase } from '@/integrations/supabase/client';
 import type { AvailabilityState } from '@/services/providerWorkspaceService';
+import type { TaskServiceRow } from '@/lib/landPlan';
 
 /**
  * "Services near me" in the farmer app. Every read is one database function
@@ -220,6 +221,13 @@ export const farmServicesService = {
       .select('code, label_en, sort_order').eq('direction', direction).order('sort_order');
     if (error) throw toError(error);
     return (data ?? []) as RatingTag[];
+  },
+  /** Which services help with which kind of schedule task (task_type_service_map, read only). */
+  async taskServices(): Promise<TaskServiceRow[]> {
+    const { data, error } = await (supabase as unknown as { from: (table: string) => LookupQuery }).from('task_type_service_map')
+      .select('task_type, category_code, sort_order').eq('is_active', true).order('sort_order');
+    if (error) throw toError(error);
+    return (data ?? []) as TaskServiceRow[];
   },
   saveProvider: (accountId: string, saved: boolean) =>
     rpc<boolean>('farm_services_save_provider', { p_account_id: accountId, p_saved: saved }),

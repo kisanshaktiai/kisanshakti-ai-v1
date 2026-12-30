@@ -14,6 +14,7 @@
  * Theme tokens only; all text through i18n (alerts.harvest.*).
  */
 import { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { CalendarCheck, Clock, Sprout, Wheat } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -24,6 +25,8 @@ import { useAuthStore } from '@/stores/authStore';
 import { useTenant } from '@/hooks/useTenant';
 import { toast } from '@/hooks/use-toast';
 import { formatFarmerDate } from '@/lib/dateFormat';
+import { FARM_SERVICES_ROUTES } from '@/lib/farmServicesRoutes';
+import { isFarmServicesRemembered } from '@/services/farmServicesService';
 import {
   canReportStillInField, daysLeft, expectedDateAllowed, harvestDateAllowed,
   localDayIso, parseDay, type HarvestCard,
@@ -61,6 +64,7 @@ async function refusalCode(error: unknown): Promise<string | null> {
 export function HarvestConfirmDialog({ card, open, onClose, onAnswered, onPutOff }: Props) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language || 'en';
+  const navigate = useNavigate();
   const { user } = useAuthStore();
   const { tenant } = useTenant();
   const [mode, setMode] = useState<Mode>('choose');
@@ -122,6 +126,10 @@ export function HarvestConfirmDialog({ card, open, onClose, onAnswered, onPutOff
       });
       reset();
       onAnswered(card);
+      // The land is free now, and that is when it needs the most work: ask what comes next.
+      if (harvested && isFarmServicesRemembered()) {
+        navigate(FARM_SERVICES_ROUTES.land(card.landId), { state: { harvested: true } });
+      }
     } catch (e) {
       console.error('[harvest-card] answer failed', e);
       toast({ variant: 'destructive', description: t('alerts.harvest.errors.generic', 'Could not save. Please try again.') });

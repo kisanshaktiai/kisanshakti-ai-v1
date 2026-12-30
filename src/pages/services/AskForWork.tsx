@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowRight, Lock, MapPinOff, TreePine } from 'lucide-react';
+import { ArrowRight, Lock, MapPinOff, Phone, TreePine } from 'lucide-react';
+import '@/living/living.css';
 import { Input } from '@/components/ui/input';
 import { EmptyState } from '@/components/layout/EmptyState';
 import {
-  BigNumber, ChoiceChips, INPUT_CLASS, Panel, PrimaryAction, ProviderPage, Question, SaveError, TileGrid,
+  BigNumber, ChoiceChips, INPUT_CLASS, PrimaryAction, ProviderPage, Question, SaveError,
 } from '@/components/provider/ProviderUi';
+import { LandSwitch } from '@/components/services/LandSwitch';
 import { useLands } from '@/hooks/useLands';
 import { readChosenLand } from '@/living/useChosenLand';
 import { useOfflineStatus } from '@/hooks/useOfflineStatus';
@@ -16,8 +18,11 @@ import { useFarmServicesStore } from '@/stores/farmServicesStore';
 import { farmServicesService, type FarmRequestInput } from '@/services/farmServicesService';
 import { nurseryPhotoUrl } from '@/services/nurseryPhotoService';
 import { FARM_SERVICES_ROUTES } from '@/lib/farmServicesRoutes';
-import { amountText, dayValue, estimateText, farmServicesErrorMessage, rateText } from '@/lib/farmServicesText';
-import { catalogueLabel, formatDay } from '@/lib/providerText';
+import { amountText, dayParts, dayValue, estimateWithMinimum, farmServicesErrorMessage, rateText } from '@/lib/farmServicesText';
+import { catalogueLabel, formatDay, formatMoney } from '@/lib/providerText';
+import { LAND_PICTURE, servicePicture } from '@/lib/servicePictures';
+import { hapticFeedback } from '@/lib/haptics';
+import { cn } from '@/lib/utils';
 
 /** The land unit a land's own size is kept in. */
 const LAND_SIZE_UNIT = 'PER_ACRE';
@@ -83,6 +88,9 @@ export default function AskForWork() {
     ? Math.round(((land.acres * landSqm) / unitSqm) * 100) / 100
     : null;
 
+  // On a small field one tap changes the amount a little, on a bigger one by half a unit.
+  const areaStep = landAmount != null && landAmount < 2 ? 0.1 : 0.5;
+
   // A located land is chosen for the farmer: the one he is looking at in the app, else the first.
   useEffect(() => {
     if (landId || usable.length === 0) return;
@@ -108,7 +116,7 @@ export default function AskForWork() {
   const amountValid = openRate || (quantity.trim() !== '' && amount > 0 && (draft.kind !== 'NURSERY' || Number.isInteger(amount)));
   const dateValid = !!neededDate && neededDate >= dayValue(0);
   const canSend = !!landId && !!unit && amountValid && dateValid && (draft.kind === 'NURSERY' || !!category) && !sending && isOnline;
-  const estimate = amountValid && !openRate ? estimateText(amount, unit, rate, unit, currency) : null;
+  const cost = amountValid && !openRate ? estimateWithMinimum(amount, unit, rate, unit, draft.service?.minCharge) : null;
   const FamilyIcon = iconFor(category || draft.familyCode, draft.familyCode);
   const backTo = draft.kind === 'NURSERY' && draft.provider
     ? FARM_SERVICES_ROUTES.store(draft.provider.accountId)
@@ -136,6 +144,13 @@ export default function AskForWork() {
     }
   };
 
+  const picture = draft.kind === 'NURSERY' ? null : servicePicture(category || draft.familyCode, draft.familyCode);
+  const days: { value: DayChoice; label: string; date: string }[] = [
+    { value: 'today', label: t('farmServices.ask.today'), date: dayValue(0) },
+    { value: 'tomorrow', label: t('farmServices.ask.tomorrow'), date: dayValue(1) },
+    { value: 'other', label: t('farmServices.ask.otherDay'), date: otherDate },
+  ];
+
   const summaryTitle = draft.kind === 'NURSERY'
     ? [plant?.cropName, plant?.variety].filter(Boolean).join(' · ')
     : draft.service?.title ?? catalogueLabel('category', category);
@@ -160,19 +175,21 @@ export default function AskForWork() {
         <div className="space-y-5">
           <SaveError message={error} />
 
-          <Panel className="flex items-center gap-3">
+          <div className="lf-paint-leaf flex min-h-[96px] items-center gap-3 overflow-hidden rounded-[28px] border border-border px-4 py-2">
+            <div className="min-w-0 flex-1">
+              <p className="lf-head text-foreground break-words">{summaryTitle}</p>
+              <p className="lf-lab text-primary">{rate == null ? (unitName || t('farmServices.rateOnAsk')) : rateText(rate, unit, currency)}</p>
+            </div>
             {plant?.photoPath ? (
-              <img src={nurseryPhotoUrl(plant.photoPath)} alt="" className="h-14 w-14 shrink-0 rounded-2xl object-cover bg-muted" />
+              <img src={nurseryPhotoUrl(plant.photoPath)} alt="" className="h-20 w-20 shrink-0 rounded-2xl bg-muted object-cover" />
+            ) : picture ? (
+              <img src={picture} alt="" className="h-[84px] w-[112px] shrink-0 object-contain" />
             ) : (
-              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-primary text-primary-foreground">
-                {draft.kind === 'NURSERY' ? <TreePine className="h-7 w-7" aria-hidden="true" /> : <FamilyIcon className="h-7 w-7" aria-hidden="true" />}
+              <span className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-primary text-primary-foreground">
+                {draft.kind === 'NURSERY' ? <TreePine className="h-8 w-8" aria-hidden="true" /> : <FamilyIcon className="h-8 w-8" aria-hidden="true" />}
               </span>
             )}
-            <div className="flex-1 min-w-0">
-              <p className="text-lg font-bold leading-tight text-foreground break-words">{summaryTitle}</p>
-              <p className="text-base font-semibold text-primary">{rate == null ? (unitName || t('farmServices.rateOnAsk')) : rateText(rate, unit, currency)}</p>
-            </div>
-          </Panel>
+          </div>
 
           {!draft.service && draft.kind === 'SERVICE' && (draft.categories?.length ?? 0) > 1 && (
             <>
@@ -187,31 +204,30 @@ export default function AskForWork() {
             </>
           )}
 
-          <Question>{t('farmServices.ask.whichLand')}</Question>
-          <TileGrid
-            label={t('farmServices.ask.whichLand')}
-            options={usable.map((l) => ({
-              value: l.id, label: l.name,
-              detail: l.acres > 0 ? amountText(l.acres, LAND_SIZE_UNIT) : undefined,
-            }))}
-            selected={landId ? [landId] : []}
-            onToggle={(id) => setLandId(id)}
-            disabled={sending}
-          />
-
           <Question>{t(draft.kind === 'NURSERY' ? 'farmServices.ask.whenPlants' : 'farmServices.ask.when')}</Question>
-          <TileGrid
-            label={t('farmServices.ask.when')}
-            columns={3}
-            options={[
-              { value: 'today', label: t('farmServices.ask.today') },
-              { value: 'tomorrow', label: t('farmServices.ask.tomorrow') },
-              { value: 'other', label: day === 'other' && otherDate ? formatDay(otherDate) : t('farmServices.ask.otherDay') },
-            ]}
-            selected={[day]}
-            onToggle={(value) => setDay(value as DayChoice)}
-            disabled={sending}
-          />
+          <div role="group" aria-label={t('farmServices.ask.when')} className="grid grid-cols-3 gap-2">
+            {days.map((d) => {
+              const isOn = d.value === day;
+              const parts = d.date ? dayParts(d.date) : null;
+              return (
+                <button
+                  key={d.value}
+                  type="button"
+                  aria-pressed={isOn}
+                  disabled={sending}
+                  onClick={() => { hapticFeedback('light'); setDay(d.value); }}
+                  className={cn(
+                    'flex min-h-[112px] min-w-0 flex-col items-center justify-center rounded-[24px] border px-1 py-2 text-center active:scale-[0.98] disabled:opacity-60',
+                    isOn ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-foreground',
+                  )}
+                >
+                  <span className="lf-cap max-w-full break-words font-bold leading-tight">{d.label}</span>
+                  <span className="text-4xl font-extrabold leading-tight tabular-nums">{parts?.day ?? '–'}</span>
+                  <span className="lf-cap max-w-full break-words leading-tight">{parts?.month ?? ''}</span>
+                </button>
+              );
+            })}
+          </div>
           {day === 'other' && (
             <Input
               type="date"
@@ -224,6 +240,18 @@ export default function AskForWork() {
             />
           )}
 
+          <Question>{t('farmServices.ask.whichLand')}</Question>
+          <div className="lf-paint lf-paint-sky px-4 pb-1 pt-3">
+            <LandSwitch
+              lands={usable.map((l) => ({ id: l.id, name: l.name, detail: l.acres > 0 ? amountText(l.acres, LAND_SIZE_UNIT) : undefined }))}
+              landId={landId}
+              onChoose={setLandId}
+              label={t('farmServices.ask.whichLand')}
+              disabled={sending}
+            />
+            <img src={LAND_PICTURE.field} alt="" className="lf-paint-pic mx-auto max-h-[130px] object-contain" />
+          </div>
+
           {!openRate && (
             <>
               <Question>{t(draft.kind === 'NURSERY' ? 'farmServices.ask.howManyPlants' : 'farmServices.ask.howMuch')}</Question>
@@ -232,8 +260,8 @@ export default function AskForWork() {
                 label={unitName || t('farmServices.ask.howMuch')}
                 value={quantity}
                 onChange={(v) => { setTouched(true); setQuantity(v); }}
-                step={draft.kind === 'NURSERY' ? 50 : perArea ? 0.5 : 1}
-                min={draft.kind === 'NURSERY' ? Math.max(1, plant?.minOrder ?? 1) : perArea ? 0.5 : 1}
+                step={draft.kind === 'NURSERY' ? 50 : perArea ? areaStep : 1}
+                min={draft.kind === 'NURSERY' ? Math.max(1, plant?.minOrder ?? 1) : perArea ? areaStep : 1}
                 caption={draft.kind === 'NURSERY' && plant
                   ? plant.availableNow > 0
                     ? t('farmServices.readyNow', { count: plant.availableNow })
@@ -241,17 +269,51 @@ export default function AskForWork() {
                   : undefined}
                 disabled={sending}
               />
+              {landAmount != null && landAmount >= 1 && (
+                <div className="grid grid-cols-2 gap-2">
+                  {[{ key: 'whole', value: landAmount }, { key: 'half', value: Math.round(landAmount * 50) / 100 }].map((p) => (
+                    <button
+                      key={p.key}
+                      type="button"
+                      aria-pressed={Number(quantity) === p.value}
+                      disabled={sending}
+                      onClick={() => { hapticFeedback('light'); setTouched(true); setQuantity(String(p.value)); }}
+                      className={cn('lf-lab min-h-[48px] rounded-full border px-3', Number(quantity) === p.value ? 'border-primary bg-primary/10 text-primary' : 'border-border bg-card text-foreground')}
+                    >
+                      {t(`farmServices.ask.${p.key}`)}
+                    </button>
+                  ))}
+                </div>
+              )}
             </>
           )}
 
-          {estimate && (
-            <div className="flex items-center justify-between rounded-3xl bg-primary/10 px-5 py-4">
-              <span className="text-base font-semibold text-foreground">{t('farmServices.ask.about')}</span>
-              <span className="text-2xl font-bold text-primary">{estimate}</span>
+          {cost && (
+            <div className="space-y-1.5 rounded-[26px] border border-border bg-card px-4 py-3.5">
+              <p className="lf-lab flex items-baseline justify-between gap-3 text-foreground">
+                <span className="min-w-0 break-words">{amountText(amount, unit)} × {formatMoney(Number(rate), currency)}</span>
+                <span className="shrink-0 tabular-nums">{formatMoney(cost.work, currency)}</span>
+              </p>
+              {cost.minimumUsed && (
+                <p className="lf-lab flex items-baseline justify-between gap-3 text-foreground">
+                  <span>{t('farmServices.ask.minApplied')}</span>
+                  <span className="shrink-0 tabular-nums">{formatMoney(cost.total, currency)}</span>
+                </p>
+              )}
+              <p className="flex items-center justify-between gap-3 border-t border-dashed border-border pt-2">
+                <span className="lf-head text-foreground">{t('farmServices.ask.total')}</span>
+                <span className="text-3xl font-extrabold leading-tight tabular-nums text-primary">{formatMoney(cost.total, currency)}</span>
+              </p>
             </div>
           )}
 
-          <p className="flex items-start gap-2 text-sm text-muted-foreground">
+          {draft.kind === 'SERVICE' && (
+            <p className="lf-cap flex items-start gap-2 text-foreground">
+              <Phone className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+              {t('farmServices.ask.extra')}
+            </p>
+          )}
+          <p className="lf-cap flex items-start gap-2 text-muted-foreground">
             <Lock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             {t('farmServices.ask.privacy')}
           </p>

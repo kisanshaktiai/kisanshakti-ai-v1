@@ -34,9 +34,10 @@ export function numberLocale(): string {
   return `${i18n.language}-u-nu-latn`;
 }
 
+/** "₹1,200", or "₹2.50" when there are paise. */
 export function formatMoney(amount: number, currency: string): string {
   try {
-    return new Intl.NumberFormat(numberLocale(), { style: 'currency', currency, maximumFractionDigits: 2 }).format(amount);
+    return new Intl.NumberFormat(numberLocale(), { style: 'currency', currency, minimumFractionDigits: Number.isInteger(amount) ? 0 : 2, maximumFractionDigits: 2 }).format(amount);
   } catch {
     return `${amount} ${currency}`;
   }

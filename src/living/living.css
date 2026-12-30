@@ -205,3 +205,22 @@
   .lf-ftiles-narrow1 { grid-template-columns: minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) { .lf-ftile, .lf-aihero { transition: none; } }
+
+/* ---- services: painted scenes, ink cards and picture tiles ----
+   Soft washes of theme tokens behind ready-made pictures (public/service-pictures). No blur, no motion. */
+.lf-paint { position: relative; overflow: hidden; border-radius: 28px; border: 1px solid hsl(var(--border)); isolation: isolate; }
+.lf-paint-sky { background: linear-gradient(180deg, hsl(var(--info) / 0.3), hsl(var(--info) / 0.08) 62%, hsl(var(--card))); }
+.lf-paint-sun { background: linear-gradient(180deg, hsl(var(--warning) / 0.26), hsl(var(--warning) / 0.07) 66%, hsl(var(--card))); }
+.lf-paint-leaf { background: linear-gradient(180deg, hsl(var(--accent) / 0.55), hsl(var(--accent) / 0.14) 66%, hsl(var(--card))); }
+.lf-paint-pic { display: block; width: 100%; height: auto; pointer-events: none; }
+.lf-big { font-size: clamp(24px, 7.4vw, 32px); line-height: 1.28; font-weight: 800; overflow-wrap: anywhere; }
+.lf-ink { background: hsl(var(--foreground)); color: hsl(var(--background)); }
+.lf-ink-soft { color: hsl(var(--background) / 0.76); }
+.lf-ink-key { color: hsl(var(--accent)); }
+.lf-ptiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.lf-ptile { position: relative; overflow: hidden; min-width: 0; min-height: 156px; padding: 12px 14px 88px; border-radius: 26px; border: 1px solid hsl(var(--border) / 0.7); text-align: start; display: flex; flex-direction: column; justify-content: flex-start; transition: transform 100ms ease-out; }
+.lf-ptile:active { transform: scale(0.98); }
+.lf-ptile img { position: absolute; inset-inline-end: 2px; bottom: 2px; width: 78%; height: 90px; object-fit: contain; object-position: right bottom; pointer-events: none; }
+.lf-ptile > span { position: relative; z-index: 1; }
+.lf-ptile-name { font-size: var(--lf-fs-body); line-height: 1.3; font-weight: 750; overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: reduce) { .lf-ptile { transition: none; } }

@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import '@/living/living.css';
 import { useTranslation } from 'react-i18next';
-import { Briefcase, Home, Inbox, User } from 'lucide-react';
+import { Briefcase, Home, IdCard, Inbox, User } from 'lucide-react';
 import { LanguageSelector } from '@/components/LanguageSelector';
 import { SpeakPageButton } from '@/components/header/SpeakPageButton';
 import { ScrollContext } from '@/components/layout/ScrollContext';
@@ -22,7 +22,7 @@ interface WorkspaceLayoutProps {
 /**
  * Shell of the Provider and Customer workspaces: header with the round picture of the workspace (a tap on it changes workspace, for people with several roles), the
  * base village with radius as a button, the read-aloud button and the language, one scroll container, and a bottom navigation with Home and
- * Profile — plus "Requests" (with the number of new ones) and "My business"
+ * Profile — plus "Requests" (with the number of new ones), "My card" and "My business"
  * in the Provider workspace while the provider_workspace flag is on. Built beside AppLayout with the same layout utilities; it mounts no
  * farmer provider, so no farmer data is requested from these workspaces.
  */
@@ -52,11 +52,15 @@ export function WorkspaceLayout({ role }: WorkspaceLayoutProps) {
     ...(providerWorkspaceOn
       ? [
           { path: `${home}/requests`, icon: Inbox, labelKey: 'provider.nav.requests', end: false, count: newRequests },
+          { path: `${home}/card`, icon: IdCard, labelKey: 'provider.nav.card', end: false, count: 0 },
           { path: `${home}/business`, icon: Briefcase, labelKey: 'provider.nav.business', end: false, count: 0 },
         ]
       : []),
     { path: `${home}/profile`, icon: User, labelKey: 'nav.profile', end: false, count: 0 },
   ];
+
+  // Five places on a 320 px phone: the words use the room between them, so none is cut.
+  const crowded = navItems.length > 4;
 
   return (
     <ScrollContext.Provider value={mainRef}>
@@ -98,8 +102,8 @@ export function WorkspaceLayout({ role }: WorkspaceLayoutProps) {
         <nav className="lf-dock">
           <div className="lf-dock-bar">
             {navItems.map(({ path, icon: Icon, labelKey, end, count }) => (
-              <NavLink key={path} to={path} end={end} className="lf-dock-item">
-                <span className="relative">
+              <NavLink key={path} to={path} end={end} className="lf-dock-item" style={crowded ? { fontSize: 'clamp(12px, 3.2vw, 14px)', padding: 0 } : undefined}>
+                <span className="relative" style={{ overflow: 'visible' }}>
                   <Icon className="h-[22px] w-[22px]" aria-hidden="true" />
                   {count > 0 && (
                     <span

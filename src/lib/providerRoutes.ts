@@ -7,6 +7,7 @@ const BUSINESS = `${HOME}/business`;
 export const PROVIDER_ROUTES = {
   home: HOME,
   requests: `${HOME}/requests`,
+  card: `${HOME}/card`,
   business: BUSINESS,
   profile: `${BUSINESS}/profile`,
   services: `${BUSINESS}/services`,

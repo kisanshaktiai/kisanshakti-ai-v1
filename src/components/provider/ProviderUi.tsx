@@ -354,7 +354,9 @@ export function BigNumber({ id, label, value, onChange, step = 1, min = 0, capti
           value={value}
           onChange={(e) => onChange(e.target.value)}
           disabled={disabled}
-          className="min-w-0 flex-1 bg-transparent text-center text-4xl font-bold text-foreground outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+          // the app sets every input to 16px; this number is the answer and is read from an arm's length
+          style={{ fontSize: 'clamp(30px, 10vw, 40px)' }}
+          className="min-w-0 flex-1 bg-transparent text-center font-bold text-foreground outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
         />
         <button
           type="button"
