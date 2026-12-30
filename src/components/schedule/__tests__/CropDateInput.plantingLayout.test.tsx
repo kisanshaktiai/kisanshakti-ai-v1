@@ -35,6 +35,7 @@ vi.mock('@/hooks/useCropVarieties', () => ({ useCropVarieties: () => ({ varietie
 vi.mock('@/hooks/useVarietyMethodSuitability', () => ({ useVarietyMethodSuitability: () => [] }));
 vi.mock('@/hooks/useCropCultivationMethods', () => ({ useCropCultivationMethods: () => ({ loading: false, error: null, choices: ways }), useCropsWithCalendar: () => null }));
 vi.mock('@/hooks/usePlantingLayouts', () => ({ usePlantingLayouts: () => options }));
+vi.mock('@/hooks/useYieldGoals', () => ({ useYieldGoals: () => [] }));
 vi.mock('@/hooks/useLandFormData', () => ({ useLandFormData: () => ({ irrigationTypes: [{ id: '1', value: 'drip', label: 'Drip' }, { id: '2', value: 'rain_pipe', label: 'Rain pipe' }] }) }));
 vi.mock('@/components/schedule/VarietyMethodConsentDialog', () => ({ VarietyMethodConsentDialog: () => null }));
 vi.mock('../BackdatedConsentDialog', () => ({ default: () => null }));

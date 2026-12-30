@@ -105,6 +105,8 @@ export interface ResolvedInputs {
   farmingPolicy?: string | null;
   /** Row gap, plant gap and plant count from the farmer's own answer; null when he was not asked or did not say. */
   plantingLayout?: PlantingLayout | null;
+  /** The farmer's own yield goal with the printed equation for it (db/yield-goal.ts); null = the season's dose. */
+  yieldGoal?: import("./yield-goal.ts").YieldGoal | null;
   /** The daily water engine's data for this field (db/water-engine.ts); null when it could not be read. */
   waterEngine?: import("./water-engine.ts").WaterEngineData | null;
   gaps: string[];

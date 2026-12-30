@@ -62,16 +62,19 @@ export function fertigationTasks(
       const inPeriod = r2(period[key] * areaAcres);
       if (!(inPeriod > 0)) continue;
       totals[nutrient === "N" ? "n" : nutrient === "P" ? "p" : "k"] += inPeriod;
-      const each = r2(inPeriod / period.doses);
+      const each = r2(inPeriod / period.doses), every = period.interval_days ?? 7;
+      const how = every === 7 ? "once a week" : `once every ${every} days`;
       tasks.push({
-        task_name: `Apply ${name} fertilizer through drip`, task_type: "nutrition",
-        task_description: `Through the drip, give ${each} kg of ${name} once a week for ${period.doses} weeks (${inPeriod} kg in all).`,
+        task_name: period.in_soil ? `Apply ${name} fertilizer in the furrow` : `Apply ${name} fertilizer through drip`, task_type: "nutrition",
+        task_description: period.in_soil ? `Place ${inPeriod} kg of ${name} in the furrow and cover it with soil.`
+          : every === 7 ? `Through the drip, give ${each} kg of ${name} once a week for ${period.doses} weeks (${inPeriod} kg in all).`
+          : `Through the drip, give ${each} kg of ${name} ${how}, ${period.doses} times (${inPeriod} kg in all).`,
         days_from_sowing: from, anchor_type: stage ? "STAGE" : "DAS", anchor_stage: stage?.stage_code || stage?.growth_stage || null, gdd_target: stage?.gdd_min ?? null,
         stage_key: stage?.stage_code || null, stage_uuid: stage?.id || null, stage_name: stage?.growth_stage || null, stage_order: 1,
         priority: "high", weather_dependent: true, nutrient, quantity: { value: inPeriod, unit: "kg" }, estimated_cost: null,
         rule_ids: [], confidence: fert.provenance.confidence ?? null, source_refs: [{ ...fert.provenance, source: fert.fertigation.source ?? fert.provenance.source ?? null }],
-        instructions: ["Use fertilizer that dissolves fully in water. These amounts are nutrient, not product weight."], precautions: [],
-        recurrence: { interval_days: 7, window_start: from, window_end: to, expected_events: period.doses },
+        instructions: [...(period === fert.fertigation.periods[0] ? [fert.note, fert.fertigation.note].filter((l): l is string => !!l) : []), period.in_soil ? "These amounts are nutrient, not product weight." : "Use fertilizer that dissolves fully in water. These amounts are nutrient, not product weight."], precautions: [],
+        recurrence: { interval_days: every, window_start: from, window_end: to, expected_events: period.doses },
         resources: { requirement_semantics: "BASELINE", nutrient_basis: basis, fertigation: { weeks: [period.week_from, period.week_to], doses: period.doses, per_dose_kg: each, period_kg: inPeriod }, fertilizer_context: fert.cultivation_context, dose_basis: fert.basis, stage_label: label(stage) },
       });
     }

@@ -3,6 +3,8 @@
  * The choices are rows of crop_planting_layout, sent by the schedule service. The count shown here follows the
  * same rule as the service (ai-smart-schedule/db/planting-layout.ts), which works it out again for the schedule.
  */
+import type { YieldGoalRequest } from './yieldGoal';
+
 export type PlantingUnit = 'seedling' | 'one_eye_sett' | 'two_eye_sett' | 'sett' | 'plant';
 
 export interface PlantingLayoutRow {
@@ -30,7 +32,7 @@ export type LayoutAnswer =
 export type PlantingLayoutRequest = { layoutId: string } | { rowGapFt: number; plantGapFt: number };
 
 /** The form's extra answers that go with the schedule request. */
-export interface PlantingAnswers { plantingLayout: PlantingLayoutRequest | null; irrigationType: string | null }
+export interface PlantingAnswers { plantingLayout: PlantingLayoutRequest | null; irrigationType: string | null; yieldGoal?: YieldGoalRequest }
 
 // The printed university table counts 1 foot as 30 cm and 1 acre as 4,000 m2 (the service uses the same two).
 const METRES_PER_FOOT = 0.3;

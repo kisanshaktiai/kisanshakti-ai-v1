@@ -301,6 +301,7 @@ export default function Schedule() {
           backdatedConsent: backdatedConsent || false,
           ...(varietyMethodConsent ? { varietyMethodConsent } : {}),
           ...(planting?.plantingLayout ? { plantingLayout: planting.plantingLayout } : {}),
+          ...(planting?.yieldGoal ? { yieldGoal: planting.yieldGoal } : {}),
           ...(planting?.irrigationType ? { irrigationType: planting.irrigationType } : {}),
           ...((reviewDraftId || editingReviewDraft?.id) ? { reviewDraftId: reviewDraftId || editingReviewDraft?.id } : {}),
         },
@@ -766,7 +767,8 @@ export default function Schedule() {
                 storedIntercrops, i.backdatedConsent === true, transplant,
                 typeof i.cropCycle === 'string' ? i.cropCycle : null,
                 method, null,
-                i.plantingLayout ? { plantingLayout: i.plantingLayout as PlantingAnswers['plantingLayout'], irrigationType: null } : null, draft.id);
+                i.plantingLayout || i.yieldGoal ? { plantingLayout: (i.plantingLayout ?? null) as PlantingAnswers['plantingLayout'], irrigationType: null,
+                  ...(i.yieldGoal ? { yieldGoal: i.yieldGoal as PlantingAnswers['yieldGoal'] } : {}) } : null, draft.id);
             }} />
         </>}
 

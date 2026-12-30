@@ -375,15 +375,16 @@ export async function getSeedRate(
   return null;
 }
 
-export interface FertilizerPlan { n_kg_ha:number|null;p2o5_kg_ha:number|null;k2o_kg_ha:number|null;splits:Array<Record<string,unknown>>;gaps:string[];provenance:Provenance;cultivation_context:string|null;basis:FertilizerBasis; /** Bulk manure the same recommendation prints (tonnes per hectare) and how it is given. */ manure?:{tPerHa:number;note:string|null;/** Printed days before planting in the field, when the source gives them. */daysBeforePlanting?:number|null}|null; /** The weekly schedule the source prints for drip fertigation. */ fertigation?:FertigationSchedule|null; }
-export interface FertigationPeriod { week_from:number;week_to:number;doses:number;N:number;P2O5:number;K2O:number; }
+export interface FertilizerPlan { n_kg_ha:number|null;p2o5_kg_ha:number|null;k2o_kg_ha:number|null;splits:Array<Record<string,unknown>>;gaps:string[];provenance:Provenance;cultivation_context:string|null;basis:FertilizerBasis; /** Bulk manure the same recommendation prints (tonnes per hectare) and how it is given. */ manure?:{tPerHa:number;note:string|null;/** Printed days before planting in the field, when the source gives them. */daysBeforePlanting?:number|null}|null; /** The weekly schedule the source prints for drip fertigation. */ fertigation?:FertigationSchedule|null; /** One line for the first dose card (how the dose was worked out). */ note?:string|null; }
+/** interval_days: days between two doses (weekly when the source prints a weekly schedule). in_soil: this part is placed in the furrow, not in the water. */
+export interface FertigationPeriod { week_from:number;week_to:number;doses:number;N:number;P2O5:number;K2O:number;interval_days:number;in_soil:boolean; }
 /** Nutrient in kg per acre for each printed period (not per dose). */
-export interface FertigationSchedule { periods:FertigationPeriod[]; source:string|null; }
+export interface FertigationSchedule { periods:FertigationPeriod[]; source:string|null; /** What the source asks for with this schedule; told on the first dose card. */ note?:string|null; }
 function parseFertigation(v:unknown):FertigationSchedule|null{
-  const o=(typeof v==="string"?(()=>{try{return JSON.parse(v);}catch{return null;}})():v) as {periods?:unknown;source?:unknown}|null;
-  const periods=(Array.isArray(o?.periods)?o!.periods as Array<Record<string,unknown>>:[]).map(p=>({week_from:Number(p.week_from),week_to:Number(p.week_to),doses:Number(p.doses),N:Number(p.N??0),P2O5:Number(p.P2O5??0),K2O:Number(p.K2O??0)}));
-  if(!periods.length||periods.some(p=>Object.values(p).some(x=>!Number.isFinite(x)||x<0)||p.week_from<1||p.week_to<p.week_from||p.doses<1)) return null;
-  return {periods,source:o?.source!=null?String(o.source):null};
+  const o=(typeof v==="string"?(()=>{try{return JSON.parse(v);}catch{return null;}})():v) as {periods?:unknown;source?:unknown;note?:unknown}|null;
+  const periods=(Array.isArray(o?.periods)?o!.periods as Array<Record<string,unknown>>:[]).map(p=>({week_from:Number(p.week_from),week_to:Number(p.week_to),doses:Number(p.doses),N:Number(p.N??0),P2O5:Number(p.P2O5??0),K2O:Number(p.K2O??0),interval_days:Number(p.interval_days??7),in_soil:p.in_soil===true}));
+  if(!periods.length||periods.some(p=>Object.values(p).some(x=>typeof x==="number"&&(!Number.isFinite(x)||x<0))||p.interval_days<1||p.week_from<1||p.week_to<p.week_from||p.doses<1)) return null;
+  return {periods,source:o?.source!=null?String(o.source):null,note:typeof o?.note==="string"&&o.note.trim()?o.note.trim():null};
 }
 import { selectFertilizerRow, type FertilizerBasis, type FertilizerRow } from "../generator/fertilizer-selection.ts";
 export async function getFertilizerPlan(supabase:SupabaseClient,cropCode:string,regionCode:string|null,fertilityClass:string|null,methodTokens:string[]=[],cropCycle:string|null=null,waterRegime:string|null=null,sowingClass:string|null=null,season:string|null=null,varietyId:string|null=null,universityCode:string|null=null):Promise<FertilizerPlan|null>{

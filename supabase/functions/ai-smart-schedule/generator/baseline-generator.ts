@@ -128,6 +128,7 @@ import { resolveRuleTiming } from "./rule-timing.ts";
 import { plantingCountLine, plantingLayoutLine, spacingRulesAnsweredByLayout } from "../db/planting-layout.ts";
 import { getRuleScheduleSettings, rulesForSchedule } from "../db/rule-schedule-settings.ts";
 import { runsInMonths, seasonRuns } from "./calendar-runs.ts";
+import { applyYieldGoal } from "../db/yield-goal.ts";
 import { applyStageWater, dripPlan, seasonWater, waterForStage, type WaterPlanContext } from "./water-plan.ts";
 import { fertigationTasks, manureTask } from "./fertilizer-extras.ts";
 import { getScoutingGraph } from "../db/scouting-graph.ts";
@@ -633,7 +634,9 @@ export async function generateBaseline(
 
 
   // ── Fertilizer split tasks ─────────────────────────────────────────────────
-  const fert = await getFertilizerPlan(supabase, inputs.cropCode, inputs.regionCode, inputs.soilFertilityClass, [inputs.cultivationMethod, inputs.stageClockMethod].filter(Boolean) as string[], inputs.cropCycle ?? null, inputs.waterRegime ?? null, inputs.sowingClass ?? null, inputs.sowingSeason ?? null, inputs.varietyId ?? null, inputs.universityCode ?? null);
+  const seasonFert = await getFertilizerPlan(supabase, inputs.cropCode, inputs.regionCode, inputs.soilFertilityClass, [inputs.cultivationMethod, inputs.stageClockMethod].filter(Boolean) as string[], inputs.cropCycle ?? null, inputs.waterRegime ?? null, inputs.sowingClass ?? null, inputs.sowingSeason ?? null, inputs.varietyId ?? null, inputs.universityCode ?? null);
+  // 2026-12-30: the farmer's own yield goal, with the dose of the university's soil-test equation for it.
+  const fert = seasonFert && inputs.yieldGoal ? applyYieldGoal(seasonFert, inputs.yieldGoal) : seasonFert;
   coverage.fertilizer = !!fert && (fert.splits.length > 0 || (inputs.waterEngine?.irrigationType === "drip" && !!fert.fertigation));
   // Clock-origin names of this crop (DB) and the establishment stage of THIS graph: the stage at
   // day 0 of the schedule clock. Used only to re-anchor a split written against another method's
@@ -786,7 +789,7 @@ export async function generateBaseline(
         confidence: fert.provenance.confidence ?? null,
         source_refs: [fert.provenance, ...equivalents.map((e) => ({ table: "master_products", row_id: e.product_id, source: null } as Provenance))],
         // The dose is said once: in the description, or here when the database row brings its own description.
-        instructions: [...(splitNote ? [`Apply ${qty} kg ${nutrientLabel} on this field for this application.`] : []), ...equivalentLines],
+        instructions: [...(fert.note && split === fert.splits[0] ? [fert.note] : []), ...(splitNote ? [`Apply ${qty} kg ${nutrientLabel} on this field for this application.`] : []), ...equivalentLines],
         precautions: [],
         resources: { requirement_semantics: "BASELINE", nutrient_basis: basisKey, product_equivalents: equivalents, fertilizer_context: fert.cultivation_context, dose_basis: fert.basis },
       });

@@ -44,6 +44,7 @@ vi.mock('@/hooks/useCropVarieties', () => ({ useCropVarieties: () => ({ varietie
 vi.mock('@/hooks/useVarietyMethodSuitability', () => ({ useVarietyMethodSuitability: () => [] }));
 vi.mock('@/hooks/useCropCultivationMethods', () => ({ useCropCultivationMethods: () => ({ loading: false, error: null, choices: ways }), useCropsWithCalendar: () => null }));
 vi.mock('@/hooks/usePlantingLayouts', () => ({ usePlantingLayouts: () => ({ ask: false, irrigationType: null, layouts: [] }) }));
+vi.mock('@/hooks/useYieldGoals', () => ({ useYieldGoals: () => [] }));
 vi.mock('@/components/schedule/VarietyMethodConsentDialog', () => ({ VarietyMethodConsentDialog: () => null }));
 vi.mock('../BackdatedConsentDialog', () => ({ default: ({ open, onConfirm, onCancel }: { open: boolean; onConfirm: () => void; onCancel: () => void }) => open ? <><button onClick={onConfirm}>consent-yes</button><button onClick={onCancel}>consent-no</button></> : null }));
 vi.mock('../MultiIntercropSelector', () => ({ default: () => null }));

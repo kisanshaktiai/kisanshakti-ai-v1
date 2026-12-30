@@ -14,6 +14,9 @@ import { DayStepper, OnlyWay, PictureCards, Pills, Question, Result, type Pictur
 import { pictureOf } from './planting/PlantingPicture';
 import { PlantingLayoutQuestions, WaterSystemQuestion } from './planting/PlantingLayoutQuestions';
 import { usePlantingLayouts } from '@/hooks/usePlantingLayouts';
+import { NO_GOAL, answerOf, goalRequest, type YieldGoalAnswer } from '@/lib/schedule/yieldGoal';
+import { useYieldGoals } from '@/hooks/useYieldGoals';
+import { YieldGoalQuestion } from './planting/YieldGoalQuestion';
 import { chosenLayout, layoutsFor, mainCropAcres, rowKeyOf, type LayoutAnswer, type PlantingAnswers, type PlantingUnit } from '@/lib/schedule/plantingLayout';
 import { DateField } from '@/living/DateField';
 import { ChevronLeft, Sparkles, AlertTriangle, Wheat, Sprout } from 'lucide-react';
@@ -45,7 +48,7 @@ import MultiIntercropSelector, { IntercropData } from './MultiIntercropSelector'
 const FARMING_PICTURES: Record<FarmingMode, PictureOption['kind']> = { organic_only: 'organic', organic_fertilizer: 'both', fertilizer_pesticide: 'chemical' };
 /** Days back a date may lie at least; a crop with a longer calendar may lie further back (its own last day). */
 const MIN_DAYS_BACK = 180;
-const Q = { way: 'planting-way', place: 'planting-place', date: 'planting-date', age: 'planting-age', water: 'planting-water', rows: 'planting-rows', gap: 'planting-gap', farming: 'planting-farming' } as const;
+const Q = { way: 'planting-way', place: 'planting-place', date: 'planting-date', age: 'planting-age', water: 'planting-water', rows: 'planting-rows', gap: 'planting-gap', farming: 'planting-farming', goal: 'planting-goal' } as const;
 
 interface CropDateInputProps {
   land: {
@@ -101,6 +104,7 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
   const [cropName, setCropName] = useState('');
   const [localizedCropName, setLocalizedCropName] = useState('');
   const [cropVariety, setCropVariety] = useState('');
+  const [selectedFarmingType, setSelectedFarmingType] = useState<FarmingMode | null>(null);
   const [wizardStep, setWizardStep] = useState<'variety' | 'planting' | 'inputs'>('variety');
   const [varietyId, setVarietyId] = useState<string | null>(null);
   const [landVarietyId, setLandVarietyId] = useState<string | null>(null);
@@ -133,7 +137,13 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
   const layoutRows = layoutsFor(layoutOptions.layouts, choice?.code, waterSystem);
   const ownUnit: PlantingUnit = choice?.material === 'sett' ? 'sett' : isReadyMadePlant ? 'seedling' : 'plant';
   const layout = askLayout ? chosenLayout(layoutAnswer, layoutRows, ownUnit) : null;
-  const clearPlanting = () => { setLayoutAnswer(null); setChangedWater(null); setChoiceKey(null); setNurseryGroup(null); setSeedlingPlace(null); setAnchorDate(undefined); setNurseryDays(0); setMethodConsent(null); };
+  // The yield goals printed for this crop, season and water system. Optional: the usual dose stands until one is chosen.
+  const yieldGoals = useYieldGoals({ landId: land.id, cropName, cropVariety, cultivationMethod: choice?.code ?? null, cropCycle: choice?.cycle || null, isReadyMadePlant,
+    sowingDate, transplantDate: transplantDate ?? plannedTransplant ?? undefined, irrigationType: waterSystem });
+  const [goalAnswer, setGoalAnswer] = useState<YieldGoalAnswer>(NO_GOAL);
+  const askGoal = selectedFarmingType !== 'organic_only';
+  const yieldGoal = askGoal ? goalRequest(goalAnswer, yieldGoals) : null;
+  const clearPlanting = () => { setGoalAnswer(NO_GOAL); setLayoutAnswer(null); setChangedWater(null); setChoiceKey(null); setNurseryGroup(null); setSeedlingPlace(null); setAnchorDate(undefined); setNurseryDays(0); setMethodConsent(null); };
   // Variety × method suitability straight from the agronomy DB (no client-side agronomy).
   const suitabilityRows = useVarietyMethodSuitability(varietyId);
   const [methodConsent, setMethodConsent] = useState<VarietyMethodConsent | null>(null);
@@ -168,7 +178,6 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onlyChoice?.key, onlyChoiceBlocked, choiceKey, initialDraft]);
   const [savedLayoutId, setSavedLayoutId] = useState<string | null>(null);
-  const [selectedFarmingType, setSelectedFarmingType] = useState<FarmingMode | null>(null);
 
   const [intercrops, setIntercrops] = useState<IntercropData[]>([]);
   const [showBackdatedConsent, setShowBackdatedConsent] = useState(false);
@@ -204,6 +213,7 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
       setSavedLayoutId(typeof savedLayout?.layoutId === 'string' ? savedLayout.layoutId : null);
       if (typeof savedLayout?.rowGapFt === 'number' && typeof savedLayout.plantGapFt === 'number')
         setLayoutAnswer({ kind: 'own', rowGap: String(savedLayout.rowGapFt), plantGap: String(savedLayout.plantGapFt) });
+      setGoalAnswer(answerOf(values.yieldGoal));
       setNurseryDays(typeof values.nurseryDays === 'number' && Number.isFinite(values.nurseryDays) ? values.nurseryDays : 0);
       const mode = FARMING_OPTIONS.find(option => option.mode === values.farmingType)?.mode;
       setSelectedFarmingType(mode ?? null);
@@ -384,7 +394,7 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
         choice?.cycle || null,
         choice?.code || null,
         methodConsent,
-        askLayout ? { plantingLayout: layout?.request ?? null, irrigationType: changedWater } : null
+        askLayout || yieldGoal ? { plantingLayout: layout?.request ?? null, irrigationType: changedWater, ...(yieldGoal ? { yieldGoal } : {}) } : null
       );
 
     }
@@ -694,6 +704,8 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
                       <PlantingLayoutQuestions rowsId={Q.rows} gapId={Q.gap} layouts={layoutRows} ownUnit={ownUnit}
                         answer={layoutAnswer} onAnswer={setLayoutAnswer} acres={mainCropAcres(Number(land.area_acres) || 0, totalIntercropArea)} />
                     </>)}
+
+                    {anchorDate && askGoal && <YieldGoalQuestion id={Q.goal} goals={yieldGoals} answer={goalAnswer} onAnswer={setGoalAnswer} />}
 
                     {!isReadyMadePlant && choice && farmingAndIntercrops}
                   </>))}

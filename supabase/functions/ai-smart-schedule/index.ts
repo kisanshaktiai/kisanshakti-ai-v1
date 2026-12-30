@@ -79,6 +79,7 @@ import { generateBaseline, GENERATOR_VERSION, toDas, computeTransplantOffset } f
 import { composeFarmerText, COMPOSER_VERSION, type TaskFacts } from "./generator/compose-farmer-text.ts";
 import { expectedHarvestDay, sanitizeIntercrops } from "./generator/field-dose.ts";
 import { loadVarietyProfile, composerVarietyView } from "./db/variety-profile.ts";
+import { resolveYieldGoal, yieldGoalOptions } from "./db/yield-goal.ts";
 import { plantingLayoutOptions, resolvePlantingLayout, saveLandIrrigationType } from "./db/planting-layout.ts";
 import { loadWaterEngine } from "./db/water-engine.ts";
 import { consolidateByStage } from "./generator/stage-work-plan.ts";
@@ -177,6 +178,20 @@ serve(async (req) => {
       return json({ success: true, ...(await plantingLayoutOptions(supabase, forLand, forCrop)) });
     }
 
+    // 2026-12-30: which yield goals the university printed an equation for, for this field's crop, season and water.
+    if (body?.action === "yield_goal_options") {
+      if (!farmerId || !tenantId) return json({ error: "Missing tenant/farmer context" }, 401);
+      const forLand = typeof body?.landId === "string" ? body.landId : "", forCrop = typeof body?.cropName === "string" ? body.cropName : "";
+      if (!forLand || !forCrop) return json({ error: "landId and cropName required" }, 400);
+      const { data: ownLand, error: ownLandError } = await supabase.from("lands").select("id, irrigation_type")
+        .eq("id", forLand).eq("farmer_id", farmerId).eq("tenant_id", tenantId).maybeSingle();
+      if (ownLandError) return json({ error: "Land lookup unavailable" }, 503);
+      if (!ownLand) return json({ error: "Land not found" }, 404);
+      const f = await resolveInputs(supabase, { landId: forLand, cropName: forCrop, cropVariety: body?.cropVariety || null, cultivationMethod: body?.cultivationMethod ?? null, isReadyMadePlant: body?.isReadyMadePlant === true, cropCycle: body?.cropCycle ?? null, sowingDate: body?.sowingDate ?? null, transplantDate: body?.transplantDate ?? null, language: "en", farmingType: null, intercrops: [] });
+      const irrigationType = typeof body?.irrigationType === "string" && body.irrigationType ? body.irrigationType : ownLand.irrigation_type ?? null;
+      return json({ success: true, goals: await yieldGoalOptions(supabase, { cropCode: f.cropCode, regionCode: f.regionCode, season: f.sowingSeason ?? null, cropCycle: f.cropCycle, irrigationType, varietyId: f.varietyId ?? null }) });
+    }
+
     landId = body?.landId ?? null;
     cropName = body?.cropName ?? null;
     const cropVariety = body?.cropVariety ?? null;
@@ -226,6 +241,10 @@ serve(async (req) => {
     // 2026-12-28: the daily water engine's data for this field, read after the water system is saved.
     inputs.waterEngine = await loadWaterEngine(supabase, inputs, landId!, new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10));
     if (!inputs.waterEngine) inputs.gaps.push("water_engine_data_not_read");
+    // An organic-only farmer gets no chemical dose, so a goal does not apply to him.
+    const yieldGoal = await resolveYieldGoal(supabase, farmingType === "organic_only" ? null : body?.yieldGoal, { cropCode: inputs.cropCode, regionCode: inputs.regionCode, season: inputs.sowingSeason ?? null, cropCycle: inputs.cropCycle, irrigationType: inputs.waterEngine?.irrigationType ?? null, varietyId: inputs.varietyId ?? null });
+    inputs.yieldGoal = yieldGoal.goal;
+    if (yieldGoal.gap) inputs.gaps.push(yieldGoal.gap);
     const landContext = await loadLandContext(supabase, landId);
     if (landContext.gaps.length) inputs.gaps.push(...landContext.gaps);
     resolvedCropCode = inputs.cropCode || null;
