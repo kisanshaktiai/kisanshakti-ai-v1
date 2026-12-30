@@ -43,7 +43,7 @@ export function labelStageClock(tasks: BaselineTask[], order: StagePosition[], t
     const before = JSON.stringify([t.task_description, t.instructions]);
     t.task_description = onClock(t.task_description ?? "");
     t.instructions = (t.instructions ?? []).map(onClock);
-    t.resources = { ...resOf(t), stage_clock: { reference: "transplanting", days_after_transplanting: Math.max(0, t.days_from_sowing - transplantOffset) } };
+    t.resources = { ...resOf(t), stage_clock: { reference: "transplanting", days_after_transplanting: Math.max(0, t.days_from_sowing - transplantOffset), transplanted_on_day: transplantOffset } };
     if (before !== JSON.stringify([t.task_description, t.instructions])) relabelled += 1;
   }
   return relabelled;
@@ -203,7 +203,17 @@ export function closeNurseryWorkAtTransplant(tasks: BaselineTask[], stages: Read
   let closed = 0;
   for (const t of tasks) {
     const rec = t.recurrence;
-    if (!rec || rec.window_end <= last) continue;
+    if (!rec) {
+      // 2026-12-30: one-time nursery work due after the seedlings had left (a spray for 30-day-old seedlings planted out at 25
+      // days) is done on the last nursery day. Work of the transplanting stage is dated by the transplanting itself.
+      const own = stageOf(t);
+      if (t.days_from_sowing <= last || !own || !nurseryClock(own) || lower(own.growth_stage) === "transplanting") continue;
+      t.resources = { ...resOf(t), window: { from_das: last, to_das: last, clock: "sowing" }, nursery_window: { rule_day: t.days_from_sowing, closed_at_das: last, basis: "recorded_transplanting" } };
+      t.days_from_sowing = last;
+      closed += 1;
+      continue;
+    }
+    if (rec.window_end <= last) continue;
     const stage = stageOf(t);
     if (!stage || !nurseryClock(stage)) continue;
     const from = rec.window_start, to = rec.window_end;
@@ -227,6 +237,40 @@ export function closeNurseryWorkAtTransplant(tasks: BaselineTask[], stages: Read
     closed += 1;
   }
   return closed;
+}
+
+/**
+ * 2026-12-30 — ONE PLANTING CARD. The rule for planting the seedlings names two stages (transplanting and the stage after it),
+ * so the farmer saw two cards for the same job on the same day. A planting card due on the transplanting day itself is filed
+ * under the transplanting stage, where the stage work plan joins it with that stage's own card. Any transplanted crop.
+ */
+export function gatherPlantingOperation(tasks: BaselineTask[], order: StagePosition[], transplantOffset: number | null): number {
+  if (transplantOffset == null) return 0;
+  const home = order.find((p) => lower(p.stage.growth_stage) === "transplanting");
+  const own = home ? tasks.find((t) => t.task_type === "sowing" && positionOf(t, order) === home) : undefined;
+  if (!home || !own) return 0;
+  let moved = 0;
+  for (const t of tasks) {
+    if (t.task_type !== "sowing" || t.recurrence || t.days_from_sowing !== transplantOffset || own.days_from_sowing !== transplantOffset) continue;
+    const at = positionOf(t, order);
+    if (!at || at === home || clockOf(at.stage) !== "transplanting") continue;
+    t.stage_uuid = home.stage.id; t.stage_key = home.stage.stage_code; t.stage_name = home.stage.growth_stage;
+    t.anchor_stage = home.stage.stage_code || home.stage.growth_stage; t.stage_order = own.stage_order;
+    moved += 1;
+  }
+  return moved;
+}
+
+/** The event a card's days are counted from, in plain words, and how many days after the schedule's day 0 it falls. */
+export function clockEventOf(t: BaselineTask, propagationMaterial: string | null, nurseryRaised = false): { name: string; offset: number } {
+  const clock = resOf(t).stage_clock as { reference?: string; transplanted_on_day?: number } | undefined;
+  if (clock?.reference === "transplanting" && Number.isFinite(Number(clock.transplanted_on_day))) {
+    return { name: "the day the seedlings were planted in the field", offset: Number(clock.transplanted_on_day) };
+  }
+  if (nurseryRaised) return { name: "the day the nursery was sown", offset: 0 };
+  const material = lower(propagationMaterial);
+  if (!material || material === "seed" || material === "any") return { name: "the day of sowing", offset: 0 };
+  return { name: material.startsWith("ratoon") ? "the day the earlier crop was cut" : "the day of planting", offset: 0 };
 }
 
 const PER_AREA_RANGE =/(\d+(?:\.\d+)?)\s*(?:to|-|–)\s*(\d+(?:\.\d+)?)\s*kg\b[^.;]{0,60}?\bper\s+(hectare|ha|acre)\b/gi;
@@ -368,7 +412,7 @@ export function runQualityGates(tasks: BaselineTask[], order: StagePosition[], s
   const has = (pred: (t: BaselineTask) => boolean) => tasks.some(pred);
   const dosed = (t: BaselineTask) => !!t.quantity || (Array.isArray(resOf(t).inputs) && (resOf(t).inputs as unknown[]).length > 0);
   if (!has((t) => ["sowing", "planting", "transplanting"].includes(t.task_type))) incomplete.push({ code: "COVERAGE_ESTABLISHMENT_MISSING" });
-  else if (!has((t) => ["sowing", "planting", "transplanting"].includes(t.task_type) && !!t.quantity)) incomplete.push({ code: "COVERAGE_SEED_QUANTITY_MISSING" });
+  else if (!has((t) => ["sowing", "planting", "transplanting"].includes(t.task_type) && (!!t.quantity || resOf(t).seedling_source === "bought"))) incomplete.push({ code: "COVERAGE_SEED_QUANTITY_MISSING" });
   const programme = Object.values(seasonNutrients).some((v) => v != null && Number(v) > 0);
   if (!programme || !has((t) => ["nutrition", "micronutrient"].includes(t.task_type) && dosed(t))) incomplete.push({ code: "COVERAGE_NUTRIENT_PROGRAMME_MISSING" });
   if (!has((t) => t.task_type === "irrigation" || resOf(t).requirement_semantics === "BASELINE_WITHDRAWAL")) incomplete.push({ code: "COVERAGE_WATER_PLAN_MISSING" });

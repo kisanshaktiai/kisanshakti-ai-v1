@@ -14,11 +14,13 @@
 //   season_applicable             the planting seasons the rule is written for (existing column, read since 2026-12-29);
 //   schedule_months               calendar months in which the work is done (release of a natural enemy from July to
 //                                 October); the rule gets one card for each run of these months inside its stages;
+//   conditions_json.seedling_source  the rule is written for bought seedlings only, or for own ones only (2026-12-30);
 //   irrigation_interval_seasons   the source's days between two irrigations for each season of the year, so a stage
 //                                 of eight months gets one water card per season instead of one for all of it.
 // Which rule replaces which is data, written after reading both texts. Nothing is guessed from
 // categories or crop names. Read tolerantly: without the columns every rule is used as before.
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.57.2";
+import { ruleIsForOtherSource, seedlingSourceOf, type SeedlingSource } from "../generator/seedling-source.ts";
 
 export interface RuleScheduleSetting {
   rule_id: string;
@@ -32,6 +34,8 @@ export interface RuleScheduleSetting {
   /** Calendar months (1-12) of the work; empty = not tied to the calendar. */
   months?: number[];
   irrigationSeasons?: IrrigationSeason[];
+  /** The one answer on the origin of the seedlings the rule is written for; null = both. */
+  seedlingSource?: SeedlingSource | null;
 }
 /** Days between two irrigations in one season of the year, as the source prints them. */
 export interface IrrigationSeason { season: string; months: number[]; minDays: number; maxDays: number; note: string | null }
@@ -61,6 +65,7 @@ export function ruleScheduleSetting(r: Row): RuleScheduleSetting {
     plantingSeasons: list(r.season_applicable).map(seasonKey).filter((x) => !EVERY_METHOD.has(x)),
     months: monthList(r.schedule_months),
     irrigationSeasons: irrigationSeasonsOf(r.irrigation_interval_seasons),
+    seedlingSource: seedlingSourceOf((r.conditions_json as Row | null)?.seedling_source),
   };
 }
 
@@ -71,7 +76,7 @@ export async function getRuleScheduleSettings(supabase: SupabaseClient, ruleIds:
     const part = ids.slice(i, i + CHUNK);
     try {
       const typed = "rule_id, irrigation_method_applicable, schedule_replaces_rule_ids, schedule_excluded_reason, irrigation_depth_mm_min, irrigation_depth_mm_max";
-      let { data, error } = await supabase.from("decision_rules").select(`${typed}, schedule_days_before_harvest, season_applicable, schedule_months, irrigation_interval_seasons`).in("rule_id", part) as { data: unknown; error: unknown };
+      let { data, error } = await supabase.from("decision_rules").select(`${typed}, schedule_days_before_harvest, season_applicable, schedule_months, irrigation_interval_seasons, conditions_json`).in("rule_id", part) as { data: unknown; error: unknown };
       if (error) ({ data, error } = await supabase.from("decision_rules").select(`${typed}, schedule_days_before_harvest, season_applicable`).in("rule_id", part) as never);
       // A database without the newest column still gives every older setting.
       if (error) ({ data, error } = await supabase.from("decision_rules").select(typed).in("rule_id", part) as never);
@@ -84,7 +89,7 @@ export async function getRuleScheduleSettings(supabase: SupabaseClient, ruleIds:
 }
 
 /** The rules the schedule places for this land (pure). Every rule left out is named in `gaps`. */
-export function rulesForSchedule<T extends { rule_id: string }>(rules: T[], settings: ReadonlyMap<string, RuleScheduleSetting>, irrigationType: string | null, planting: { season: string | null; seasonNames: readonly string[] } = { season: null, seasonNames: [] }): { rules: T[]; gaps: string[]; leftOut: string[] } {
+export function rulesForSchedule<T extends { rule_id: string }>(rules: T[], settings: ReadonlyMap<string, RuleScheduleSetting>, irrigationType: string | null, planting: { season: string | null; seasonNames: readonly string[]; seedlingSource?: SeedlingSource | null } = { season: null, seasonNames: [] }): { rules: T[]; gaps: string[]; leftOut: string[] } {
   const gaps: string[] = [];
   const mine = String(irrigationType ?? "").trim().toLowerCase();
   const season = seasonKey(planting.season), known = new Set(planting.seasonNames.map(seasonKey));
@@ -92,6 +97,7 @@ export function rulesForSchedule<T extends { rule_id: string }>(rules: T[], sett
     const s = settings.get(r.rule_id);
     if (!s) return true;
     if (s.excludedReason) { gaps.push(`rule_not_a_schedule_operation:${r.rule_id}:${s.excludedReason}`); return false; }
+    if (ruleIsForOtherSource(s.seedlingSource, planting.seedlingSource)) return false;
     // An unknown irrigation method never hides a rule.
     if (mine && s.irrigationMethods.length && !s.irrigationMethods.some((m) => EVERY_METHOD.has(m) || m === mine)) {
       gaps.push(`rule_written_for_other_irrigation_method:${r.rule_id}:${mine}`);

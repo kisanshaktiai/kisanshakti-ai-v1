@@ -135,10 +135,10 @@ describe("a rejected card names its gate", () => {
   const task = { task_name: "Apply fertilizer", task_description: "Apply 5.1 kg of Phosphorus to this field.", instructions: ["Give 8.33 kg Urea.", "Irrigate after it."] };
   it("reports the field and the reason", () => {
     expect(gateRejection(task, { name: "" }, task.instructions, null, "mr", false, false)).toBe("gate:name:missing");
-    expect(gateRejection(task, { name: "खत द्या", desc: "या शेतात 5.7 kg स्फुरद द्या." }, task.instructions, null, "mr", true, true)).toBe("gate:desc:numbers");
+    expect(gateRejection(task, { name: "खत द्या", desc: "या शेतात 5.7 kg स्फुरद द्या." }, task.instructions, null, "mr", true, true)).toBe("gate:desc:numbers(missing 5.1; extra 5.7)");
     expect(gateRejection(task, { name: "खत द्या", desc: "x", instructions: ["a"] }, task.instructions, null, "mr", true, false)).toBe("gate:steps:count_1_of_2");
     expect(gateRejection(task, { name: "खत द्या" }, task.instructions, ["8.33 kg Urea द्या.", "Irrigate after it."], "mr", true, false)).toBe("gate:steps[2]:script");
-    expect(gateRejection(task, { name: "खत द्या" }, task.instructions, ["8 kg Urea द्या.", "नंतर पाणी द्या."], "mr", true, false)).toBe("gate:steps[1]:numbers");
+    expect(gateRejection(task, { name: "खत द्या" }, task.instructions, ["8 kg Urea द्या.", "नंतर पाणी द्या."], "mr", true, false)).toBe("gate:steps[1]:numbers(missing 8.33; extra 8)");
   });
   it("the sweep has an attempt limit", () => { expect(MAX_SWEEP_ATTEMPTS).toBeGreaterThan(0); expect(MAX_SWEEP_ATTEMPTS).toBeLessThanOrEqual(24); });
 });

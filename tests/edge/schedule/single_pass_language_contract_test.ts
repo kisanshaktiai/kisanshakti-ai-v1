@@ -72,7 +72,7 @@ Deno.test("language is checked per field, so an English title cannot ride on a t
   const cmp = await read("supabase/functions/ai-smart-schedule/generator/compose-farmer-text.ts");
   assert(cmp.includes("isTargetLanguage(composed.task_name, language)"));
   assert(cmp.includes("isTargetLanguage(composed.task_description, language)"));
-  assert(cmp.includes("for (const line of composed.instructions ?? []) if (line.trim() && !isTargetLanguage(line, language)) return false;"));
+  assert(cmp.includes("for (const line of composed.instructions ?? []) if (line.trim() && !isTargetLanguage(line, language)) return"));
 });
 
 Deno.test("dose arithmetic is per land area, and the seed rate declares its sowing basis", async () => {

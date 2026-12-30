@@ -278,7 +278,7 @@ export default function FarmerTaskTimeline({ tasks, onTaskComplete, onTaskUpdate
                                 {/* Only the title row leaves room for the done tick; the rest of the card uses the full width. */}
                                 <span className="flex flex-wrap items-center gap-1.5 pr-12">
                                   <span className="lf-lab text-card-foreground">{p.what}</span>
-                                  <StagePhaseBadge phase={stagePhaseOfTask?.(task)} dayIsOver={past} />
+                                  <StagePhaseBadge phase={stagePhaseOfTask?.(task)} dayIsOver={past} dayIsAhead={String(task.task_date).slice(0, 10) > localToday} />
                                 </span>
                                 {!expanded && p.how[0] && <span className="mt-1 line-clamp-2 lf-cap text-muted-foreground">{p.how[0]}</span>}
                                 <span className="mt-2 flex flex-wrap gap-1.5 pr-7">

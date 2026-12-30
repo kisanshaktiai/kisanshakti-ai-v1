@@ -32,7 +32,9 @@ export type LayoutAnswer =
 export type PlantingLayoutRequest = { layoutId: string } | { rowGapFt: number; plantGapFt: number };
 
 /** The form's extra answers that go with the schedule request. */
-export interface PlantingAnswers { plantingLayout: PlantingLayoutRequest | null; irrigationType: string | null; yieldGoal?: YieldGoalRequest }
+/** Where the seedlings of a crop planted as seedlings come from. */
+export type SeedlingSource = 'bought' | 'own';
+export interface PlantingAnswers { plantingLayout: PlantingLayoutRequest | null; irrigationType: string | null; yieldGoal?: YieldGoalRequest; seedlingSource?: SeedlingSource }
 
 // The printed university table counts 1 foot as 30 cm and 1 acre as 4,000 m2 (the service uses the same two).
 const METRES_PER_FOOT = 0.3;

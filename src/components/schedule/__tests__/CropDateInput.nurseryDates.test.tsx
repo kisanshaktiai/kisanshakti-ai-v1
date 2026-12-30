@@ -73,6 +73,8 @@ describe('CropDateInput — planting step', () => {
 
   it('nothing is answered for the farmer: the button names each open question in turn', () => {
     openPlanting();
+    expect(screen.getByText(`${P}.answer_first|${P}.source_question`)).toBeTruthy();
+    tap(`${P}.source_own`);
     expect(screen.getByText(`${P}.answer_first|${P}.place_question`)).toBeTruthy();
     tap(`${P}.place_field`);
     expect(screen.getByText(`${P}.answer_first|${P}.when.transplanting`)).toBeTruthy();
@@ -82,7 +84,7 @@ describe('CropDateInput — planting step', () => {
 
   it('seedlings in the field: transplanting date minus seedling age gives the nursery sowing date', () => {
     openPlanting();
-    tap(`${P}.place_field`); tap(`${C}.quick_date.today`);
+    tap(`${P}.source_own`); tap(`${P}.place_field`); tap(`${C}.quick_date.today`);
     expect(screen.getByText(`${P}.seed_was|${day(subDays(today, 30))}`)).toBeTruthy();   // the table's usual days
     fireEvent.change(screen.getByLabelText(`${P}.age_then`), { target: { value: '28' } });
     expect(screen.getByText(`${P}.seed_was|${day(subDays(today, 28))}`)).toBeTruthy();
@@ -93,7 +95,7 @@ describe('CropDateInput — planting step', () => {
 
   it('seedlings still in the nursery: sowing date plus planned age gives the expected transplanting date', async () => {
     const { onSubmit } = openPlanting();
-    tap(`${P}.place_nursery`); tap(`${C}.quick_date.week_ago`);
+    tap(`${P}.source_own`); tap(`${P}.place_nursery`); tap(`${C}.quick_date.week_ago`);
     expect(screen.getByText(`${P}.transplant_about|${day(addDays(subDays(today, 7), 30))}`)).toBeTruthy();
     expect(screen.queryByText(/seed_was/)).toBeNull();
     tap(`${C}.next`); tap(`${P}.farming.organic_only`); tap(`${C}.generate_ai_schedule`); tap('consent-yes');
@@ -107,13 +109,13 @@ describe('CropDateInput — planting step', () => {
   it('a method without its own nursery days asks for the age', () => {
     ways = [{ ...raised, nurseryDays: null }];
     openPlanting();
-    tap(`${P}.place_field`); tap(`${C}.quick_date.today`);
+    tap(`${P}.source_own`); tap(`${P}.place_field`); tap(`${C}.quick_date.today`);
     expect(screen.getByText(`${P}.answer_first|${P}.age_then`)).toBeTruthy();
   });
 
   it('submits nursery sowing date, age, the actual transplanting date and the method', async () => {
     const { onSubmit } = openPlanting();
-    tap(`${P}.place_field`); tap(`${C}.quick_date.today`);
+    tap(`${P}.source_own`); tap(`${P}.place_field`); tap(`${C}.quick_date.today`);
     fireEvent.change(screen.getByLabelText(`${P}.age_then`), { target: { value: '28' } });
     tap(`${C}.next`); tap(`${P}.farming.organic_fertilizer`); tap(`${C}.generate_ai_schedule`);
     await waitFor(() => expect(onSubmit).toHaveBeenCalled());
@@ -129,9 +131,33 @@ describe('CropDateInput — planting step', () => {
 
   it('refusing the past-date note clears the one date, so both dates go together', () => {
     openPlanting();
-    tap(`${P}.place_field`); tap(`${C}.quick_date.week_ago`); tap(`${C}.next`);
+    tap(`${P}.source_own`); tap(`${P}.place_field`); tap(`${C}.quick_date.week_ago`); tap(`${C}.next`);
     tap(`${P}.farming.organic_only`); tap(`${C}.generate_ai_schedule`); tap('consent-no');
     expect(screen.getByText(`${P}.answer_first|${P}.when.transplanting`)).toBeTruthy();
+  });
+
+  it('bought seedlings: only the planting day and the age are asked, nothing about a nursery', async () => {
+    const { onSubmit } = openPlanting();
+    tap(`${P}.source_bought`);
+    expect(screen.queryByText(`${P}.place_question`)).toBeNull();
+    expect(screen.getByText(`${P}.answer_first|${P}.when.bought`)).toBeTruthy();
+    tap(`${C}.quick_date.today`);
+    expect(screen.queryByText(/seed_was/)).toBeNull();
+    fireEvent.change(screen.getByLabelText(`${P}.age_bought`), { target: { value: '25' } });
+    tap(`${C}.next`); tap(`${P}.farming.organic_fertilizer`); tap(`${C}.generate_ai_schedule`);
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+    const a = onSubmit.mock.calls[0];
+    expect(day(a[2])).toBe(day(subDays(today, 25))); expect(a[3]).toBe(true); expect(a[5]).toBe(25);
+    expect(day(a[9])).toBe(day(today)); expect(a[13].seedlingSource).toBe('bought');
+  });
+
+  it('own seedlings are sent as own, and changing the answer clears the date', async () => {
+    const { onSubmit } = openPlanting();
+    tap(`${P}.source_bought`); tap(`${C}.quick_date.today`); tap(`${P}.source_own`);
+    expect(screen.getByText(`${P}.answer_first|${P}.place_question`)).toBeTruthy();
+    tap(`${P}.place_field`); tap(`${C}.quick_date.today`); tap(`${C}.next`); tap(`${P}.farming.organic_only`); tap(`${C}.generate_ai_schedule`);
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+    expect(onSubmit.mock.calls[0][13].seedlingSource).toBe('own');
   });
 
   it('regrowth: the cycle goes with the method, and the last harvest of the same crop is offered', async () => {
@@ -171,7 +197,7 @@ describe('CropDateInput — planting step', () => {
     ways = [way({ key: 'plant:cut', code: 'cut', cycle: 'plant', nameEn: 'Cut' }), { ...raised, key: 'plant:tp', cycle: 'plant' }];
     const onSubmit = vi.fn(), tp = subDays(today, 5), sow = subDays(today, 33);
     render(<CropDateInput land={land} onSubmit={onSubmit} onBack={vi.fn()} initialDraft={{ id: 'd1', crop_name: 'Crop', crop_inputs: { cropName: 'Crop', cropVariety: '', cultivationMethod: 'tp', cropCycle: 'plant',
-      isReadyMadePlant: true, sowingDate: day(sow), transplantDate: day(tp), nurseryDays: 28, farmingType: 'organic_fertilizer' } }} />);
+      isReadyMadePlant: true, sowingDate: day(sow), transplantDate: day(tp), nurseryDays: 28, farmingType: 'organic_fertilizer', seedlingSource: 'own' } }} />);
     fireEvent.click(await screen.findByText(`${C}.next`));
     fireEvent.click(await screen.findByText(`${C}.next`));
     tap(`${C}.generate_ai_schedule`); tap('consent-yes');

@@ -1,4 +1,11 @@
 // CHANGE LOG
+// 2026-12-30 — WHY SOME CARDS STAYED "TRANSLATION PENDING". The translation was made, but the number check refused it: every
+//   number had to stand exactly as many times as in the English line, so "21.5 kg each" for two nutrients of 21.5 kg, or "2
+//   months" for "two months", was refused. The same question was then sent again without the reason, and it failed the same
+//   way until the sweep gave up. Now (1) a number word of the source may be written in digits, and a supplied number may be
+//   repeated; (2) one amount shared by several named items may be written once when every one of those names stands in the
+//   line; (3) a refused card is written a second time in the same call, with the exact reason, sentence by sentence.
+//   A number that is changed, left out or not supplied is refused as before.
 // 2026-12-24 (2) — a card the gates reject now says which field and which gate (reason
 //   "gate:steps[3]:numbers" and the like). Until now a rejected card left only "no_output", so
 //   nobody could tell why a card stayed untranslated (one card: 3,471 attempts over 24 days).
@@ -53,9 +60,11 @@ import { buildTaskRequest, classifyAIFailure, getAPIEndpoint, hasAIProviderKey, 
 export interface NarrationAIContext { db: { from(table: string): any }; farmerId?: string | null }
 type NarrationRoute = { chain: AICatalogModel[]; params: AIRouteParams; emergency: boolean };
 import { isTechnicalLine } from "./farmer-text.ts";
-import { FORMULA_RE, numbersOf, plainDigits } from "./compose-farmer-text.ts";
+import { FORMULA_RE, numbersOf, numberWordsOf, plainDigits } from "./compose-farmer-text.ts";
 /** fact_terms: product names of this task that stay as printed (never translated). */
 export interface NarratableTask { task_name: string; task_description: string; instructions?: string[]; fact_terms?: string[]; }
+/** A second writing of refused cards is started only when at least this much of the budget is left. */
+const SECOND_WRITING_MIN_MS = 8_000;
 const CHUNK_SIZE = 4; const MAX_CONCURRENCY = 4; const NARRATION_BUDGET_MS = 90_000; const MAX_OUTPUT_TOKENS = 8_000; const RETRY_DELAYS_MS = [2_000, 5_000]; const MAX_RETRY_AFTER_MS = 8_000; let rateLimited = false;
 const cooldownUntil = new Map<AIProvider, number>();
 const sleep = (ms: number, signal: AbortSignal) => new Promise<void>((resolve) => { const id = setTimeout(resolve, ms); signal.addEventListener("abort", () => { clearTimeout(id); resolve(); }, { once: true }); });
@@ -72,14 +81,25 @@ class RetryableError extends Error { constructor(message: string, readonly retry
  * subscripts of formulas that the source line itself contains, each at most as often as it occurs.
  */
 export function isFaithful(source: string, translated: string): boolean {
-  const required = numbersOf(source);
-  const extra = numbersOf(translated);
-  for (const n of required) { const at = extra.indexOf(n); if (at < 0) return false; extra.splice(at, 1); }
-  if (!extra.length) return true;
-  const subscripts = (source.match(FORMULA_RE) || []).flatMap((f) => f.match(/\d+/g) || []);
-  for (const n of extra) { const at = subscripts.indexOf(n); if (at < 0) return false; subscripts.splice(at, 1); }
-  return true;
+  const { missing, extra } = numberDifference(source, translated);
+  return !missing.length && !extra.length;
 }
+/** Numbers of the source that the translation lacks, and numbers it has that the source does not give. */
+export function numberDifference(source: string, translated: string): { missing: string[]; extra: string[] } {
+  const required = numbersOf(source), present = numbersOf(translated);
+  const rest = [...present], unmatched: string[] = [];
+  for (const n of required) { const at = rest.indexOf(n); if (at < 0) unmatched.push(n); else rest.splice(at, 1); }
+  // One amount for several named items ("21.5 kg of P2O5 and of K2O") may be written once, when every name code stands in the line.
+  const codes = [...new Set([...(source.match(FORMULA_RE) || []), ...(source.match(/\b[A-Z]{2,}\b/g) || [])])];
+  const allNamed = codes.length > 1 && codes.every((c) => translated.includes(c));
+  const missing = unmatched.filter((n) => !(allNamed && present.includes(n)));
+  const given = new Set([...required, ...numberWordsOf(source)]);
+  const subscripts = (source.match(FORMULA_RE) || []).flatMap((f) => f.match(/\d+/g) || []);
+  const extra = rest.filter((n) => { if (given.has(n)) return false; const at = subscripts.indexOf(n); if (at < 0) return true; subscripts.splice(at, 1); return false; });
+  return { missing, extra };
+}
+/** Sentences of a description. A decimal point is not an end of sentence. */
+export const sentencesOf = (text: string): string[] => String(text ?? "").split(/(?<=[.!?])\s+(?=[A-Z0-9])/).map((x) => x.trim()).filter(Boolean);
 function parseModelJson(content: string): unknown {
   const text = String(content).replace(/^```(?:json)?/i, "").replace(/```$/, "").trim();
   try { return JSON.parse(text); } catch {}
@@ -132,8 +152,8 @@ export function hasFarmerLanguageQuality(value: string, language: string, source
 }
 function containsExpectedScript(value: string, language: string, source?: string, factTerms?: string[]): boolean { return hasFarmerLanguageQuality(value, language, source, factTerms); }
 
-async function narrateChunk(chunk: NarratableTask[], offset: number, language: string, signal: AbortSignal, route: NarrationRoute, ai: NarrationAIContext, cropContext: Record<string, unknown> | null = null): Promise<{ items: Array<{ i: number; name?: string; desc?: string; instructions?: string[] }>; provider: AIProvider; model: string }> {
-  const payload = chunk.map((t, i) => ({ i, name: t.task_name, desc: t.task_description, instructions: farmerInstructionSource(t.instructions) }));
+async function narrateChunk(chunk: NarratableTask[], offset: number, language: string, signal: AbortSignal, route: NarrationRoute, ai: NarrationAIContext, cropContext: Record<string, unknown> | null = null, problems: ReadonlyMap<number, string> = new Map()): Promise<{ items: Array<{ i: number; name?: string; desc?: string; instructions?: string[] }>; provider: AIProvider; model: string }> {
+  const payload = chunk.map((t, i) => ({ i, name: t.task_name, desc: t.task_description, instructions: farmerInstructionSource(t.instructions), ...(problems.has(offset + i) ? { your_last_answer_was_refused_because: problems.get(offset + i) } : {}) }));
   const prompt = [
     `You are a village agriculture officer explaining farm tasks to a smallholder farmer who left school early.`,
     language === "en" ? `Rewrite the supplied text in very simple spoken English, as a village extension officer would say it to a farmer with little schooling: short sentences; say what to do, when, how much to buy, how to mix, and why; keep every number, unit, product name and date exactly as given.` : `Rewrite the supplied text in natural, simple spoken ${languageLabel(language)}, as a village extension officer would say it to a farmer with little schooling: short sentences; everyday farming words the farmer already uses; say what to do, when, how much to buy, how to mix, and why. Use the target language as the main language, not English transliteration. Keep every number, date, product name and fertilizer grade exactly as given, in Latin script where the farmer reads them that way on the bag.`,
@@ -145,6 +165,8 @@ async function narrateChunk(chunk: NarratableTask[], offset: number, language: s
     `Never output rule IDs, database field names, source labels, evidence tags, bracketed codes, or machine-style identifiers.`,
     `If information is missing, leave the field empty. Never fill a gap with a guess.`,
     `Use short spoken sentences and ordinary farmer words. No scientific or Latin names, jargon or abbreviations unless they are supplied facts that cannot be safely translated.`,
+    `Every number of a line must stand in the translation of that same line. When a line gives the same amount for two items, write the amount for each item.`,
+    ...(problems.size ? [`Some items carry your_last_answer_was_refused_because: put exactly that right. An empty desc stays empty.`] : []),
     `name: a short action title, 2-5 words.`,
     `desc: 1-2 short sentences using only supplied facts.`,
     `instructions: rewrite each supplied line into one clear farmer action step; keep count and order.`,
@@ -172,17 +194,21 @@ async function narrateChunk(chunk: NarratableTask[], offset: number, language: s
   if (lastModel && route.chain.length) await recordAITaskCall(ai.db, { task: "schedule.compose", functionName: "ai-smart-schedule", model: lastModel, modelRequested: route.chain[0], ok: false, errorClass: lastStatus ? classifyAIFailure(lastStatus, "") : signal.aborted ? "timeout" : "other", httpStatus: lastStatus, latencyMs: Date.now() - callStarted, farmerId: ai.farmerId ?? null, emergency: route.emergency, metadata: { caller: "narrateChunk", attempts, detail: (lastError as Error)?.message ?? null }, key: lastKey && lastKey.slot !== null ? { slot: lastKey.slot, pool: lastKey.pool, group: lastKey.group } : null });
   throw lastError instanceof Error ? lastError : new Error(String(lastError));
 }
-async function narrateChunkWithRetry(chunk: NarratableTask[], offset: number, language: string, signal: AbortSignal, route: NarrationRoute, ai: NarrationAIContext, cropContext: Record<string, unknown> | null = null) {
+async function narrateChunkWithRetry(chunk: NarratableTask[], offset: number, language: string, signal: AbortSignal, route: NarrationRoute, ai: NarrationAIContext, cropContext: Record<string, unknown> | null = null, problems: ReadonlyMap<number, string> = new Map()) {
   let lastError: unknown = new Error("MODEL_UNAVAILABLE");
   for (let attempt = 0; attempt <= RETRY_DELAYS_MS.length; attempt++) {
     if (attempt > 0) { const wait = lastError instanceof RetryableError && lastError.retryAfterMs != null ? lastError.retryAfterMs : RETRY_DELAYS_MS[attempt - 1]; await sleep(wait, signal); if (signal.aborted) break; }
-    try { return await narrateChunk(chunk, offset, language, signal, route, ai, cropContext); } catch (error) { lastError = error; if (signal.aborted || !(error instanceof RetryableError)) break; }
+    try { return await narrateChunk(chunk, offset, language, signal, route, ai, cropContext, problems); } catch (error) { lastError = error; if (signal.aborted || !(error instanceof RetryableError)) break; }
   }
   throw lastError instanceof Error ? lastError : new Error(String(lastError));
 }
+const numbersReason = (src: string, out: string): string => {
+  const { missing, extra } = numberDifference(src, out);
+  return `numbers(${[missing.length ? `missing ${missing.join(" ")}` : "", extra.length ? `extra ${extra.join(" ")}` : ""].filter(Boolean).join("; ")})`;
+};
 /** Which field of a rejected card failed, and on which gate: "gate:<field>:<missing|numbers|script>". */
 export function gateRejection(unique: NarratableTask, item: { name?: unknown; desc?: unknown; instructions?: unknown }, source: string[], translated: string[] | null, language: string, nameOk: boolean, descFailed: boolean): string {
-  const why = (src: string, out: unknown) => !out ? "missing" : !isFaithful(src, String(out)) ? "numbers" : "script";
+  const why = (src: string, out: unknown) => !out ? "missing" : !isFaithful(src, String(out)) ? numbersReason(src, String(out)) : "script";
   if (!nameOk) return `gate:name:${why(unique.task_name, item.name)}`;
   if (descFailed) return `gate:desc:${why(unique.task_description, item.desc)}`;
   if (!translated) return `gate:steps:count_${Array.isArray(item.instructions) ? item.instructions.length : 0}_of_${source.length}`;
@@ -204,25 +230,51 @@ export async function narrateTasks(tasks: NarratableTask[], language: string, bu
   const keyOf = (t: NarratableTask) => JSON.stringify([t.task_name, t.task_description, farmerInstructionSource(t.instructions)]);
   const uniqueIndexByKey = new Map<string, number>(); const uniqueTasks: NarratableTask[] = []; const members: number[][] = [];
   tasks.forEach((t, idx) => { const k = keyOf(t); let u = uniqueIndexByKey.get(k); if (u === undefined) { u = uniqueTasks.length; uniqueIndexByKey.set(k, u); uniqueTasks.push(t); members.push([]); } members[u].push(idx); });
-  const chunks: Array<{ items: NarratableTask[]; offset: number }> = []; for (let i = 0; i < uniqueTasks.length; i += CHUNK_SIZE) chunks.push({ items: uniqueTasks.slice(i, i + CHUNK_SIZE), offset: i });
-  const controller = new AbortController(); const budgetTimer = setTimeout(() => controller.abort(), Math.max(0, Math.min(NARRATION_BUDGET_MS, budgetMs ?? NARRATION_BUDGET_MS))); const out = tasks.map((t) => ({ ...t, instructions: farmerInstructionSource(t.instructions) })); const failures: string[] = []; const appliedIndices = new Set<number>();
-  try {
+  const controller = new AbortController(); const budget = Math.max(0, Math.min(NARRATION_BUDGET_MS, budgetMs ?? NARRATION_BUDGET_MS)); const startedAt = Date.now(); const budgetTimer = setTimeout(() => controller.abort(), budget); const out = tasks.map((t) => ({ ...t, instructions: farmerInstructionSource(t.instructions) })); let failures: string[] = []; const appliedIndices = new Set<number>();
+  type Item = { i: number; name?: string; desc?: string; instructions?: string[] };
+  /** The written card when every field of it passes the gates, else the field and gate that refused it. */
+  const judge = (unique: NarratableTask, item: Item): { name: string; desc: string | null; steps: string[] } | { refused: string } => {
+    const source = farmerInstructionSource(unique.instructions);
+    const nameOk = !!item.name && isFaithful(unique.task_name, item.name) && containsExpectedScript(item.name, language, unique.task_name, unique.fact_terms);
+    const descOk = !!item.desc && isFaithful(unique.task_description, item.desc) && containsExpectedScript(item.desc, language, unique.task_description, unique.fact_terms);
+    const translated = Array.isArray(item.instructions) && item.instructions.length === source.length ? item.instructions.map(String) : null;
+    const stepsOk = !!translated && translated.every((line, idx) => isFaithful(source[idx] ?? "", line) && containsExpectedScript(line, language, source[idx] ?? "", unique.fact_terms));
+    // 2026-11-13: a card counts as written only when EVERY field it has passed. Accepting a
+    // card on its title alone marked it complete while its description stayed in English.
+    const descNeeded = !!String(unique.task_description ?? "").trim(); const stepsNeeded = source.length > 0;
+    if (!nameOk || (descNeeded && !descOk) || (stepsNeeded && !stepsOk)) return { refused: gateRejection(unique, item, source, translated, language, nameOk, descNeeded && !descOk) };
+    // 2026-11-15: the whole card must read as the requested language, not another one of its script.
+    if (wrongSameScriptLanguage([item.name, item.desc, ...(translated ?? [])].map((x) => String(x ?? "")).join(" \n "), language)) return { refused: "gate:card:other_language_of_same_script" };
+    return { name: String(item.name), desc: descOk ? String(item.desc) : null, steps: stepsOk && translated ? translated : [] };
+  };
+  /** One writing of a list of cards; `accept` gets each card that passed, `refuse` the reason of each that did not. */
+  const write = async (list: NarratableTask[], problems: ReadonlyMap<number, string>, accept: (at: number, card: { name: string; desc: string | null; steps: string[] }) => void, refuse: (at: number, reason: string) => void) => {
+    const chunks: Array<{ items: NarratableTask[]; offset: number }> = []; for (let i = 0; i < list.length; i += CHUNK_SIZE) chunks.push({ items: list.slice(i, i + CHUNK_SIZE), offset: i });
     const results: PromiseSettledResult<Awaited<ReturnType<typeof narrateChunk>>>[] = []; let i = 0;
-    while (i < chunks.length) { if (controller.signal.aborted) break; if (configured.every((p) => cooldownRemaining(p.provider) > 0)) break; results.push(...await Promise.allSettled(chunks.slice(i, i + MAX_CONCURRENCY).map((c) => narrateChunkWithRetry(c.items, c.offset, language, controller.signal, route, ai, cropContext)))); i += MAX_CONCURRENCY; }
-    for (const result of results) { if (result.status !== "fulfilled") { failures.push((result.reason as Error)?.message || "unknown"); continue; } provider = result.value.provider; model = result.value.model; for (const item of result.value.items) { const unique = uniqueTasks[item.i]; if (!unique) continue;
-      const source = farmerInstructionSource(unique.instructions);
-      const nameOk = !!item.name && isFaithful(unique.task_name, item.name) && containsExpectedScript(item.name, language, unique.task_name, unique.fact_terms);
-      const descOk = !!item.desc && isFaithful(unique.task_description, item.desc) && containsExpectedScript(item.desc, language, unique.task_description, unique.fact_terms);
-      const translated = Array.isArray(item.instructions) && item.instructions.length === source.length ? item.instructions.map(String) : null;
-      const stepsOk = !!translated && translated.every((line, idx) => isFaithful(source[idx] ?? "", line) && containsExpectedScript(line, language, source[idx] ?? "", unique.fact_terms));
-      // 2026-11-13: a card counts as written only when EVERY field it has passed. Accepting a
-      // card on its title alone marked it complete while its description stayed in English.
-      const descNeeded = !!String(unique.task_description ?? "").trim(); const stepsNeeded = source.length > 0;
-      if (!nameOk || (descNeeded && !descOk) || (stepsNeeded && !stepsOk)) { failures.push(gateRejection(unique, item, source, translated, language, nameOk, descNeeded && !descOk)); continue; }
-      // 2026-11-15: the whole card must read as the requested language, not another one of its script.
-      if (wrongSameScriptLanguage([item.name, item.desc, ...(translated ?? [])].map((x) => String(x ?? "")).join(" \n "), language)) { failures.push("gate:card:other_language_of_same_script"); continue; }
-      for (const idx of members[item.i] ?? []) { const target = out[idx]; if (!target) continue; if (nameOk) target.task_name = String(item.name); if (descOk) target.task_description = String(item.desc); if (stepsOk && translated) target.instructions = translated; appliedIndices.add(idx); }
-    } }
+    while (i < chunks.length) { if (controller.signal.aborted) break; if (configured.every((p) => cooldownRemaining(p.provider) > 0)) break; results.push(...await Promise.allSettled(chunks.slice(i, i + MAX_CONCURRENCY).map((c) => narrateChunkWithRetry(c.items, c.offset, language, controller.signal, route, ai, cropContext, problems)))); i += MAX_CONCURRENCY; }
+    for (const result of results) {
+      if (result.status !== "fulfilled") { failures.push((result.reason as Error)?.message || "unknown"); continue; }
+      provider = result.value.provider; model = result.value.model;
+      for (const item of result.value.items) { const unique = list[item.i]; if (!unique) continue; const verdict = judge(unique, item); if ("refused" in verdict) refuse(item.i, verdict.refused); else accept(item.i, verdict); }
+    }
+  };
+  const save = (u: number, card: { name: string; desc: string | null; steps: string[] }) => { for (const idx of members[u] ?? []) { const target = out[idx]; if (!target) continue; target.task_name = card.name; if (card.desc != null) target.task_description = card.desc; if (card.steps.length) target.instructions = card.steps; appliedIndices.add(idx); } };
+  try {
+    const refused = new Map<number, string>();
+    await write(uniqueTasks, new Map(), save, (u, reason) => { refused.set(u, reason); });
+    // The second writing: the reason is told, and each sentence of the description is a line of its own, checked by itself.
+    if (refused.size && !controller.signal.aborted && budget - (Date.now() - startedAt) >= SECOND_WRITING_MIN_MS) {
+      const again = [...refused.keys()]; const parts = again.map((u) => sentencesOf(uniqueTasks[u].task_description));
+      const list = again.map((u, k) => ({ ...uniqueTasks[u], task_description: "", instructions: [...parts[k], ...farmerInstructionSource(uniqueTasks[u].instructions)] }));
+      // The sentences must come back one for one; a sentence that the line filter would drop cannot be counted, so such a card is left for the next run.
+      const usable = list.map((t, k) => farmerInstructionSource(t.instructions).length === parts[k].length + farmerInstructionSource(uniqueTasks[again[k]].instructions).length);
+      await write(list, new Map(again.map((u, k) => [k, refused.get(u)!])), (k, card) => {
+        if (!usable[k]) return;
+        const cut = parts[k].length; refused.delete(again[k]);
+        save(again[k], { name: card.name, desc: cut ? card.steps.slice(0, cut).join(" ") : null, steps: card.steps.slice(cut) });
+      }, (k, reason) => { refused.set(again[k], reason); });
+    }
+    failures = [...refused.values(), ...failures];
   } finally { clearTimeout(budgetTimer); }
   const applied = appliedIndices.size; const uniqueFailures = [...new Set(failures)].slice(0, 4);
   const timedOut = controller.signal.aborted || uniqueFailures.some((failure) => /budget_exhausted|AbortError|aborted/i.test(failure));

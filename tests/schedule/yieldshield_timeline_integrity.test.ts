@@ -18,7 +18,7 @@ describe("stage clock labels", () => {
     expect(labelStageClock([t], order, OFFSET)).toBe(1);
     expect(t.instructions).toEqual(["Walk the field once a week from 10 to 48 days after transplanting."]);
     expect(t.days_from_sowing).toBe(45);
-    expect((t.resources as { stage_clock: unknown }).stage_clock).toEqual({ reference: "transplanting", days_after_transplanting: 10 });
+    expect((t.resources as { stage_clock: unknown }).stage_clock).toEqual({ reference: "transplanting", days_after_transplanting: 10, transplanted_on_day: 35 });
   });
   it("a nursery-clock stage keeps days after sowing, and nothing changes without a transplanting date", () => {
     const n = card("water", "nur", "irrigation", 0, { instructions: ["Irrigate about every 2 days from DAS 0 to 24."] });

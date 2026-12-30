@@ -302,6 +302,7 @@ export default function Schedule() {
           ...(varietyMethodConsent ? { varietyMethodConsent } : {}),
           ...(planting?.plantingLayout ? { plantingLayout: planting.plantingLayout } : {}),
           ...(planting?.yieldGoal ? { yieldGoal: planting.yieldGoal } : {}),
+          ...(planting?.seedlingSource ? { seedlingSource: planting.seedlingSource } : {}),
           ...(planting?.irrigationType ? { irrigationType: planting.irrigationType } : {}),
           ...((reviewDraftId || editingReviewDraft?.id) ? { reviewDraftId: reviewDraftId || editingReviewDraft?.id } : {}),
         },
@@ -751,7 +752,8 @@ export default function Schedule() {
                 ? i.farmingType : null;
               const method = typeof i.cultivationMethod === 'string' ? i.cultivationMethod : '';
               // Never invent a farming policy, method, or sowing clock on recheck.
-              if (!sow || Number.isNaN(sow.getTime()) || !policy || !method) {
+              const source = i.seedlingSource === 'bought' || i.seedlingSource === 'own' ? i.seedlingSource : undefined;
+              if (!sow || Number.isNaN(sow.getTime()) || !policy || !method || (i.isReadyMadePlant === true && !source)) {
                 setLandShareAsked(true);
                 setEditingReviewDraft(draft);
                 setFlowStep('crop-input');
@@ -767,8 +769,8 @@ export default function Schedule() {
                 storedIntercrops, i.backdatedConsent === true, transplant,
                 typeof i.cropCycle === 'string' ? i.cropCycle : null,
                 method, null,
-                i.plantingLayout || i.yieldGoal ? { plantingLayout: (i.plantingLayout ?? null) as PlantingAnswers['plantingLayout'], irrigationType: null,
-                  ...(i.yieldGoal ? { yieldGoal: i.yieldGoal as PlantingAnswers['yieldGoal'] } : {}) } : null, draft.id);
+                i.plantingLayout || i.yieldGoal || source ? { plantingLayout: (i.plantingLayout ?? null) as PlantingAnswers['plantingLayout'], irrigationType: null,
+                  ...(i.yieldGoal ? { yieldGoal: i.yieldGoal as PlantingAnswers['yieldGoal'] } : {}), ...(source ? { seedlingSource: source } : {}) } : null, draft.id);
             }} />
         </>}
 

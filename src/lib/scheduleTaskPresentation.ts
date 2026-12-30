@@ -73,6 +73,8 @@ export function buildScheduleTaskPresentation(
   const rawHow = [...detailedSteps, ...instructions];
   const descriptionUnsafe = effectiveLanguage !== 'en' && !localizedDescription && (sourceLanguage ? sourceLanguage.toLowerCase().split('-')[0] !== effectiveLanguage : looksUntranslated(rawDescription ?? '', effectiveLanguage));
   const localizedHow = localizedDescription && !descriptionUnsafe ? [localizedDescription] : [];
+  // The main sentence of the card. It says what to do and the dose; the steps after it often hold only the amounts for the field.
+  const mainSentence = !descriptionUnsafe ? rawDescription : null;
 
   // Existing schedules can contain English source text from before the hard language
   // invariant. Do not re-expose that text in a non-English farmer card.
@@ -82,7 +84,8 @@ export function buildScheduleTaskPresentation(
   const how: string[] = [];
   if (effectiveLanguage !== 'en' && localizedHow.length) how.push(...localizedHow);
   // Checked line by line: detailed_steps and instructions hold the same lines, so a line was shown twice.
-  for (const x of safeRawHow) if (!how.includes(x)) how.push(x);
+  // 2026-12-30: the main sentence was shown only on a card without steps, so most cards lost it.
+  for (const x of [...(mainSentence && !how.length ? [mainSentence] : []), ...safeRawHow]) if (!how.includes(x)) how.push(x);
   if (!how.length) {
     const fallbackDescription = effectiveLanguage === 'en'
       ? rawDescription
@@ -122,10 +125,22 @@ export function buildScheduleTaskPresentation(
   pushAmount('schedule.amount.bio_pesticide', resources.bio_pesticide_ml);
   pushAmount('schedule.amount.seed', resources.seed_quantity_kg);
 
+  const needsTranslation = resources.needs_translation === true || nameUnsafe || descriptionUnsafe;
+  // 2026-12-30: a card whose text is still to be written in the farmer's language is not left blank: the product as printed on
+  // the bag and its amount for the field need no translation.
+  if (needsTranslation && effectiveLanguage !== 'en') {
+    for (const e of asArray(resources.product_equivalents)) {
+      const v = e && typeof e === 'object' ? e as Record<string, unknown> : {};
+      const name = cleanText(v.product_name), kg = Number(v.product_kg);
+      const line = name && Number.isFinite(kg) && kg > 0 ? `${name}: ${kg} kg` : null;
+      if (line && !seen.has(line)) { seen.add(line); howMuch.push(line); }
+    }
+  }
+
   const loc = (x: string) => localizeDisplayUnits(x, t, effectiveLanguage);
   return {
     what: loc(what), how: how.map(loc), howMuch: howMuch.map(loc), hasVerifiedAmount: howMuch.length > 0,
     technicalDetails: [...new Set([...technicalDetails, ...legacyTechnical])],
-    needsTranslation: resources.needs_translation === true || nameUnsafe || descriptionUnsafe,
+    needsTranslation,
   };
 }

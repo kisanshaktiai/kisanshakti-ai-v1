@@ -27,4 +27,26 @@ describe("narration sweeper acceptance", () => {
     expect(out.appliedIndices).toEqual([0]);
     expect(out.tasks[0].task_description).toContain("2");
   });
+  it("a refused card is written once more in the same call, with the reason and sentence by sentence", async () => {
+    const card = { task_name: "Stop water", task_description: "Stop irrigation 15 days before the cutting day. If that day moves, go on until 15 days before the new day.", instructions: ["Watch the soil."] };
+    const asked: string[] = [];
+    const answers = [
+      [{ i: 0, name: "पाणी बंद करा", desc: "तोडणीच्या 15 दिवस आधी पाणी बंद करा.", instructions: ["मातीकडे लक्ष ठेवा."] }],
+      [{ i: 0, name: "पाणी बंद करा", desc: "", instructions: ["तोडणीच्या 15 दिवस आधी पाणी बंद करा.", "तो दिवस पुढे गेला तर नव्या दिवसाच्या 15 दिवस आधीपर्यंत पाणी द्या.", "मातीकडे लक्ष ठेवा."] }],
+    ];
+    vi.stubGlobal("fetch", vi.fn(async (_u: string, init: { body: string }) => { asked.push(init.body); return new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(answers[asked.length - 1]) } }] }), { status: 200 }); }));
+    const out = await narrateTasks([card], "mr", 30_000, ai);
+    expect(asked).toHaveLength(2);
+    expect(asked[1]).toContain("numbers(missing 15)");
+    expect(out.appliedIndices).toEqual([0]);
+    expect(out.tasks[0].task_description).toBe("तोडणीच्या 15 दिवस आधी पाणी बंद करा. तो दिवस पुढे गेला तर नव्या दिवसाच्या 15 दिवस आधीपर्यंत पाणी द्या.");
+    expect(out.tasks[0].instructions).toEqual(["मातीकडे लक्ष ठेवा."]);
+  });
+  it("a card refused twice stays in its source text, and the reason names the numbers", async () => {
+    reply([{ i: 0, name: "रोपवाटिकेला पाणी", desc: "वाफ्याला दर 9 दिवसांनी पाणी द्या.", instructions: ["वाफ्याला दर 9 दिवसांनी पाणी द्या."] }]);
+    const out = await narrateTasks([task], "mr", 30_000, ai);
+    expect(out.appliedIndices).toEqual([]);
+    expect(out.tasks[0].task_description).toBe(task.task_description);
+    expect(out.reason).toContain("extra 9");
+  });
 });

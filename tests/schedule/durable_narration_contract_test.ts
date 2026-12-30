@@ -34,7 +34,7 @@ Deno.test("narrate.ts narrates each distinct text once, in small chunks, for all
   const chunk = Number(/const CHUNK_SIZE = (\d+)/.exec(n)?.[1] ?? 0);
   assert(chunk > 0 && chunk <= 10, `CHUNK_SIZE must stay small, found ${chunk}`);
   assert(n.includes("uniqueIndexByKey"));
-  assert(n.includes("members[item.i]"));
+  assert(n.includes("members[u]"));
   for (const code of ["hi", "mr", "pa", "ta", "te", "bn", "gu", "kn", "ml", "or", "as", "ur"]) assert(new RegExp(`\\b${code}: /\\[`).test(n), `missing script for ${code}`);
   assert(n.includes("export function isFaithful"));
 });

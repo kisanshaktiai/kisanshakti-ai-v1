@@ -127,6 +127,7 @@ import { isConditionalNutrientRule, isTransplantClockWording, stagesUseTransplan
 import { resolveRuleTiming } from "./rule-timing.ts";
 import { plantingCountLine, plantingLayoutLine, spacingRulesAnsweredByLayout } from "../db/planting-layout.ts";
 import { getRuleScheduleSettings, rulesForSchedule } from "../db/rule-schedule-settings.ts";
+import { isNurseryStage, purchaseCard, stagesOfOwnWork } from "./seedling-source.ts";
 import { runsInMonths, seasonRuns } from "./calendar-runs.ts";
 import { applyYieldGoal } from "../db/yield-goal.ts";
 import { applyStageWater, dripPlan, seasonWater, waterForStage, type WaterPlanContext } from "./water-plan.ts";
@@ -474,7 +475,7 @@ export async function generateBaseline(
   // P0-A: clock stages by the DB-resolved canonical method (declared-hierarchy walk).
   // Falls back to the farmer's method string only when resolution itself was skipped;
   // an unresolvable clock still hard-fails to zero stage rows — no phenology mixing.
-  const stages = await getStages(
+  const graph = await getStages(
     supabase,
     inputs.cropCode,
     inputs.cropCycle,
@@ -482,6 +483,10 @@ export async function generateBaseline(
     inputs.varietyId,
     regionalStageScope(inputs),
   );
+  // 2026-12-30: seedlings bought from a nursery: the nursery's own work is not this farmer's work, so nothing is placed there.
+  const boughtSeedlings = inputs.seedlingSource === "bought" && graph.some((s) => isTransplantClock(s));
+  const stages = stagesOfOwnWork(graph, boughtSeedlings ? "bought" : null);
+  if (boughtSeedlings) gaps.push("nursery_work_not_placed_seedlings_bought");
   coverage.stages = stages.length > 0;
   // 2026-12-20: the land's own regional stage calendar replaced crop-level windows.
   const regionalCalendar = stages.some((s) => s.regional_window_source);
@@ -492,7 +497,7 @@ export async function generateBaseline(
   }
 
   // Transplant clock: stages tagged clock_reference='transplanting' are days-after-transplant.
-  const transplantOffset = computeTransplantOffset(stages, inputs.sowingDate, inputs.transplantDate);
+  const transplantOffset = computeTransplantOffset(graph, inputs.sowingDate, inputs.transplantDate);
   const needsTransplantOffset = stages.some((s) => isTransplantClock(s));
   if (needsTransplantOffset && transplantOffset == null) gaps.push("transplant_offset_unresolved");
   /** Days-after-sowing for a stage boundary, or null when it cannot be placed. */
@@ -529,25 +534,26 @@ export async function generateBaseline(
   // The day-0 anchor operation is always emitted when a phenology spine exists.
   // A missing seed rate degrades the quantity to null (with a named gap) — it never
   // removes the operation itself.
-  const seed = await getSeedRate(supabase, inputs.varietyId, inputs.cultivationMethod, inputs.stageClockMethod, inputs.cropCode, { regionCode: inputs.regionCode, universityCode: inputs.universityCode ?? null, sowingClass: inputs.sowingClass ?? null, waterRegime: inputs.waterRegime ?? null });
+  const seed = boughtSeedlings ? null : await getSeedRate(supabase, inputs.varietyId, inputs.cultivationMethod, inputs.stageClockMethod, inputs.cropCode, { regionCode: inputs.regionCode, universityCode: inputs.universityCode ?? null, sowingClass: inputs.sowingClass ?? null, waterRegime: inputs.waterRegime ?? null });
   // 2026-12-28: for a crop planted by count (setts, seedlings) the farmer's own row and plant gap give
   // the quantity. It is a count, so seed_kg stays empty.
   // 2026-12-29: raised in a nursery, the first card is the nursery: it gives the count, the transplanting card the distances.
   const nurseryRaised = needsTransplantOffset && transplantOffset != null && transplantOffset > 0;
   const plantCountLine = inputs.plantingLayout ? (nurseryRaised ? plantingCountLine : plantingLayoutLine)(inputs.plantingLayout) : null;
-  coverage.seed = !!seed || !!plantCountLine;
+  coverage.seed = !!seed || !!plantCountLine || boughtSeedlings;
   // 2026-11-14 — a seed rate is never left blank. getSeedRate falls back from a verified variety rate
   // to the authored crop standard to an unverified variety estimate; the basis is carried so the card
   // and the review flags stay honest about which one the farmer is looking at.
   const seedBasis = seed?.basis ?? "none";
-  if (!seed && plantCountLine) gaps.push(`planting_count_from_layout:${inputs.plantingLayout?.chosen_from}`);
+  if (boughtSeedlings) { /* no seed is bought or treated */ }
+  else if (!seed && plantCountLine) gaps.push(`planting_count_from_layout:${inputs.plantingLayout?.chosen_from}`);
   else if (!seed) gaps.push("seed_rate_verified_source_required");
   else if (seed.basis === "crop_standard") gaps.push("seed_rate_from_crop_standard_not_variety_tuned");
   else if (seed.basis === "variety_unverified") gaps.push("seed_rate_from_unverified_variety_estimate");
   if (seed?.outsideCropBand) gaps.push("seed_rate_outside_crop_standard_band_review");
   let seedKg: number | null = null;
   if (!seed) {
-    if (!plantCountLine) gaps.push("seed_rate_unavailable");
+    if (!plantCountLine && !boughtSeedlings) gaps.push("seed_rate_unavailable");
   } else {
     provenance.push(seed.provenance);
     if (areaAcres == null) {
@@ -557,7 +563,7 @@ export async function generateBaseline(
     }
   }
 
-  if (stages.length) {
+  if (stages.length && !boughtSeedlings) {
     // 2026-12-24: the sowing card belongs to the stage that holds day 0 and starts latest. The old
     // pick was the first stage starting on or before day 0, which is land preparation (-180 to -15)
     // on any crop that has pre-sowing stages, so the gate reported "day 0 not in -180--15".
@@ -809,10 +815,12 @@ export async function generateBaseline(
   // 2026-12-28: typed schedule settings of the rules (irrigation method, what a state rule replaces, printed depth).
   const ruleSettings = await getRuleScheduleSettings(supabase, ruleScope.rows.map((r) => r.rule_id));
   const irrigationType = inputs.waterEngine?.irrigationType ?? null;
-  const scheduled = rulesForSchedule(ruleScope.rows, ruleSettings, irrigationType, { season: inputs.sowingSeason ?? null, seasonNames: inputs.sowingSeasonNames ?? [] });
+  const scheduled = rulesForSchedule(ruleScope.rows, ruleSettings, irrigationType, { season: inputs.sowingSeason ?? null, seasonNames: inputs.sowingSeasonNames ?? [], seedlingSource: inputs.seedlingSource ?? null });
+  // The rule on choosing seedlings goes on the booking card, not on a nursery card.
+  const purchaseRules = scheduled.rules.filter((r) => ruleSettings.get(r.rule_id)?.seedlingSource === "bought");
   // The farmer's own state first, then the rule's priority: the first practice leads a merged card.
   const ownRegion = (r: { region_code?: string | null }) => String(r.region_code ?? "").trim() !== "" && String(r.region_code).trim() === String(inputs.regionCode ?? "").trim() ? 1 : 0;
-  const rules = [...scheduled.rules].sort((a, b) => ownRegion(b) - ownRegion(a) || Number(b.priority ?? 0) - Number(a.priority ?? 0) || a.rule_id.localeCompare(b.rule_id));
+  const rules = scheduled.rules.filter((r) => !purchaseRules.includes(r)).sort((a, b) => ownRegion(b) - ownRegion(a) || Number(b.priority ?? 0) - Number(a.priority ?? 0) || a.rule_id.localeCompare(b.rule_id));
   gaps.push(...scheduled.gaps);
   for (const s of ruleScope.superseded) gaps.push(`rules_of_own_university_used:${inputs.universityCode}:${s.practice}:${s.count}_rules_of_other_universities_not_placed`);
   // Work dated from the harvest (the last irrigation) is no irrigation calendar of the region.
@@ -845,6 +853,7 @@ export async function generateBaseline(
   if (waterSeason && !waterSeason.references.length) gaps.push("water_engine_no_kc_for_crop_season");
   const onDrip = !!(water && waterSeason?.references.length && dripPlan(water));
   for (const g of irrigation) {
+    if (boughtSeedlings && isNurseryStage({ growth_stage: g.growthStage })) continue;
     // A cadence of many days is a furrow or flood cadence; on drip the water engine sets the turns.
     if (onDrip && Number(g.intervalDays) >= 1) { gaps.push(`irrigation_row_for_surface_irrigation_not_used_on_drip:${g.growthStage}`); continue; }
     if (regionalIrrigationRuleIds.length && Number(g.intervalDays) >= 1) { supersededGuidelineRows++; continue; }
@@ -1481,6 +1490,18 @@ export async function generateBaseline(
     if (line && card) { card.instructions = [...card.instructions, line]; card.resources = { ...(card.resources ?? {}), planting_layout: inputs.plantingLayout }; }
   }
 
+  // ── Bought seedlings (2026-12-30): the planting card is the first card of the crop ──
+  if (boughtSeedlings) {
+    const plantingCard = tasks.find((t) => t.task_type === "sowing");
+    if (plantingCard) {
+      plantingCard.resources = { ...(plantingCard.resources ?? {}), seedling_source: "bought" };
+      if ((inputs.intercropPercent ?? 0) > 0 && areaAcres != null && inputs.landTotalAreaAcres != null) {
+        const others = (inputs.intercrops ?? []).map((x) => `${x.localizedCropName || x.cropName} ${x.areaPercent}%`).join(", ");
+        plantingCard.instructions = [...plantingCard.instructions, `All quantities in this schedule are for the ${Number(areaAcres.toFixed(2))} acres under ${inputs.cropLabel || inputs.cropCode || "the crop"}, out of the ${Number(Number(inputs.landTotalAreaAcres).toFixed(2))} acres of this land. The rest of the land is under: ${others}.`];
+      }
+    }
+  }
+
   // ── Water of the field on every irrigation card (2026-12-28) ───────────────
   if (water && waterSeason) {
     const windowOf = (t: BaselineTask): [number, number] => {
@@ -1701,7 +1722,7 @@ export async function generateBaseline(
     if(seedlingAge){
       const inStage=tasks.filter(t=>{const st=t.stage_uuid?stages.find(s=>s.id===t.stage_uuid):null;return String(st?.growth_stage??"").toLowerCase()==="transplanting";});
       const target=inStage.find(t=>!["nutrition","micronutrient","irrigation","monitoring"].includes(t.task_type))??inStage[0];
-      if(target) target.instructions=[...target.instructions,`Seedlings were ${seedlingAge.age_days} days old at transplanting; the expected nursery age for this stage is ${seedlingAge.expected_from} to ${seedlingAge.expected_to} days. All later stage dates are counted from the recorded transplanting date.`];
+      if(target) target.instructions=[...target.instructions,`Seedlings were ${seedlingAge.age_days} days old at transplanting; the expected nursery age for this stage is ${seedlingAge.expected_from} to ${seedlingAge.expected_to} days. All later stage dates are counted from the transplanting date.`];
     }
   }
 
@@ -1845,6 +1866,20 @@ export async function generateBaseline(
       instructions:["Check soil moisture and standing water. Record observations before deciding whether irrigation is needed."],
       precautions:[],resources:{requirement_semantics:"MONITOR",critical_stage:true}
     });
+  }
+  // 2026-12-30: seedlings to buy: one card to book them while the planting is still ahead.
+  if (boughtSeedlings) {
+    const homeStage = stages.find((s) => s.id === tasks.find((t) => t.task_type === "sowing")?.stage_uuid) ?? stages.find((s) => isTransplantClock(s));
+    const today = inputs.waterEngine?.todayIso ?? new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
+    const chosen = purchaseRules[0] ?? null;
+    const card = homeStage && transplantOffset != null ? purchaseCard({
+      home: homeStage, homeOrder: stageOrderOf(stages, homeStage.stage_code), plantingDay: transplantOffset,
+      todayDay: inputs.sowingDate ? Math.round((Date.parse(today) - Date.parse(String(inputs.sowingDate).slice(0, 10))) / 86400000) : null,
+      subject: [inputs.cropLabel ?? inputs.cropCode, inputs.varietyName ? `(${inputs.varietyName})` : null].filter(Boolean).join(" ") || "the crop",
+      countLine: plantCountLine,
+      rule: chosen ? { rule_id: chosen.rule_id, id: (chosen as { id?: string | null }).id ?? null, text: String(chosen.action_text ?? "").trim(), source: (chosen as { scientific_source?: string | null }).scientific_source ?? null } : null,
+    }) : null;
+    if (card) tasks.push(card);
   }
   // Total order — two identical runs must produce byte-identical task lists.
   tasks.sort(

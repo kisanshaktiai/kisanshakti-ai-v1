@@ -17,7 +17,7 @@ import { usePlantingLayouts } from '@/hooks/usePlantingLayouts';
 import { NO_GOAL, answerOf, goalRequest, type YieldGoalAnswer } from '@/lib/schedule/yieldGoal';
 import { useYieldGoals } from '@/hooks/useYieldGoals';
 import { YieldGoalQuestion } from './planting/YieldGoalQuestion';
-import { chosenLayout, layoutsFor, mainCropAcres, rowKeyOf, type LayoutAnswer, type PlantingAnswers, type PlantingUnit } from '@/lib/schedule/plantingLayout';
+import { chosenLayout, layoutsFor, mainCropAcres, rowKeyOf, type LayoutAnswer, type PlantingAnswers, type PlantingUnit, type SeedlingSource } from '@/lib/schedule/plantingLayout';
 import { DateField } from '@/living/DateField';
 import { ChevronLeft, Sparkles, AlertTriangle, Wheat, Sprout } from 'lucide-react';
 
@@ -48,7 +48,7 @@ import MultiIntercropSelector, { IntercropData } from './MultiIntercropSelector'
 const FARMING_PICTURES: Record<FarmingMode, PictureOption['kind']> = { organic_only: 'organic', organic_fertilizer: 'both', fertilizer_pesticide: 'chemical' };
 /** Days back a date may lie at least; a crop with a longer calendar may lie further back (its own last day). */
 const MIN_DAYS_BACK = 180;
-const Q = { way: 'planting-way', place: 'planting-place', date: 'planting-date', age: 'planting-age', water: 'planting-water', rows: 'planting-rows', gap: 'planting-gap', farming: 'planting-farming', goal: 'planting-goal' } as const;
+const Q = { way: 'planting-way', source: 'planting-source', place: 'planting-place', date: 'planting-date', age: 'planting-age', water: 'planting-water', rows: 'planting-rows', gap: 'planting-gap', farming: 'planting-farming', goal: 'planting-goal' } as const;
 
 interface CropDateInputProps {
   land: {
@@ -115,18 +115,22 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
   const choice = choices.find(c => c.key === choiceKey) ?? null;
   const groups = groupPlantingChoices(choices);
   const isReadyMadePlant = choice?.requiresNursery === true;
+  // Bought from a nursery, or raised by the farmer: a farmer who buys has no nursery work, and knows only the planting day.
+  const [seedlingSource, setSeedlingSource] = useState<SeedlingSource | null>(null);
+  const bought = isReadyMadePlant && seedlingSource === 'bought';
   // The farmer gives the one date he knows; the other is worked out.
+  //  - seedlings bought: the planting day, past or to come, and their age on that day
   //  - seedlings already in the field: transplanting day, and seedling age -> nursery sowing = transplanting - age
   //  - seedlings still in the nursery: nursery sowing day, and planned age -> transplanting is still ahead
   //  - every other method: the day it was sown, planted, or (regrowth) the last crop was cut
   const [seedlingPlace, setSeedlingPlace] = useState<'field' | 'nursery' | null>(null);
   const [anchorDate, setAnchorDate] = useState<Date | undefined>(undefined);
   const [nurseryDays, setNurseryDays] = useState<number>(0);
-  const seedlingsInField = isReadyMadePlant && seedlingPlace === 'field';
+  const seedlingsInField = bought || (isReadyMadePlant && seedlingPlace === 'field');
   const transplantDate = seedlingsInField ? anchorDate : undefined;
   const sowingDate = !anchorDate ? undefined
     : seedlingsInField && nurseryDays >= 1 ? startOfDay(subDays(anchorDate, nurseryDays)) : anchorDate;
-  const plannedTransplant = isReadyMadePlant && seedlingPlace === 'nursery' && anchorDate && nurseryDays >= 1
+  const plannedTransplant = isReadyMadePlant && !bought && seedlingPlace === 'nursery' && anchorDate && nurseryDays >= 1
     ? addDays(anchorDate, nurseryDays) : null;
   // Row gap and plant gap: asked only for a crop that has printed layouts, and not for one that regrows (nothing is planted).
   const layoutOptions = usePlantingLayouts(land.id, cropId || null);
@@ -143,7 +147,7 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
   const [goalAnswer, setGoalAnswer] = useState<YieldGoalAnswer>(NO_GOAL);
   const askGoal = selectedFarmingType !== 'organic_only';
   const yieldGoal = askGoal ? goalRequest(goalAnswer, yieldGoals) : null;
-  const clearPlanting = () => { setGoalAnswer(NO_GOAL); setLayoutAnswer(null); setChangedWater(null); setChoiceKey(null); setNurseryGroup(null); setSeedlingPlace(null); setAnchorDate(undefined); setNurseryDays(0); setMethodConsent(null); };
+  const clearPlanting = () => { setGoalAnswer(NO_GOAL); setLayoutAnswer(null); setChangedWater(null); setChoiceKey(null); setNurseryGroup(null); setSeedlingSource(null); setSeedlingPlace(null); setAnchorDate(undefined); setNurseryDays(0); setMethodConsent(null); };
   // Variety × method suitability straight from the agronomy DB (no client-side agronomy).
   const suitabilityRows = useVarietyMethodSuitability(varietyId);
   const [methodConsent, setMethodConsent] = useState<VarietyMethodConsent | null>(null);
@@ -156,7 +160,7 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
   // Simple words where the table's own name is a technical one; every other method shows the table's name.
   const wayLabel = (c: PlantingChoice) => t(`schedule.planting.way.${c.code}`, { defaultValue: methodLabelOf(c) });
   const applyChoice = (c: PlantingChoice) => {
-    if (c.key !== choiceKey) { setSeedlingPlace(null); setAnchorDate(undefined); setLayoutAnswer(null); }
+    if (c.key !== choiceKey) { setSeedlingSource(null); setSeedlingPlace(null); setAnchorDate(undefined); setLayoutAnswer(null); }
     setChoiceKey(c.key);
     setNurseryGroup(c.requiresNursery);
     setNurseryDays(c.nurseryDays ?? 0);
@@ -207,7 +211,8 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
       const sow = parseDay(values.sowingDate), transplant = parseDay(values.transplantDate);
       const valid = (d?: Date) => !!d && !Number.isNaN(d.getTime());
       const raised = values.isReadyMadePlant === true;
-      setSeedlingPlace(!raised ? null : valid(transplant) ? 'field' : 'nursery');
+      setSeedlingSource(raised && (values.seedlingSource === 'bought' || values.seedlingSource === 'own') ? values.seedlingSource : null);
+      setSeedlingPlace(!raised || values.seedlingSource === 'bought' ? null : valid(transplant) ? 'field' : 'nursery');
       setAnchorDate(raised && valid(transplant) ? transplant : valid(sow) ? sow : undefined);
       const savedLayout = values.plantingLayout as { layoutId?: unknown; rowGapFt?: unknown; plantGapFt?: unknown } | undefined;
       setSavedLayoutId(typeof savedLayout?.layoutId === 'string' ? savedLayout.layoutId : null);
@@ -262,11 +267,12 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
   }, [anchorDate]);
 
   // What the date is counted from decides the question (cultivation_method_master.field_clock_reference).
-  const clock = !choice ? 'sowing' : isReadyMadePlant ? (seedlingPlace === 'nursery' ? 'nursery_sowing' : 'transplanting') : choice.clockReference;
-  const dateQuestion = t([`schedule.planting.when.${clock}`, 'schedule.planting.when.sowing']);
+  const clock = !choice ? 'sowing' : isReadyMadePlant ? (!bought && seedlingPlace === 'nursery' ? 'nursery_sowing' : 'transplanting') : choice.clockReference;
+  const dateQuestion = bought ? t('schedule.planting.when.bought') : t([`schedule.planting.when.${clock}`, 'schedule.planting.when.sowing']);
   const wayQuestion = t('schedule.planting.way_question', { crop: localizedCropName || cropName });
+  const sourceQuestion = t('schedule.planting.source_question');
   const placeQuestion = t('schedule.planting.place_question');
-  const ageQuestion = t(seedlingPlace === 'nursery' ? 'schedule.planting.age_planned' : 'schedule.planting.age_then');
+  const ageQuestion = t(bought ? 'schedule.planting.age_bought' : seedlingPlace === 'nursery' ? 'schedule.planting.age_planned' : 'schedule.planting.age_then');
   const farmingQuestion = t('schedule.planting.farming_question');
   // A crop that grows again from the last harvest: that day is already on the land when it was this same crop.
   const regrows = clock === 'ratoon_initiation';
@@ -276,7 +282,7 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
     ? new Date(`${land.last_harvest_date.slice(0, 10)}T00:00:00`) : null;
   const daysBack = Math.max(MIN_DAYS_BACK, choice?.lastDay ?? 0);
   const dateOutside = (date: Date) => date < startOfDay(subDays(new Date(), daysBack))
-    || date > (seedlingsInField || regrows ? new Date() : addDays(new Date(), 365));
+    || date > ((seedlingsInField && !bought) || regrows ? new Date() : addDays(new Date(), 365));
   const dayPills = [
     ...(lastHarvest && !dateOutside(lastHarvest) ? [{ key: 'harvest', date: lastHarvest, label: formatFarmerDate(lastHarvest, appLang).replace(/[\s,]*\d{4}.*$/, '') }] : []),
     ...([['today', 0], ['yesterday', 1], ['week_ago', 7]] as const).map(([key, days]) => ({ key, date: startOfDay(subDays(new Date(), days)), label: t(`schedule.crop_input.quick_date.${key}`) })),
@@ -287,7 +293,8 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
   // The first question that is still open, in the order they stand on the page. The footer button names it.
   const openQuestion: { id: string; title: string } | null =
     !choice ? { id: Q.way, title: wayQuestion }
-      : isReadyMadePlant && !seedlingPlace ? { id: Q.place, title: placeQuestion }
+      : isReadyMadePlant && !seedlingSource ? { id: Q.source, title: sourceQuestion }
+      : isReadyMadePlant && !bought && !seedlingPlace ? { id: Q.place, title: placeQuestion }
         : !anchorDate ? { id: Q.date, title: dateQuestion }
           : seedlingsInField && nurseryDays < 1 ? { id: Q.age, title: ageQuestion }
             : askLayout && !layout && layoutAnswer?.kind !== 'later' ? (layoutAnswer?.kind === 'row' || layoutAnswer?.kind === 'own'
@@ -394,7 +401,7 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
         choice?.cycle || null,
         choice?.code || null,
         methodConsent,
-        askLayout || yieldGoal ? { plantingLayout: layout?.request ?? null, irrigationType: changedWater, ...(yieldGoal ? { yieldGoal } : {}) } : null
+        askLayout || yieldGoal || isReadyMadePlant ? { plantingLayout: layout?.request ?? null, irrigationType: changedWater, ...(yieldGoal ? { yieldGoal } : {}), ...(isReadyMadePlant && seedlingSource ? { seedlingSource } : {}) } : null
       );
 
     }
@@ -666,15 +673,23 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
                       </Question>
                     )}
 
-                    {/* Raised in a nursery: where the seedlings are decides which date the farmer knows. */}
+                    {/* A crop planted as seedlings: most farmers buy them. Only one who raises them himself is asked about his nursery. */}
                     {isReadyMadePlant && (
+                      <Question id={Q.source} title={sourceQuestion}>
+                        <PictureCards selected={seedlingSource} onSelect={(k) => { if (k !== seedlingSource) { setSeedlingSource(k as SeedlingSource); setSeedlingPlace(null); setAnchorDate(undefined); setNurseryDays(choice?.nurseryDays ?? 0); } }}
+                          options={[{ key: 'bought', kind: 'seedling', label: t('schedule.planting.source_bought'), note: t('schedule.planting.source_bought_note') }, { key: 'own', kind: 'nursery', label: t('schedule.planting.source_own'), note: t('schedule.planting.source_own_note') }]} />
+                      </Question>
+                    )}
+
+                    {/* Own nursery: where the seedlings are decides which date the farmer knows. */}
+                    {isReadyMadePlant && seedlingSource === 'own' && (
                       <Question id={Q.place} title={placeQuestion}>
                         <PictureCards selected={seedlingPlace} onSelect={(k) => { if (k !== seedlingPlace) { setSeedlingPlace(k as 'field' | 'nursery'); setAnchorDate(undefined); } }}
                           options={[{ key: 'field', kind: 'field', label: t('schedule.planting.place_field') }, { key: 'nursery', kind: 'nursery', label: t('schedule.planting.place_nursery') }]} />
                       </Question>
                     )}
 
-                    {choice && (!isReadyMadePlant || seedlingPlace) && (
+                    {choice && (!isReadyMadePlant || bought || seedlingPlace) && (
                       <Question id={Q.date} title={dateQuestion}>
                         <div className="space-y-2">
                           <Pills options={dayPills} selected={pickedPill} onSelect={(k) => setAnchorDate(dayPills.find(p => p.key === k)?.date)} />
@@ -687,11 +702,11 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
                       </Question>
                     )}
 
-                    {isReadyMadePlant && seedlingPlace && anchorDate && (
+                    {isReadyMadePlant && (bought || seedlingPlace) && anchorDate && (
                       <Question id={Q.age} title={ageQuestion}>
                         <DayStepper label={ageQuestion} value={nurseryDays} onChange={setNurseryDays} unit={t('schedule.planting.days')} lessLabel={t('schedule.planting.less')} moreLabel={t('schedule.planting.more')} />
-                        {choice?.nurseryDays != null && nurseryDays === choice.nurseryDays && <p className="lf-cap mt-1 text-center text-muted-foreground">{t(seedlingsInField ? 'schedule.planting.age_keep' : 'schedule.planting.age_usual')}</p>}
-                        {seedlingsInField && nurseryDays >= 1 && sowingDate && <Result>{t('schedule.planting.seed_was', { date: formatFarmerDate(sowingDate, appLang) })}</Result>}
+                        {(bought || (choice?.nurseryDays != null && nurseryDays === choice.nurseryDays)) && <p className="lf-cap mt-1 text-center text-muted-foreground">{t(bought ? 'schedule.planting.age_ask_nursery' : seedlingsInField ? 'schedule.planting.age_keep' : 'schedule.planting.age_usual')}</p>}
+                        {seedlingsInField && !bought && nurseryDays >= 1 && sowingDate && <Result>{t('schedule.planting.seed_was', { date: formatFarmerDate(sowingDate, appLang) })}</Result>}
                         {plannedTransplant && <Result>{t('schedule.planting.transplant_about', { date: formatFarmerDate(plannedTransplant, appLang) })}</Result>}
                         {plannedTransplant && plannedTransplant <= startOfDay(new Date()) && (
                           <p className="lf-cap mt-2 flex items-start gap-1.5 text-warning"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />{t('schedule.planting.ready_hint')}</p>
@@ -777,7 +792,7 @@ const CropDateInput: React.FC<CropDateInputProps> = ({
         onOpenChange={setShowBackdatedConsent}
         onConfirm={handleBackdatedConsentConfirm}
         onCancel={handleBackdatedConsentCancel}
-        sowingDate={sowingDate || new Date()}
+        sowingDate={(bought ? anchorDate : sowingDate) || new Date()}
         daysAgo={backdatedInfo.daysAgo}
         cropName={localizedCropName || cropName}
       />

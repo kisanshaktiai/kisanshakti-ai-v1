@@ -8,7 +8,7 @@ export function reviewDraftPayload(input: {
   sourceRefs: unknown[]; coverage: Record<string, unknown>;
 }) {
   const keys = ['cropName', 'cropVariety', 'sowingDate', 'transplantDate', 'cultivationMethod',
-    'cropCycle', 'isReadyMadePlant', 'farmingType', 'nurseryDays', 'backdatedConsent', 'localizedCropName'];
+    'cropCycle', 'isReadyMadePlant', 'farmingType', 'nurseryDays', 'backdatedConsent', 'localizedCropName', 'seedlingSource'];
   // Preserve intercrop selections for a faithful recheck, but never persist
   // arbitrary user-supplied actions, fertilizer doses or pesticide recipes.
   const intercrops = Array.isArray(input.selections.intercrops)

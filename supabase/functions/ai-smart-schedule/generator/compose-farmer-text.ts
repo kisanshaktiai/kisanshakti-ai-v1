@@ -1,4 +1,9 @@
 // CHANGE LOG
+// 2026-12-30 — (1) A card is written on the clock its stage is counted from. The writer got the day of the nursery sowing for
+//   every card, so a transplanted crop was told "161 to 258 days after sowing" for work 136 to 233 days after planting.
+//   The due day and the window now come with the event they are counted from. (2) A number the source writes as a word
+//   ("two months later", "a second time") may be written in digits. (3) A refused card is told exactly which number or name
+//   was wrong, so that the second writing can put it right.
 // 2026-12-29 — NO LINE OF A CARD MAY BE LOST. The check compared only the acting quantities, so a card could drop a
 //   whole sentence and pass: a planting card kept the advice for another season and lost the farmer's own, and the
 //   micronutrients vanished from the fertilizer card. Now (1) the source lines are numbered and the model says which
@@ -51,7 +56,7 @@ import { languageLabel, wrongSameScriptLanguage } from "./language-guard.ts";
 export interface ComposeAIContext { db: { from(table: string): any }; farmerId?: string | null }
 type ComposeRoute = { chain: AICatalogModel[]; params: AIRouteParams; emergency: boolean };
 
-export const COMPOSER_VERSION = "farmer-language-composer@1.2.0";
+export const COMPOSER_VERSION = "farmer-language-composer@1.3.0";
 
 const CHUNK_SIZE = 4;
 const MAX_CONCURRENCY = 5;
@@ -68,6 +73,8 @@ export interface TaskFacts {
   stage_name: string | null;
   phase: string | null;
   days_from_sowing: number;
+  /** The event the due day and the window are counted from, in plain words (the day the seedlings were planted, for example). */
+  counted_from?: string;
   window: { from_das: number | null; to_das: number | null } | null;
   /** Ready-made deterministic text, used as source material AND as the fallback if composition fails. */
   fallback_name: string;
@@ -130,18 +137,29 @@ export function plainDigits(value: unknown): string {
   });
 }
 
+/** The rule text is English by design; these are its number words. A translator may write them in digits. */
+const NUMBER_WORDS: Record<string, string> = {
+  one: "1", once: "1", first: "1", two: "2", twice: "2", second: "2", three: "3", thrice: "3", third: "3", four: "4", fourth: "4",
+  five: "5", fifth: "5", six: "6", sixth: "6", seven: "7", seventh: "7", eight: "8", eighth: "8", nine: "9", ninth: "9",
+  ten: "10", tenth: "10", eleven: "11", twelve: "12",
+};
+/** Numbers the English source writes as words. They may appear as digits in the translation; they need not. */
+export const numberWordsOf = (s: string): string[] => (String(s ?? "").toLowerCase().match(/[a-z]+/g) || []).flatMap((w) => Object.hasOwn(NUMBER_WORDS, w) ? [NUMBER_WORDS[w]] : []);
+
 /** Every number the facts supply, as strings, for exact preservation checks. */
 function factNumbers(f: TaskFacts): string[] {
   const out: string[] = [];
   const push = (v: unknown) => { if (v != null && Number.isFinite(Number(v))) out.push(String(Number(v))); };
-  push(f.days_from_sowing);
-  if (f.window) { push(f.window.from_das); push(f.window.to_das); }
+  // A day before the counted event is a negative number here and "10 days before" on the card.
+  const pushDay = (v: number | null) => { push(v); if (v != null && v < 0) push(-v); };
+  pushDay(f.days_from_sowing);
+  if (f.window) { pushDay(f.window.from_das); pushDay(f.window.to_das); }
   if (f.quantity) push(f.quantity.value);
   if (f.water_volume) { push(f.water_volume.stage_total_liters); push(f.water_volume.per_event_liters); push(f.water_volume.events); }
   push(f.phi_days);
   for (const i of f.inputs) { push(i.dose_value); push(i.water_volume_l_per_acre); }
   for (const p of f.product_equivalents) { push(p.product_kg); push(p.percent); }
-  for (const t of [...f.source_text, f.fallback_description, ...f.fallback_instructions]) out.push(...numbersOf(String(t ?? "")));
+  for (const t of [...f.source_text, f.fallback_description, ...f.fallback_instructions]) out.push(...numbersOf(String(t ?? "")), ...numberWordsOf(String(t ?? "")));
   return out;
 }
 
@@ -160,22 +178,28 @@ function factTokens(f: TaskFacts): string[] {
  * supplied number unchanged, (c) invents no number of its own, and (d) preserves product/grade names.
  */
 export function respectsFactBoundary(composed: ComposedTask, f: TaskFacts, language: string): boolean {
+  return boundaryProblem(composed, f, language) === null;
+}
+
+/** What is wrong with a written card, in words the writer can act on; null when it may be shown. */
+export function boundaryProblem(composed: ComposedTask, f: TaskFacts, language: string): string | null {
   const all = [composed.task_name, composed.task_description, ...(composed.instructions ?? [])].join(" \n ");
-  if (!all.trim()) return false;
+  if (!all.trim()) return "the card is empty";
   // Per FIELD, not on the joined text: a task_name left in English used to pass because the
   // description carried the script, so farmers saw English card titles marked as translated.
-  if (!isTargetLanguage(composed.task_name, language)) return false;
-  if (!isTargetLanguage(composed.task_description, language)) return false;
-  for (const line of composed.instructions ?? []) if (line.trim() && !isTargetLanguage(line, language)) return false;
+  if (!isTargetLanguage(composed.task_name, language)) return "task_name is not in the requested language";
+  if (!isTargetLanguage(composed.task_description, language)) return "task_description is not in the requested language";
+  for (const line of composed.instructions ?? []) if (line.trim() && !isTargetLanguage(line, language)) return "a step is not in the requested language";
   // 2026-11-15: a card in ANOTHER language of the same script (Hindi for Marathi) passes the script
   // check above; judged on the whole card by the registered trigram model (language-guard.ts).
-  if (wrongSameScriptLanguage(all, language)) return false;
+  if (wrongSameScriptLanguage(all, language)) return "the card is in another language of the same script";
 
   const supplied = factNumbers(f);
   const suppliedSet = new Set(supplied);
   const present = numbersOf(all);
   // (c) nothing numeric that was not supplied — the model may not invent a dose, a day or a price.
-  for (const n of present) if (!suppliedSet.has(n)) return false;
+  const invented = [...new Set(present.filter((n) => !suppliedSet.has(n)))];
+  if (invented.length) return `these numbers are not in the supplied facts: ${invented.join(", ")}`;
   // (b) every quantity the farmer must act on is present. Only the acting values are mandatory;
   // day numbers already appear on the card as a date, so they are not required inside the prose.
   const mandatory: string[] = [];
@@ -183,11 +207,12 @@ export function respectsFactBoundary(composed: ComposedTask, f: TaskFacts, langu
   for (const i of f.inputs) if (i.dose_value != null && Number.isFinite(Number(i.dose_value))) mandatory.push(String(Number(i.dose_value)));
   if (f.phi_days != null) mandatory.push(String(Number(f.phi_days)));
   const presentSet = new Set(present);
-  for (const m of mandatory) if (!presentSet.has(m)) return false;
+  const left = [...new Set(mandatory.filter((m) => !presentSet.has(m)))];
+  if (left.length) return `these amounts were left out: ${left.join(", ")}`;
   // (d) product and grade names survive verbatim.
   const lowered = all.toLowerCase();
-  for (const tok of factTokens(f)) if (!lowered.includes(tok.toLowerCase())) return false;
-  return true;
+  const names = factTokens(f).filter((tok) => !lowered.includes(tok.toLowerCase()));
+  return names.length ? `these names must stand in the text exactly as supplied: ${names.join(", ")}` : null;
 }
 
 /**
@@ -268,6 +293,7 @@ function prompt(chunk: TaskFacts[], language: string, cropContext: CropContext =
       // basal dose read like three separate jobs.
       "When one task supplies several inputs (for example several nutrients, each with its product quantity), they are the materials of ONE application on the same day: write ONE step that lists every product with its quantity together, then at most one further step that states the nutrient amounts. Never write a separate step for each nutrient or each product.",
       "For every product, chemical, fertilizer and biological-input name: first write the name as farmers and shops say it in the farmer's language, in that language's own script and with no numerals in it, then directly after it put the name exactly as supplied inside round brackets. The supplied name, with its grade or concentration, appears once, inside the brackets, unchanged. A name that is only a grade of numbers is written once, as supplied.",
+      "due_day and window_days are counted from the event named in days_are_counted_from. When you state such a day, name that event and no other: never say sowing for a day counted from planting, or planting for a day counted from sowing.",
       "Translate every ordinary English word, including day, days, week and DAS (days after sowing). Keep only numerals, unit symbols, product names and fertilizer grades exactly as given.",
       "When a condition is supplied, begin the steps with that condition so the farmer knows this is done only if he sees it.",
       "Do not add advice, cautions or agronomy of your own — only what the supplied facts and reference material already say.",
@@ -286,7 +312,8 @@ function prompt(chunk: TaskFacts[], language: string, cropContext: CropContext =
       i: f.index,
       job_type: f.task_type,
       stage: f.stage_name,
-      due_day_after_sowing: f.days_from_sowing,
+      due_day: f.days_from_sowing,
+      days_are_counted_from: f.counted_from ?? "the day of sowing",
       window_days: f.window,
       quantity: f.quantity,
       water_volume_liters: f.water_volume,
@@ -419,7 +446,8 @@ export async function composeFarmerText(facts: TaskFacts[], language: string, bu
           if (!u || !cards.includes(u)) continue;
           const candidate = readComposed(item, u);
           const refuse = (why: string) => { problems.set(at, why); };
-          if (!respectsFactBoundary(candidate, u, language)) { refuse("a number or product name was changed, added or left out, or a sentence is not in the requested language"); continue; }
+          const wrong = boundaryProblem(candidate, u, language);
+          if (wrong) { refuse(wrong); continue; }
           const lost = missingLines(candidate, u);
           if (lost.length) { refuse(`source lines ${lost.join(", ")} were left out or lost their amounts`); continue; }
           const english = leftoverEnglish(candidate, u, language);
@@ -451,7 +479,7 @@ export async function composeFarmerText(facts: TaskFacts[], language: string, bu
     composed: composedCount > 0,
     composedCount,
     totalCount,
-    reason: composedCount === totalCount ? undefined : (timedOut ? "compose_time_budget" : (failures[0] ?? "compose_fact_boundary_rejected")),
+    reason: composedCount === totalCount ? undefined : (timedOut ? "compose_time_budget" : (failures[0] ?? `compose_fact_boundary_rejected:${unique.flatMap((u) => composedIndices.has((members[u.index] ?? [-1])[0]) ? [] : [problems.get(u.index) ?? "no_answer"]).slice(0, 4).join("|")}`)),
     provider, model, timedOut,
   };
 }

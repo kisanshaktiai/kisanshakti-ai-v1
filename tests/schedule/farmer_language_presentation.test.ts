@@ -48,4 +48,24 @@ describe('farmer schedule presentation safety', () => {
     }, mr, 'mr');
     expect(p.howMuch).toEqual(['किती लागेल: 1200']);
   });
+
+  it('shows the main sentence of a card before its steps', () => {
+    const p = buildScheduleTaskPresentation({
+      task_type: 'nutrition', task_name: 'जैविक खत', task_description: 'ओळीलगत द्रावण द्या.', language: 'mr',
+      instructions: ['तुमच्या शेतासाठी 0.2 लिटर.'], detailed_steps: ['ओळीलगत द्रावण द्या.', 'तुमच्या शेतासाठी 0.2 लिटर.'], resources: {},
+    }, mr, 'mr');
+    expect(p.how).toEqual(['ओळीलगत द्रावण द्या.', 'तुमच्या शेतासाठी 0.2 लिटर.']);
+  });
+
+  it('shows product and amount while the text waits for translation, and no English sentence', () => {
+    const p = buildScheduleTaskPresentation({
+      task_type: 'nutrition', task_name: 'Apply fertilizer: N + P + K', task_description: 'Apply 40.47 kg of Nitrogen (N) to this field.', language: null,
+      instructions: ['Equivalent product quantity: 87.98 kg Urea 46% N'],
+      resources: { needs_translation: true, source_language: 'en', product_equivalents: [{ product_name: 'Urea 46% N', product_kg: 87.98 }] },
+    }, mr, 'mr');
+    expect(p.needsTranslation).toBe(true);
+    expect(p.how).toEqual([]);
+    expect(p.howMuch).toHaveLength(1);
+    expect(p.howMuch[0]).toContain('Urea 46% N: 87.98');
+  });
 });

@@ -181,7 +181,7 @@ export default function ModernTaskCard({
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 min-w-0">
                     <h3 className="font-bold text-sm text-foreground leading-tight line-clamp-2">{farmerTask.what}</h3>
-                    <StagePhaseBadge phase={stagePhase} dayIsOver={isOverdue} />
+                    <StagePhaseBadge phase={stagePhase} dayIsOver={isOverdue} dayIsAhead={(daysUntil ?? 0) > 0} />
                   </div>
                   <div className="flex flex-wrap items-center gap-2 mt-2">
                     <Badge variant="outline" className={cn("lf-fs-cap px-2 py-0.5 font-semibold", dateLabel.badge)}>
