@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { localDB } from '@/services/localDB';
 import { landsApi } from '@/services/landsApi';
 import { alertSourceText } from '@/hooks/useAlertText';
+import { whatsAppLink } from '@/lib/publicLink';
 
 export interface ResolvedLand {
   id: string;
@@ -233,7 +234,7 @@ export function useProactiveAlerts(options?: { skipRealtime?: boolean }) {
             // A critical alert carries a "share" button on the toast itself
             // instead of a browser confirm() dialog a second later.
             const landName = newAlert.land_name ? ` (${newAlert.land_name})` : '';
-            const waUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(`${title}${landName}\n\n${message}`)}`;
+            const waUrl = whatsAppLink(`${title}${landName}\n\n${message}`);
             toast({
               title: `${emoji} ${title}`,
               description: message?.substring(0, 100) || '',

@@ -14,6 +14,7 @@ import { Badge } from '@/components/ui/badge';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { sendOnWhatsApp } from '@/lib/publicLink';
 
 const YT_CHANNEL_URL = 'https://www.youtube.com/@kisanshaktiai';
 
@@ -229,7 +230,7 @@ export default function ReelsPage() {
       }
     } else {
       // WhatsApp deep link as primary fallback for farmers
-      window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+      sendOnWhatsApp(text);
     }
     track(reel.id, 'share', { metadata: { channel: navigator.share ? 'native' : 'whatsapp' } });
     toast({ description: t('reels.shared', 'Shared') });

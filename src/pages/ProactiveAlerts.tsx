@@ -14,6 +14,7 @@ import {
   ArrowLeft, History, RotateCcw, Share2, Satellite, LayoutGrid,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { sendOnWhatsApp } from '@/lib/publicLink';
 import { useEnhancedTTS } from '@/hooks/useEnhancedTTS';
 import { supabase, getSessionToken } from '@/integrations/supabase/client';
 import { useAuthStore } from '@/stores/authStore';
@@ -218,7 +219,7 @@ export default function ProactiveAlerts() {
     const action = textOf(alert, 'action_text');
     const landName = alert.land?.name ? ` (${alert.land.name})` : '';
     const full = `🌾 *KisanShakti AI*${landName}\n\n⚠️ *${title}*\n\n${message}${action ? `\n\n✅ ${action}` : ''}`;
-    window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(full)}`, '_blank');
+    sendOnWhatsApp(full);
   };
 
   // ---- Aggregations --------------------------------------------------------

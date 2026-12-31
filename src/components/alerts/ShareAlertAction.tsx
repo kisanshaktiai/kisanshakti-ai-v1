@@ -6,7 +6,7 @@ import { ToastAction } from '@/components/ui/toast';
  */
 export function shareAlertAction(label: string, spokenText: string, whatsappUrl: string) {
   return (
-    <ToastAction altText={spokenText} onClick={() => window.open(whatsappUrl, '_blank')}>
+    <ToastAction altText={spokenText} onClick={() => window.open(whatsappUrl, '_blank', 'noopener,noreferrer')}>
       {label}
     </ToastAction>
   );

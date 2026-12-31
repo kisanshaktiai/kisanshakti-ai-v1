@@ -1,3 +1,8 @@
+# WhatsApp link consistency
+- [x] Audit all app WhatsApp entry points; preserve the provider card's user-confirmed recipient selection.
+- [x] Centralize wa.me URL formatting and replace old api.whatsapp.com links without changing message content or access rules.
+- [x] 45 targeted tests pass; sample provider-card button checked at 394×732 and 1280×1800 without sending messages; preview build OK.
+
 # Signed-out profile-location session error
 - [x] Trace reported tenant-config refusal to automatic profile-location reads before sign-in.
 - [x] Skip signed-out private requests centrally and isolate asynchronous address results by session; retain genuine server authentication refusals.
