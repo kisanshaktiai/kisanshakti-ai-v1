@@ -1,3 +1,9 @@
+# Land session error during workspace switching
+- [x] Trace the 15:29 land refusal to alert enrichment continuing after switching to Customer; confirm the database correctly permits farmer reads only in Farmer mode.
+- [x] Pause farmer reads before role switching, cancel pending shared land reads, and discard stale alert results without changing server permissions or agronomy.
+- [x] Preserve offline lands after a failed or cancelled download; verify session and switch regressions plus the Customer screen with a simulated phone-sized session.
+- [ ] Verify a real farmer-to-Customer switch in the user's session: external farmer sign-in is unavailable in the sandbox.
+
 # WhatsApp link consistency
 - [x] Audit all app WhatsApp entry points; preserve the provider card's user-confirmed recipient selection.
 - [x] Centralize wa.me URL formatting and replace old api.whatsapp.com links without changing message content or access rules.

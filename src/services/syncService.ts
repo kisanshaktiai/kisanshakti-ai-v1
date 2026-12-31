@@ -665,6 +665,9 @@ class SyncService {
           console.log(`✅ [Sync] Fetched ${lands?.length || 0} lands from server via API (delta=${!!landsSince})`);
         } catch (error) {
           console.error('❌ [Sync] Failed to fetch lands via API:', error);
+          // A failed/cancelled read is not an empty authoritative list. In
+          // particular a workspace switch must not erase the offline fields.
+          return;
         }
 
         // PHASE 3C: In delta mode (since present), DO NOT clear local lands.

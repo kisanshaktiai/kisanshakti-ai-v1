@@ -1,4 +1,6 @@
 import { dataIsolation } from './dataIsolationService';
+import { useAccountStore } from '@/stores/accountStore';
+import { useAuthStore } from '@/stores/authStore';
 import { SUPABASE_CONFIG, getSupabaseFunctionUrl } from '@/config/supabase';
 
 const LANDS_API_URL = getSupabaseFunctionUrl('lands-api');
@@ -104,7 +106,15 @@ class LandsApiService {
     const maxAttempts = 5;
 
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-      const { tenantId, farmerId, isValid } = dataIsolation.getIsolationContext();
+      const { account, workspaceSwitching } = useAccountStore.getState();
+      const role = account?.activeRole;
+      if (workspaceSwitching || (role && role !== 'FARMER')) {
+        throw new Error('Open the Farmer workspace before accessing lands.');
+      }
+      const { tenantId, farmerId, sessionToken, isValid } = dataIsolation.getIsolationContext();
+      if (!sessionToken) {
+        throw new Error('Please log in before accessing lands.');
+      }
 
       if (isValid && tenantId && farmerId) {
         const headers = dataIsolation.getIsolationHeaders();
@@ -134,12 +144,28 @@ class LandsApiService {
     retries = MAX_RETRIES
   ): Promise<Response> {
     let lastError: Error | null = null;
+    const headers = new Headers(options.headers);
+    const controller = new AbortController();
+    const checkScope = () => {
+      const scope = dataIsolation.getIsolationContext();
+      const { account, workspaceSwitching } = useAccountStore.getState();
+      if (workspaceSwitching || (account?.activeRole && account.activeRole !== 'FARMER') ||
+          scope.farmerId !== headers.get('x-farmer-id') || scope.tenantId !== headers.get('x-tenant-id') ||
+          scope.sessionToken !== headers.get('x-session-token')) controller.abort();
+    };
+    const unsubscribeAccount = useAccountStore.subscribe(checkScope);
+    const unsubscribeAuth = useAuthStore.subscribe(checkScope);
+    checkScope();
+    try {
     
     for (let i = 0; i <= retries; i++) {
       try {
-        const response = await fetch(url, options);
+        if (controller.signal.aborted) throw new DOMException('Aborted', 'AbortError');
+        const response = await fetch(url, { ...options, signal: controller.signal });
+        if (controller.signal.aborted) throw new DOMException('Aborted', 'AbortError');
         return response;
       } catch (error) {
+        if (controller.signal.aborted) throw error;
         lastError = error as Error;
         console.warn(`🌐 [LandsAPI] Fetch failed (attempt ${i + 1}/${retries + 1}):`, error);
         
@@ -150,6 +176,10 @@ class LandsApiService {
     }
     
     throw lastError || new Error('Request failed after retries');
+    } finally {
+      unsubscribeAccount();
+      unsubscribeAuth();
+    }
   }
 
   async fetchLands(opts?: { since?: string | null }): Promise<LandData[]> {

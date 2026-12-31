@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuthStore } from '@/stores/authStore';
+import { useAccountStore } from '@/stores/accountStore';
 import { toast } from '@/hooks/use-toast';
 import { shareAlertAction } from '@/components/alerts/ShareAlertAction';
 import { useTranslation } from 'react-i18next';
@@ -54,7 +55,10 @@ let realtimeInstanceCount = 0;
 
 export function useProactiveAlerts(options?: { skipRealtime?: boolean }) {
   const skipRealtime = options?.skipRealtime ?? false;
-  const { user } = useAuthStore();
+  const { user, session } = useAuthStore();
+  const activeRole = useAccountStore(state => state.account?.activeRole);
+  const workspaceSwitching = useAccountStore(state => state.workspaceSwitching);
+  const farmerEnabled = !workspaceSwitching && !!(user?.id && user?.tenantId && session?.token) && (!activeRole || activeRole === 'FARMER');
   const { i18n, t } = useTranslation();
   const lang = i18n.language || 'en';
   const [alerts, setAlerts] = useState<ProactiveAlert[]>([]);
@@ -67,12 +71,22 @@ export function useProactiveAlerts(options?: { skipRealtime?: boolean }) {
   const pollTimerRef = useRef<NodeJS.Timeout | null>(null);
 
   const fetchAlerts = useCallback(async () => {
-    if (!user?.id) return;
+    if (!farmerEnabled || !user?.id) return;
+    // A role switch can finish while a query is pending. Never continue that
+    // farmer request (or publish its results) in a different workspace/session.
+    const isCurrent = () => {
+      const auth = useAuthStore.getState();
+      const { account, workspaceSwitching: switching } = useAccountStore.getState();
+      const role = account?.activeRole;
+      return auth.user?.id === user.id && auth.user?.tenantId === user.tenantId &&
+        auth.session?.token === session?.token && !switching && (!role || role === 'FARMER');
+    };
 
     // Offline fast-path: read from IndexedDB
     if (!navigator.onLine) {
       try {
         const cached = await localDB.getProactiveAlerts(user.id, showHistory);
+        if (!isCurrent()) return;
         const mapped = (cached.map(a => ({ ...a, land_name: a.trigger_data?.land_name || null })) as ProactiveAlert[])
           .filter(a => showHistory || isLiveAlert(a));
         setAlerts(mapped);
@@ -80,7 +94,7 @@ export function useProactiveAlerts(options?: { skipRealtime?: boolean }) {
       } catch (err) {
         console.warn('[ProactiveAlerts] Offline read failed:', err);
       } finally {
-        setLoading(false);
+        if (isCurrent()) setLoading(false);
       }
       return;
     }
@@ -104,10 +118,12 @@ export function useProactiveAlerts(options?: { skipRealtime?: boolean }) {
       }
 
       const { data, error } = await query;
+      if (!isCurrent()) return;
 
       if (error) {
         console.error('[ProactiveAlerts] Fetch error, falling back to offline cache:', error);
         const cached = await localDB.getProactiveAlerts(user.id, showHistory);
+        if (!isCurrent()) return;
         const mapped = (cached.map(a => ({ ...a, land_name: a.trigger_data?.land_name || null })) as ProactiveAlert[])
           .filter(a => showHistory || isLiveAlert(a));
         setAlerts(mapped);
@@ -127,12 +143,15 @@ export function useProactiveAlerts(options?: { skipRealtime?: boolean }) {
         try {
           lands = await landsApi.fetchLands();
         } catch (e) {
+          if (!isCurrent()) return;
           console.warn('[ProactiveAlerts] landsApi.fetchLands failed, falling back to localDB:', e);
         }
+        if (!isCurrent()) return;
         if (!lands || lands.length === 0) {
           try {
             lands = await localDB.getLandsByFarmer(user.id);
           } catch {}
+          if (!isCurrent()) return;
         }
 
         if (lands && lands.length > 0) {
@@ -163,6 +182,7 @@ export function useProactiveAlerts(options?: { skipRealtime?: boolean }) {
         return { ...a, land: resolved ?? null, land_name: landName };
       }) as ProactiveAlert[];
 
+      if (!isCurrent()) return;
       setAlerts(mapped);
       setUnreadCount(mapped.filter(a => a.status === 'PENDING' || a.status === 'DELIVERED').length);
 
@@ -175,24 +195,32 @@ export function useProactiveAlerts(options?: { skipRealtime?: boolean }) {
         }
       }
     } catch (err) {
+      if (!isCurrent()) return;
       console.error('[ProactiveAlerts] Error:', err);
       // Last-resort offline fallback
       try {
         const cached = await localDB.getProactiveAlerts(user.id, showHistory);
+        if (!isCurrent()) return;
         const mapped = (cached.map(a => ({ ...a, land_name: a.trigger_data?.land_name || null })) as ProactiveAlert[])
           .filter(a => showHistory || isLiveAlert(a));
         setAlerts(mapped);
         setUnreadCount(mapped.filter(a => a.status === 'PENDING' || a.status === 'DELIVERED').length);
       } catch {}
     } finally {
-      setLoading(false);
+      if (isCurrent()) setLoading(false);
     }
-  }, [user?.id, showHistory]);
+  }, [user?.id, user?.tenantId, session?.token, farmerEnabled, showHistory]);
 
   // Realtime subscription with retry-on-error and polling fallback
   useEffect(() => {
-    if (!user?.id) return;
+    if (!farmerEnabled || !user?.id) {
+      setAlerts([]);
+      setUnreadCount(0);
+      setLoading(false);
+      return;
+    }
 
+    setLoading(true);
     fetchAlerts();
 
     if (skipRealtime) return;
@@ -219,6 +247,11 @@ export function useProactiveAlerts(options?: { skipRealtime?: boolean }) {
             filter: `farmer_id=eq.${user.id}`,
           },
           (payload) => {
+            const auth = useAuthStore.getState();
+            const { account, workspaceSwitching: switching } = useAccountStore.getState();
+            const role = account?.activeRole;
+            if (auth.user?.id !== user.id || auth.user?.tenantId !== user.tenantId ||
+              auth.session?.token !== session?.token || switching || (role && role !== 'FARMER')) return;
             const newAlert = payload.new as ProactiveAlert;
             setAlerts(prev => [newAlert, ...prev]);
             setUnreadCount(prev => prev + 1);
@@ -288,7 +321,7 @@ export function useProactiveAlerts(options?: { skipRealtime?: boolean }) {
       }
       retryAttemptRef.current = 0;
     };
-  }, [user?.id, fetchAlerts, lang, skipRealtime, t]);
+  }, [user?.id, user?.tenantId, session?.token, farmerEnabled, fetchAlerts, lang, skipRealtime, t]);
 
   const markSeen = useCallback(async (alertId: string) => {
     await supabase

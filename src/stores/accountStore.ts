@@ -40,6 +40,8 @@ export interface ReachState {
 }
 
 interface AccountState {
+  /** Transient: pause farmer reads before the server changes the active role. */
+  workspaceSwitching: boolean;
   account: AccountSummary | null;
   token: string | null;
   expiresAt: string | null;
@@ -52,7 +54,7 @@ interface AccountState {
   clear: () => void;
 }
 
-const EMPTY = { account: null, token: null, expiresAt: null, reach: {} };
+const EMPTY = { account: null, token: null, expiresAt: null, reach: {}, workspaceSwitching: false };
 
 export const useAccountStore = create<AccountState>()(
   persist(

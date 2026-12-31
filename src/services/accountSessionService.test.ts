@@ -120,6 +120,18 @@ describe('accountSessionService', () => {
   });
 
   describe('switchWorkspace', () => {
+    it('pauses farmer reads before the server switches role and resumes after a refusal', async () => {
+      let reject!: (error: Error) => void;
+      mocks.switchRole.mockImplementation(() => {
+        expect(useAccountStore.getState().workspaceSwitching).toBe(true);
+        return new Promise((_resolve, fail) => { reject = fail; });
+      });
+      const switching = accountSessionService.switchWorkspace('CUSTOMER');
+      expect(useAccountStore.getState().workspaceSwitching).toBe(true);
+      reject(new FarmerAuthError('role_not_held', 'role_not_held'));
+      await expect(switching).rejects.toThrow('role_not_held');
+      expect(useAccountStore.getState().workspaceSwitching).toBe(false);
+    });
     it('to FARMER: fills the farmer state from the server reply', async () => {
       useAccountStore.getState().setAccountSession(
         account({

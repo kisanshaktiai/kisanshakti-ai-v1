@@ -149,16 +149,21 @@ export const accountSessionService = {
     const liveToken = token ?? getSessionToken();
     if (liveToken) setSessionToken(liveToken);
 
-    const res = await farmerAuthService.switchRole(role);
-    useAccountStore.getState().setAccount(res.account);
+    useAccountStore.setState({ workspaceSwitching: true });
+    try {
+      const res = await farmerAuthService.switchRole(role);
+      useAccountStore.getState().setAccount(res.account);
 
-    if (role === 'FARMER') {
-      if (!res.farmer || !liveToken) throw new FarmerAuthError('role_not_available', 'role_not_available');
-      openFarmerState(res.farmer, res.profile, liveToken, expiresAt);
-      return WORKSPACE_HOME.FARMER;
+      if (role === 'FARMER') {
+        if (!res.farmer || !liveToken) throw new FarmerAuthError('role_not_available', 'role_not_available');
+        openFarmerState(res.farmer, res.profile, liveToken, expiresAt);
+        return WORKSPACE_HOME.FARMER;
+      }
+      parkFarmerState(liveToken);
+      return landingRouteFor(res.account) ?? WORKSPACE_HOME[role];
+    } finally {
+      useAccountStore.setState({ workspaceSwitching: false });
     }
-    parkFarmerState(liveToken);
-    return landingRouteFor(res.account) ?? WORKSPACE_HOME[role];
   },
 
   /** Adds a role to the signed-in person; returns the status the role has now. */
