@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { SellerDashboard } from '@/components/marketplace/SellerDashboard';
+import { SaleTab } from '@/components/sale/SaleTab';
 import { MarketPriceIntelligence } from '@/components/market-intelligence';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
@@ -23,7 +23,7 @@ export default function Market() {
   const { user } = useAuthStore();
   const [params] = useSearchParams();
   // The chat's "View cart" opens the Shop on its cart: /app/market?tab=browse&view=cart
-  const [activeTab, setActiveTab] = useState(params.get('tab') === 'browse' || params.get('tab') === 'orders' ? (params.get('tab') as string) : 'prices');
+  const [activeTab, setActiveTab] = useState(['browse', 'orders', 'sell'].includes(params.get('tab') ?? '') ? (params.get('tab') as string) : 'prices');
   const [shopView, setShopView] = useState<ShopView>(params.get('view') === 'cart' ? 'cart' : 'list');
   const inCart = useShopCart((s) => cartCount(s.lines));
 
@@ -99,7 +99,7 @@ export default function Market() {
 
           <TabsContent value="sell" className="mt-0 focus-visible:outline-none">
             {user ? (
-              <SellerDashboard sellerId={user.id} />
+              <SaleTab />
             ) : (
               <EmptyStateCard icon={Store} title={t('market.ui.seller_title')} description={t('market.ui.login_sell')} />
             )}

@@ -47,6 +47,11 @@ const NurseryStorePage = lazy(() => import("./pages/services/NurseryStorePage"))
 const LandWorkPlan = lazy(() => import("./pages/services/LandWorkPlan"));
 const AskForWork = lazy(() => import("./pages/services/AskForWork"));
 const MyCredit = lazy(() => import("./pages/services/MyCredit"));
+const SellGoods = lazy(() => import("./pages/sale/SellGoods"));
+const SaleOrder = lazy(() => import("./pages/sale/SaleOrder"));
+const AccountBook = lazy(() => import("./pages/sale/AccountBook"));
+const GoodsPage = lazy(() => import("./pages/customer/GoodsPage"));
+const CustomerOrders = lazy(() => import("./pages/customer/CustomerOrders"));
 const MyServiceRequests = lazy(() => import("./pages/services/MyServiceRequests"));
 const Advisory = lazy(() => import("./pages/Advisory"));
 const Schemes = lazy(() => import("./pages/Schemes"));
@@ -433,6 +438,9 @@ const router = createBrowserRouter([
       { path: "land", element: <Suspense fallback={<PageLoader />}><LandCore /></Suspense> },
       { path: "weather", element: <Suspense fallback={<PageLoader />}><Weather /></Suspense> },
       { path: "market", element: <Suspense fallback={<PageLoader />}><Market /></Suspense> },
+      { path: "market/sell", element: <Suspense fallback={<PageLoader />}><SellGoods /></Suspense> },
+      { path: "market/sell/order/:orderId", element: <Suspense fallback={<PageLoader />}><SaleOrder /></Suspense> },
+      { path: "account-book", element: <Suspense fallback={<PageLoader />}><AccountBook /></Suspense> },
       { path: "services-near-me", element: <Suspense fallback={<PageLoader />}><ServicesNearMe /></Suspense> },
       { path: "services-near-me/land/:landId", element: <Suspense fallback={<PageLoader />}><LandWorkPlan /></Suspense> },
       { path: "services-near-me/ask", element: <Suspense fallback={<PageLoader />}><AskForWork /></Suspense> },
@@ -539,6 +547,8 @@ const router = createBrowserRouter([
     errorElement: <RouteErrorBoundary />,
     children: [
       { index: true, element: <Suspense fallback={<PageLoader />}><WorkspaceHome role="CUSTOMER" /></Suspense> },
+      { path: "goods/:itemId", element: <Suspense fallback={<PageLoader />}><GoodsPage /></Suspense> },
+      { path: "orders", element: <Suspense fallback={<PageLoader />}><CustomerOrders /></Suspense> },
       { path: "profile", element: <Suspense fallback={<PageLoader />}><WorkspaceProfile /></Suspense> },
     ],
   },

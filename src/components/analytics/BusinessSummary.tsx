@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useCropNames } from '@/hooks/useCropNames';
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router-dom';
 import { TrendingUp, TrendingDown, Wallet, ChevronDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { buildBusinessReport, type TransactionRow } from '@/lib/analytics/businessReport';
@@ -12,6 +13,7 @@ export function BusinessSummary({ rows, outcomes, since, until, unavailable, out
 }) {
   const { t, i18n } = useTranslation();
   const cropNameOf = useCropNames();
+  const navigate = useNavigate();
   const [visible, setVisible] = useState(10);
   const locale = latnLocale(i18n.language);
   const report = buildBusinessReport(rows);
@@ -23,6 +25,7 @@ export function BusinessSummary({ rows, outcomes, since, until, unavailable, out
       <div>
         <h2 className="text-base font-semibold text-foreground">{t('analytics.business.title')}</h2>
         <p className="text-xs text-muted-foreground">{date(since)} – {date(until)}</p>
+        <Button variant="outline" className="mt-2 h-12 w-full rounded-full text-base font-bold" onClick={() => navigate('/app/account-book')}><Wallet className="mr-2 h-5 w-5" aria-hidden="true" />{t('sale.account.open')}</Button>
       </div>
       {unavailable ? <p role="status" className="text-sm text-destructive">{t('analytics.business.unavailable')}</p>
         : report.currencies.length === 0 ? <p className="text-sm text-muted-foreground">{t('analytics.business.empty')}</p>

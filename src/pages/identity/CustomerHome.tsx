@@ -5,6 +5,8 @@ import { PageShell } from '@/components/layout/PageShell';
 import { ReachCard } from '@/components/identity/ReachCard';
 import { useAccountStore } from '@/stores/accountStore';
 import { THING_PICTURE } from '@/lib/servicePictures';
+import { useNearGoods } from '@/hooks/useProduce';
+import { NearbyGoods } from '@/pages/customer/NearbyGoods';
 
 const STEPS = [
   { key: 'see', picture: THING_PICTURE.basket },
@@ -13,12 +15,20 @@ const STEPS = [
 ] as const;
 
 /**
- * Home of the Customer workspace. Farmers cannot offer produce in the app yet,
- * so the page says that plainly under the picture, asks for the area whose
+ * Home of the Customer workspace: the goods of farmers near him (NearbyGoods).
+ */
+export default function CustomerHome() {
+  const { available, ...goods } = useNearGoods();
+  return available === false ? <NotStarted /> : <NearbyGoods {...goods} />;
+}
+
+/**
+ * On a server without the produce sale the page says plainly that selling has
+ * not started under the picture, asks for the area whose
  * produce he wants to see, and shows in three pictures how buying will go. No
  * sample produce is ever shown.
  */
-export default function CustomerHome() {
+function NotStarted() {
   const { t } = useTranslation();
   const account = useAccountStore((s) => s.account);
   const reach = useAccountStore((s) => s.reach.CUSTOMER) ?? null;

@@ -337,6 +337,17 @@
         "LAND_READY": "जमीन तयार होती",
         "EASY_TO_FIND": "जमीन सहज सापडली",
         "POLITE": "चांगली वागणूक"
+      },
+      "CUSTOMER_TO_GOODS": {
+        "FRESH": "ताजा",
+        "RIGHT_WEIGHT": "बरोबर वजन",
+        "GOOD_QUALITY": "चांगला माल",
+        "FAIR_RATE": "योग्य भाव"
+      },
+      "FARMER_TO_CUSTOMER": {
+        "PAID_ON_TIME": "वेळेवर पैसे",
+        "CAME_ON_TIME": "वेळेवर आला",
+        "POLITE": "चांगले वागणे"
       }
     },
     "both": {

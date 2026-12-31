@@ -26,6 +26,8 @@ interface ProviderPageProps {
   eyebrow?: string;
   /** Where the back arrow leads; no arrow when omitted (a tab root). */
   backTo?: string;
+  /** What the back arrow does instead, for a step back inside a flow. */
+  onBack?: () => void;
   /** Progress through a short flow, shown as bars under the header. */
   step?: { current: number; total: number };
   /** Main action, fixed above the bottom navigation while the page scrolls. */
@@ -39,7 +41,7 @@ interface ProviderPageProps {
 }
 
 export function ProviderPage({
-  title, eyebrow, backTo, step, footer, pending, loadError, onRetry, isOnline, children,
+  title, eyebrow, backTo, onBack, step, footer, pending, loadError, onRetry, isOnline, children,
 }: ProviderPageProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -47,10 +49,10 @@ export function ProviderPage({
     <PageShell variant="gradient-soft" spacing="none" className="flex flex-col" noBottomPadding={!!footer && !pending}>
       <div className="space-y-3 flex-1">
         <div className="lf-pagebar flex items-center gap-2.5">
-          {backTo && (
+          {(backTo || onBack) && (
             <button
               type="button"
-              onClick={() => navigate(backTo)}
+              onClick={() => (onBack ? onBack() : navigate(backTo!))}
               aria-label={t('provider.common.back')}
               className="-ml-1 flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-foreground active:scale-95"
             >

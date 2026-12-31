@@ -156,7 +156,7 @@ export interface FarmRequest {
 }
 /** The farmer as a customer of services: shown ratings only; the average is null below the minimum count. */
 export interface FarmerScore { rating_count: number; rating_average: number | null; jobs_completed: number; }
-export type RatingDirection = 'FARMER_TO_PROVIDER' | 'PROVIDER_TO_FARMER';
+export type RatingDirection = 'FARMER_TO_PROVIDER' | 'PROVIDER_TO_FARMER' | 'CUSTOMER_TO_GOODS' | 'FARMER_TO_CUSTOMER';
 /** One picture word of the rating catalogue (service_rating_tags). */
 export interface RatingTag { code: string; label_en: string; }
 

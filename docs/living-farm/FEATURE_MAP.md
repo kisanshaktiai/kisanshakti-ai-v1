@@ -695,3 +695,14 @@ Two links corrected (2026-11-30):
 - **Credit book** (`ProviderCredit`, `ProviderCreditPerson`, `ProviderCreditEntry`, `src/services/creditService.ts`): people, work given on credit, money received, promised day, WhatsApp reminder. A finished job asks for its money (all, some, on credit). A line is cancelled, never erased. No interest, no payment through the app.
 - **Farmer's side** (`MyCredit`, `/app/services-near-me/credit`): his own dues, "right" or "wrong" to each line, and "I paid", which counts after the provider's yes. He sees a provider's lines only after a job booked between the two in the app.
 - **Shown only where the server has it**: `creditStore.available` is false when the function is missing (PGRST202) or `provider_credit_policy.enabled` is false; then no tile, card or banner shows.
+
+## 2026-12-31 — The farmer sells his own goods, the customer buys and rates, and the farmer has an account book
+
+- **Server part** (migration `20261231160000`): `produce_units`, `produce_sale_rules`, `produce_items`, `produce_orders`. The tables are closed; the app reaches them only through the `produce_*` and `farm_account_*` functions. Limits and days are in `system_config` (`produce_market_policy`, `farm_account_policy`).
+- **Measures**: a crate, sack or box has no fixed weight, so the farmer says how many kilos it holds. Stock is kept in kilos or pieces. Which measures a crop gets, and which crops cannot be sold here, are rows of `produce_sale_rules`.
+- **Farmer** (`SaleTab` in Market, `SellGoods` in four steps, `SaleOrder`): one question on a page. The nearby market rates show only when exactly one name in the feed is the crop, and only rates per quintal are used.
+- **Customer** (`NearbyGoods`, `GoodsPage`, `CustomerOrders`): goods inside his own area, nearest first. He sees the crop, price, village and whole kilometres. Name and number of both sides show only after the farmer's yes, and for `contact_days` after the end.
+- **An order is complete** when both sides have said yes to the goods and to the money. Stars for the goods and for the farmer are asked after that, and are hidden until both have rated or 7 days have passed.
+- **Account book** (`AccountBook`, `/app/account-book`): the same `financial_transactions` that Analytics reads. Sales, finished services and delivered shop orders are written by the server, once each. A finished service without a known price is listed, never guessed. A line is taken out, not erased.
+- **On a server without the migration** the Sale tab and the account say that they start soon, and the customer home keeps its earlier page.
+- `src/components/marketplace/*` (the earlier trial of a market) is not used by any page now.
