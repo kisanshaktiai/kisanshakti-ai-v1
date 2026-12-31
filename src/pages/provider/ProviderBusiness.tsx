@@ -3,14 +3,15 @@ import { useTranslation } from 'react-i18next';
 import { Check, ChevronRight } from 'lucide-react';
 import '@/living/living.css';
 import { ProviderPage } from '@/components/provider/ProviderUi';
+import { useCreditBook } from '@/hooks/useCredit';
 import { useProviderWorkspace } from '@/hooks/useProviderWorkspace';
 import { PROVIDER_ROUTES } from '@/lib/providerRoutes';
-import { catalogueLabel } from '@/lib/providerText';
+import { catalogueLabel, formatMoney } from '@/lib/providerText';
 import { equipmentPicture, nurseryKindPicture, providerTypePicture, servicePicture, THING_PICTURE } from '@/lib/servicePictures';
 import { cn } from '@/lib/utils';
 
 interface Section {
-  key: 'services' | 'hours' | 'daysOff' | 'equipment' | 'nursery';
+  key: 'services' | 'credit' | 'hours' | 'daysOff' | 'equipment' | 'nursery';
   picture: string;
   path: string;
   summary: string;
@@ -32,6 +33,7 @@ export default function ProviderBusiness() {
   const { workspace, catalogue, loading, loadError, isOnline, reload } = useProviderWorkspace();
 
   const profile = workspace?.profile ?? null;
+  const { book, available: hasBook } = useCreditBook(!!profile);
   const workingDays = workspace?.working_hours.filter((d) => d.is_working).length ?? 0;
   const count = (n: number) => t('provider.business.count', { count: n });
   const service = workspace?.services.find((s) => s.status === 'ACTIVE') ?? workspace?.services[0];
@@ -44,6 +46,10 @@ export default function ProviderBusiness() {
           picture: servicePicture(service?.category_code, serviceFamily) ?? equipmentPicture(null),
           summary: count(workspace.services.length), todo: workspace.services.length === 0,
         },
+        ...(hasBook && book ? [{
+          key: 'credit', path: PROVIDER_ROUTES.credit, picture: THING_PICTURE.ledger, wash: 'bg-warning/15',
+          summary: t('provider.credit.dueNow', { amount: formatMoney(Number(book.due), book.currency) }),
+        } satisfies Section] : []),
         {
           key: 'hours', path: PROVIDER_ROUTES.hours, picture: THING_PICTURE.clock, wash: 'bg-warning/15',
           summary: workingDays > 0 ? t('provider.business.hoursSummary', { count: workingDays }) : t('provider.business.hoursMissing'),

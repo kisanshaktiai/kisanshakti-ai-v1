@@ -1,7 +1,8 @@
+import { useNavigate } from 'react-router-dom';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  CalendarDays, Check, CheckCheck, ChevronDown, Inbox, LandPlot, Lock, MapPin, Navigation, Pencil, Phone, Star, TreePine,
+  CalendarDays, Check, CheckCheck, ChevronDown, ChevronRight, Inbox, LandPlot, Lock, MapPin, Navigation, Pencil, Phone, Star, TreePine,
 } from 'lucide-react';
 import '@/living/living.css';
 import { Button } from '@/components/ui/button';
@@ -11,7 +12,9 @@ import {
   BigNumber, Field, INPUT_CLASS, Panel, ProviderPage, SaveError, StatusBadge,
 } from '@/components/provider/ProviderUi';
 import { useOfflineStatus } from '@/hooks/useOfflineStatus';
+import { useCreditBook } from '@/hooks/useCredit';
 import { useProviderRequestsInbox } from '@/hooks/useProviderRequestsInbox';
+import { PROVIDER_ROUTES } from '@/lib/providerRoutes';
 import { useServiceCatalogue } from '@/hooks/useServiceCatalogue';
 import { useServiceIcons } from '@/hooks/useServiceIcons';
 import {
@@ -24,7 +27,7 @@ import { nurseryPhotoUrl } from '@/services/nurseryPhotoService';
 import { localName, providerWorkspaceService, type LocalNames } from '@/services/providerWorkspaceService';
 import { amountText, dayParts, dayValue, estimateText, phoneLink, plantVarietyText, rateText } from '@/lib/farmServicesText';
 import { catalogueLabel, formatDay, numberLocale, numberOrNull, providerErrorMessage } from '@/lib/providerText';
-import { PERSON_PICTURE, servicePicture } from '@/lib/servicePictures';
+import { PERSON_PICTURE, servicePicture, THING_PICTURE } from '@/lib/servicePictures';
 import { cn } from '@/lib/utils';
 
 /** Opens the phone's map at a place. */
@@ -69,6 +72,11 @@ export default function ProviderRequests() {
   const iconFor = useServiceIcons();
   // The workspace shell reads the inbox every minute; this screen reads it once more on opening.
   const { inbox, error: loadFailure, reload } = useProviderRequestsInbox(false);
+  const navigate = useNavigate();
+  const { book, available: hasBook, reload: reloadBook } = useCreditBook();
+  // A job that just finished has money to write down.
+  const pastCount = inbox?.past.length;
+  useEffect(() => { if (hasBook && pastCount != null) void reloadBook(); }, [hasBook, pastCount, reloadBook]);
   useEffect(() => { if (isOnline) void reload(); }, [isOnline, reload]);
   const [actionError, setActionError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -585,6 +593,13 @@ export default function ProviderRequests() {
       {inbox && (
         <div className="space-y-3">
           <SaveError message={actionError} />
+          {hasBook && !!book?.unwritten_jobs.length && (
+            <button type="button" onClick={() => navigate(PROVIDER_ROUTES.credit)} className="flex w-full items-center gap-3 rounded-[26px] border-2 border-warning bg-card p-3 text-left text-foreground active:scale-[0.99]">
+              <img src={THING_PICTURE.ledger} alt="" className="h-12 w-16 shrink-0 object-contain" />
+              <span className="lf-lab min-w-0 flex-1 leading-snug">{t('provider.credit.jobsWaiting', { count: book.unwritten_jobs.length })}</span>
+              <ChevronRight className="h-6 w-6 shrink-0 rtl:rotate-180" aria-hidden="true" />
+            </button>
+          )}
           {empty ? (
             <EmptyState
               icon={Inbox}

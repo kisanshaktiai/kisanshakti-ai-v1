@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowRight, ChevronDown, ChevronRight, ClipboardList, MapPinOff } from 'lucide-react';
+import { ArrowRight, ChevronDown, ChevronRight, ClipboardList, MapPinOff, NotebookPen } from 'lucide-react';
 import '@/living/living.css';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/layout/EmptyState';
@@ -14,6 +14,8 @@ import { useOfflineStatus } from '@/hooks/useOfflineStatus';
 import { useServiceCatalogue } from '@/hooks/useServiceCatalogue';
 import { useChosenLand } from '@/living/useChosenLand';
 import { farmServicesService, type NearbyFamilies } from '@/services/farmServicesService';
+import { useMyCredit } from '@/hooks/useCredit';
+import { formatMoney } from '@/lib/providerText';
 import { FARM_SERVICES_ROUTES } from '@/lib/farmServicesRoutes';
 import { farmServicesErrorMessage, requestsSummary } from '@/lib/farmServicesText';
 import { PERSON_PICTURE, servicePicture } from '@/lib/servicePictures';
@@ -67,6 +69,7 @@ export default function ServicesNearMe() {
   const requests = nearby?.requests;
   const waiting = requests?.offers_waiting ?? 0;
   const toConfirm = requests?.to_confirm ?? 0;
+  const credit = useMyCredit();
   const hasRequests = !!requests && requests.offers_waiting + requests.open + requests.booked + requests.to_rate > 0;
   const openRequests = () => navigate(FARM_SERVICES_ROUTES.requests);
 
@@ -127,6 +130,16 @@ export default function ServicesNearMe() {
               title={t('farmServices.requests.title')}
               summary={requestsSummary(requests)}
               onClick={openRequests}
+              badge={<ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />}
+            />
+          )}
+
+          {credit.accounts > 0 && (
+            <NavRow
+              icon={NotebookPen}
+              title={t('farmServices.credit.title')}
+              summary={credit.toCheck > 0 ? t('farmServices.credit.toCheck', { count: credit.toCheck }) : t('provider.credit.dueNow', { amount: formatMoney(credit.due, credit.currency) })}
+              onClick={() => navigate(FARM_SERVICES_ROUTES.credit)}
               badge={<ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />}
             />
           )}

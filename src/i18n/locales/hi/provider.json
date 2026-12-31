@@ -149,11 +149,12 @@
       "hoursMissing": "अभी नहीं भरा",
       "sections": {
         "profile": "काम की जानकारी",
-        "services": "सेवाएँ और दरें",
+        "services": "मेरे काम और दर",
         "hours": "काम का समय",
         "daysOff": "व्यस्त दिन",
         "equipment": "उपकरण",
-        "nursery": "नर्सरी स्टोर"
+        "nursery": "नर्सरी स्टोर",
+        "credit": "उधारी खाता"
       },
       "todo": "बाकी है",
       "fillNow": "अभी भरें"
@@ -174,8 +175,8 @@
       "yearsShort_other": "{{count}} साल का अनुभव"
     },
     "services": {
-      "title": "सेवाएँ और दरें",
-      "add": "सेवा जोड़ें",
+      "title": "मेरे काम और दर",
+      "add": "काम जोड़ें",
       "addTitle": "सेवा जोड़ें",
       "editTitle": "सेवा बदलें",
       "limit": "सेवाओं की सीमा पूरी हो गई: {{count}}",
@@ -244,7 +245,25 @@
       "rateQuestion": "कितना?",
       "includesQuestion": "रेट में क्या शामिल है?",
       "includesHint": "जो भी दाम में शामिल है, उस पर टैप करें।",
-      "paymentQuestion": "आप पैसे कैसे लेते हैं?"
+      "paymentQuestion": "आप पैसे कैसे लेते हैं?",
+      "pickTitle": "आप क्या काम करते हैं?",
+      "searchWork": "काम खोजें",
+      "searchNone": "यह काम सूची में नहीं है।",
+      "ownTitle": "मेरा काम सूची में नहीं है",
+      "ownSub": "अपने शब्दों में लिखें",
+      "ownName": "आपके काम का नाम क्या है?",
+      "ownKind": "यह किस तरह का काम है?",
+      "otherWork": "दूसरा काम",
+      "otherChoice": "दूसरा काम चुनें",
+      "addThis": "यह काम जोड़ें",
+      "addedMore": "{{name}} जुड़ गया। और जोड़ने के लिए दूसरे काम पर टैप करें।",
+      "finish_one": "हो गया ({{count}} काम)",
+      "finish_other": "हो गया ({{count}} काम)",
+      "already": "यह काम आप पहले से दे रहे हैं।",
+      "changeRate": "दर बदलें",
+      "isOn": "किसानों को दिख रहा है",
+      "isPaused": "किसानों को नहीं दिख रहा",
+      "moreShort": "और जानकारी"
     },
     "hours": {
       "title": "काम का समय",
@@ -432,7 +451,23 @@
       "JOB_NOT_STARTED": "इसे आप काम के दिन पूरा दिखा सकते हैं।",
       "RATING_INVALID": "1 से 5 स्टार चुनें।",
       "RATING_TAG_UNKNOWN": "चुना हुआ एक शब्द अब सूची में नहीं है। फिर से चुनकर भेजें।",
-      "DONE_WAITS_OTHER_SIDE": "आप पहले ही बता चुके हैं कि काम हो गया। अब किसान की हाँ बाकी है।"
+      "DONE_WAITS_OTHER_SIDE": "आप पहले ही बता चुके हैं कि काम हो गया। अब किसान की हाँ बाकी है।",
+      "CREDIT_NOT_READY": "उधारी खाता अभी तैयार नहीं है।",
+      "CREDIT_DISABLED": "उधारी खाता अभी बंद है।",
+      "CREDIT_INPUT_INVALID": "कुछ सही नहीं है। देखकर फिर कोशिश करें।",
+      "CREDIT_AMOUNT_INVALID": "रकम देखें।",
+      "CREDIT_DATE_INVALID": "तारीख देखें।",
+      "CREDIT_NAME_INVALID": "नाम लिखें।",
+      "CREDIT_MOBILE_INVALID": "10 अंकों का मोबाइल नंबर लिखें।",
+      "CREDIT_MOBILE_TAKEN": "यह नंबर आपके खाते में पहले से है। वह नाम खोलें।",
+      "CREDIT_LIMIT_REACHED": "आज की सीमा पूरी हो गई। कल फिर कोशिश करें।",
+      "CREDIT_PERSON_NOT_FOUND": "यह नाम खाते में नहीं है।",
+      "CREDIT_PERSON_HAS_BALANCE": "इनसे हिसाब अभी बाकी है।",
+      "CREDIT_ENTRY_NOT_FOUND": "यह एंट्री बदल गई है। पेज फिर खोलें।",
+      "CREDIT_ENTRY_LOCKED": "किसान ने यह भुगतान माना है। इसे रद्द नहीं कर सकते।",
+      "CREDIT_JOB_WRITTEN": "इस काम के पैसे पहले ही लिखे हैं।",
+      "CREDIT_OWN_JOB": "यह आपका अपना काम है।",
+      "FEATURE_DISABLED": "यह अभी आपके लिए खुला नहीं है।"
     },
     "catalogue": {
       "category": {
@@ -689,7 +724,9 @@
     },
     "home": {
       "activeCount": "चालू: {{count}}",
-      "readyPlants": "बिक्री के लिए तैयार: {{count}}"
+      "readyPlants": "बिक्री के लिए तैयार: {{count}}",
+      "addRemove_one": "{{count}} काम · जोड़ें, हटाएँ",
+      "addRemove_other": "{{count}} काम · जोड़ें, हटाएँ"
     },
     "requests": {
       "title": "किसानों के अनुरोध",
@@ -750,6 +787,113 @@
       "close": "काम पूरा दिखाएँ",
       "farmerSaysNot": "किसान कहता है कि काम अभी बाकी है। फोन करके बात करें।",
       "notChosen": "किसान ने किसी और को चुना"
+    },
+    "credit": {
+      "title": "उधारी खाता",
+      "due": "कुल लेना बाकी",
+      "fromPeople_one": "{{count}} व्यक्ति से",
+      "fromPeople_other": "{{count}} लोगों से",
+      "receivedMonth": "इस महीने मिले",
+      "toDo_one": "{{count}} लिखना या देखना बाकी",
+      "toDo_other": "{{count}} लिखना या देखना बाकी",
+      "claim": "{{name}} कहते हैं कि पैसे दिए",
+      "claimAmount": "किसान कहता है कि {{date}} को {{amount}} दिए। क्या मिले?",
+      "claimYes": "हाँ, मिले",
+      "claimNo": "नहीं मिले",
+      "jobsTitle": "काम हो गया। पैसे लिखें।",
+      "jobsWaiting_one": "{{count}} पूरे काम के पैसे लिखें",
+      "jobsWaiting_other": "{{count}} पूरे कामों के पैसे लिखें",
+      "write": "लिखें",
+      "addPerson": "नाम जोड़ें",
+      "emptyTitle": "अपनी बही यहाँ रखें",
+      "emptyText": "किससे लेना है और किसने दिए, यहाँ लिखें। हिसाब ऐप करेगा।",
+      "search": "नाम या नंबर खोजें",
+      "searchNone": "ऐसा नाम नहीं मिला",
+      "tabs": {
+        "due": "लेना बाकी",
+        "today": "अब माँगें",
+        "clear": "चुकता"
+      },
+      "promised": "{{date}} को देने वाले थे",
+      "disputed": "किसान कहता है: गलत लिखा है",
+      "isDue": "लेना है",
+      "isAhead": "पहले से दिए",
+      "isClear": "चुकता",
+      "privacy": "दूसरे काम करने वाले यह खाता नहीं देखते। ऐप से काम हुआ हो तो किसान सिर्फ अपनी एंट्री देखता है। ऐप ब्याज नहीं लगाता।",
+      "farmerSees": "ये एंट्री इस किसान को उसके ऐप में दिखती हैं। और किसी को नहीं।",
+      "onlyYou": "ये एंट्री सिर्फ आपको दिखती हैं।",
+      "owes": "इनसे लेना बाकी",
+      "paidAhead": "पहले से दिए हुए",
+      "allClear": "सब चुकता",
+      "remind": "याद दिलाएँ",
+      "remindedOn": "पिछली याद: {{date}}",
+      "reminder": "नमस्ते {{name}}, मैं {{provider}}। काम के {{amount}} बाकी हैं। सुविधा से दे दीजिए। धन्यवाद।",
+      "reminderWithDay": "नमस्ते {{name}}, मैं {{provider}}। काम के {{amount}} बाकी हैं। देने का दिन {{date}} तय हुआ था। धन्यवाद।",
+      "promiseQuestion": "पैसे कब देंगे?",
+      "promiseOther": "दूसरा दिन",
+      "promise": {
+        "7": "7 दिन में",
+        "15": "15 दिन में",
+        "30": "1 महीने में",
+        "90": "3 महीने में"
+      },
+      "linesTitle": "सभी एंट्री",
+      "strike": "गलत है? रद्द करें",
+      "strikeQuestion": "यह एंट्री रद्द करें? यह कटी हुई दिखती रहेगी।",
+      "strikeNo": "रहने दें",
+      "strikeYes": "रद्द करें",
+      "hide": "सूची से हटाएँ",
+      "writeWork": "उधार लिखें",
+      "writePayment": "पैसे मिले",
+      "line": {
+        "work": "काम",
+        "received": "पैसे मिले",
+        "paid": "आपने दिए",
+        "waiting": "आपके जवाब का इंतज़ार",
+        "waitingFarmer": "उनकी हाँ बाकी",
+        "cancelled": "रद्द",
+        "refused": "आपने कहा: नहीं मिले",
+        "refusedFarmer": "वे कहते हैं: नहीं मिले। फोन करके बात करें।",
+        "farmerYes": "किसान कहता है: सही",
+        "farmerNo": "किसान कहता है: गलत। फोन करके बात करें।",
+        "youYes": "आपने कहा: सही",
+        "youNo": "आपने कहा: गलत। फोन करके बात करें।"
+      },
+      "person": {
+        "name": "नाम",
+        "mobile": "मोबाइल नंबर (हो तो)",
+        "mobileHint": "फोन करने या याद दिलाने के लिए।",
+        "village": "गाँव (चाहें तो)"
+      },
+      "entry": {
+        "new": "खाते में नया नाम",
+        "work": "उधार लिखें",
+        "payment": "पैसे मिले",
+        "job": "इस काम के पैसे"
+      },
+      "whatWork": "कौन सा काम किया?",
+      "otherWork": "दूसरा काम",
+      "workName": "काम का नाम",
+      "howMuchWork": "कितना काम? ({{rate}})",
+      "amountWork": "कुल पैसे",
+      "amountReceived": "कितने मिले?",
+      "dueNow": "{{amount}} लेना बाकी",
+      "paidFull": "पूरे मिले",
+      "paidQuestion": "पैसे मिले?",
+      "paid": {
+        "all": "पूरे",
+        "some": "कुछ",
+        "none": "उधार"
+      },
+      "howPaid": "कैसे दिए?",
+      "whichDay": "किस दिन?",
+      "day": {
+        "today": "आज",
+        "yesterday": "कल",
+        "other": "दूसरा"
+      },
+      "newBalance": "अब लेना बाकी",
+      "save": "खाते में लिखें"
     }
   }
 }

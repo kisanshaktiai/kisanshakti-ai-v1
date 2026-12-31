@@ -151,6 +151,8 @@ export interface ServiceCategory extends CatalogueRow {
   parent_code: string | null;
   /** The picture: one SVG path on a 24 x 24 grid (see src/lib/providerIcons.ts). */
   icon_path?: string | null;
+  /** The "other work" row of a family: the provider names the work himself. Absent before migration 20261231150000. */
+  is_other?: boolean;
 }
 export interface PricingUnit extends CatalogueRow {
   is_per_area: boolean;

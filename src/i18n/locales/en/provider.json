@@ -149,11 +149,12 @@
       "hoursMissing": "Not set yet",
       "sections": {
         "profile": "Business details",
-        "services": "Services and rates",
+        "services": "My work and rates",
         "hours": "Working hours",
         "daysOff": "Busy days",
         "equipment": "Equipment",
-        "nursery": "Nursery store"
+        "nursery": "Nursery store",
+        "credit": "Credit book"
       },
       "todo": "To do",
       "fillNow": "Fill it now"
@@ -174,8 +175,8 @@
       "yearsShort_other": "{{count}} years of experience"
     },
     "services": {
-      "title": "Services and rates",
-      "add": "Add a service",
+      "title": "My work and rates",
+      "add": "Add work",
       "addTitle": "Add a service",
       "editTitle": "Edit service",
       "limit": "You have reached the limit of services: {{count}}",
@@ -244,7 +245,25 @@
       "rateQuestion": "How much?",
       "includesQuestion": "What does your rate include?",
       "includesHint": "Tap all that are included in the price.",
-      "paymentQuestion": "How do you take payment?"
+      "paymentQuestion": "How do you take payment?",
+      "pickTitle": "What work do you do?",
+      "searchWork": "Search work",
+      "searchNone": "This work is not in the list.",
+      "ownTitle": "My work is not in the list",
+      "ownSub": "Write it in your own words",
+      "ownName": "What is your work called?",
+      "ownKind": "Which kind of work is it?",
+      "otherWork": "Other work",
+      "otherChoice": "Choose other work",
+      "addThis": "Add this work",
+      "addedMore": "{{name}} is added. Tap another to add more.",
+      "finish_one": "Done ({{count}} work)",
+      "finish_other": "Done ({{count}} works)",
+      "already": "You already offer this work.",
+      "changeRate": "Change rate",
+      "isOn": "Farmers can see this",
+      "isPaused": "Farmers cannot see this",
+      "moreShort": "More details"
     },
     "hours": {
       "title": "Working hours",
@@ -432,7 +451,23 @@
       "JOB_NOT_STARTED": "You can mark this done on the day of the work.",
       "RATING_INVALID": "Choose 1 to 5 stars.",
       "RATING_TAG_UNKNOWN": "One of the chosen words is no longer in the list. Choose again and send.",
-      "DONE_WAITS_OTHER_SIDE": "You have already said the work is done. Now the farmer has to say yes."
+      "DONE_WAITS_OTHER_SIDE": "You have already said the work is done. Now the farmer has to say yes.",
+      "CREDIT_NOT_READY": "The credit book is not ready yet.",
+      "CREDIT_DISABLED": "The credit book is closed for now.",
+      "CREDIT_INPUT_INVALID": "Something is not right. Check and try again.",
+      "CREDIT_AMOUNT_INVALID": "Check the amount.",
+      "CREDIT_DATE_INVALID": "Check the date.",
+      "CREDIT_NAME_INVALID": "Write the name.",
+      "CREDIT_MOBILE_INVALID": "Write a 10-digit mobile number.",
+      "CREDIT_MOBILE_TAKEN": "This number is already in your book. Open that name.",
+      "CREDIT_LIMIT_REACHED": "Too many entries for today. Try again tomorrow.",
+      "CREDIT_PERSON_NOT_FOUND": "This name is not in the book.",
+      "CREDIT_PERSON_HAS_BALANCE": "Money is still open with this person.",
+      "CREDIT_ENTRY_NOT_FOUND": "This entry has changed. Open the page again.",
+      "CREDIT_ENTRY_LOCKED": "The farmer agreed to this payment. It cannot be cancelled.",
+      "CREDIT_JOB_WRITTEN": "The money of this work is already written.",
+      "CREDIT_OWN_JOB": "This is your own work.",
+      "FEATURE_DISABLED": "This is not open for you yet."
     },
     "catalogue": {
       "category": {
@@ -689,7 +724,9 @@
     },
     "home": {
       "activeCount": "Active: {{count}}",
-      "readyPlants": "Ready to sell: {{count}}"
+      "readyPlants": "Ready to sell: {{count}}",
+      "addRemove_one": "{{count}} work · add, remove",
+      "addRemove_other": "{{count}} works · add, remove"
     },
     "requests": {
       "title": "Requests from farmers",
@@ -750,6 +787,113 @@
       "close": "Close this work",
       "farmerSaysNot": "The farmer says the work is not done yet. Call and talk.",
       "notChosen": "The farmer chose someone else"
+    },
+    "credit": {
+      "title": "Credit book",
+      "due": "Money to come",
+      "fromPeople_one": "From {{count}} person",
+      "fromPeople_other": "From {{count}} people",
+      "receivedMonth": "Received this month",
+      "toDo_one": "{{count}} to write or check",
+      "toDo_other": "{{count}} to write or check",
+      "claim": "{{name}} says he has paid",
+      "claimAmount": "The farmer says he paid {{amount}} on {{date}}. Did you get it?",
+      "claimYes": "Yes, I got it",
+      "claimNo": "No, not yet",
+      "jobsTitle": "Work is done. Write the money.",
+      "jobsWaiting_one": "{{count}} finished work: write the money",
+      "jobsWaiting_other": "{{count}} finished works: write the money",
+      "write": "Write",
+      "addPerson": "Add a name",
+      "emptyTitle": "Keep your notebook here",
+      "emptyText": "Write who owes you and who paid. The app does the sums.",
+      "search": "Search name or number",
+      "searchNone": "No such name",
+      "tabs": {
+        "due": "To come",
+        "today": "Ask now",
+        "clear": "Settled"
+      },
+      "promised": "Was to pay on {{date}}",
+      "disputed": "Farmer says: wrong entry",
+      "isDue": "to come",
+      "isAhead": "Paid ahead",
+      "isClear": "settled",
+      "privacy": "Other providers never see this book. A farmer sees only his own entries, after a job through the app. The app charges no interest.",
+      "farmerSees": "This farmer sees these entries in his app. Nobody else does.",
+      "onlyYou": "Only you see these entries.",
+      "owes": "To come from this person",
+      "paidAhead": "Paid ahead",
+      "allClear": "All settled",
+      "remind": "Remind",
+      "remindedOn": "Last reminder: {{date}}",
+      "reminder": "Hello {{name}}, this is {{provider}}. {{amount}} is still to be paid for the work. Please pay when you can. Thank you.",
+      "reminderWithDay": "Hello {{name}}, this is {{provider}}. {{amount}} is still to be paid for the work. The day we fixed is {{date}}. Thank you.",
+      "promiseQuestion": "When will he pay?",
+      "promiseOther": "Another day",
+      "promise": {
+        "7": "In 7 days",
+        "15": "In 15 days",
+        "30": "In 1 month",
+        "90": "In 3 months"
+      },
+      "linesTitle": "All entries",
+      "strike": "Wrong? Cancel it",
+      "strikeQuestion": "Cancel this entry? It will stay in the book, struck out.",
+      "strikeNo": "Keep it",
+      "strikeYes": "Cancel it",
+      "hide": "Take off the list",
+      "writeWork": "Write credit",
+      "writePayment": "Money received",
+      "line": {
+        "work": "Work",
+        "received": "Money received",
+        "paid": "You paid",
+        "waiting": "Waiting for your answer",
+        "waitingFarmer": "Waiting for his yes",
+        "cancelled": "Cancelled",
+        "refused": "You said: not received",
+        "refusedFarmer": "He says: not received. Call and talk.",
+        "farmerYes": "Farmer says: right",
+        "farmerNo": "Farmer says: wrong. Call and talk.",
+        "youYes": "You said: right",
+        "youNo": "You said: wrong. Call and talk."
+      },
+      "person": {
+        "name": "Name",
+        "mobile": "Mobile number (if you have it)",
+        "mobileHint": "For a call or a reminder.",
+        "village": "Village (if you like)"
+      },
+      "entry": {
+        "new": "New name in the book",
+        "work": "Write credit",
+        "payment": "Money received",
+        "job": "Money for this work"
+      },
+      "whatWork": "What work did you do?",
+      "otherWork": "Other work",
+      "workName": "Name of the work",
+      "howMuchWork": "How much work? ({{rate}})",
+      "amountWork": "Total money",
+      "amountReceived": "How much came?",
+      "dueNow": "{{amount}} to come",
+      "paidFull": "Paid in full",
+      "paidQuestion": "Did you get the money?",
+      "paid": {
+        "all": "All",
+        "some": "Some",
+        "none": "On credit"
+      },
+      "howPaid": "How was it paid?",
+      "whichDay": "Which day?",
+      "day": {
+        "today": "Today",
+        "yesterday": "Yesterday",
+        "other": "Other"
+      },
+      "newBalance": "New amount to come",
+      "save": "Write in the book"
     }
   }
 }

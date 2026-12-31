@@ -17,4 +17,10 @@ export const PROVIDER_ROUTES = {
   daysOff: `${BUSINESS}/days-off`,
   equipment: `${BUSINESS}/equipment`,
   nursery: `${BUSINESS}/nursery`,
+  /** The credit book: who owes, who paid. */
+  credit: `${HOME}/credit`,
+  creditNew: `${HOME}/credit/new`,
+  creditPerson: (id: string) => `${HOME}/credit/${id}`,
+  creditEntry: (id: string, kind: 'work' | 'payment') => `${HOME}/credit/${id}/${kind}`,
+  creditJob: (requestId: string) => `${HOME}/credit/job/${requestId}`,
 } as const;

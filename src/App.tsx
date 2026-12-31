@@ -46,6 +46,7 @@ const ServiceProviders = lazy(() => import("./pages/services/ServiceProviders"))
 const NurseryStorePage = lazy(() => import("./pages/services/NurseryStorePage"));
 const LandWorkPlan = lazy(() => import("./pages/services/LandWorkPlan"));
 const AskForWork = lazy(() => import("./pages/services/AskForWork"));
+const MyCredit = lazy(() => import("./pages/services/MyCredit"));
 const MyServiceRequests = lazy(() => import("./pages/services/MyServiceRequests"));
 const Advisory = lazy(() => import("./pages/Advisory"));
 const Schemes = lazy(() => import("./pages/Schemes"));
@@ -93,6 +94,10 @@ const ProviderCard = lazy(() => import("./pages/provider/ProviderCard"));
 const ProviderRequests = lazy(() => import("./pages/provider/ProviderRequests"));
 const ProviderProfileForm = lazy(() => import("./pages/provider/ProviderProfileForm"));
 const ProviderServices = lazy(() => import("./pages/provider/ProviderServices"));
+const ProviderServiceAdd = lazy(() => import("./pages/provider/ProviderServiceAdd"));
+const ProviderCredit = lazy(() => import("./pages/provider/ProviderCredit"));
+const ProviderCreditPerson = lazy(() => import("./pages/provider/ProviderCreditPerson"));
+const ProviderCreditEntry = lazy(() => import("./pages/provider/ProviderCreditEntry"));
 const ProviderServiceForm = lazy(() => import("./pages/provider/ProviderServiceForm"));
 const ProviderHours = lazy(() => import("./pages/provider/ProviderHours"));
 const ProviderDaysOff = lazy(() => import("./pages/provider/ProviderDaysOff"));
@@ -432,6 +437,7 @@ const router = createBrowserRouter([
       { path: "services-near-me/land/:landId", element: <Suspense fallback={<PageLoader />}><LandWorkPlan /></Suspense> },
       { path: "services-near-me/ask", element: <Suspense fallback={<PageLoader />}><AskForWork /></Suspense> },
       { path: "services-near-me/requests", element: <Suspense fallback={<PageLoader />}><MyServiceRequests /></Suspense> },
+      { path: "services-near-me/credit", element: <Suspense fallback={<PageLoader />}><MyCredit /></Suspense> },
       { path: "services-near-me/nursery/:accountId", element: <Suspense fallback={<PageLoader />}><NurseryStorePage /></Suspense> },
       { path: "services-near-me/:family", element: <Suspense fallback={<PageLoader />}><ServiceProviders /></Suspense> },
       { path: "advisory", element: <Suspense fallback={<PageLoader />}><Advisory /></Suspense> },
@@ -509,8 +515,14 @@ const router = createBrowserRouter([
       { path: "business", element: <Suspense fallback={<PageLoader />}><ProviderFlagGate><ProviderBusiness /></ProviderFlagGate></Suspense> },
       { path: "business/profile", element: <Suspense fallback={<PageLoader />}><ProviderFlagGate><ProviderProfileForm /></ProviderFlagGate></Suspense> },
       { path: "business/services", element: <Suspense fallback={<PageLoader />}><ProviderFlagGate><ProviderServices /></ProviderFlagGate></Suspense> },
-      { path: "business/services/new", element: <Suspense fallback={<PageLoader />}><ProviderFlagGate><ProviderServiceForm /></ProviderFlagGate></Suspense> },
+      { path: "business/services/new", element: <Suspense fallback={<PageLoader />}><ProviderFlagGate><ProviderServiceAdd /></ProviderFlagGate></Suspense> },
       { path: "business/services/:serviceId", element: <Suspense fallback={<PageLoader />}><ProviderFlagGate><ProviderServiceForm /></ProviderFlagGate></Suspense> },
+      { path: "credit", element: <Suspense fallback={<PageLoader />}><ProviderFlagGate><ProviderCredit /></ProviderFlagGate></Suspense> },
+      { path: "credit/new", element: <Suspense fallback={<PageLoader />}><ProviderFlagGate><ProviderCreditEntry mode="new" /></ProviderFlagGate></Suspense> },
+      { path: "credit/job/:requestId", element: <Suspense fallback={<PageLoader />}><ProviderFlagGate><ProviderCreditEntry mode="job" /></ProviderFlagGate></Suspense> },
+      { path: "credit/:personId", element: <Suspense fallback={<PageLoader />}><ProviderFlagGate><ProviderCreditPerson /></ProviderFlagGate></Suspense> },
+      { path: "credit/:personId/work", element: <Suspense fallback={<PageLoader />}><ProviderFlagGate><ProviderCreditEntry mode="work" /></ProviderFlagGate></Suspense> },
+      { path: "credit/:personId/payment", element: <Suspense fallback={<PageLoader />}><ProviderFlagGate><ProviderCreditEntry mode="payment" /></ProviderFlagGate></Suspense> },
       { path: "business/hours", element: <Suspense fallback={<PageLoader />}><ProviderFlagGate><ProviderHours /></ProviderFlagGate></Suspense> },
       { path: "business/days-off", element: <Suspense fallback={<PageLoader />}><ProviderFlagGate><ProviderDaysOff /></ProviderFlagGate></Suspense> },
       { path: "business/equipment", element: <Suspense fallback={<PageLoader />}><ProviderFlagGate><ProviderEquipment /></ProviderFlagGate></Suspense> },

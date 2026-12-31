@@ -9,4 +9,6 @@ export const FARM_SERVICES_ROUTES = {
   store: (accountId: string) => `/app/services-near-me/nursery/${accountId}`,
   ask: '/app/services-near-me/ask',
   requests: '/app/services-near-me/requests',
+  /** What providers wrote on his account. */
+  credit: '/app/services-near-me/credit',
 } as const;

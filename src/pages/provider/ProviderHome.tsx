@@ -16,6 +16,7 @@ import { amountText, dayParts, dayValue, familyLabel } from '@/lib/farmServicesT
 import { catalogueLabel, formatDay, formatMoney, weekdayShort } from '@/lib/providerText';
 import { providerWeek } from '@/lib/providerWeek';
 import { equipmentPicture, nurseryKindPicture, PERSON_PICTURE, providerTypePicture, servicePicture, THING_PICTURE } from '@/lib/servicePictures';
+import { useCreditBook } from '@/hooks/useCredit';
 import { cn } from '@/lib/utils';
 
 type StepKey = 'profile' | 'service' | 'hours' | 'reach';
@@ -69,12 +70,15 @@ export default function ProviderHome() {
   const currency = inbox?.new[0]?.currency ?? nextJob?.currency ?? inbox?.past[0]?.currency ?? 'INR';
 
   const profile = workspace?.profile ?? null;
+  const { book, available: hasBook } = useCreditBook(!!profile);
   // The Reach can be saved on this screen after the workspace was read.
   const steps = workspace ? setupSteps(workspace, workspace.reach_set || reachIsSet) : [];
   const doneCount = steps.filter((s) => s.done).length;
   const allDone = steps.length > 0 && doneCount === steps.length;
   const nextStep = steps.find((s) => !s.done);
   const listing = profile?.listing_status ?? 'DRAFT';
+  // Finished jobs whose money is not written, and payments a farmer says he made.
+  const creditToDo = (book?.unwritten_jobs.length ?? 0) + (book?.people.filter((p) => p.claims > 0).length ?? 0);
 
   // Asks for the listing once, as soon as every step is done. A listing a
   // reviewer sent back waits for the provider's own tap; a refusal leaves the
@@ -210,6 +214,22 @@ export default function ProviderHome() {
             </button>
           )}
 
+          {profile && hasBook && book && (
+            <button type="button" onClick={() => navigate(PROVIDER_ROUTES.credit)} className="lf-paint lf-paint-sun flex w-full items-center gap-2 ps-4 text-left active:scale-[0.99]">
+              <span className="min-w-0 flex-1 py-3.5">
+                <span className="lf-head block text-foreground">{t('provider.credit.title')}</span>
+                <span className="lf-cap block text-foreground">{t('provider.credit.due')}</span>
+                <span className="lf-big block tabular-nums text-foreground">{formatMoney(Number(book.due), book.currency)}</span>
+                {creditToDo > 0 && (
+                  <span className="lf-cap mt-1.5 inline-flex items-center gap-1.5 rounded-full bg-card px-3 py-1 font-bold text-foreground">
+                    <span className="h-2 w-2 shrink-0 rounded-full bg-warning" aria-hidden="true" />{t('provider.credit.toDo', { count: creditToDo })}
+                  </span>
+                )}
+              </span>
+              <img src={THING_PICTURE.ledger} alt="" className="h-[104px] w-[42%] shrink-0 object-contain" />
+            </button>
+          )}
+
           {profile && listing === 'LISTED' && inbox && newRequests === 0 && !nextJob && (
             <NavRow
               icon={IdCard}
@@ -305,7 +325,7 @@ export default function ProviderHome() {
           {profile && (
             <div className="lf-ptiles">
               {([
-                { to: PROVIDER_ROUTES.services, wash: 'bg-primary/10', picture: homePicture ?? equipmentPicture(null), title: t('provider.business.sections.services'), count: t('provider.home.activeCount', { count: activeServices }) },
+                { to: PROVIDER_ROUTES.services, wash: 'bg-primary/10', picture: homePicture ?? equipmentPicture(null), title: t('provider.business.sections.services'), count: t('provider.home.addRemove', { count: activeServices }) },
                 { to: PROVIDER_ROUTES.nursery, wash: 'bg-warning/15', picture: nurseryKindPicture(workspace.nursery_products[0]?.item_kind), title: t('provider.business.sections.nursery'), count: t('provider.home.readyPlants', { count: readyPlants }) },
               ]).map(({ to, wash, picture, title, count }) => (
                 <button

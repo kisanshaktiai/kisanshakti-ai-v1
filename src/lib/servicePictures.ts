@@ -100,6 +100,8 @@ export const THING_PICTURE = {
   basket: '/service-pictures/customer_basket.webp',
   pickup: '/service-pictures/pickup_truck.webp',
   advice: '/service-pictures/agronomy_advisory.webp',
+  ledger: '/service-pictures/obj_ledger.webp',
+  money: '/service-pictures/obj_money.webp',
 } as const;
 
 /** Kinds of machine (equipment_types). */
@@ -141,7 +143,8 @@ const TASK_PICTURE: Record<string, string> = {
 /** The picture of a service or its family; null when neither has one. */
 export function servicePicture(code: string | null | undefined, familyCode?: string | null): string | null {
   if (code && SERVICES_WITH_PICTURE.has(code)) return url(code.toLowerCase());
-  const name = (code && FAMILY_PICTURE[code]) || (familyCode && FAMILY_PICTURE[familyCode]) || null;
+  // "other work" of a family (OTHER_<family>) shows that family
+  const name = (code && FAMILY_PICTURE[code.replace(/^OTHER_/, '')]) || (familyCode && FAMILY_PICTURE[familyCode]) || null;
   return name ? url(name) : null;
 }
 

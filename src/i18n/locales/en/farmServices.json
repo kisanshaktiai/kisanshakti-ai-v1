@@ -357,6 +357,23 @@
       "close": "Close this work",
       "youSaidNotYet": "You said the work is not done yet. Call {{name}} and talk.",
       "markDone": "The work is done"
+    },
+    "credit": {
+      "title": "My dues",
+      "total": "You have to pay",
+      "youOwe": "You have to pay",
+      "youPaidAhead": "You paid ahead",
+      "payOn": "Pay by {{date}}",
+      "iPaid": "I have paid",
+      "howMuch": "How much did you pay?",
+      "paidHint": "It counts after {{name}} says yes.",
+      "sendPaid": "Send",
+      "right": "Right",
+      "wrong": "Wrong",
+      "none": "Nothing is written on your name.",
+      "toCheck_one": "{{count}} entry to check",
+      "toCheck_other": "{{count}} entries to check",
+      "privacy": "Only you and the service provider see this."
     }
   }
 }

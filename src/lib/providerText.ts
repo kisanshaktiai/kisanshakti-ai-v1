@@ -18,6 +18,8 @@ export type CatalogueKind =
  */
 export function catalogueLabel(kind: CatalogueKind, code: string | null | undefined, fallback?: string): string {
   if (!code) return '';
+  // the "other work" row of every family has one name
+  if (kind === 'category' && code.startsWith('OTHER_')) return i18n.t('provider.services.otherWork');
   return i18n.t(`provider.catalogue.${kind}.${code}`, { defaultValue: fallback || code });
 }
 

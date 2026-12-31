@@ -68,7 +68,7 @@ const EMPTY: FormState = {
 const text = (value: number | null | undefined) => (value == null ? '' : String(value));
 
 /**
- * Add or edit one service in three short screens: the work (kind, then the
+ * Edit one service (ProviderServiceAdd adds them) in three short screens, opened at the rate: the work (kind, then the
  * service), the rate (number, unit, what it includes), and the rest (name,
  * note, payment; everything else under "more details"). The same fields are
  * saved as before; only the way they are asked changed.
@@ -113,7 +113,8 @@ export default function ProviderServiceForm() {
       });
       setTitleEdited(true);
       setAllFamilies(true);
-      if (!UNITS_FIRST.includes(existing.pricing_unit)) setOtherUnits(true);
+      // He comes here to change the rate; the kind of work is one step back.
+      setStep(2);
     }
     setFilled(true);
   }, [filled, workspace, catalogue, serviceId, existing]);
@@ -131,7 +132,10 @@ export default function ProviderServiceForm() {
   const servicesOfFamily = (catalogue?.categories ?? []).filter((c) => c.parent_code === form.family);
   const units = catalogue?.pricingUnits ?? [];
   const firstUnits = UNITS_FIRST.map((code) => units.find((u) => u.code === code)).filter((u): u is NonNullable<typeof u> => !!u);
-  const restUnits = units.filter((u) => !UNITS_FIRST.includes(u.code));
+  // the unit he already charges by is always in sight
+  const kept = units.find((u) => u.code === existing?.pricing_unit && !UNITS_FIRST.includes(u.code));
+  if (kept) firstUnits.push(kept);
+  const restUnits = units.filter((u) => !firstUnits.includes(u));
   const unit = units.find((u) => u.code === form.unit);
   const negotiable = !!unit?.is_negotiable;
 
@@ -210,12 +214,15 @@ export default function ProviderServiceForm() {
     2: t('provider.services.step2Title'),
     3: t(serviceId ? 'provider.services.editTitle' : 'provider.services.step3Title'),
   };
-  const back = step === 1 ? PROVIDER_ROUTES.services : undefined;
+  const back = step === 1 || (serviceId && step === 2) ? PROVIDER_ROUTES.services : undefined;
 
   const footer = step === 1 ? (
     <PrimaryAction onClick={() => setStep(2)} disabled={!step1Done} icon={ArrowRight}>{t('provider.common.next')}</PrimaryAction>
   ) : step === 2 ? (
-    <PrimaryAction onClick={() => setStep(3)} disabled={!step2Done} icon={ArrowRight}>{t('provider.common.next')}</PrimaryAction>
+    <div className={serviceId ? 'grid grid-cols-2 gap-2' : undefined}>
+      {serviceId && <PrimaryAction onClick={handleSave} disabled={!canSave} busy={saving}>{t('provider.common.save')}</PrimaryAction>}
+      <PrimaryAction onClick={() => setStep(3)} disabled={!step2Done} icon={serviceId ? undefined : ArrowRight}>{t(serviceId ? 'provider.services.moreShort' : 'provider.common.next')}</PrimaryAction>
+    </div>
   ) : (
     <PrimaryAction onClick={handleSave} disabled={!canSave} busy={saving}>{t('provider.common.save')}</PrimaryAction>
   );

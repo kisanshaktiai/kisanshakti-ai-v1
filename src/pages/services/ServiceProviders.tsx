@@ -211,13 +211,14 @@ export default function ServiceProviders() {
   };
 
   // Asking everyone: the chosen work, or a choice among the works that have a unit.
-  const askable = works.filter((w) => w.unit && (!work || w.code === work)) as { code: string; unit: string }[];
+  // Work a provider named himself is asked of him alone, never of everyone.
+  const askable = works.filter((w) => w.unit && !catalogue?.categories.find((c) => c.code === w.code)?.is_other && (!work || w.code === work)) as { code: string; unit: string }[];
   const askEveryone = () => {
     setDraft({ kind: 'SERVICE', familyCode: family, categories: askable });
     navigate(FARM_SERVICES_ROUTES.ask);
   };
   // Nobody near: his need can still be written down for the provider who joins before that day.
-  const familyServices = (catalogue?.categories ?? []).filter((c) => c.parent_code === family);
+  const familyServices = (catalogue?.categories ?? []).filter((c) => c.parent_code === family && !c.is_other);
   const noteNeed = () => {
     const unit = unitWhenNobodyIsNear(family);
     const first = familyServices.filter((c) => c.code === askedWork);
