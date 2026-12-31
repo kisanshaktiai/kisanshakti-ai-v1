@@ -4291,18 +4291,14 @@ export class AIAgentOrchestrator {
           das: landContext.days_since_sowing
         } : null;
         
-        let clarificationMessage: string;
-        
-        if (clarificationLandCtx) {
-          const cropName = clarificationLandCtx.crop || 'crop';
-          const dasStr = clarificationLandCtx.das ? ` (${clarificationLandCtx.das} days)` : '';
-          clarificationMessage = `I understand you're reporting an issue with your ${cropName} crop${dasStr}. Could you describe the specific symptoms?\n• Leaf color changes?\n• Spots/holes on leaves?\n• Insects visible?\n• Stem/root problems?\n• Growth stunted?`;
-        } else {
-          clarificationMessage = `Could you describe the specific symptoms you're observing? For example: leaf color changes, holes in leaves/stem, wilting, spots, or insect presence.`;
-        }
-        const clarificationMr = clarificationMessage;
-        const clarificationHi = clarificationMessage;
-        const clarificationEn = clarificationMessage;
+        // 2026-12-31 — the question comes from the translated UI texts, in the farmer's language (it was a fixed English
+        // sentence with a fixed list of symptoms). The cards under it are built from the causes that fit this crop today.
+        const _askText = (l: string) => `${getUiString('clarify.need_more_info', l)} ${getUiString('clarify.what_do_you_see', l)}`.trim();
+        const _askLang = String((typeof userLang !== 'undefined' ? userLang : (options.language || 'mr')) || 'mr').toLowerCase();
+        const clarificationMr = _askText('mr');
+        const clarificationHi = _askText('hi');
+        const clarificationEn = _askText('en');
+        const clarificationMessage = _askLang === 'mr' ? clarificationMr : _askLang === 'hi' ? clarificationHi : _askLang === 'en' ? clarificationEn : _askText(_askLang);
         
           // @ts-ignore -- TDZ false positive on intentCode within template literal (type-only)
         console.log(`[CLARIFY_EXIT] site=EXIT_02_PENDING_OPTIONS trace=${(typeof traceId!=='undefined'?traceId:'?')} intent=${(typeof intentCode!=='undefined'?intentCode:'?')} crop=${(landContext?.current_crop) ?? '?'} stage=${(canonicalContext?.growth_stage) ?? '?'}`);

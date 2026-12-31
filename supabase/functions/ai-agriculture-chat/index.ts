@@ -3697,7 +3697,9 @@ async function forceTranslateResponse(
     const devanagariRatio = totalSignificantChars > 0 ? devanagariChars / totalSignificantChars : 0;
     
     // Already sufficiently translated
-    if (devanagariRatio >= 0.7 || totalSignificantChars <= 30) {
+    // 2026-12-31 — a short text was returned as it is, also when it was plain English ("Avoid: Heavy nitrogen application"
+    // reached a Marathi farmer). Short text is now left alone only when it holds no English word.
+    if (devanagariRatio >= 0.7 || (totalSignificantChars <= 30 && !/[A-Za-z]{4,}/.test(textForCheck))) {
       return content;
     }
   }

@@ -272,7 +272,9 @@ export async function buildHypothesisClarificationOptions(
   }
   const graphSeeds = found.seeds;
 
-  if (graphSeeds.length === 0) {
+  // 2026-12-31 — a question with no sign and no mapped sign ("my crop looks bad") is not a dead end when the land's
+  // crop and stage are known: the causes that fit this crop today are found below and their signs are offered as cards.
+  if (graphSeeds.length === 0 && !(crop && stage)) {
     console.warn(`[HYP_CLARIFICATION] trace=${trace} graph_gap=NO_DISCOVERY_SEEDS intent=${input.intent_code ?? '?'} crop=${crop || '?'}`);
     return { options: [], source: 'hypothesis_graph', graph_gap: 'NO_DISCOVERY_SEEDS', candidate_hypotheses: 0 };
   }
@@ -304,41 +306,27 @@ export async function buildHypothesisClarificationOptions(
     hypothesisIds = Array.from(new Set(graphOut.candidates.map((c) => c.hypothesis_id)));
   }
 
+  // 2026-12-31 — rewritten. Before, this step read only STAGE rows shaped as a plain list, so rows stored as
+  // {"stages":[...]} matched nothing, and it compared crop_group with the crop code. Now: every active cause of this
+  // crop, minus the causes whose STAGE row does not allow today's stage. A cause without a STAGE row stays.
   if (hypothesisIds.length === 0 && crop && stage) {
     try {
-      const stageKey = canonicalObsCode(normalizeStageForDB(stage, crop, cultivationMethod) || stage);
-      const { data: stageRows } = await input.supabase
-        .from('hypothesis_conditions')
-        .select('hypothesis_id, condition_type, value_json')
-        .eq('condition_type', 'STAGE')
-        .limit(4000);
-      const validAtStage = new Set<string>();
-      for (const r of stageRows ?? []) {
-        const raw = (r as any).value_json;
-        const list = Array.isArray(raw) ? raw : Array.isArray(raw?.value) ? raw.value : [raw?.value ?? raw];
-        const hit = list.some((v: unknown) => {
-          const k = canonicalObsCode(v);
-          return !!k && (k === stageKey || stagesEquivalent(k, stageKey, crop || null, cultivationMethod));
-        });
-        if (hit) validAtStage.add(String((r as any).hypothesis_id));
-      }
-      if (validAtStage.size > 0) {
-        const { data: masters } = await input.supabase
-          .from('hypothesis_master')
-          .select('hypothesis_id, crop_group')
-          .eq('is_active', true)
-          .in('hypothesis_id', Array.from(validAtStage).slice(0, 500));
-        const cropKey = canonicalObsCode(crop);
-        hypothesisIds = (masters ?? [])
-          .filter((m: any) => {
-            const g = canonicalObsCode(m.crop_group);
-            return !g || g === cropKey || g === 'all';
-          })
-          .map((m: any) => String(m.hypothesis_id));
-      }
+      const cropKey = canonicalObsCode(crop);
+      const { data: masters } = await input.supabase
+        .from('hypothesis_master')
+        .select('hypothesis_id, crop_code, crop_group')
+        .eq('is_active', true)
+        .limit(5000);
+      const ofCrop: string[] = ((masters ?? []) as any[])
+        .filter((m: any) => canonicalObsCode(m.crop_code) === cropKey || (!m.crop_code && canonicalObsCode(m.crop_group) === cropKey))
+        .map((m: any) => String(m.hypothesis_id));
+      const stageRows = ofCrop.length > 0 ? (await loadConditions(input.supabase, ofCrop)).filter((c) => c.condition_type === 'STAGE') : [];
+      const stageKey = normalizeStageForDB(stage, crop, cultivationMethod) || stage;
+      const refused = new Set(stageRows.filter((c) => !stageAllowedByGraphCondition(c, stageKey, crop)).map((c) => String(c.hypothesis_id)));
+      hypothesisIds = ofCrop.filter((h: string) => !refused.has(h));
       console.log(
         `[STAGE_DIFFERENTIAL_RECOVERY] trace=${trace} crop=${crop} stage=${stageKey} ` +
-          `stage_valid=${validAtStage.size} recovered=${hypothesisIds.length}`,
+          `causes_of_crop=${ofCrop.length} refused_by_stage=${refused.size} recovered=${hypothesisIds.length}`,
       );
     } catch (e) {
       console.warn(

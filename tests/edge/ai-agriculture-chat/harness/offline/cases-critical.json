@@ -683,5 +683,49 @@
     ]
    }
   ]
+ },
+ {
+  "id": "R47_vague_problem_gets_sign_cards",
+  "land": "crop:jowar",
+  "language": "mr",
+  "state": {
+   "crop": "jowar",
+   "stage": "booting",
+   "das": 52,
+   "cultivation": "direct_seeded",
+   "stage_confidence": 0.5
+  },
+  "turns": [
+   {
+    "text": "ज्वारीचे पीक खराब दिसत आहे, काय करू?",
+    "intent": "UNKNOWN_OBSERVATION",
+    "signs": []
+   }
+  ]
+ },
+ {
+  "id": "R48_wheat_yellow_lines_then_card",
+  "land": "crop:wheat",
+  "language": "mr",
+  "state": {
+   "crop": "wheat",
+   "stage": "seedling",
+   "das": 14,
+   "cultivation": "direct_seeded",
+   "stage_confidence": 0.5
+  },
+  "turns": [
+   {
+    "text": "गव्हाच्या पानांवर पिवळ्या रेषा दिसत आहेत",
+    "intent": "LEAF_MARKS_OR_SPOTS",
+    "signs": [
+     "yellow_stripes_on_leaves"
+    ]
+   },
+   {
+    "pick": 1,
+    "intent": "LEAF_MARKS_OR_SPOTS"
+   }
+  ]
  }
 ]
