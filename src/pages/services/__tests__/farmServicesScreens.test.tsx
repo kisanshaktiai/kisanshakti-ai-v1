@@ -7,7 +7,7 @@ const mocks = vi.hoisted(() => ({
   online: true,
   farm: {
     enabled: vi.fn(), nearby: vi.fn(), providers: vi.fn(), store: vi.fn(), myRequests: vi.fn(), createRequest: vi.fn(),
-    acceptOffer: vi.fn(), declineOffer: vi.fn(), cancelRequest: vi.fn(), rateRequest: vi.fn(), rateRequestWith: vi.fn(), ratingTags: vi.fn(), myScore: vi.fn(), saveProvider: vi.fn(), taskServices: vi.fn(),
+    acceptOffer: vi.fn(), declineOffer: vi.fn(), cancelRequest: vi.fn(), rateRequest: vi.fn(), rateRequestWith: vi.fn(), confirmWork: vi.fn(), ratingTags: vi.fn(), myScore: vi.fn(), saveProvider: vi.fn(), taskServices: vi.fn(),
   },
   provider: { loadCatalogue: vi.fn(), cropNames: vi.fn() },
   lands: [] as Record<string, unknown>[],
@@ -432,6 +432,23 @@ describe('Sorting, saving and asking (farmer side)', () => {
     await waitFor(() => expect(mocks.farm.acceptOffer).toHaveBeenCalledWith('o-1'));
     expect(await screen.findByText('farmServices.requests.bookedWith')).not.toBeNull();
     expect(document.querySelector('a[href="tel:+919000000001"]')).not.toBeNull();
+  });
+
+  it('my requests: the provider says done, and the farmer\'s own yes or "not yet" decides', async () => {
+    const booked = {
+      ...openRequest, status: 'CONFIRMED', agreed_rate: 1300, agreed_unit: 'PER_ACRE', agreed_date: dayValue(0),
+      provider_done_at: '2027-01-11T10:00:00Z', farmer_done_at: null, farmer_not_done_at: null, can_close_alone: false,
+      provider: { account_id: 'p-1', public_name: 'Test Tractor Service', mobile: '+91 90000 00001' },
+    };
+    mocks.farm.myRequests.mockResolvedValue([booked]);
+    mocks.farm.confirmWork.mockResolvedValue([{ ...booked, provider_done_at: null, farmer_not_done_at: '2027-01-11T11:00:00Z' }]);
+    renderAt('/app/services-near-me/requests', <MyServiceRequests />);
+    expect(await screen.findByText('farmServices.both.askTitle')).not.toBeNull();
+    fireEvent.click(screen.getByText('farmServices.both.notYet'));
+    await waitFor(() => expect(mocks.farm.confirmWork).toHaveBeenCalledWith(booked.id, false));
+    expect(await screen.findByText('farmServices.both.youSaidNotYet')).not.toBeNull();
+    fireEvent.click(screen.getByText('farmServices.both.markDone'));
+    await waitFor(() => expect(mocks.farm.confirmWork).toHaveBeenLastCalledWith(booked.id, true));
   });
 
   it('my requests: no to an answer, and cancel only after the farmer confirms', async () => {

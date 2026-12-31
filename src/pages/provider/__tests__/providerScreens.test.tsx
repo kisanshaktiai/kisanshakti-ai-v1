@@ -54,6 +54,9 @@ import ProviderHours from '../ProviderHours';
 import ProviderDaysOff from '../ProviderDaysOff';
 import ProviderNursery from '../ProviderNursery';
 import { ProviderFlagGate } from '@/components/provider/ProviderFlagGate';
+import { useProviderRequestsStore } from '@/stores/providerRequestsStore';
+import { addDays, isoDay } from '@/lib/busyDays';
+import { formatDay } from '@/lib/providerText';
 import { useProviderStore } from '@/stores/providerStore';
 import { useAccountStore } from '@/stores/accountStore';
 import { ProviderError } from '@/services/providerWorkspaceService';
@@ -443,32 +446,49 @@ describe('Provider Workspace screens', () => {
   });
 
   describe('busy days', () => {
-    it('blocks whole days: from the start of the first day to the start of the day after the last', async () => {
+    const calendarButton = (day: string) => screen.getByLabelText(new RegExp(`^${formatDay(day).replace(/[.]/g, '\\.')}`));
+
+    it('blocks whole days: from the start of the first day tapped to the start of the day after the last', async () => {
       serverHolds(workspace({ profile }));
       mocks.service.addBlackout.mockResolvedValue(workspace({ profile }));
       renderAt('/provider/business/days-off', <ProviderDaysOff />);
-      const from = await screen.findByLabelText('provider.daysOff.from');
-      const year = new Date().getFullYear() + 1;
-      fireEvent.change(from, { target: { value: `${year}-03-10` } });
-      fireEvent.change(screen.getByLabelText('provider.daysOff.to'), { target: { value: `${year}-03-12` } });
+      const today = isoDay(new Date());
+      const [first, last] = [addDays(today, 8), addDays(today, 10)];
+      await screen.findByText('provider.daysOff.moreDays');
+      fireEvent.click(calendarButton(first));
+      fireEvent.click(calendarButton(last));
       fireEvent.click(screen.getByText('provider.daysOff.reasons.MAINTENANCE'));
-      fireEvent.click(screen.getByText('provider.daysOff.add'));
+      fireEvent.click(screen.getByText('provider.daysOff.addDays'));
       await waitFor(() => expect(mocks.service.addBlackout).toHaveBeenCalledTimes(1));
       const [start, end, reason] = mocks.service.addBlackout.mock.calls[0];
-      expect(start).toEqual(new Date(`${year}-03-10T00:00:00`));
-      expect(end).toEqual(new Date(`${year}-03-13T00:00:00`));
+      expect(start).toEqual(new Date(`${first}T00:00:00`));
+      expect(end).toEqual(new Date(`${addDays(last, 1)}T00:00:00`));
       expect(reason).toBe('MAINTENANCE');
     });
 
     it('refuses a period longer than the policy allows', async () => {
+      const ws = workspace({ profile });
+      serverHolds({ ...ws, policy: { ...ws.policy, max_blackout_days: 2 } });
+      renderAt('/provider/business/days-off', <ProviderDaysOff />);
+      const today = isoDay(new Date());
+      expect(((await screen.findByText('provider.daysOff.add')).closest('button') as HTMLButtonElement).disabled).toBe(true);
+      fireEvent.click(calendarButton(addDays(today, 8)));
+      fireEvent.click(calendarButton(addDays(today, 12)));
+      expect(screen.queryByText('provider.daysOff.invalid')).not.toBeNull();
+      expect((screen.getByText('provider.daysOff.addDays').closest('button') as HTMLButtonElement).disabled).toBe(true);
+    });
+
+    it('marks a day with booked work and warns when it falls inside the chosen days', async () => {
+      const day = addDays(isoDay(new Date()), 9);
+      useProviderRequestsStore.setState({ inbox: { new: [], waiting: [], past: [], jobs: [{ id: 'j-1', agreed_date: day, needed_date: day }] } as never });
       serverHolds(workspace({ profile }));
       renderAt('/provider/business/days-off', <ProviderDaysOff />);
-      const from = await screen.findByLabelText('provider.daysOff.from');
-      const year = new Date().getFullYear() + 1;
-      fireEvent.change(from, { target: { value: `${year}-01-01` } });
-      fireEvent.change(screen.getByLabelText('provider.daysOff.to'), { target: { value: `${year}-06-01` } });
-      expect(screen.queryByText('provider.daysOff.invalid')).not.toBeNull();
-      expect((screen.getByText('provider.daysOff.add').closest('button') as HTMLButtonElement).disabled).toBe(true);
+      await screen.findByText('provider.daysOff.moreDays');
+      expect(calendarButton(day).getAttribute('aria-label')).toContain('provider.daysOff.legend.job');
+      expect(screen.queryByText('provider.daysOff.jobInside')).toBeNull();
+      fireEvent.click(calendarButton(day));
+      expect(screen.queryByText('provider.daysOff.jobInside')).not.toBeNull();
+      useProviderRequestsStore.setState({ inbox: null });
     });
 
     it('offers today and the next days as one tap', async () => {
@@ -476,7 +496,7 @@ describe('Provider Workspace screens', () => {
       mocks.service.addBlackout.mockResolvedValue(workspace({ profile }));
       renderAt('/provider/business/days-off', <ProviderDaysOff />);
       fireEvent.click(await screen.findByText('provider.daysOff.quick.tomorrow'));
-      fireEvent.click(screen.getByText('provider.daysOff.add'));
+      fireEvent.click(screen.getByText('provider.daysOff.addDays'));
       await waitFor(() => expect(mocks.service.addBlackout).toHaveBeenCalledTimes(1));
       const [start, end] = mocks.service.addBlackout.mock.calls[0];
       expect((end.getTime() - start.getTime()) / 86_400_000).toBe(1);

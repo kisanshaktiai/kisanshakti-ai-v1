@@ -311,7 +311,9 @@
       "OFFER_NOT_FOUND": "This answer was not found.",
       "OFFER_NOT_AVAILABLE": "This answer is no longer open. Look at the list again.",
       "RATING_INVALID": "Choose 1 to 5 stars.",
-      "RATING_TAG_UNKNOWN": "One of the chosen words is no longer in the list. Choose again and send."
+      "RATING_TAG_UNKNOWN": "One of the chosen words is no longer in the list. Choose again and send.",
+      "JOB_NOT_STARTED": "The day of this work has not come yet.",
+      "DONE_WAITS_OTHER_SIDE": "You have already said yes. Now the other side has to say yes."
     },
     "ratings": {
       "goodQuestion": "What was good?",
@@ -336,6 +338,25 @@
         "EASY_TO_FIND": "Easy to find",
         "POLITE": "Polite"
       }
+    },
+    "both": {
+      "you": "You",
+      "farmer": "Farmer",
+      "provider": "Service provider",
+      "yes": "Yes",
+      "wait": "Answer pending",
+      "no": "Not yet",
+      "booked": "Both said yes. The work is fixed!",
+      "askTitle": "Is the work done?",
+      "askSub": "Say yes only after you have seen the work.",
+      "providerSaysDone": "{{name}} says the work is done.",
+      "yesDone": "Yes, it is done",
+      "notYet": "Not yet",
+      "waitProvider": "You said yes. Waiting for {{name}} to say yes too.",
+      "providerSilent": "{{name}} has not answered. You can close this work yourself.",
+      "close": "Close this work",
+      "youSaidNotYet": "You said the work is not done yet. Call {{name}} and talk.",
+      "markDone": "The work is done"
     }
   }
 }

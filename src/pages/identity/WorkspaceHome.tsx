@@ -6,26 +6,28 @@ import { ReachCard } from '@/components/identity/ReachCard';
 import { ROLE_ICONS } from '@/components/identity/RoleOptionList';
 import { useAccountStore } from '@/stores/accountStore';
 import type { AccountRole } from '@/lib/accountRoles';
+import CustomerHome from '@/pages/identity/CustomerHome';
 
 type WorkspaceRole = Exclude<AccountRole, 'FARMER'>;
 
 // What each home will hold once the later tasks add content. Until then every
 // section is an empty state; no sample card is ever shown.
-const EMPTY_SECTIONS: Record<WorkspaceRole, { key: string; icon: LucideIcon }[]> = {
-  SERVICE_PROVIDER: [
-    { key: 'requests', icon: Inbox },
-    { key: 'jobs', icon: CalendarCheck },
-  ],
-  CUSTOMER: [{ key: 'produce', icon: ROLE_ICONS.CUSTOMER }],
-};
+const EMPTY_SECTIONS: { key: string; icon: LucideIcon }[] = [
+  { key: 'requests', icon: Inbox },
+  { key: 'jobs', icon: CalendarCheck },
+];
 
 /**
- * Home shell of the Provider (while its workspace flag is off) and Customer
- * workspaces: the role and greeting in large type, a coloured card that says
- * what this workspace is for, the Reach card, and empty states for the
- * content the later tasks bring.
+ * Home of the Customer workspace (CustomerHome), and the home shell of the
+ * Provider workspace while its flag is off: the role and greeting in large
+ * type, a coloured card that says what this workspace is for, the Reach card,
+ * and empty states for the content the later tasks bring.
  */
 export default function WorkspaceHome({ role }: { role: WorkspaceRole }) {
+  return role === 'CUSTOMER' ? <CustomerHome /> : <ProviderShell role={role} />;
+}
+
+function ProviderShell({ role }: { role: 'SERVICE_PROVIDER' }) {
   const { t } = useTranslation();
   const account = useAccountStore((s) => s.account);
   const RoleIcon = ROLE_ICONS[role];
@@ -51,7 +53,7 @@ export default function WorkspaceHome({ role }: { role: WorkspaceRole }) {
 
       <ReachCard role={role} />
 
-      {EMPTY_SECTIONS[role].map(({ key, icon }) => (
+      {EMPTY_SECTIONS.map(({ key, icon }) => (
         <EmptyState
           key={key}
           icon={icon}

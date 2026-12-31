@@ -1,26 +1,26 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CalendarOff, X } from 'lucide-react';
+import { CalendarOff, ChevronDown, X } from 'lucide-react';
+import '@/living/living.css';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { EmptyState } from '@/components/layout/EmptyState';
+import { BusyCalendar } from '@/components/provider/BusyCalendar';
 import {
-  ChoiceChips, Field, INPUT_CLASS, Panel, PrimaryAction, ProviderPage, Question, SaveError, StatusBadge,
+  ChoiceChips, Field, Panel, PrimaryAction, ProviderPage, Question, SaveError, StatusBadge,
 } from '@/components/provider/ProviderUi';
 import { useProviderWorkspace } from '@/hooks/useProviderWorkspace';
+import { useProviderRequestsStore } from '@/stores/providerRequestsStore';
 import { providerWorkspaceService, type Blackout } from '@/services/providerWorkspaceService';
+import { addDays, calendarDays, dayKind, isoDay, tapDay, type DayRange } from '@/lib/busyDays';
 import { PROVIDER_ROUTES } from '@/lib/providerRoutes';
 import { hapticFeedback } from '@/lib/haptics';
 import { formatDay } from '@/lib/providerText';
+import { THING_PICTURE } from '@/lib/servicePictures';
 import { cn } from '@/lib/utils';
 
 // Reason codes the provider may give. The reason stays with the provider:
 // farmers only ever see "busy until <date>".
 const REASON_CODES = ['OTHER_WORK', 'MAINTENANCE', 'PERSONAL', 'WEATHER', 'FESTIVAL'];
 
-const pad = (n: number) => String(n).padStart(2, '0');
-/** The device's own calendar day as "YYYY-MM-DD". */
-const dayValue = (date: Date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 const startOfDay = (value: string) => new Date(`${value}T00:00:00`);
 /** The first instant after the chosen last day. */
 const endOfDay = (value: string) => {
@@ -28,11 +28,9 @@ const endOfDay = (value: string) => {
   date.setDate(date.getDate() + 1);
   return date;
 };
-const daysFromToday = (n: number) => {
-  const date = new Date();
-  date.setDate(date.getDate() + n);
-  return dayValue(date);
-};
+/** Weeks the calendar opens with, and how many more one tap adds. */
+const FIRST_WEEKS = 5;
+const MORE_WEEKS = 4;
 
 /** "3 Dec 2026" for one day, "3 Dec 2026 – 6 Dec 2026" for several. */
 function periodText(blackout: Blackout): string {
@@ -45,37 +43,41 @@ function periodText(blackout: Blackout): string {
 }
 
 /**
- * Busy days ("I am busy"): periods in which the provider cannot take work.
- * Quick choices cover the common cases (today, tomorrow, a few days); the
- * dates can also be picked. While a period runs, farmers see the provider as
- * busy until the next free working day — never where the provider is or for
- * whom they work.
+ * Busy days ("I am busy"): a calendar with the provider's booked work, busy
+ * days and days off. He taps the first and the last day he cannot come; quick
+ * choices cover the common cases. While a period runs, farmers see the
+ * provider as busy until the next free working day — never where the provider
+ * is or for whom they work.
  */
 export default function ProviderDaysOff() {
   const { t } = useTranslation();
   const { workspace, loading, loadError, isOnline, saving, saveError, run, reload } = useProviderWorkspace();
-  const today = dayValue(new Date());
-  const [from, setFrom] = useState(today);
-  const [to, setTo] = useState(today);
+  // Read by the workspace shell every minute; the booked days are marked on the calendar.
+  const inbox = useProviderRequestsStore((s) => s.inbox);
+  const today = isoDay(new Date());
+  const [range, setRange] = useState<DayRange | null>(null);
   const [reason, setReason] = useState('');
+  const [weeks, setWeeks] = useState(FIRST_WEEKS);
 
   const maxDays = workspace?.policy.max_blackout_days ?? 0;
-  const span = from && to ? Math.round((endOfDay(to).getTime() - startOfDay(from).getTime()) / 86_400_000) : 0;
-  const valid = !!from && !!to && to >= from && to >= today && span <= maxDays;
+  const span = range ? Math.round((endOfDay(range.to).getTime() - startOfDay(range.from).getTime()) / 86_400_000) : 0;
+  const valid = !!range && range.from >= today && span <= maxDays;
   const canAdd = valid && !saving && isOnline;
+  const days = useMemo(() => calendarDays(today, weeks), [today, weeks]);
+  const jobDays = useMemo(() => new Set((inbox?.jobs ?? []).map((r) => (r.agreed_date ?? r.needed_date).slice(0, 10))), [inbox]);
+  const jobInside = range ? [...jobDays].filter((d) => d >= range.from && d <= range.to).sort()[0] : undefined;
 
   const quick = [
     { key: 'today', from: today, to: today },
-    { key: 'tomorrow', from: daysFromToday(1), to: daysFromToday(1) },
-    { key: 'threeDays', from: today, to: daysFromToday(2) },
-    { key: 'week', from: today, to: daysFromToday(6) },
+    { key: 'tomorrow', from: addDays(today, 1), to: addDays(today, 1) },
+    { key: 'threeDays', from: today, to: addDays(today, 2) },
+    { key: 'week', from: today, to: addDays(today, 6) },
   ];
-  const pickQuick = (q: { from: string; to: string }) => { hapticFeedback('light'); setFrom(q.from); setTo(q.to); };
 
   const handleAdd = async () => {
-    if (!canAdd) return;
-    const ok = await run(() => providerWorkspaceService.addBlackout(startOfDay(from), endOfDay(to), reason || null));
-    if (ok) { setFrom(today); setTo(today); setReason(''); }
+    if (!canAdd || !range) return;
+    const ok = await run(() => providerWorkspaceService.addBlackout(startOfDay(range.from), endOfDay(range.to), reason || null));
+    if (ok) { setRange(null); setReason(''); }
   };
 
   const blackouts = workspace?.blackouts ?? [];
@@ -88,26 +90,34 @@ export default function ProviderDaysOff() {
       loadError={loadError}
       onRetry={reload}
       isOnline={isOnline}
-      footer={workspace ? <PrimaryAction onClick={handleAdd} disabled={!canAdd} busy={saving} icon={CalendarOff}>{t('provider.daysOff.add')}</PrimaryAction> : undefined}
+      footer={workspace ? (
+        <PrimaryAction onClick={handleAdd} disabled={!canAdd} busy={saving} icon={CalendarOff}>
+          {range ? t('provider.daysOff.addDays', { count: span }) : t('provider.daysOff.add')}
+        </PrimaryAction>
+      ) : undefined}
     >
       {workspace && (
-        <div className="space-y-5">
+        <div className="space-y-4">
           <SaveError message={saveError} />
 
-          <Question hint={t('provider.daysOff.description')}>{t('provider.daysOff.whenQuestion')}</Question>
-          <div role="group" aria-label={t('provider.daysOff.whenQuestion')} className="grid grid-cols-2 gap-3">
+          <div className="flex items-center gap-2">
+            <div className="min-w-0 flex-1"><Question hint={t('provider.daysOff.tapHint')}>{t('provider.daysOff.whenQuestion')}</Question></div>
+            <img src={THING_PICTURE.calendar} alt="" className="h-[84px] w-[84px] shrink-0 object-contain" />
+          </div>
+
+          <div role="group" aria-label={t('provider.daysOff.whenQuestion')} className="grid grid-cols-2 gap-2">
             {quick.map((q) => {
-              const isOn = from === q.from && to === q.to;
+              const isOn = range?.from === q.from && range.to === q.to;
               return (
                 <button
                   key={q.key}
                   type="button"
                   aria-pressed={isOn}
                   disabled={saving}
-                  onClick={() => pickQuick(q)}
+                  onClick={() => { hapticFeedback('light'); setRange({ from: q.from, to: q.to, open: false }); }}
                   className={cn(
-                    'min-h-[64px] rounded-3xl border-[3px] px-3 text-lg font-bold transition-colors active:scale-[0.98]',
-                    isOn ? 'border-primary bg-primary/10 text-foreground' : 'border-transparent bg-card text-foreground',
+                    'lf-lab min-h-[48px] rounded-full border px-3 active:scale-[0.98]',
+                    isOn ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-foreground',
                   )}
                 >
                   {t(`provider.daysOff.quick.${q.key}`)}
@@ -116,63 +126,46 @@ export default function ProviderDaysOff() {
             })}
           </div>
 
-          <Panel className="space-y-4">
-            <p className="text-base font-bold text-foreground">{t('provider.daysOff.pickDates')}</p>
-            <div className="grid grid-cols-2 gap-3">
-              <Field label={t('provider.daysOff.from')} htmlFor="daysoff-from">
-                <Input
-                  id="daysoff-from"
-                  type="date"
-                  min={today}
-                  value={from}
-                  onChange={(e) => { setFrom(e.target.value); if (e.target.value > to) setTo(e.target.value); }}
-                  className={INPUT_CLASS}
-                  disabled={saving}
-                  required
-                />
-              </Field>
-              <Field label={t('provider.daysOff.to')} htmlFor="daysoff-to">
-                <Input
-                  id="daysoff-to"
-                  type="date"
-                  min={from || today}
-                  value={to}
-                  onChange={(e) => setTo(e.target.value)}
-                  className={INPUT_CLASS}
-                  disabled={saving}
-                  required
-                />
-              </Field>
-            </div>
-            {!valid && from && to && (
-              <p className="text-sm text-destructive">{t('provider.daysOff.invalid', { count: maxDays })}</p>
-            )}
-            {valid && <p className="text-base font-medium text-foreground">{t('provider.daysOff.spanText', { count: span })}</p>}
-          </Panel>
-
-          <Field label={t('provider.daysOff.reasonLabel')} hint={t('provider.daysOff.reasonHint')}>
-            <ChoiceChips
-              label={t('provider.daysOff.reasonLabel')}
-              options={REASON_CODES.map((code) => ({ value: code, label: t(`provider.daysOff.reasons.${code}`) }))}
-              selected={reason ? [reason] : []}
-              onToggle={(code) => setReason((r) => (r === code ? '' : code))}
+          <Panel className="space-y-3 rounded-[28px]">
+            <BusyCalendar
+              days={days}
+              today={today}
+              kindOf={(day) => dayKind(day, today, blackouts, workspace.working_hours, jobDays)}
+              from={range?.from ?? ''}
+              to={range?.to ?? ''}
+              onTap={(day) => setRange((current) => tapDay(current, day))}
               disabled={saving}
             />
-          </Field>
+            {(weeks - 1) * 7 < maxDays && (
+              <Button variant="outline" className="h-12 w-full rounded-full text-base font-semibold" onClick={() => setWeeks((n) => n + MORE_WEEKS)}>
+                {t('provider.daysOff.moreDays')}
+                <ChevronDown className="ml-1.5 h-5 w-5 shrink-0" aria-hidden="true" />
+              </Button>
+            )}
+          </Panel>
 
-          <h2 className="text-lg font-bold text-foreground pt-2">{t('provider.daysOff.listTitle')}</h2>
-          {blackouts.length === 0 && (
-            <EmptyState
-              icon={CalendarOff}
-              title={t('provider.daysOff.emptyTitle')}
-              description={t('provider.daysOff.emptyDescription')}
-            />
+          {range && !valid && <p className="lf-lab text-destructive">{t('provider.daysOff.invalid', { count: maxDays })}</p>}
+          {range && jobInside && (
+            <p className="lf-lab rounded-2xl bg-warning-soft p-3 text-foreground">{t('provider.daysOff.jobInside', { date: formatDay(jobInside) })}</p>
           )}
 
+          {range && (
+            <Field label={t('provider.daysOff.reasonLabel')} hint={t('provider.daysOff.reasonHint')}>
+              <ChoiceChips
+                label={t('provider.daysOff.reasonLabel')}
+                options={REASON_CODES.map((code) => ({ value: code, label: t(`provider.daysOff.reasons.${code}`) }))}
+                selected={reason ? [reason] : []}
+                onToggle={(code) => setReason((r) => (r === code ? '' : code))}
+                disabled={saving}
+              />
+            </Field>
+          )}
+
+          {blackouts.length > 0 && <h2 className="text-lg font-bold text-foreground">{t('provider.daysOff.listTitle')}</h2>}
           {blackouts.map((blackout) => (
             <Panel key={blackout.id} className="flex items-center gap-3">
               <div className="flex-1 min-w-0 space-y-1">
-                <p className="text-lg font-bold leading-tight text-foreground break-words">{periodText(blackout)}</p>
+                <p className="text-base font-bold leading-tight text-foreground break-words">{periodText(blackout)}</p>
                 <StatusBadge tone={blackout.source === 'JOB' ? 'neutral' : 'busy'}>
                   {blackout.source === 'JOB'
                     ? t('provider.daysOff.fromJob')

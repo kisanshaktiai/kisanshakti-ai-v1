@@ -155,7 +155,8 @@
         "equipment": "Equipment",
         "nursery": "Nursery store"
       },
-      "todo": "To do"
+      "todo": "To do",
+      "fillNow": "Fill it now"
     },
     "profile": {
       "title": "Business details",
@@ -167,7 +168,10 @@
       "aboutLabel": "About your work (optional)",
       "languagesLabel": "Languages you speak",
       "typeQuestion": "What are you?",
-      "experienceCaption": "years"
+      "experienceCaption": "years",
+      "preview": "Farmers will see you like this",
+      "yearsShort_one": "{{count}} year of experience",
+      "yearsShort_other": "{{count}} years of experience"
     },
     "services": {
       "title": "Services and rates",
@@ -257,7 +261,9 @@
       "timesQuestion": "From what time to what time?",
       "useUsual": "Use {{from}} to {{to}}",
       "perDayLabel": "Different times on different days",
-      "perDayHint": "Turn on to set each day on its own."
+      "perDayHint": "Turn on to set each day on its own.",
+      "short": "Farmers see you as free only on these days and times.",
+      "perDay": "{{count}} hours a day"
     },
     "daysOff": {
       "title": "Busy days",
@@ -290,6 +296,16 @@
         "tomorrow": "Tomorrow",
         "threeDays": "Next 3 days",
         "week": "This week"
+      },
+      "tapHint": "Tap the first day, then the last day.",
+      "addDays_one": "Mark {{count}} day as busy",
+      "addDays_other": "Mark {{count}} days as busy",
+      "moreDays": "Show more days",
+      "jobInside": "You have booked work on {{date}}. That work stays booked.",
+      "legend": {
+        "job": "Booked work",
+        "busy": "Busy",
+        "off": "Day off"
       }
     },
     "equipment": {
@@ -415,7 +431,8 @@
       "NURSERY_STOCK_SHORT": "You do not have enough plants ready for that day.",
       "JOB_NOT_STARTED": "You can mark this done on the day of the work.",
       "RATING_INVALID": "Choose 1 to 5 stars.",
-      "RATING_TAG_UNKNOWN": "One of the chosen words is no longer in the list. Choose again and send."
+      "RATING_TAG_UNKNOWN": "One of the chosen words is no longer in the list. Choose again and send.",
+      "DONE_WAITS_OTHER_SIDE": "You have already said the work is done. Now the farmer has to say yes."
     },
     "catalogue": {
       "category": {
@@ -723,7 +740,16 @@
         "waiting": "Waiting",
         "past": "Earlier"
       },
-      "showMore": "Show {{count}} more"
+      "showMore": "Show {{count}} more",
+      "youOffered": "Your answer",
+      "today": "Today",
+      "farmerSaysDone": "The farmer says the work is done. Is that right?",
+      "yesDone": "Yes, it is done",
+      "waitFarmerYes": "You said the work is done. Waiting for the farmer's yes.",
+      "farmerSilent": "The farmer has not answered. You can close this work yourself.",
+      "close": "Close this work",
+      "farmerSaysNot": "The farmer says the work is not done yet. Call and talk.",
+      "notChosen": "The farmer chose someone else"
     }
   }
 }

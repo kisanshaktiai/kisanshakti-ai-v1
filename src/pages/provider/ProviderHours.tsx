@@ -1,16 +1,18 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Check } from 'lucide-react';
+import { Check, Minus, Moon, Plus, Sun, Sunrise, type LucideIcon } from 'lucide-react';
+import '@/living/living.css';
 import { Input } from '@/components/ui/input';
 import {
-  Field, INPUT_CLASS, Panel, PrimaryAction, ProviderPage, Question, SaveError, SwitchRow,
+  Panel, PrimaryAction, ProviderPage, Question, SaveError, SwitchRow,
 } from '@/components/provider/ProviderUi';
 import { useProviderWorkspace } from '@/hooks/useProviderWorkspace';
 import { providerWorkspaceService, type WorkingDay } from '@/services/providerWorkspaceService';
 import { PROVIDER_ROUTES } from '@/lib/providerRoutes';
 import { hapticFeedback } from '@/lib/haptics';
 import { clockValue, weekdayName, weekdayShort } from '@/lib/providerText';
+import { THING_PICTURE } from '@/lib/servicePictures';
 import { cn } from '@/lib/utils';
 
 // 0 = Sunday … 6 = Saturday, as the server counts. Shown Monday first.
@@ -40,6 +42,62 @@ const dayValid = (day: WorkingDay) =>
 function sameTimes(days: WorkingDay[]): boolean {
   const working = days.filter((d) => d.is_working);
   return working.every((d) => d.start_time === working[0].start_time && d.end_time === working[0].end_time);
+}
+
+const minutesOf = (clock: string | null | undefined) => {
+  const [h, m] = (clock ?? '').split(':').map(Number);
+  return Number.isFinite(h) && Number.isFinite(m) ? h * 60 + m : null;
+};
+const TIME_STEP = 30;
+const DAY_MINUTES = 24 * 60;
+
+/** The whole day from midnight to midnight, with the working part in colour. */
+function DayBar({ start, end }: { start: string | null; end: string | null }) {
+  const { t } = useTranslation();
+  const from = minutesOf(start);
+  const to = minutesOf(end);
+  const ok = from != null && to != null && to > from;
+  return (
+    <div>
+      <div className="flex items-center gap-2">
+        <Sunrise className="h-6 w-6 shrink-0 text-warning" aria-hidden="true" />
+        <div className="relative h-5 flex-1 overflow-hidden rounded-full bg-muted" aria-hidden="true">
+          {ok && <span className="absolute inset-y-0 rounded-full bg-primary" style={{ insetInlineStart: `${(from / DAY_MINUTES) * 100}%`, width: `${((to - from) / DAY_MINUTES) * 100}%` }} />}
+          {[6, 12, 18].map((h) => <span key={h} className="absolute inset-y-0 w-px bg-background/70" style={{ insetInlineStart: `${(h / 24) * 100}%` }} />)}
+        </div>
+        <Moon className="h-5 w-5 shrink-0 text-info" aria-hidden="true" />
+      </div>
+      {ok && <p className="lf-lab pt-1.5 text-center text-primary">{t('provider.hours.perDay', { count: Math.round(((to - from) / 60) * 10) / 10 })}</p>}
+    </div>
+  );
+}
+
+/** One time, moved by half an hour with big buttons; a tap on the time itself opens the phone's own clock. */
+function TimeRow({ id, icon: Icon, label, value, onChange, disabled }: {
+  id: string; icon: LucideIcon; label: string; value: string; onChange: (value: string) => void; disabled?: boolean;
+}) {
+  const { t } = useTranslation();
+  const now = minutesOf(value);
+  const move = (by: number) => {
+    hapticFeedback('light');
+    const next = Math.min(DAY_MINUTES - 1, Math.max(0, (now ?? minutesOf(DEFAULT_START)!) + by));
+    onChange(`${String(Math.floor(next / 60)).padStart(2, '0')}:${String(next % 60).padStart(2, '0')}`);
+  };
+  const button = 'grid h-12 w-12 shrink-0 place-items-center rounded-full active:scale-95 disabled:opacity-40';
+  return (
+    <div>
+      <label htmlFor={id} className="lf-lab flex items-center gap-2 text-foreground"><Icon className="h-5 w-5 text-muted-foreground" aria-hidden="true" />{label}</label>
+      <div className="mt-1 flex items-center gap-2">
+        <button type="button" className={cn(button, 'bg-muted text-foreground')} disabled={disabled} onClick={() => move(-TIME_STEP)} aria-label={`${label}: ${t('provider.common.less')}`}><Minus className="h-6 w-6" aria-hidden="true" /></button>
+        <Input
+          id={id} type="time" value={value} onChange={(e) => onChange(e.target.value)} disabled={disabled}
+          style={{ fontSize: 'clamp(20px, 6.4vw, 26px)' }}
+          className="h-14 min-w-0 flex-1 justify-center rounded-2xl border-0 bg-muted/50 px-1 text-center font-extrabold [&::-webkit-calendar-picker-indicator]:hidden [&::-webkit-date-and-time-value]:text-center"
+        />
+        <button type="button" className={cn(button, 'bg-primary text-primary-foreground')} disabled={disabled} onClick={() => move(TIME_STEP)} aria-label={`${label}: ${t('provider.common.more')}`}><Plus className="h-6 w-6" aria-hidden="true" /></button>
+      </div>
+    </div>
+  );
 }
 
 /**
@@ -106,28 +164,11 @@ export default function ProviderHours() {
     if (ok) navigate(PROVIDER_ROUTES.business);
   };
 
-  const timePair = (idSuffix: string, day: Pick<WorkingDay, 'start_time' | 'end_time'>, onChange: (change: Partial<WorkingDay>) => void, labelFrom: string, labelTo: string) => (
-    <div className="grid grid-cols-2 gap-3">
-      <Field label={labelFrom} htmlFor={`hours-start-${idSuffix}`}>
-        <Input
-          id={`hours-start-${idSuffix}`}
-          type="time"
-          value={day.start_time ?? ''}
-          onChange={(e) => onChange({ start_time: e.target.value })}
-          className={INPUT_CLASS}
-          disabled={saving}
-        />
-      </Field>
-      <Field label={labelTo} htmlFor={`hours-end-${idSuffix}`}>
-        <Input
-          id={`hours-end-${idSuffix}`}
-          type="time"
-          value={day.end_time ?? ''}
-          onChange={(e) => onChange({ end_time: e.target.value })}
-          className={INPUT_CLASS}
-          disabled={saving}
-        />
-      </Field>
+  const timePair = (idSuffix: string, day: Pick<WorkingDay, 'start_time' | 'end_time'>, onChange: (change: Partial<WorkingDay>) => void) => (
+    <div className="space-y-3">
+      <DayBar start={day.start_time} end={day.end_time} />
+      <TimeRow id={`hours-start-${idSuffix}`} icon={Sun} label={t('provider.hours.from')} value={day.start_time ?? ''} onChange={(v) => onChange({ start_time: v })} disabled={saving} />
+      <TimeRow id={`hours-end-${idSuffix}`} icon={Moon} label={t('provider.hours.to')} value={day.end_time ?? ''} onChange={(v) => onChange({ end_time: v })} disabled={saving} />
     </div>
   );
 
@@ -145,8 +186,11 @@ export default function ProviderHours() {
         <div className="space-y-5">
           <SaveError message={saveError} />
 
-          <Question hint={t('provider.hours.description')}>{t('provider.hours.daysQuestion')}</Question>
-          <div role="group" aria-label={t('provider.hours.daysQuestion')} className="grid grid-cols-7 gap-1.5">
+          <div className="flex items-center gap-2">
+            <div className="min-w-0 flex-1"><Question hint={t('provider.hours.short')}>{t('provider.hours.daysQuestion')}</Question></div>
+            <img src={THING_PICTURE.clock} alt="" className="h-[84px] w-[84px] shrink-0 object-contain" />
+          </div>
+          <div role="group" aria-label={t('provider.hours.daysQuestion')} className="grid grid-cols-7 gap-1">
             {SHOWN_ORDER.map((weekday) => {
               const day = days.find((d) => d.weekday === weekday)!;
               return (
@@ -158,17 +202,17 @@ export default function ProviderHours() {
                   disabled={saving}
                   onClick={() => toggleDay(weekday)}
                   className={cn(
-                    'flex min-h-[72px] flex-col items-center justify-center gap-1 rounded-2xl border-[3px] text-sm font-bold transition-colors active:scale-95',
-                    day.is_working ? 'border-primary bg-primary text-primary-foreground' : 'border-transparent bg-card text-muted-foreground',
+                    'flex min-h-[72px] flex-col items-center justify-center gap-1 rounded-2xl border-2 text-xs font-bold transition-colors active:scale-95 min-[360px]:text-sm',
+                    day.is_working ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-muted-foreground',
                   )}
                 >
                   {day.is_working ? <Check className="h-5 w-5" aria-hidden="true" /> : <span className="h-5" aria-hidden="true" />}
-                  <span className="truncate max-w-full px-0.5">{weekdayShort(weekday)}</span>
+                  <span className="whitespace-nowrap">{weekdayShort(weekday)}</span>
                 </button>
               );
             })}
           </div>
-          <p className="text-base font-medium text-foreground">
+          <p className="lf-lab text-foreground">
             {working.length === 0 ? t('provider.hours.noDays') : t('provider.hours.daysCount', { count: working.length })}
           </p>
 
@@ -176,8 +220,8 @@ export default function ProviderHours() {
             <>
               <Question>{t('provider.hours.timesQuestion')}</Question>
               {!perDay && shared && (
-                <Panel className="space-y-3">
-                  {timePair('all', shared, setShared, t('provider.hours.from'), t('provider.hours.to'))}
+                <Panel className="space-y-3 rounded-[28px] p-4">
+                  {timePair('all', shared, setShared)}
                   {!dayValid(shared) && <p className="text-sm text-destructive">{t('provider.hours.invalid')}</p>}
                   {!shared.start_time && !shared.end_time && (
                     <button
@@ -204,9 +248,9 @@ export default function ProviderHours() {
                 const day = days.find((d) => d.weekday === weekday)!;
                 if (!day.is_working) return null;
                 return (
-                  <Panel key={weekday} className="space-y-3">
+                  <Panel key={weekday} className="space-y-3 rounded-[28px] p-4">
                     <p className="text-base font-bold text-foreground">{weekdayName(weekday)}</p>
-                    {timePair(String(weekday), day, (change) => update(weekday, change), t('provider.hours.from'), t('provider.hours.to'))}
+                    {timePair(String(weekday), day, (change) => update(weekday, change))}
                     {!dayValid(day) && <p className="text-sm text-destructive">{t('provider.hours.invalid')}</p>}
                   </Panel>
                 );

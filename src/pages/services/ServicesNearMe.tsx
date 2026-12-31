@@ -16,7 +16,7 @@ import { useChosenLand } from '@/living/useChosenLand';
 import { farmServicesService, type NearbyFamilies } from '@/services/farmServicesService';
 import { FARM_SERVICES_ROUTES } from '@/lib/farmServicesRoutes';
 import { farmServicesErrorMessage, requestsSummary } from '@/lib/farmServicesText';
-import { servicePicture } from '@/lib/servicePictures';
+import { PERSON_PICTURE, servicePicture } from '@/lib/servicePictures';
 import { useFarmServicesStore } from '@/stores/farmServicesStore';
 
 /** Kinds of work shown before "show all". */
@@ -66,6 +66,7 @@ export default function ServicesNearMe() {
   const shown = showAll ? tiles : tiles.slice(0, FIRST_TILES);
   const requests = nearby?.requests;
   const waiting = requests?.offers_waiting ?? 0;
+  const toConfirm = requests?.to_confirm ?? 0;
   const hasRequests = !!requests && requests.offers_waiting + requests.open + requests.booked + requests.to_rate > 0;
   const openRequests = () => navigate(FARM_SERVICES_ROUTES.requests);
 
@@ -80,6 +81,17 @@ export default function ServicesNearMe() {
     >
       {catalogue && nearby && (
         <div className="space-y-4">
+          {toConfirm > 0 && (
+            <button type="button" onClick={openRequests} className="flex w-full items-center gap-3 rounded-[26px] bg-accent p-3.5 text-left text-accent-foreground active:scale-[0.99]">
+              <img src={PERSON_PICTURE.SERVICE_PROVIDER} alt="" className="h-12 w-12 shrink-0 rounded-full bg-card object-cover" />
+              <span className="min-w-0 flex-1">
+                <span className="lf-head block leading-snug">{t('farmServices.both.askTitle')}</span>
+                <span className="lf-cap block">{t('farmServices.both.askSub')}</span>
+              </span>
+              <span className="lf-ink grid h-12 w-12 shrink-0 place-items-center rounded-full"><ArrowRight className="h-6 w-6" aria-hidden="true" /></span>
+            </button>
+          )}
+
           {waiting > 0 && (
             <button type="button" onClick={openRequests} className="flex w-full items-center gap-3 rounded-[26px] bg-accent p-3.5 text-left text-accent-foreground active:scale-[0.99]">
               <span className="min-w-0 flex-1">

@@ -416,16 +416,17 @@ export default function ProviderNursery() {
                       </button>
                     ))}
 
-                    <div className="grid grid-cols-3 gap-2">
-                      <Button className="h-auto min-h-[48px] gap-1.5 whitespace-normal rounded-full px-2 py-1.5 text-sm leading-tight" onClick={() => openNewBatch(item.id)} disabled={!isOnline}>
+                    {/* Two rows, so every word is read whole on a narrow phone. */}
+                    <div className="grid grid-cols-2 gap-2">
+                      <Button className="col-span-2 h-12 gap-1.5 rounded-full text-base font-bold" onClick={() => openNewBatch(item.id)} disabled={!isOnline}>
                         <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
                         <span className="min-w-0 break-words">{t('provider.nursery.addStock')}</span>
                       </Button>
-                      <Button variant="outline" className="h-auto min-h-[48px] gap-1.5 whitespace-normal rounded-full px-2 py-1.5 text-sm leading-tight" onClick={() => openEditProduct(item)} disabled={!isOnline}>
+                      <Button variant="outline" className="h-12 gap-1.5 rounded-full px-2 text-base font-semibold" onClick={() => openEditProduct(item)} disabled={!isOnline}>
                         <Pencil className="h-4 w-4 shrink-0" aria-hidden="true" />
                         <span className="min-w-0 break-words">{t('provider.common.edit')}</span>
                       </Button>
-                      <Button variant="outline" className="h-auto min-h-[48px] gap-1.5 whitespace-normal rounded-full px-2 py-1.5 text-sm leading-tight" onClick={() => togglePause(item)} disabled={saving || !isOnline}>
+                      <Button variant="outline" className="h-12 gap-1.5 rounded-full px-2 text-base font-semibold" onClick={() => togglePause(item)} disabled={saving || !isOnline}>
                         {paused ? <Play className="h-4 w-4 shrink-0" aria-hidden="true" /> : <Pause className="h-4 w-4 shrink-0" aria-hidden="true" />}
                         <span className="min-w-0 break-words">{t(paused ? 'provider.services.resume' : 'provider.services.pause')}</span>
                       </Button>

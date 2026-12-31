@@ -73,6 +73,35 @@ const NURSERY_KIND_PICTURE: Record<string, string> = {
   ROOTSTOCK: 'kind_rootstock',
 };
 
+/** Kinds of provider (provider_types). */
+const PROVIDER_TYPE_PICTURE: Record<string, string> = {
+  INDIVIDUAL: 'skilled_operator',
+  BUSINESS: 'warehousing',
+  CUSTOM_HIRING_CENTRE: 'implement_hire',
+  FPO_COOPERATIVE: 'general_labour',
+  NURSERY: 'seedling_supply',
+  STARTUP: 'spray_drone',
+  INSTITUTION: 'soil_testing',
+};
+
+/** The people of the app, face only, on a clear ground. */
+export const PERSON_PICTURE = {
+  FARMER: '/service-pictures/face_farmer.webp',
+  SERVICE_PROVIDER: '/service-pictures/face_provider.webp',
+  CUSTOMER: '/service-pictures/face_customer.webp',
+} as const;
+
+/** Things and places that are no service of their own. */
+export const THING_PICTURE = {
+  clock: '/service-pictures/obj_clock.webp',
+  calendar: '/service-pictures/obj_calendar.webp',
+  pin: '/service-pictures/obj_pin.webp',
+  market: '/service-pictures/customer_market.webp',
+  basket: '/service-pictures/customer_basket.webp',
+  pickup: '/service-pictures/pickup_truck.webp',
+  advice: '/service-pictures/agronomy_advisory.webp',
+} as const;
+
 /** Kinds of machine (equipment_types). */
 const EQUIPMENT_PICTURE: Record<string, string> = {
   TRACTOR: 'tractor',
@@ -148,4 +177,9 @@ export const LAND_PICTURE = {
 const BY_FIELD_SIZE = new Set(['LAND_PREP', 'SOWING_PLANTING', 'CROP_PROTECTION', 'INTERCULTURE', 'HARVESTING', 'RESIDUE', 'IRRIGATION']);
 export function unitWhenNobodyIsNear(familyCode: string): string {
   return BY_FIELD_SIZE.has(familyCode) ? 'PER_ACRE' : 'PER_JOB';
+}
+
+/** The picture of a kind of provider; one person with his machine for a kind that has none. */
+export function providerTypePicture(type: string | null | undefined): string {
+  return url((type && PROVIDER_TYPE_PICTURE[type]) || PROVIDER_TYPE_PICTURE.INDIVIDUAL);
 }

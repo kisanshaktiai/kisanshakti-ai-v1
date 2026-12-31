@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowRight, CalendarOff, Check, ChevronRight, IdCard, Inbox, MapPin, Store, Wrench, TreePine } from 'lucide-react';
+import { ArrowRight, CalendarOff, Check, ChevronRight, IdCard, Inbox, Store } from 'lucide-react';
 import '@/living/living.css';
-import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/layout/EmptyState';
 import { ReachCard, ReachSheet } from '@/components/identity/ReachCard';
 import { Switch } from '@/components/ui/switch';
@@ -16,7 +15,7 @@ import { PROVIDER_ROUTES } from '@/lib/providerRoutes';
 import { amountText, dayParts, dayValue, familyLabel } from '@/lib/farmServicesText';
 import { catalogueLabel, formatDay, formatMoney, weekdayShort } from '@/lib/providerText';
 import { providerWeek } from '@/lib/providerWeek';
-import { servicePicture } from '@/lib/servicePictures';
+import { equipmentPicture, nurseryKindPicture, PERSON_PICTURE, providerTypePicture, servicePicture, THING_PICTURE } from '@/lib/servicePictures';
 import { cn } from '@/lib/utils';
 
 type StepKey = 'profile' | 'service' | 'hours' | 'reach';
@@ -31,7 +30,9 @@ function setupSteps(workspace: ProviderWorkspace, reachSet: boolean): { key: Ste
   ];
 }
 
-const STEP_ICONS = { profile: Store, service: Wrench, hours: CalendarOff, reach: MapPin } as const;
+const STEP_PICTURES: Record<StepKey, string> = {
+  profile: providerTypePicture(null), service: equipmentPicture(null), hours: THING_PICTURE.clock, reach: THING_PICTURE.pin,
+};
 
 /**
  * Home of the Provider Workspace: the work and money of this week, who waits
@@ -53,6 +54,8 @@ export default function ProviderHome() {
   const newRequests = inbox?.new.length ?? 0;
   // Booked jobs come from the server in the order of their day.
   const nextJob = inbox?.jobs[0];
+  // Booked work where the farmer has spoken last: he says it is done, or that it is not.
+  const asking = inbox?.jobs.find((r) => (r.farmer_done_at && !r.provider_done_at) || r.farmer_not_done_at);
   const today = dayValue(0);
   const week = inbox ? providerWeek(inbox.jobs, inbox.past, today) : null;
   const weekMax = Math.max(1, ...(week?.days.map((d) => d.amount) ?? []));
@@ -176,6 +179,14 @@ export default function ProviderHome() {
             )}
           </section>
 
+          {profile && asking && (
+            <button type="button" onClick={() => navigate(PROVIDER_ROUTES.requests)} className="flex w-full items-center gap-3 rounded-[26px] border-2 border-warning bg-warning-soft p-3 text-left text-foreground active:scale-[0.99]">
+              <img src={PERSON_PICTURE.FARMER} alt="" className="h-14 w-14 shrink-0 rounded-full bg-card object-cover" />
+              <span className="lf-lab min-w-0 flex-1 leading-snug">{t(asking.farmer_done_at ? 'provider.requests.farmerSaysDone' : 'provider.requests.farmerSaysNot')}</span>
+              <ChevronRight className="h-6 w-6 shrink-0 rtl:rotate-180" aria-hidden="true" />
+            </button>
+          )}
+
           {profile && newRequests > 0 && (
             <button type="button" onClick={() => navigate(PROVIDER_ROUTES.requests)} className="flex w-full items-center gap-3 rounded-[26px] bg-accent p-3.5 text-left text-accent-foreground active:scale-[0.99]">
               <span className="min-w-0 flex-1">
@@ -223,9 +234,8 @@ export default function ProviderHome() {
                   {t(`provider.listing.notes.${profile.review_note_code}`, { defaultValue: t('provider.listing.notes.generic') })}
                 </p>
               )}
-              <ol className="grid grid-cols-4 gap-2">
+              <ol className="grid grid-cols-2 gap-2.5">
                 {steps.map((step) => {
-                  const Icon = STEP_ICONS[step.key];
                   // A step opens once the business profile exists (the server needs it first).
                   const locked = step.key !== 'profile' && step.key !== 'reach' && !profile;
                   const isNext = nextStep?.key === step.key;
@@ -236,23 +246,18 @@ export default function ProviderHome() {
                         onClick={() => openStep(step.key)}
                         disabled={locked || (step.key === 'reach' && !isOnline)}
                         aria-label={`${t(`provider.setup.steps.${step.key}.title`)}: ${t(`provider.setup.steps.${step.key}.${step.done ? 'done' : 'todo'}`)}`}
-                        className="flex w-full min-h-[96px] flex-col items-center gap-2 rounded-2xl p-1 text-center disabled:opacity-50"
+                        className={cn(
+                          'relative flex h-full w-full flex-col items-center gap-1.5 rounded-[24px] border p-2.5 text-center disabled:opacity-50',
+                          step.done ? 'border-primary/40 bg-primary/10' : isNext ? 'border-warning bg-warning-soft ring-1 ring-inset ring-warning' : 'border-border bg-card',
+                        )}
                       >
-                        <span
-                          className={cn(
-                            'flex h-14 w-14 items-center justify-center rounded-full',
-                            step.done
-                              ? 'bg-primary text-primary-foreground'
-                              : isNext
-                                ? 'bg-warning-soft text-warning-foreground ring-2 ring-warning'
-                                : 'bg-muted text-muted-foreground',
-                          )}
-                        >
-                          {step.done ? <Check className="h-7 w-7" aria-hidden="true" /> : <Icon className="h-7 w-7" aria-hidden="true" />}
-                        </span>
-                        <span className={cn('text-xs leading-tight', step.done || isNext ? 'font-bold text-foreground' : 'font-medium text-muted-foreground')}>
-                          {t(`provider.setup.steps.${step.key}.title`)}
-                        </span>
+                        <img src={STEP_PICTURES[step.key]} alt="" className={cn('h-[76px] w-full object-contain', !step.done && !isNext && 'opacity-60')} />
+                        <span className="lf-lab leading-tight text-foreground">{t(`provider.setup.steps.${step.key}.title`)}</span>
+                        {step.done && (
+                          <span className="absolute end-2 top-2 grid h-7 w-7 place-items-center rounded-full bg-primary text-primary-foreground">
+                            <Check className="h-4 w-4" strokeWidth={3} aria-hidden="true" />
+                          </span>
+                        )}
                       </button>
                     </li>
                   );
@@ -298,24 +303,20 @@ export default function ProviderHome() {
           )}
 
           {profile && (
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="lf-ptiles">
               {([
-                { to: PROVIDER_ROUTES.services, icon: Wrench, title: t('provider.business.sections.services'), count: t('provider.home.activeCount', { count: activeServices }) },
-                { to: PROVIDER_ROUTES.nursery, icon: TreePine, title: t('provider.business.sections.nursery'), count: t('provider.home.readyPlants', { count: readyPlants }) },
-              ]).map(({ to, icon: Icon, title, count }) => (
+                { to: PROVIDER_ROUTES.services, wash: 'bg-primary/10', picture: homePicture ?? equipmentPicture(null), title: t('provider.business.sections.services'), count: t('provider.home.activeCount', { count: activeServices }) },
+                { to: PROVIDER_ROUTES.nursery, wash: 'bg-warning/15', picture: nurseryKindPicture(workspace.nursery_products[0]?.item_kind), title: t('provider.business.sections.nursery'), count: t('provider.home.readyPlants', { count: readyPlants }) },
+              ]).map(({ to, wash, picture, title, count }) => (
                 <button
                   key={to}
                   type="button"
                   onClick={() => navigate(to)}
-                  className="flex min-h-[64px] flex-col justify-center gap-1.5 rounded-[var(--lf-r)] border border-border bg-card p-3 text-left active:scale-[0.98]"
+                  className={cn('lf-ptile text-foreground', wash)}
                 >
-                  <span className="flex items-center gap-2">
-                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-2xl bg-primary/10 text-primary">
-                      <Icon className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
-                    </span>
-                    <span className="min-w-0 text-base font-bold leading-tight text-foreground break-words">{title}</span>
-                  </span>
+                  <span className="lf-ptile-name">{title}</span>
                   <span className="lf-cap text-muted-foreground">{count}</span>
+                  <img src={picture} alt="" loading="lazy" />
                 </button>
               ))}
             </div>

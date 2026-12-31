@@ -1,31 +1,35 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ChevronRight, Loader2, LogOut, Pencil, Users } from 'lucide-react';
+import { ChevronRight, Languages, Loader2, LogOut, Pencil, Phone } from 'lucide-react';
+import '@/living/living.css';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { PageShell } from '@/components/layout/PageShell';
+import { ReachCard } from '@/components/identity/ReachCard';
 import { useAccountStore } from '@/stores/accountStore';
 import { useLanguageStore } from '@/stores/languageStore';
 import { useOfflineStatus } from '@/hooks/useOfflineStatus';
 import { accountSessionService } from '@/services/accountSessionService';
 import { isMultiRoleEnabled } from '@/services/farmerAuthService';
 import { accountErrorMessage } from '@/lib/accountErrors';
-import { ROUTE_ROLES } from '@/lib/accountRoles';
+import { ROUTE_ROLES, WORKSPACE_HOME } from '@/lib/accountRoles';
+import { PERSON_PICTURE } from '@/lib/servicePictures';
 
 const NAME_MAX = 80; // same bound as the server (updateAccount)
 
 /**
- * Profile tab of the Provider and Customer workspaces: display name, masked
- * mobile number, language (name and language editable), the way to the Roles
- * page, and logout.
+ * Profile tab of the Provider and Customer workspaces: the person's picture for
+ * this workspace, display name, masked mobile number and language (name and
+ * language editable), the area, the way to the Roles page, and logout.
  */
 export default function WorkspaceProfile() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  // One page for both workspaces; the address says which one is open.
+  const role = useLocation().pathname.startsWith(WORKSPACE_HOME.CUSTOMER) ? 'CUSTOMER' : 'SERVICE_PROVIDER';
   const isOnline = useOfflineStatus();
   const account = useAccountStore((s) => s.account);
   const { currentLanguage, availableLanguages, setLanguage } = useLanguageStore();
@@ -70,45 +74,56 @@ export default function WorkspaceProfile() {
     navigate('/auth', { replace: true });
   };
 
-  const rows = [
-    { label: t('identity.profile.name'), value: account?.displayName ?? '' },
-    { label: t('identity.profile.mobile'), value: account?.mobileMasked ?? '' },
-    { label: t('identity.profile.language'), value: languageName },
-  ];
-
   return (
     <PageShell variant="gradient-soft">
-      <h1 className="text-2xl font-bold text-foreground">{t('nav.profile')}</h1>
+      <h1 className="text-xl font-bold leading-snug text-foreground">{t('nav.profile')}</h1>
 
-      <Card className="divide-y divide-border rounded-2xl border border-border bg-background shadow-none">
-        {rows.map((row) => (
-          <div key={row.label} className="flex items-center justify-between gap-3 px-4 py-4">
-            <span className="text-sm text-muted-foreground">{row.label}</span>
-            <span className="text-base font-semibold text-foreground text-end break-words">{row.value}</span>
+      <section className="overflow-hidden rounded-[30px] border border-border bg-card">
+        <div className="lf-paint-sky flex items-center gap-4 p-4">
+          <img src={PERSON_PICTURE[role]} alt="" className="h-24 w-24 shrink-0 rounded-full bg-card object-cover ring-4 ring-card" />
+          <div className="min-w-0 flex-1">
+            <p className="lf-cap font-bold text-info">{t(`identity.roles.${role}.name`)}</p>
+            <p className="lf-big text-foreground">{account?.displayName ?? ''}</p>
           </div>
-        ))}
-        <div className="p-3">
-          <Button variant="outline" className="w-full h-12 rounded-full border-2 text-base font-semibold" onClick={openEditor} disabled={!isOnline}>
-            <Pencil className="w-4 h-4 mr-2" aria-hidden="true" />
+        </div>
+        <dl className="divide-y divide-border px-4">
+          {[
+            { icon: Phone, label: t('identity.profile.mobile'), value: account?.mobileMasked ?? '' },
+            { icon: Languages, label: t('identity.profile.language'), value: languageName },
+          ].map(({ icon: Icon, label, value }) => (
+            <div key={label} className="flex min-h-[56px] items-center gap-3 py-2">
+              <Icon className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+              <dt className="lf-cap flex-1 text-muted-foreground">{label}</dt>
+              <dd className="text-end text-base font-bold text-foreground break-words">{value}</dd>
+            </div>
+          ))}
+        </dl>
+        <div className="p-3 pt-1">
+          <Button className="h-12 w-full rounded-full text-base font-bold" onClick={openEditor} disabled={!isOnline}>
+            <Pencil className="mr-2 h-4 w-4" aria-hidden="true" />
             {t('identity.profile.edit')}
           </Button>
         </div>
-      </Card>
+      </section>
+
+      <ReachCard role={role} />
 
       {isMultiRoleEnabled() && (
         <button
           type="button"
           onClick={() => navigate(ROUTE_ROLES)}
-          className="w-full min-h-[64px] flex items-center gap-3 rounded-2xl border border-border bg-background p-4 text-start"
+          className="flex min-h-[72px] w-full items-center gap-3 rounded-[26px] border border-border bg-card p-3 text-start active:scale-[0.99]"
         >
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[32%] bg-primary/15 text-primary">
-            <Users className="h-5 w-5" aria-hidden="true" />
+          <span className="flex shrink-0 -space-x-3 rtl:space-x-reverse" aria-hidden="true">
+            {(['FARMER', 'SERVICE_PROVIDER', 'CUSTOMER'] as const).map((r) => (
+              <img key={r} src={PERSON_PICTURE[r]} alt="" className="h-11 w-11 rounded-full bg-primary/10 object-cover ring-2 ring-card" />
+            ))}
           </span>
-          <span className="flex-1 min-w-0">
-            <span className="block text-base font-semibold text-foreground">{t('identity.rolesPage.title')}</span>
-            <span className="block text-sm text-muted-foreground">{t('identity.profile.rolesHint')}</span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-base font-bold leading-tight text-foreground">{t('identity.rolesPage.title')}</span>
+            <span className="lf-cap block text-muted-foreground">{t('identity.profile.rolesHint')}</span>
           </span>
-          <ChevronRight className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+          <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground rtl:rotate-180" aria-hidden="true" />
         </button>
       )}
 

@@ -102,8 +102,25 @@
         "jobsDescription": "Jobs you have agreed with farmers will appear here."
       },
       "CUSTOMER": {
-        "produceTitle": "No produce to show yet",
-        "produceDescription": "Produce that farmers offer in your area will appear here."
+        "produceTitle": "Selling has not started yet",
+        "produceDescription": "When it starts, produce from farmers in your area will appear here.",
+        "heroTitle": "Fresh from the farm, near you",
+        "heroText": "Buy straight from farmers in your area.",
+        "howTitle": "How it will work",
+        "steps": {
+          "see": {
+            "title": "See what is near",
+            "text": "Vegetables, fruit and grain from farms in your area."
+          },
+          "talk": {
+            "title": "Talk to the farmer",
+            "text": "Fix the rate and the day between you."
+          },
+          "take": {
+            "title": "Take it home",
+            "text": "Collect it, or ask the farmer to bring it."
+          }
+        }
       }
     },
     "profile": {

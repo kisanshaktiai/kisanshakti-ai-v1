@@ -11,6 +11,7 @@ import { Panel, ProviderPage, SaveError, StatusBadge } from '@/components/provid
 import { useOfflineStatus } from '@/hooks/useOfflineStatus';
 import { useServiceCatalogue } from '@/hooks/useServiceCatalogue';
 import { useServiceIcons } from '@/hooks/useServiceIcons';
+import { BothSides } from '@/components/services/BothSides';
 import { RatingWordList, RatingWordPicker } from '@/components/services/RatingWords';
 import { farmServicesService, type FarmerScore, type FarmRequest, type RatingTag, type RequestOffer } from '@/services/farmServicesService';
 import { nurseryPhotoUrl } from '@/services/nurseryPhotoService';
@@ -270,6 +271,51 @@ export default function MyServiceRequests() {
   };
 
   /**
+   * What the two said about the finished work. The provider's "done" waits
+   * here for the farmer's yes; on a server without this rule (the fields are
+   * not sent) only the booking itself is shown.
+   */
+  const finishArea = (r: FarmRequest, name: string, dayIsHere: boolean) => {
+    if (r.provider_done_at === undefined) return <BothSides me="FARMER" farmer="yes" provider="yes">{t('farmServices.both.booked')}</BothSides>;
+    const sayDone = (key: string) => (
+      <Button className="h-14 w-full rounded-full text-lg font-bold" disabled={!!busyId || !isOnline} onClick={() => act(r.id, () => farmServicesService.confirmWork(r.id, true))}>
+        <Check className="mr-1.5 h-6 w-6 shrink-0" aria-hidden="true" />
+        {t(key)}
+      </Button>
+    );
+    if (r.provider_done_at) {
+      return (
+        <div className="space-y-3 rounded-[28px] border-2 border-primary p-3">
+          <p className="lf-big text-center text-foreground">{t('farmServices.both.askTitle')}</p>
+          <BothSides me="FARMER" farmer="wait" provider="yes">{t('farmServices.both.providerSaysDone', { name })}</BothSides>
+          {sayDone('farmServices.both.yesDone')}
+          <Button variant="outline" className="h-12 w-full rounded-full text-base font-semibold" disabled={!!busyId || !isOnline} onClick={() => act(r.id, () => farmServicesService.confirmWork(r.id, false))}>
+            {t('farmServices.both.notYet')}
+          </Button>
+        </div>
+      );
+    }
+    if (r.farmer_done_at) {
+      return (
+        <div className="space-y-3">
+          <BothSides me="FARMER" farmer="yes" provider="wait">
+            {t(r.can_close_alone ? 'farmServices.both.providerSilent' : 'farmServices.both.waitProvider', { name })}
+          </BothSides>
+          {r.can_close_alone && sayDone('farmServices.both.close')}
+        </div>
+      );
+    }
+    return (
+      <div className="space-y-3">
+        {r.farmer_not_done_at
+          ? <BothSides me="FARMER" farmer="no" provider="wait">{t('farmServices.both.youSaidNotYet', { name })}</BothSides>
+          : <BothSides me="FARMER" farmer="yes" provider="yes">{t('farmServices.both.booked')}</BothSides>}
+        {dayIsHere && sayDone('farmServices.both.markDone')}
+      </div>
+    );
+  };
+
+  /**
    * A booked job, the way it matters in the village: which day, one button to
    * phone, and what to do when the field is wet or nobody comes. The day is
    * changed by talking; the server keeps the one agreed day.
@@ -281,6 +327,8 @@ export default function MyServiceRequests() {
     const estimate = estimateText(r.quantity, r.quantity_unit, r.agreed_rate, r.agreed_unit, r.currency);
     const image = r.plant?.photo_path ? nurseryPhotoUrl(r.plant.photo_path) : servicePicture(r.category_code ?? r.family_code, r.family_code);
     const dayIsHere = day <= dayValue(0);
+    // Once a side has said the work is done, the card asks only about that.
+    const finishing = !!r.provider_done_at || !!r.farmer_done_at;
     const helpTile = 'flex min-w-0 flex-col gap-1 rounded-[24px] p-3.5 text-left active:scale-[0.99] disabled:opacity-60';
     return (
       <article key={r.id} className="overflow-hidden rounded-[30px] border border-border bg-card">
@@ -292,6 +340,7 @@ export default function MyServiceRequests() {
           <p className="lf-lab">{[`${parts.day} ${parts.month}`, r.land?.name, amount].filter(Boolean).join(' · ')}</p>
         </div>
         <div className="space-y-3 p-3.5">
+          {finishArea(r, provider.public_name, dayIsHere)}
           <div className="flex flex-wrap items-end justify-between gap-x-3">
             <div className="min-w-0">
               <p className="lf-cap text-muted-foreground">{t('farmServices.requests.bookedWith')}</p>
@@ -308,7 +357,7 @@ export default function MyServiceRequests() {
               {t('farmServices.requests.call')}
             </a>
           )}
-          {nobodyCame === r.id ? (
+          {finishing ? null : nobodyCame === r.id ? (
             <div className="space-y-2 rounded-2xl bg-muted p-3">
               <p className="text-base font-semibold text-foreground">{t('farmServices.booked.nobodyQuestion')}</p>
               <div className="grid grid-cols-2 gap-2">
@@ -352,7 +401,7 @@ export default function MyServiceRequests() {
               <Send className="h-5 w-5 shrink-0" aria-hidden="true" />
             </button>
           )}
-          {nobodyCame !== r.id && cancelArea(r)}
+          {!finishing && nobodyCame !== r.id && cancelArea(r)}
         </div>
       </article>
     );
@@ -565,8 +614,9 @@ export default function MyServiceRequests() {
     booked: (requests ?? []).filter((r) => r.status === 'CONFIRMED'),
     past: (requests ?? []).filter((r) => r.status !== 'OPEN' && r.status !== 'CONFIRMED'),
   };
-  // The tab he picked while it holds something, else the first one that does.
-  const tab: TabKey = picked && groups[picked].length > 0 ? picked : TABS.find((key) => groups[key].length > 0) ?? 'open';
+  // The tab he picked while it holds something; else the work that waits for his yes; else the first one that holds something.
+  const toConfirm = groups.booked.filter((r) => r.provider_done_at && !r.farmer_done_at).length;
+  const tab: TabKey = picked && groups[picked].length > 0 ? picked : toConfirm > 0 ? 'booked' : TABS.find((key) => groups[key].length > 0) ?? 'open';
   const scoreText = myScore?.rating_average != null
     ? new Intl.NumberFormat(numberLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(Number(myScore.rating_average))
     : '';
@@ -604,7 +654,7 @@ export default function MyServiceRequests() {
                 {TABS.map((key) => {
                   const count = groups[key].length;
                   const isOn = key === tab;
-                  const answers = key === 'open' ? groups.open.filter((r) => r.offers.length > 0).length : 0;
+                  const answers = key === 'open' ? groups.open.filter((r) => r.offers.length > 0).length : key === 'booked' ? toConfirm : 0;
                   return (
                     <button
                       key={key}
@@ -621,7 +671,7 @@ export default function MyServiceRequests() {
                     >
                       <span className="text-lg font-bold leading-tight">{count}</span>
                       <span className="lf-cap max-w-full break-words font-semibold leading-tight">{t(`farmServices.requests.tabs.${key}`)}</span>
-                      {answers > 0 && <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-warning" aria-hidden="true" />}
+                      {answers > 0 && <span className="absolute right-1.5 top-1.5 h-3 w-3 rounded-full bg-warning ring-2 ring-card" aria-hidden="true" />}
                     </button>
                   );
                 })}

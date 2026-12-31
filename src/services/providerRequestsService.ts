@@ -15,7 +15,7 @@ import type { RequestPlant } from '@/services/farmServicesService';
 export const PROVIDER_REQUEST_CODES = [
   'NOT_AUTHENTICATED', 'PROVIDER_ROLE_NOT_ACTIVE', 'REQUEST_NOT_AVAILABLE', 'REQUEST_INPUT_INVALID',
   'REQUEST_DATE_INVALID', 'REQUEST_OFFERS_FULL', 'OFFER_RATE_REQUIRED', 'NURSERY_STOCK_SHORT', 'JOB_NOT_STARTED',
-  'RATING_INVALID', 'RATING_TAG_UNKNOWN',
+  'RATING_INVALID', 'RATING_TAG_UNKNOWN', 'DONE_WAITS_OTHER_SIDE',
 ] as const;
 export type ProviderRequestErrorCode = (typeof PROVIDER_REQUEST_CODES)[number] | 'UNAVAILABLE';
 
@@ -48,6 +48,17 @@ export interface ProviderRequestCard {
   agreed_rate: number | null;
   agreed_unit: string | null;
   agreed_date: string | null;
+  /**
+   * When each side said the work is done; the job is DONE only when both did
+   * (migration 20261231090000). Undefined on a server without that rule, where
+   * the provider's word alone still finishes the job.
+   */
+  provider_done_at?: string | null;
+  farmer_done_at?: string | null;
+  /** The farmer's last answer that the work is not finished yet. */
+  farmer_not_done_at?: string | null;
+  /** This provider said "done" days ago and the farmer never answered. */
+  can_close_alone?: boolean;
   cancelled_by: 'FARMER' | 'PROVIDER' | null;
   /** The farmer's stars for this job; null until the blind rule shows them. */
   farmer_rating: number | null;
@@ -71,6 +82,8 @@ export interface ProviderInbox {
   waiting: ProviderRequestCard[];
   jobs: ProviderRequestCard[];
   past: ProviderRequestCard[];
+  /** His answers of the last two weeks that the farmer did not take. */
+  not_chosen?: ProviderRequestCard[];
 }
 export type ProviderAnswer =
   | { action: 'ACCEPT' }
@@ -105,6 +118,7 @@ export const providerRequestsService = {
     inboxCall('provider_request_respond', { p_request_id: requestId, p: answer }),
   /** Takes back an answer the farmer has not accepted yet, or cancels a booked job. */
   cancel: (requestId: string) => inboxCall('provider_request_cancel', { p_request_id: requestId }),
+  /** His word that the work is done; the farmer's yes finishes the job. */
   done: (requestId: string) => inboxCall('provider_job_done', { p_request_id: requestId }),
   /** Stars and picture words for the farmer of a finished job; given once. */
   rate: (requestId: string, stars: number, tags: string[]) =>

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Building2, Landmark, Rocket, Tractor, TreePine, UserRound, Users, type LucideIcon } from 'lucide-react';
+import '@/living/living.css';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import {
@@ -13,25 +13,16 @@ import { useProviderWorkspace } from '@/hooks/useProviderWorkspace';
 import { providerWorkspaceService } from '@/services/providerWorkspaceService';
 import { PROVIDER_ROUTES } from '@/lib/providerRoutes';
 import { catalogueLabel, numberOrNull } from '@/lib/providerText';
+import { providerTypePicture } from '@/lib/servicePictures';
 
 // Same bounds as the table (20261124140100_provider_workspace_tables.sql).
 const NAME_MAX = 80;
 const ABOUT_MAX = 600;
 const EXPERIENCE_MAX = 80;
 
-// A picture for each kind of provider in the catalogue.
-const TYPE_ICONS: Record<string, LucideIcon> = {
-  INDIVIDUAL: UserRound,
-  BUSINESS: Building2,
-  CUSTOM_HIRING_CENTRE: Tractor,
-  FPO_COOPERATIVE: Users,
-  NURSERY: TreePine,
-  STARTUP: Rocket,
-  INSTITUTION: Landmark,
-};
-
 /**
- * Business details: who the provider is (a picture tile per kind), the name
+ * Business details, with a live card of how a farmer will read them: who the
+ * provider is (a picture tile per kind), the name
  * farmers will see, years of experience, a short note and the languages
  * spoken. Verification, rating and listing status are set by the platform and
  * have no field here.
@@ -93,11 +84,27 @@ export default function ProviderProfileForm() {
         <div className="space-y-5">
           <SaveError message={saveError} />
 
+          {/* What he fills below, as a farmer will read it. */}
+          <div className="lf-paint lf-paint-sky flex items-center gap-2 ps-4" aria-live="polite">
+            <div className="min-w-0 flex-1 py-3.5">
+              <p className="lf-cap font-semibold text-info">{t('provider.profile.preview')}</p>
+              <p className="lf-big text-foreground">{name.trim() || t('provider.profile.nameLabel')}</p>
+              <p className="lf-cap text-foreground">
+                {[
+                  providerType ? catalogueLabel('providerType', providerType, catalogue.providerTypes.find((p) => p.code === providerType)?.label_en) : null,
+                  years != null && years > 0 && yearsValid ? t('provider.profile.yearsShort', { count: years }) : null,
+                ].filter(Boolean).join(' · ')}
+              </p>
+            </div>
+            <img src={providerTypePicture(providerType)} alt="" className="h-[112px] w-[40%] shrink-0 object-contain" />
+          </div>
+
           <Question>{t('provider.profile.typeQuestion')}</Question>
           <TileGrid
             label={t('provider.profile.typeLabel')}
+            columns={3}
             options={catalogue.providerTypes.map((p) => ({
-              value: p.code, label: catalogueLabel('providerType', p.code, p.label_en), icon: TYPE_ICONS[p.code] ?? UserRound,
+              value: p.code, label: catalogueLabel('providerType', p.code, p.label_en), picture: providerTypePicture(p.code),
             }))}
             selected={providerType ? [providerType] : []}
             onToggle={setProviderType}

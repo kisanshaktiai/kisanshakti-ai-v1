@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  CalendarDays, Check, CheckCheck, ChevronDown, Inbox, LandPlot, Lock, MapPin, Navigation, Pencil, Phone, Star, TreePine, User,
+  CalendarDays, Check, CheckCheck, ChevronDown, Inbox, LandPlot, Lock, MapPin, Navigation, Pencil, Phone, Star, TreePine,
 } from 'lucide-react';
 import '@/living/living.css';
 import { Button } from '@/components/ui/button';
@@ -17,13 +17,14 @@ import { useServiceIcons } from '@/hooks/useServiceIcons';
 import {
   providerRequestsService, type ProviderInbox, type ProviderRequestCard,
 } from '@/services/providerRequestsService';
+import { BothSides } from '@/components/services/BothSides';
 import { RatingWordList, RatingWordPicker } from '@/components/services/RatingWords';
 import { farmServicesService, type RatingTag } from '@/services/farmServicesService';
 import { nurseryPhotoUrl } from '@/services/nurseryPhotoService';
 import { localName, providerWorkspaceService, type LocalNames } from '@/services/providerWorkspaceService';
-import { amountText, dayValue, estimateText, phoneLink, plantVarietyText, rateText } from '@/lib/farmServicesText';
+import { amountText, dayParts, dayValue, estimateText, phoneLink, plantVarietyText, rateText } from '@/lib/farmServicesText';
 import { catalogueLabel, formatDay, numberLocale, numberOrNull, providerErrorMessage } from '@/lib/providerText';
-import { servicePicture } from '@/lib/servicePictures';
+import { PERSON_PICTURE, servicePicture } from '@/lib/servicePictures';
 import { cn } from '@/lib/utils';
 
 /** Opens the phone's map at a place. */
@@ -54,7 +55,8 @@ const PAST_STEP = 10;
  * Requests from farmers. New ones are answered with one tap: yes as asked,
  * yes with his own rate or day, or no. A booked job shows who the farmer is,
  * where the land lies and a button to call; the day the work is finished the
- * provider marks it done and the farmer is asked for stars.
+ * provider says so, the farmer says yes, and only then is the job done and
+ * both are asked for stars. Two faces with a tick show who has said what.
  *
  * One kind of request shows at a time, chosen on the four counters at the top,
  * and earlier requests are one line each, so the page stays short however many
@@ -80,7 +82,8 @@ export default function ProviderRequests() {
   const [pastShown, setPastShown] = useState(PAST_STEP);
   const [openPast, setOpenPast] = useState<Record<string, boolean>>({});
 
-  const all = inbox ? [...inbox.new, ...inbox.waiting, ...inbox.jobs, ...inbox.past] : [];
+  const notChosen = inbox?.not_chosen ?? [];
+  const all = inbox ? [...inbox.new, ...inbox.waiting, ...inbox.jobs, ...inbox.past, ...notChosen] : [];
   const cropIdsKey = Array.from(new Set(all.map((r) => r.plant?.crop_id).filter(Boolean) as string[])).sort().join(',');
   useEffect(() => {
     if (!cropIdsKey) return;
@@ -188,19 +191,6 @@ export default function ProviderRequests() {
       </div>
     );
   };
-
-  /** Second line of a card: its state and the farmer's score on the left, the money on the right. */
-  const terms = (chips: ReactNode, rate: string | null, estimate: string | null) => (
-    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-      <div className="flex flex-wrap items-center gap-1.5">{chips}</div>
-      {rate && (
-        <p className="ml-auto text-right">
-          <span className="block text-sm font-bold text-foreground">{rate}</span>
-          {estimate && <span className="lf-cap block text-muted-foreground">{t('provider.requests.total', { amount: estimate })}</span>}
-        </p>
-      )}
-    </div>
-  );
 
   const cancelConfirm = (r: ProviderRequestCard, questionKey: string) => (
     <div className="space-y-2 rounded-2xl bg-muted p-3">
@@ -337,71 +327,118 @@ export default function ProviderRequests() {
   };
 
   const waitingCard = (r: ProviderRequestCard) => (
-    <Panel key={r.id} className="space-y-2.5">
+    <Panel key={r.id} className="space-y-3 rounded-[30px] p-4">
       {head(r, r.my_offer?.offer_date ?? r.needed_date)}
-      {terms(
-        <>
-          <StatusBadge tone="busy">{t('provider.requests.waitingFarmer')}</StatusBadge>
-          {farmerScore(r)}
-        </>,
-        r.my_offer ? rateText(r.my_offer.rate, r.my_offer.pricing_unit, r.currency) : null,
-        null,
-      )}
+      <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-1">
+        <div>
+          <p className="lf-cap text-muted-foreground">{t('provider.requests.youOffered')}</p>
+          {r.my_offer && <p className="text-xl font-extrabold leading-tight text-primary">{rateText(r.my_offer.rate, r.my_offer.pricing_unit, r.currency)}</p>}
+        </div>
+        {farmerScore(r)}
+      </div>
+      <BothSides me="SERVICE_PROVIDER" farmer="wait" provider="yes">{t('provider.requests.waitingFarmer')}</BothSides>
       {confirmCancel === r.id
         ? cancelConfirm(r, 'provider.requests.takeBackQuestion')
         : cancelLink(r, 'provider.requests.takeBack', '-my-1.5 w-full')}
     </Panel>
   );
 
+  /** Who has said the work is done, and the one thing left to do about it. */
+  const finishArea = (r: ProviderRequestCard, day: string) => {
+    const canFinish = day <= dayValue(0);
+    const sayDone = (key: string) => (
+      <Button className="h-14 w-full rounded-full text-lg font-bold" disabled={!!busyId || !isOnline} onClick={() => act(r.id, () => providerRequestsService.done(r.id))}>
+        <CheckCheck className="mr-1.5 h-6 w-6 shrink-0" aria-hidden="true" />
+        {t(key)}
+      </Button>
+    );
+    const doneKey = r.kind === 'NURSERY' ? 'provider.requests.given' : 'provider.requests.workDone';
+    if (r.farmer_done_at && !r.provider_done_at) {
+      return (
+        <>
+          <BothSides me="SERVICE_PROVIDER" farmer="yes" provider="wait">{t('provider.requests.farmerSaysDone')}</BothSides>
+          {sayDone('provider.requests.yesDone')}
+        </>
+      );
+    }
+    if (r.provider_done_at) {
+      return (
+        <>
+          <BothSides me="SERVICE_PROVIDER" farmer="wait" provider="yes">
+            {t(r.can_close_alone ? 'provider.requests.farmerSilent' : 'provider.requests.waitFarmerYes')}
+          </BothSides>
+          {r.can_close_alone && sayDone('provider.requests.close')}
+        </>
+      );
+    }
+    return (
+      <>
+        {r.farmer_not_done_at
+          ? <BothSides me="SERVICE_PROVIDER" farmer="no" provider="wait">{t('provider.requests.farmerSaysNot')}</BothSides>
+          : <BothSides me="SERVICE_PROVIDER" farmer="yes" provider="yes">{t('farmServices.both.booked')}</BothSides>}
+        {canFinish ? sayDone(doneKey) : (
+          <p className="lf-cap rounded-2xl bg-muted/60 px-3 py-2.5 text-center text-foreground">{t('provider.requests.doneFrom', { date: formatDay(day) })}</p>
+        )}
+      </>
+    );
+  };
+
+  /** A booked job: the day in large words, the money, the farmer to call and the way to his land. */
   const jobCard = (r: ProviderRequestCard) => {
     const day = r.agreed_date ?? r.needed_date;
-    const canFinish = day <= dayValue(0);
+    const parts = dayParts(day);
     const estimate = estimateText(r.quantity, r.quantity_unit, r.agreed_rate, r.agreed_unit, r.currency);
+    const amount = amountText(r.quantity, r.quantity_unit, unitIsOpen(r.quantity_unit));
+    const image = r.plant?.photo_path ? nurseryPhotoUrl(r.plant.photo_path) : servicePicture(r.category_code ?? r.family_code, r.family_code);
     const farmer = r.farmer;
+    const finishing = !!r.provider_done_at || !!r.farmer_done_at;
     return (
-      <Panel key={r.id} className="space-y-2.5">
-        {head(r, day)}
-        {terms(
-          <StatusBadge tone="good">{t('provider.requests.booked')}</StatusBadge>,
-          rateText(r.agreed_rate, r.agreed_unit, r.currency),
-          estimate,
-        )}
-        {farmer && (
-          <div className="space-y-2 rounded-2xl bg-muted/50 p-2.5">
-            <div className="flex items-center gap-2.5">
-              <User className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
-              <div className="min-w-0">
-                <p className="text-base font-bold leading-tight text-foreground break-words">{farmer.name || t('provider.requests.farmer')}</p>
-                <p className="lf-cap text-muted-foreground break-words">{[farmer.land_name, farmer.village].filter(Boolean).join(' · ')}</p>
+      <article key={r.id} className="overflow-hidden rounded-[30px] border border-border bg-card">
+        <div className="lf-ink flex items-center gap-2 py-3.5 pe-2 ps-4">
+          <div className="min-w-0 flex-1">
+            <p className="lf-cap lf-ink-key font-bold">{day === dayValue(0) ? t('provider.requests.today') : t('provider.requests.booked')}</p>
+            <p className="lf-big">{parts.weekday}</p>
+            <p className="lf-lab">{[`${parts.day} ${parts.month}`, amount].filter(Boolean).join(' · ')}</p>
+            <p className="lf-cap lf-ink-soft break-words">{titleOf(r)}</p>
+          </div>
+          {image && <img src={image} alt="" loading="lazy" className={cn('h-[116px] w-[42%] shrink-0 object-contain', r.plant?.photo_path && 'h-24 w-24 rounded-2xl object-cover')} />}
+        </div>
+        <div className="space-y-3 p-3.5">
+          <div className="flex items-end justify-between gap-3">
+            {estimate && <p className="text-3xl font-extrabold leading-tight tabular-nums text-primary">{estimate}</p>}
+            <p className="lf-cap ml-auto text-right font-semibold text-foreground">{rateText(r.agreed_rate, r.agreed_unit, r.currency)}</p>
+          </div>
+          {finishArea(r, day)}
+          {farmer && (
+            <div className="space-y-2.5 rounded-[24px] border border-border p-3">
+              <div className="flex items-center gap-3">
+                <img src={PERSON_PICTURE.FARMER} alt="" className="h-12 w-12 shrink-0 rounded-full bg-primary/10 object-cover" />
+                <div className="min-w-0">
+                  <p className="text-lg font-bold leading-tight text-foreground break-words">{farmer.name || t('provider.requests.farmer')}</p>
+                  <p className="lf-cap text-muted-foreground break-words">{[farmer.land_name, farmer.village].filter(Boolean).join(' · ')}</p>
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {farmer.mobile && (
+                  <a href={phoneLink(farmer.mobile)} className={cn('flex h-12 flex-auto items-center justify-center gap-2 whitespace-nowrap rounded-full px-3 text-base font-bold active:scale-[0.99]', finishing ? 'border border-border bg-card text-foreground' : 'bg-primary text-primary-foreground')}>
+                    <Phone className="h-5 w-5 shrink-0" aria-hidden="true" />
+                    {t('provider.requests.call')}
+                  </a>
+                )}
+                {farmer.lat != null && farmer.lon != null && (
+                  <a href={mapLink(farmer.lat, farmer.lon)} target="_blank" rel="noopener noreferrer" className="flex h-12 flex-auto items-center justify-center gap-2 whitespace-nowrap rounded-full border border-border bg-card px-3 text-base font-bold text-foreground active:scale-[0.99]">
+                    <Navigation className="h-5 w-5 shrink-0" aria-hidden="true" />
+                    {t('provider.requests.way')}
+                  </a>
+                )}
               </div>
             </div>
-            <div className={cn('grid gap-2', farmer.mobile && farmer.lat != null && farmer.lon != null ? 'grid-cols-2' : 'grid-cols-1')}>
-              {farmer.mobile && (
-                <a href={phoneLink(farmer.mobile)} className="flex h-12 items-center justify-center gap-2 rounded-full bg-primary text-base font-bold text-primary-foreground active:scale-[0.99]">
-                  <Phone className="h-5 w-5 shrink-0" aria-hidden="true" />
-                  {t('provider.requests.call')}
-                </a>
-              )}
-              {farmer.lat != null && farmer.lon != null && (
-                <a href={mapLink(farmer.lat, farmer.lon)} target="_blank" rel="noopener noreferrer" className="flex h-12 items-center justify-center gap-2 rounded-full border border-border bg-card text-base font-bold text-foreground active:scale-[0.99]">
-                  <Navigation className="h-5 w-5 shrink-0" aria-hidden="true" />
-                  {t('provider.requests.way')}
-                </a>
-              )}
-            </div>
-          </div>
-        )}
-        {!canFinish && <p className="lf-cap text-muted-foreground">{t('provider.requests.doneFrom', { date: formatDay(day) })}</p>}
-        {confirmCancel === r.id ? cancelConfirm(r, 'provider.requests.cancelQuestion') : (
-          <div className="flex flex-wrap items-center gap-x-2">
-            {cancelLink(r, 'provider.requests.cancelJob')}
-            <Button className="h-12 min-w-[9rem] flex-1 rounded-full text-base font-bold" disabled={!canFinish || !!busyId || !isOnline} onClick={() => act(r.id, () => providerRequestsService.done(r.id))}>
-              <CheckCheck className="mr-1.5 h-5 w-5 shrink-0" aria-hidden="true" />
-              {t(r.kind === 'NURSERY' ? 'provider.requests.given' : 'provider.requests.workDone')}
-            </Button>
-          </div>
-        )}
-      </Panel>
+          )}
+          {!finishing && (confirmCancel === r.id
+            ? cancelConfirm(r, 'provider.requests.cancelQuestion')
+            : cancelLink(r, 'provider.requests.cancelJob', '-my-1.5 w-full'))}
+        </div>
+      </article>
     );
   };
 
@@ -418,28 +455,33 @@ export default function ProviderRequests() {
     const chosen = stars[r.id] ?? 0;
     const hasMore = r.farmer_rating != null || !!r.rating_due || r.my_rating != null;
     const open = hasMore && (!!r.rating_due || !!openPast[r.id]);
+    const lost = notChosen.includes(r);
+    const image = r.plant?.photo_path ? nurseryPhotoUrl(r.plant.photo_path) : servicePicture(r.category_code ?? r.family_code, r.family_code);
     const line = (
       <>
+        {image && <img src={image} alt="" loading="lazy" className={cn('h-12 w-14 shrink-0 object-contain', r.status !== 'DONE' && 'opacity-60')} />}
         <span className="flex-1 min-w-0">
           <span className="block text-base font-bold leading-tight text-foreground break-words">{titleOf(r)}</span>
           <span className="lf-cap block text-muted-foreground break-words">
             {[r.farmer?.name, formatDay(r.agreed_date ?? r.needed_date)].filter(Boolean).join(' · ')}
           </span>
-        </span>
-        {r.status === 'DONE' ? (
-          <StatusBadge tone="good">
-            {t('provider.requests.done')}
-            {r.farmer_rating != null && (
-              <span className="inline-flex items-center gap-0.5">
-                <Star className="h-4 w-4 fill-current text-warning" aria-hidden="true" />{r.farmer_rating}
-              </span>
+          <span className="mt-1 block">
+            {r.status === 'DONE' && !lost ? (
+              <StatusBadge tone="good">
+                {t('provider.requests.done')}
+                {r.farmer_rating != null && (
+                  <span className="inline-flex items-center gap-0.5">
+                    <Star className="h-4 w-4 fill-current text-warning" aria-hidden="true" />{r.farmer_rating}
+                  </span>
+                )}
+              </StatusBadge>
+            ) : (
+              <StatusBadge tone="off">
+                {t(lost && r.status !== 'CANCELLED' ? 'provider.requests.notChosen' : r.cancelled_by === 'FARMER' || lost ? 'provider.requests.cancelledByFarmer' : 'provider.requests.cancelledByYou')}
+              </StatusBadge>
             )}
-          </StatusBadge>
-        ) : (
-          <StatusBadge tone="off">
-            {t(r.cancelled_by === 'FARMER' ? 'provider.requests.cancelledByFarmer' : 'provider.requests.cancelledByYou')}
-          </StatusBadge>
-        )}
+          </span>
+        </span>
       </>
     );
     return (
@@ -525,9 +567,12 @@ export default function ProviderRequests() {
 
   const empty = !!inbox && all.length === 0;
   // The tab he picked while it holds something, else the first one that does.
-  const tab: TabKey = inbox
-    ? (picked && inbox[picked].length > 0 ? picked : TABS.find((key) => inbox[key].length > 0) ?? 'new')
-    : 'new';
+  const groups: Record<TabKey, ProviderRequestCard[]> = {
+    new: inbox?.new ?? [], jobs: inbox?.jobs ?? [], waiting: inbox?.waiting ?? [], past: [...(inbox?.past ?? []), ...notChosen],
+  };
+  const tab: TabKey = picked && groups[picked].length > 0 ? picked : TABS.find((key) => groups[key].length > 0) ?? 'new';
+  // Booked work where the farmer has answered and the provider has not yet.
+  const jobsAsking = groups.jobs.some((r) => (r.farmer_done_at && !r.provider_done_at) || r.farmer_not_done_at);
 
   return (
     <ProviderPage
@@ -550,7 +595,7 @@ export default function ProviderRequests() {
             <>
               <div role="tablist" aria-label={t('provider.requests.title')} className="grid grid-cols-4 gap-1.5">
                 {TABS.map((key) => {
-                  const count = inbox[key].length;
+                  const count = groups[key].length;
                   const isOn = key === tab;
                   return (
                     <button
@@ -562,13 +607,14 @@ export default function ProviderRequests() {
                       disabled={count === 0}
                       onClick={() => setPicked(key)}
                       className={cn(
-                        'flex min-h-[56px] min-w-0 flex-col items-center justify-center rounded-2xl border px-1 py-1 text-center',
+                        'relative flex min-h-[56px] min-w-0 flex-col items-center justify-center rounded-2xl border px-1 py-1 text-center',
                         isOn ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-foreground',
                         count === 0 && 'opacity-50',
                       )}
                     >
                       <span className={cn('text-lg font-bold leading-tight', !isOn && key === 'new' && count > 0 && 'text-primary')}>{count}</span>
                       <span className="lf-cap max-w-full break-words font-semibold leading-tight">{t(`provider.requests.tabs.${key}`)}</span>
+                      {key === 'jobs' && jobsAsking && <span className="absolute right-1.5 top-1.5 h-3 w-3 rounded-full bg-warning ring-2 ring-card" aria-hidden="true" />}
                     </button>
                   );
                 })}
@@ -588,11 +634,11 @@ export default function ProviderRequests() {
               {tab === 'past' && (
                 <>
                   <Panel className="p-0">
-                    <ul className="divide-y divide-border">{inbox.past.slice(0, pastShown).map(pastRow)}</ul>
+                    <ul className="divide-y divide-border">{groups.past.slice(0, pastShown).map(pastRow)}</ul>
                   </Panel>
-                  {inbox.past.length > pastShown && (
+                  {groups.past.length > pastShown && (
                     <Button variant="outline" className="h-12 w-full rounded-full text-base font-semibold" onClick={() => setPastShown((n) => n + PAST_STEP)}>
-                      {t('provider.requests.showMore', { count: inbox.past.length - pastShown })}
+                      {t('provider.requests.showMore', { count: groups.past.length - pastShown })}
                     </Button>
                   )}
                 </>

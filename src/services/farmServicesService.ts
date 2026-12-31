@@ -21,6 +21,7 @@ export const FARM_SERVICES_CODES = [
   'REQUEST_LAND_NOT_LOCATED', 'REQUEST_LIMIT_REACHED', 'REQUEST_SERVICE_NOT_FOUND', 'REQUEST_UNIT_INVALID',
   'REQUEST_NOT_FOUND', 'REQUEST_NOT_AVAILABLE', 'PROVIDER_NOT_ACCEPTING', 'PROVIDER_OUT_OF_REACH',
   'PROVIDER_NOT_FOUND', 'NURSERY_STOCK_SHORT', 'OFFER_NOT_FOUND', 'OFFER_NOT_AVAILABLE', 'RATING_INVALID', 'RATING_TAG_UNKNOWN',
+  'JOB_NOT_STARTED', 'DONE_WAITS_OTHER_SIDE',
 ] as const;
 export type FarmServicesErrorCode = (typeof FARM_SERVICES_CODES)[number] | 'UNAVAILABLE';
 
@@ -34,7 +35,11 @@ export class FarmServicesError extends Error {
 
 export interface ServiceFamilyCount { code: string; label_en?: string; count: number; }
 /** What is waiting for the farmer, counted by the server on each read. */
-export interface RequestCounts { offers_waiting: number; open: number; booked: number; to_rate: number; }
+export interface RequestCounts {
+  offers_waiting: number; open: number; booked: number; to_rate: number;
+  /** Booked jobs the provider calls done, waiting for the farmer's yes; absent on a server without that rule. */
+  to_confirm?: number;
+}
 export interface NearbyFamilies { located: boolean; families: ServiceFamilyCount[]; requests?: RequestCounts; }
 
 export interface NearbyService {
@@ -128,6 +133,15 @@ export interface FarmRequest {
   agreed_rate: number | null;
   agreed_unit: string | null;
   agreed_date: string | null;
+  /**
+   * When each side said the work is done; the job is DONE only when both did
+   * (migration 20261231090000). Undefined on a server without that rule.
+   */
+  provider_done_at?: string | null;
+  farmer_done_at?: string | null;
+  farmer_not_done_at?: string | null;
+  /** The farmer said "done" days ago and the provider never answered. */
+  can_close_alone?: boolean;
   cancelled_by: 'FARMER' | 'PROVIDER' | null;
   farmer_rating: number | null;
   /** The words the farmer gave with his stars. */
@@ -208,6 +222,9 @@ export const farmServicesService = {
   acceptOffer: (offerId: string) => rpc<FarmRequest[]>('farm_service_offer_accept', { p_offer_id: offerId }),
   declineOffer: (offerId: string) => rpc<FarmRequest[]>('farm_service_offer_decline', { p_offer_id: offerId }),
   cancelRequest: (requestId: string) => rpc<FarmRequest[]>('farm_service_request_cancel', { p_request_id: requestId }),
+  /** The farmer's word on a booked job: done, or not finished yet. */
+  confirmWork: (requestId: string, done: boolean) =>
+    rpc<FarmRequest[]>('farm_service_work_confirm', { p_request_id: requestId, p_done: done }),
   rateRequest: (requestId: string, stars: number) =>
     rpc<FarmRequest[]>('farm_service_request_rate', { p_request_id: requestId, p_stars: stars }),
   /** The farmer's own score as providers rated him. */

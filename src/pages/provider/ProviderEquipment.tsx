@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import '@/living/living.css';
 import { Loader2, Pencil, Plus, Tractor, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -10,7 +11,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { EmptyState } from '@/components/layout/EmptyState';
 import {
-  Field, INPUT_CLASS, Panel, PrimaryAction, ProviderPage, Question, SaveError, SwitchRow, TileGrid,
+  Field, INPUT_CLASS, PrimaryAction, ProviderPage, Question, SaveError, SwitchRow, TileGrid,
 } from '@/components/provider/ProviderUi';
 import { useProviderWorkspace } from '@/hooks/useProviderWorkspace';
 import {
@@ -19,12 +20,15 @@ import {
 import { PROVIDER_ROUTES } from '@/lib/providerRoutes';
 import { catalogueLabel, numberOrNull } from '@/lib/providerText';
 import { equipmentPicture } from '@/lib/servicePictures';
+import { cn } from '@/lib/utils';
 
 // Same bounds and choices as the table (20261124140100_provider_workspace_tables.sql).
 const TEXT_MAX = 60;
 const YEAR_MIN = 1950;
 const OWNERSHIPS = ['OWNED', 'LEASED', 'RENTED'] as const;
 const CONDITIONS = ['NEW', 'GOOD', 'FAIR'] as const;
+/** Grounds of the machine tiles, one after the other. */
+const TILE_WASH = ['bg-primary/10', 'bg-warning/15', 'bg-info/15', 'bg-accent/40'];
 
 interface FormState {
   id?: string;
@@ -52,8 +56,8 @@ function equipmentTitle(catalogue: ProviderCatalogue, item: Equipment): string {
 }
 
 /**
- * Equipment the provider works with. The machine is picked from picture-free
- * tiles by name, and its fields depend on its type (the attribute list comes
+ * Equipment the provider works with, one picture tile per machine; a tap opens
+ * it to change or remove. A new machine is picked from picture tiles, and its fields depend on its type (the attribute list comes
  * with the type from the catalogue). Only the last four characters of a
  * registration number are ever kept.
  */
@@ -140,49 +144,27 @@ export default function ProviderEquipment() {
             />
           )}
 
-          {equipment.map((item) => (
-            <Panel key={item.id} className="space-y-3">
-              <div className="flex items-start gap-3">
-                <img src={equipmentPicture(item.equipment_type)} alt="" loading="lazy" className="h-[72px] w-[88px] shrink-0 object-contain" />
-                <div className="flex-1 min-w-0">
-                  <p className="text-lg font-bold leading-tight text-foreground break-words">{equipmentTitle(catalogue, item)}</p>
-                  <p className="text-sm text-muted-foreground break-words mt-1">
+          {equipment.length > 0 && (
+            <div className="lf-ptiles">
+              {equipment.map((item, i) => (
+                <button key={item.id} type="button" disabled={!isOnline} onClick={() => openEdit(item)} className={cn('lf-ptile text-foreground', TILE_WASH[i % TILE_WASH.length])}>
+                  <span className="lf-ptile-name">{equipmentTitle(catalogue, item)}</span>
+                  <span className="lf-cap text-muted-foreground">
                     {[
                       t(`provider.equipment.ownership.${item.ownership}`),
                       item.year_made != null ? String(item.year_made) : null,
                       item.registration_last4 ? t('provider.equipment.registrationEnding', { last4: item.registration_last4 }) : null,
                     ].filter(Boolean).join(' · ')}
-                  </p>
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <Button variant="outline" className="h-12 rounded-full" onClick={() => openEdit(item)} disabled={!isOnline}>
-                  <Pencil className="w-4 h-4 mr-1.5" aria-hidden="true" />
-                  {t('provider.common.edit')}
-                </Button>
-                <AlertDialog>
-                  <AlertDialogTrigger asChild>
-                    <Button variant="outline" className="h-12 rounded-full" disabled={saving || !isOnline}>
-                      <Trash2 className="w-4 h-4 mr-1.5" aria-hidden="true" />
-                      {t('provider.common.remove')}
-                    </Button>
-                  </AlertDialogTrigger>
-                  <AlertDialogContent>
-                    <AlertDialogHeader>
-                      <AlertDialogTitle>{t('provider.equipment.removeTitle')}</AlertDialogTitle>
-                      <AlertDialogDescription>{t('provider.equipment.removeDescription')}</AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                      <AlertDialogCancel className="h-12">{t('provider.common.cancel')}</AlertDialogCancel>
-                      <AlertDialogAction className="h-12" onClick={() => run(() => providerWorkspaceService.removeEquipment(item.id))}>
-                        {t('provider.common.remove')}
-                      </AlertDialogAction>
-                    </AlertDialogFooter>
-                  </AlertDialogContent>
-                </AlertDialog>
-              </div>
-            </Panel>
-          ))}
+                  </span>
+                  <span className="grid h-9 w-9 place-items-center rounded-full bg-card" style={{ position: 'absolute', bottom: 8, insetInlineStart: 8 }}>
+                    <Pencil className="h-4 w-4" aria-hidden="true" />
+                    <span className="sr-only">{t('provider.common.edit')}</span>
+                  </span>
+                  <img src={equipmentPicture(item.equipment_type)} alt="" loading="lazy" />
+                </button>
+              ))}
+            </div>
+          )}
 
           <Sheet open={!!form} onOpenChange={(open) => { if (!open) setForm(null); }}>
             <SheetContent side="bottom" className="rounded-t-3xl pb-safe max-h-[92vh] overflow-y-auto">
@@ -287,6 +269,31 @@ export default function ProviderEquipment() {
                     {saving && <Loader2 className="w-5 h-5 animate-spin mr-2" aria-hidden="true" />}
                     {t('provider.common.save')}
                   </Button>
+                  {form.id && (
+                    <AlertDialog>
+                      <AlertDialogTrigger asChild>
+                        <Button type="button" variant="outline" className="h-12 w-full rounded-full text-base font-semibold" disabled={saving || !isOnline}>
+                          <Trash2 className="mr-1.5 h-4 w-4" aria-hidden="true" />
+                          {t('provider.common.remove')}
+                        </Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>{t('provider.equipment.removeTitle')}</AlertDialogTitle>
+                          <AlertDialogDescription>{t('provider.equipment.removeDescription')}</AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel className="h-12">{t('provider.common.cancel')}</AlertDialogCancel>
+                          <AlertDialogAction
+                            className="h-12"
+                            onClick={async () => { const id = form.id; if (id && await run(() => providerWorkspaceService.removeEquipment(id))) setForm(null); }}
+                          >
+                            {t('provider.common.remove')}
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
+                  )}
                 </form>
               )}
             </SheetContent>

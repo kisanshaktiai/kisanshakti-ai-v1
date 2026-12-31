@@ -135,12 +135,42 @@ describe('Requests from farmers (provider side)', () => {
     expect((await screen.findAllByText('Test Farmer One')).length).toBe(2);
     expect(document.querySelector('a[href="tel:9000000001"]')).not.toBeNull();
     expect(document.querySelector('a[href="https://www.google.com/maps/search/?api=1&query=16.7,74.2"]')).not.toBeNull();
+    // The job of a later day has no "done" button, only the day it can be marked from.
     const doneButtons = screen.getAllByText('provider.requests.workDone').map((n) => n.closest('button') as HTMLButtonElement);
-    expect(doneButtons.map((b) => b.disabled)).toEqual([false, true]);
+    expect(doneButtons.map((b) => b.disabled)).toEqual([false]);
     expect(screen.getAllByText('provider.requests.doneFrom')).toHaveLength(1);
     fireEvent.click(doneButtons[0]);
     await waitFor(() => expect(mocks.requests.done).toHaveBeenCalledWith('r-5'));
     expect(await screen.findByText('provider.requests.done')).not.toBeNull();
+  });
+
+  it('a job is done only when both say so: his own word waits, the farmer\'s word asks for his yes', async () => {
+    const both = { provider_done_at: null, farmer_done_at: null, farmer_not_done_at: null, can_close_alone: false };
+    answer(mocks.requests.inbox, { ...empty, jobs: [{ ...job, ...both, provider_done_at: '2027-01-08T10:00:00Z' }] });
+    show();
+    expect(await screen.findByText('provider.requests.waitFarmerYes')).not.toBeNull();
+    expect(screen.queryByText('provider.requests.workDone')).toBeNull();
+    expect(screen.queryByText('provider.requests.close')).toBeNull();
+
+    // days later, with no answer, he may close it himself
+    act(() => useProviderRequestsStore.setState({ inbox: { ...empty, jobs: [{ ...job, ...both, provider_done_at: '2027-01-08T10:00:00Z', can_close_alone: true }] } as never }));
+    expect(screen.queryByText('provider.requests.farmerSilent')).not.toBeNull();
+    expect(screen.queryByText('provider.requests.close')).not.toBeNull();
+
+    act(() => useProviderRequestsStore.setState({ inbox: { ...empty, jobs: [{ ...job, ...both, farmer_done_at: '2027-01-08T10:00:00Z' }] } as never }));
+    answer(mocks.requests.done, { ...empty, past: [{ ...job, status: 'DONE' }] });
+    expect(screen.queryByText('provider.requests.farmerSaysDone')).not.toBeNull();
+    fireEvent.click(screen.getByText('provider.requests.yesDone'));
+    await waitFor(() => expect(mocks.requests.done).toHaveBeenCalledWith('r-5'));
+
+    act(() => useProviderRequestsStore.setState({ inbox: { ...empty, jobs: [{ ...job, ...both, farmer_not_done_at: '2027-01-08T10:00:00Z' }] } as never }));
+    expect(screen.queryByText('provider.requests.farmerSaysNot')).not.toBeNull();
+  });
+
+  it('an answer the farmer did not take is listed under the earlier ones', async () => {
+    answer(mocks.requests.inbox, { ...empty, not_chosen: [{ ...direct, id: 'r-9', status: 'CONFIRMED', is_direct: false }] });
+    show();
+    expect(await screen.findByText('provider.requests.notChosen')).not.toBeNull();
   });
 
   it('cancelling a booked job needs a second tap, and the server\'s refusal is shown', async () => {

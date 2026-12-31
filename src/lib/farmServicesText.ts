@@ -103,6 +103,7 @@ export function phoneLink(mobile: string): string {
 export function requestsSummary(counts: RequestCounts | null | undefined): string {
   if (!counts) return i18n.t('farmServices.requests.summaryNone');
   const parts = [
+    (counts.to_confirm ?? 0) > 0 ? i18n.t('farmServices.both.askTitle') : null,
     counts.offers_waiting > 0 ? i18n.t('farmServices.requests.summaryAnswers', { count: counts.offers_waiting }) : null,
     counts.booked > 0 ? i18n.t('farmServices.requests.summaryBooked', { count: counts.booked }) : null,
     counts.open > 0 ? i18n.t('farmServices.requests.summaryOpen', { count: counts.open }) : null,

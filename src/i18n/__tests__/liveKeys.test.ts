@@ -97,6 +97,20 @@ const KEYS = [
   'provider.card.step.rate', 'provider.card.stepSub.rate', 'provider.card.step.equipment', 'provider.card.stepSub.equipment',
   'provider.card.step.about', 'provider.card.stepSub.about', 'provider.card.step.accept', 'provider.card.stepSub.accept', 'provider.card.step.stars',
   'provider.card.stepSub.stars',
+  'farmServices.both.you', 'farmServices.both.farmer', 'farmServices.both.provider', 'farmServices.both.yes', 'farmServices.both.wait',
+  'farmServices.both.no', 'farmServices.both.booked', 'farmServices.both.askTitle', 'farmServices.both.askSub',
+  'farmServices.both.providerSaysDone', 'farmServices.both.yesDone', 'farmServices.both.notYet', 'farmServices.both.waitProvider',
+  'farmServices.both.providerSilent', 'farmServices.both.close', 'farmServices.both.youSaidNotYet', 'farmServices.both.markDone',
+  'farmServices.errors.JOB_NOT_STARTED', 'farmServices.errors.DONE_WAITS_OTHER_SIDE', 'provider.errors.DONE_WAITS_OTHER_SIDE',
+  'provider.requests.youOffered', 'provider.requests.today', 'provider.requests.farmerSaysDone', 'provider.requests.yesDone',
+  'provider.requests.waitFarmerYes', 'provider.requests.farmerSilent', 'provider.requests.close', 'provider.requests.farmerSaysNot',
+  'provider.requests.notChosen', 'provider.business.fillNow', 'provider.hours.short', 'provider.hours.perDay', 'provider.daysOff.tapHint',
+  'provider.daysOff.addDays_one', 'provider.daysOff.addDays_other', 'provider.daysOff.moreDays', 'provider.daysOff.jobInside',
+  'provider.daysOff.legend.job', 'provider.daysOff.legend.busy', 'provider.daysOff.legend.off', 'provider.profile.preview',
+  'provider.profile.yearsShort_one', 'provider.profile.yearsShort_other', 'identity.home.CUSTOMER.heroTitle',
+  'identity.home.CUSTOMER.heroText', 'identity.home.CUSTOMER.howTitle', 'identity.home.CUSTOMER.steps.see.title',
+  'identity.home.CUSTOMER.steps.see.text', 'identity.home.CUSTOMER.steps.talk.title', 'identity.home.CUSTOMER.steps.talk.text',
+  'identity.home.CUSTOMER.steps.take.title', 'identity.home.CUSTOMER.steps.take.text',
 ];
 
 describe('texts the screens ask for exist in every translated language', () => {

@@ -81,6 +81,11 @@ export function monthName(month: number): string {
     .format(new Date(Date.UTC(1970, month - 1, 1)));
 }
 
+/** Short month name ("Jan") of a "YYYY-MM-DD" day. */
+export function monthShort(day: string): string {
+  return new Intl.DateTimeFormat(i18n.language, { month: 'short' }).format(new Date(`${day}T00:00:00`));
+}
+
 /** "HH:MM" from "HH:MM" or "HH:MM:SS". */
 export function clockValue(value: string | null | undefined): string {
   return value ? value.slice(0, 5) : '';

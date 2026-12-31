@@ -71,6 +71,7 @@ describe('workspace home shells', () => {
     expect(out).toContain('identity.reach.notSet');
     expect(out).toContain('identity.reach.set');
     expect(out).toContain('identity.home.CUSTOMER.produceTitle');
+    expect(out).toContain('identity.home.CUSTOMER.steps.take.title');
     expect(out).not.toContain('identity.home.SERVICE_PROVIDER');
   });
 
