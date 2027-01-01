@@ -15,7 +15,11 @@
       "TONNE": "Tonne",
       "DOZEN": "Dozen",
       "PIECE": "Piece",
-      "BUNCH": "Bunch"
+      "BUNCH": "Bunch",
+      "PENDI": "Sheaf",
+      "LITRE": "Litre",
+      "HUNDRED": "Hundred",
+      "GRAM": "Gram"
     },
     "kilosIn": {
       "CRATE": "How many kilos in one crate?",
@@ -33,6 +37,10 @@
       "DOZEN": "Price of one dozen",
       "PIECE": "Price of one piece",
       "BUNCH": "Price of one bunch",
+      "PENDI": "Price of one sheaf",
+      "LITRE": "Price of one litre",
+      "HUNDRED": "Price of one hundred",
+      "GRAM": "Price of one gram",
       "any": "Price of one ({{unit}})"
     },
     "group": {
@@ -41,7 +49,12 @@
       "cereals": "Grains",
       "pulses": "Pulses",
       "oilseeds": "Oilseeds",
-      "cash_crops": "Cash crops"
+      "cash_crops": "Cash crops",
+      "spices": "Spices and dry fruit",
+      "flowers": "Flowers",
+      "farm_made": "Milk, eggs, jaggery",
+      "fodder": "Fodder",
+      "other": "Other farm goods"
     },
     "groupShort": {
       "vegetables": "Veg",
@@ -49,7 +62,12 @@
       "cereals": "Grain",
       "pulses": "Pulses",
       "oilseeds": "Oilseed",
-      "cash_crops": "Cash crop"
+      "cash_crops": "Cash crop",
+      "spices": "Spices",
+      "flowers": "Flowers",
+      "farm_made": "Milk, eggs",
+      "fodder": "Fodder",
+      "other": "Other"
     },
     "home": {
       "title": "Sell your goods straight to customers",
@@ -70,8 +88,10 @@
       "mine": "Crops from your farm",
       "growing": "In your field",
       "harvested": "Harvested",
-      "more": "{{count}} more",
-      "none": "No such name was found."
+      "none": "No such name was found.",
+      "form": "Which of these are you selling?",
+      "kinds": "What kind of goods?",
+      "kindsOther": "Or choose another kind"
     },
     "qty": {
       "question": "How do you measure it?",
@@ -123,7 +143,8 @@
       "howMuchLeft": "How much is left?",
       "removeName": "Remove {{name}}",
       "removeQuestion": "Take this off sale?",
-      "remove": "Yes, remove"
+      "remove": "Yes, remove",
+      "which": "Which of these is it? Customers will then see the right name and picture."
     },
     "order": {
       "customerWaits": "A customer is waiting",
@@ -219,7 +240,9 @@
       "paid": "I paid {{amount}}",
       "noOrders": "You have not asked for anything yet",
       "see": "See goods",
-      "past": "Earlier orders"
+      "past": "Earlier orders",
+      "own": "Your goods",
+      "ownNote": "These are your own goods. Customers see them like this."
     },
     "account": {
       "title": "My account",
@@ -294,7 +317,15 @@
       "PIECE_one": "{{n}} piece",
       "PIECE_other": "{{n}} pieces",
       "BUNCH_one": "{{n}} bunch",
-      "BUNCH_other": "{{n}} bunches"
+      "BUNCH_other": "{{n}} bunches",
+      "PENDI_one": "{{n}} sheaf",
+      "PENDI_other": "{{n}} sheaves",
+      "LITRE_one": "{{n}} litre",
+      "LITRE_other": "{{n}} litres",
+      "HUNDRED_one": "{{n}} hundred",
+      "HUNDRED_other": "{{n}} hundred",
+      "GRAM_one": "{{n}} gram",
+      "GRAM_other": "{{n}} grams"
     },
     "errors": {
       "generic": "That did not work. Please try again.",

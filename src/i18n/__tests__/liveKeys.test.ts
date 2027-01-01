@@ -159,7 +159,7 @@ const KEYS = [
   'sale.groupShort.fruits', 'sale.groupShort.cereals', 'sale.groupShort.pulses', 'sale.groupShort.oilseeds', 'sale.groupShort.cash_crops', 'sale.home.title',
   'sale.home.notStarted', 'sale.home.add', 'sale.home.onSale', 'sale.home.none', 'sale.home.past', 'sale.step.1',
   'sale.step.2', 'sale.step.3', 'sale.step.4', 'sale.what.search', 'sale.what.mine', 'sale.what.growing',
-  'sale.what.harvested', 'sale.what.more', 'sale.what.none', 'sale.qty.question', 'sale.qty.other', 'sale.qty.howMany',
+  'sale.what.harvested', 'sale.what.form', 'sale.what.kinds', 'sale.what.kindsOther', 'sale.goods.which', 'sale.customer.own', 'sale.customer.ownNote', 'sale.unit.PENDI', 'sale.priceQ.PENDI', 'sale.unit.LITRE', 'sale.priceQ.LITRE', 'sale.unit.HUNDRED', 'sale.priceQ.HUNDRED', 'sale.unit.GRAM', 'sale.priceQ.GRAM', 'sale.group.spices', 'sale.groupShort.spices', 'sale.group.flowers', 'sale.groupShort.flowers', 'sale.group.farm_made', 'sale.groupShort.farm_made', 'sale.group.fodder', 'sale.groupShort.fodder', 'sale.group.other', 'sale.groupShort.other', 'sale.what.none', 'sale.qty.question', 'sale.qty.other', 'sale.qty.howMany',
   'sale.qty.total', 'sale.qty.kilosMax', 'sale.price.holds', 'sale.price.yours', 'sale.price.mandi', 'sale.price.mandiSub',
   'sale.price.mandiNote', 'sale.price.allSold', 'sale.give.when', 'sale.give.today', 'sale.give.tomorrow', 'sale.give.otherDay',
   'sale.give.how', 'sale.give.least', 'sale.give.loose.KG', 'sale.give.loose.PIECE', 'sale.give.loose.BUNCH', 'sale.give.where',

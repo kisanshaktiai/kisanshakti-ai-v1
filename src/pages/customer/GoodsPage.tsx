@@ -4,10 +4,10 @@ import { useTranslation } from 'react-i18next';
 import { CalendarDays, MapPin, Package } from 'lucide-react';
 import '@/living/living.css';
 import { Input } from '@/components/ui/input';
-import { CropImage } from '@/components/crops/CropImage';
 import { BigNumber, INPUT_CLASS, PrimaryAction, ProviderPage, Question, SaveError, TileGrid } from '@/components/provider/ProviderUi';
+import { GoodsImage } from '@/components/sale/GoodsImage';
 import { ScoreMark } from '@/components/sale/OrderParts';
-import { useCropNames } from '@/hooks/useCropNames';
+import { useGoodsNames } from '@/hooks/useGoodsNames';
 import { useNearGoods } from '@/hooks/useProduce';
 import { produceService, SaleError } from '@/services/produceService';
 import { dayValue, distanceText } from '@/lib/farmServicesText';
@@ -21,10 +21,11 @@ export default function GoodsPage() {
   const { t } = useTranslation();
   const { itemId } = useParams();
   const navigate = useNavigate();
-  const cropName = useCropNames();
+  const soldName = useGoodsNames();
   const { near, error, isOnline, reload } = useNearGoods();
   const id = useRef(crypto.randomUUID());
-  const goods = near?.items.find((i) => i.id === itemId) ?? null;
+  const own = near?.mine?.find((i) => i.id === itemId) ?? null;
+  const goods = own ?? near?.items.find((i) => i.id === itemId) ?? null;
   const [loose, setLoose] = useState(false);
   const [quantity, setQuantity] = useState('1');
   const [way, setWay] = useState<'PICKUP' | 'DELIVERY' | null>(null);
@@ -42,7 +43,7 @@ export default function GoodsPage() {
   const count = numberOrNull(quantity);
   const base = goods && count ? count * (isLoose ? 1 : Number(goods.base_per_unit)) : 0;
   const tooMuch = !!goods && base > Number(goods.stock_base);
-  const mayBeHalf = unit === 'KG' || unit === 'QUINTAL' || unit === 'TONNE';
+  const mayBeHalf = ['KG', 'QUINTAL', 'TONNE', 'GRAM', 'LITRE'].includes(unit);
   const fine = count != null && count > 0 && !tooMuch && (mayBeHalf || Number.isInteger(count));
   const first = goods && goods.ready_on > dayValue(0) ? goods.ready_on : dayValue(0);
   const neededOn = day || first;
@@ -61,8 +62,8 @@ export default function GoodsPage() {
   };
 
   return (
-    <ProviderPage title={goods ? cropName(null, goods.crop_id) : t('sale.customer.title')} backTo={CUSTOMER_ROUTES.home} pending={!near && !error && isOnline} loadError={!near ? error : null} onRetry={reload} isOnline={isOnline}
-      footer={goods ? (
+    <ProviderPage title={goods ? soldName(goods) : t('sale.customer.title')} backTo={CUSTOMER_ROUTES.home} pending={!near && !error && isOnline} loadError={!near ? error : null} onRetry={reload} isOnline={isOnline}
+      footer={goods && !own ? (
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-3 px-1" aria-live="polite"><span className="lf-lab text-foreground">{fine ? amountOf(count!, unit) : ''}</span><span className="lf-big tabular-nums text-foreground">{fine ? formatMoney(Math.round(count! * price * 100) / 100, goods.currency) : ''}</span></div>
           <PrimaryAction busy={busy} disabled={!fine || !isOnline} onClick={send}>{t('sale.customer.ask')}</PrimaryAction>
@@ -71,7 +72,7 @@ export default function GoodsPage() {
       {near && !goods && <p className="lf-lab py-8 text-center text-foreground">{t('sale.errors.SALE_ITEM_NOT_FOUND')}</p>}
       {goods && (
         <div className="space-y-3.5">
-          <section className="lf-paint lf-paint-leaf flex justify-center p-2"><CropImage cropId={goods.crop_id} cropName={cropName(null, goods.crop_id)} className="h-[180px] w-[180px] mix-blend-multiply" /></section>
+          <section className="lf-paint lf-paint-leaf flex justify-center p-2"><GoodsImage goods={goods.goods} cropId={goods.crop_id} alt={soldName(goods)} className={goods.goods?.picture ? 'h-[180px] w-[220px]' : 'h-[180px] w-[180px] mix-blend-multiply'} /></section>
           <div className="flex items-center gap-2">
             <div className="min-w-0 flex-1">
               <p className="lf-big text-primary">{priceOf(main!.price, main!.unit, goods.currency)}</p>
@@ -86,13 +87,16 @@ export default function GoodsPage() {
             <li className="flex flex-wrap gap-x-4 gap-y-1 border-t border-border pt-2"><span className="flex items-center gap-1.5">{t('sale.rating.goods')}<ScoreMark average={goods.score.rating_average} /></span><span className="flex items-center gap-1.5">{t('sale.rating.farmer')}<ScoreMark average={goods.farmer_score.farmer_average} /></span></li>
           </ul>
 
-          {goods.sells_loose && !onlyLoose && (
+          {own && <p className="lf-lab rounded-[24px] bg-warning-soft p-3.5 text-center text-foreground">{t('sale.customer.ownNote')}</p>}
+
+          {!own && goods.sells_loose && !onlyLoose && (
             <section className="space-y-2">
               <Question>{t('sale.customer.howTake')}</Question>
               <TileGrid label={t('sale.customer.howTake')} selected={[isLoose ? 'loose' : 'whole']} onToggle={(v) => { setLoose(v === 'loose'); setQuantity('1'); }}
                 options={[{ value: 'whole', label: unitName(goods.unit_code), picture: unitPicture(goods.unit_code) }, { value: 'loose', label: unitName(goods.base), picture: unitPicture(goods.base) }]} />
             </section>
           )}
+          {!own && (<>
           <BigNumber id="want" label={t('sale.customer.howMuch')} value={quantity} onChange={setQuantity} min={1} caption={[unitName(unit), base > 0 ? inBase(base, goods.base, unit) : ''].filter(Boolean).join(' · ')} disabled={busy} />
           {tooMuch && <p className="lf-cap text-center font-bold text-destructive">{t('sale.errors.SALE_STOCK_SHORT')}</p>}
           <section className="space-y-2">
@@ -109,6 +113,7 @@ export default function GoodsPage() {
           {!(goods.pickup && goods.delivery) && <p className="lf-lab text-center text-foreground">{t(`sale.customer.way.${chosenWay}`)}</p>}
           <SaveError message={saveError} />
           <p className="lf-cap px-2 text-center text-muted-foreground">{t('sale.customer.payHint')}</p>
+          </>)}
         </div>
       )}
     </ProviderPage>

@@ -4,10 +4,10 @@ import { useTranslation } from 'react-i18next';
 import { Check, MapPin, Phone } from 'lucide-react';
 import '@/living/living.css';
 import { Button } from '@/components/ui/button';
-import { CropImage } from '@/components/crops/CropImage';
 import { PrimaryAction, ProviderPage, SaveError, StatusBadge } from '@/components/provider/ProviderUi';
+import { GoodsImage } from '@/components/sale/GoodsImage';
 import { BothSay, RateForm, RatingsGiven } from '@/components/sale/OrderParts';
-import { useCropNames } from '@/hooks/useCropNames';
+import { useGoodsNames } from '@/hooks/useGoodsNames';
 import { useBoughtOrders } from '@/hooks/useProduce';
 import { produceService, type CustomerStep, type ProduceOrder } from '@/services/produceService';
 import { phoneLink } from '@/lib/farmServicesText';
@@ -22,7 +22,7 @@ const PAST_STEP = 5;
 export default function CustomerOrders() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const cropName = useCropNames();
+  const soldName = useGoodsNames();
   const { orders, error, isOnline, reload } = useBoughtOrders();
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -40,9 +40,9 @@ export default function CustomerOrders() {
 
   const head = (o: ProduceOrder) => (
     <div className="flex items-center gap-3">
-      <CropImage cropId={o.crop_id} cropName="" className="h-[68px] w-[68px] shrink-0 rounded-2xl bg-card" />
+      <GoodsImage goods={o.goods} cropId={o.crop_id} className="h-[68px] w-[68px] shrink-0 rounded-2xl bg-card" />
       <div className="min-w-0 flex-1">
-        <p className="lf-head leading-tight text-foreground break-words">{cropName(null, o.crop_id)}</p>
+        <p className="lf-head leading-tight text-foreground break-words">{soldName(o)}</p>
         <p className="lf-lab text-foreground">{amountOf(o.quantity, o.unit_code)} · {formatMoney(o.amount, o.currency)}</p>
         <p className="lf-cap text-muted-foreground">{formatDay(o.needed_on)}{o.place ? ` · ${o.place}` : ''}</p>
       </div>

@@ -1,6 +1,6 @@
 /**
- * Farmers sell their own produce to customers near them (migration
- * 20261231160000). Every call is one database function that knows the person
+ * Farmers sell their own produce to customers near them (migrations
+ * 20261231160000 and 20270101090000). Every call is one database function that knows the person
  * from the session token: a farmer sees his own goods and orders, a customer
  * the goods inside his area and his own orders. Name and number come only in
  * an order the farmer said yes to.
@@ -11,13 +11,32 @@
 import { supabase } from '@/integrations/supabase/client';
 import { useProduceStore } from '@/stores/produceStore';
 
-export type ProduceBase = 'KG' | 'PIECE' | 'BUNCH';
+export type ProduceBase = 'KG' | 'PIECE' | 'BUNCH' | 'LITRE';
+/** What exactly is sold: one crop can be several goods, and some goods are no crop of the list. */
+export interface Goods {
+  code: string;
+  /** Name by language code; English is always there. */
+  names: Record<string, string>;
+  /** A picture shipped with the app or a full address; null: the photo of the crop. */
+  picture: string | null;
+}
+export interface SaleGoods extends Goods {
+  crop_id: string | null;
+  group: string;
+  units: string[];
+  /** One short line that tells the goods of one crop apart. */
+  hints: Record<string, string> | null;
+  /** The mandi feed's names for exactly these goods. */
+  feed_names: string[];
+}
 export interface ProduceUnit {
   code: string;
   label_en: string;
   base: ProduceBase;
   /** Kilos, pieces or bunches in one; null when it differs, so the farmer is asked for the kilos. */
   base_per_unit: number | null;
+  /** false: offered only for goods that are sold that way (litre, sheaf). Not sent by an older server. */
+  common?: boolean;
 }
 export interface SaleCatalogue {
   currency: string;
@@ -27,6 +46,8 @@ export interface SaleCatalogue {
   mandi_quintal_names: string[];
   units: ProduceUnit[];
   crops: { id: string; group: string; units: string[] }[];
+  /** Not sent by a server without the goods; then crops are sold as before. */
+  goods?: SaleGoods[];
   mine: { crop_id: string; land_id: string; land_name: string | null; harvested: boolean }[];
   places: { land_id: string; land_name: string | null; village: string }[];
 }
@@ -37,7 +58,8 @@ export interface CustomerScore { rating_count: number; rating_average: number | 
 
 interface GoodsBase {
   id: string;
-  crop_id: string;
+  crop_id: string | null;
+  goods?: Goods | null;
   unit_code: string;
   base: ProduceBase;
   base_per_unit: number;
@@ -57,6 +79,8 @@ export interface MyGoods extends GoodsBase {
   status: 'LIVE' | 'PAUSED';
   /** "Is it still there?" waits for an answer. */
   asks: boolean;
+  /** Put on sale before the goods were known: the farmer is asked which of these it is. */
+  goods_choices?: Goods[] | null;
   /** Customers can see it now. */
   shown: boolean;
 }
@@ -71,7 +95,8 @@ export interface NearGoods extends GoodsBase {
 export interface ProduceOrder {
   id: string;
   item_id: string;
-  crop_id: string;
+  crop_id: string | null;
+  goods?: Goods | null;
   unit_code: string;
   quantity: number;
   base: ProduceBase;
@@ -111,10 +136,12 @@ export interface ProduceOrder {
 }
 
 export interface MySale { currency: string; score: GoodsScore; items: MyGoods[]; orders: ProduceOrder[] }
-export interface NearList { is_set: boolean; horizon_days?: number; items: NearGoods[] }
+export interface NearList { is_set: boolean; horizon_days?: number; items: NearGoods[];
+  /** The customer's own goods, when he is a farmer too: shown, not ordered. */
+  mine?: NearGoods[] }
 
 export interface NewGoods {
-  id: string; crop_id: string; land_id: string | null; village_id: string | null;
+  id: string; crop_id: string | null; goods_code: string | null; land_id: string | null; village_id: string | null;
   unit_code: string; kg_per_unit: string | null; quantity: string; price: string; sells_loose: boolean;
   ready_on: string; pickup: boolean; delivery: boolean;
 }
@@ -173,7 +200,7 @@ async function orders(name: string, args?: Record<string, unknown>): Promise<Pro
 
 export type FarmerStep = 'YES' | 'NO' | 'GIVEN' | 'PAID' | 'CANCEL' | 'RATE';
 export type CustomerStep = 'GOT' | 'NOT_GOT' | 'PAID' | 'CANCEL' | 'RATE';
-export type GoodsChange = 'STILL_HERE' | 'STOCK' | 'PRICE' | 'PAUSE' | 'RESUME' | 'END';
+export type GoodsChange = 'STILL_HERE' | 'STOCK' | 'PRICE' | 'PAUSE' | 'RESUME' | 'END' | 'GOODS';
 
 export const produceService = {
   // the farmer

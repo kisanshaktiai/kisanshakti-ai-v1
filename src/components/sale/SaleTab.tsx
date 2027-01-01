@@ -4,10 +4,10 @@ import { useTranslation } from 'react-i18next';
 import { Check, ChevronRight, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
-import { CropImage } from '@/components/crops/CropImage';
 import { BigNumber, SaveError } from '@/components/provider/ProviderUi';
+import { GoodsImage } from '@/components/sale/GoodsImage';
 import { ScoreMark } from '@/components/sale/OrderParts';
-import { useCropNames } from '@/hooks/useCropNames';
+import { useGoodsNames } from '@/hooks/useGoodsNames';
 import { useMySale } from '@/hooks/useProduce';
 import { produceService, type MyGoods, type ProduceOrder } from '@/services/produceService';
 import { formatMoney, numberOrNull } from '@/lib/providerText';
@@ -26,7 +26,7 @@ const PAST_STEP = 5;
 export function SaleTab() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const cropName = useCropNames();
+  const soldName = useGoodsNames();
   const { mine, available, error, isOnline, reload } = useMySale();
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -65,10 +65,10 @@ export function SaleTab() {
     <li key={o.id}>
       <button type="button" onClick={() => navigate(SALE_ROUTES.order(o.id))}
         className={`flex w-full items-center gap-3 rounded-[24px] p-3 text-start active:scale-[0.99] ${strong ? 'lf-ink' : 'border border-border bg-card'}`}>
-        <CropImage cropId={o.crop_id} cropName={cropName(null, o.crop_id)} className="h-14 w-14 shrink-0 rounded-2xl bg-card" />
+        <GoodsImage goods={o.goods} cropId={o.crop_id} className="h-14 w-14 shrink-0 rounded-2xl bg-card" />
         <span className="min-w-0 flex-1">
           <span className={`lf-head block leading-tight ${strong ? 'lf-ink-key' : 'text-foreground'}`}>{line}</span>
-          <span className="lf-lab block leading-snug">{cropName(null, o.crop_id)} · {amountOf(o.quantity, o.unit_code)} · {formatMoney(o.amount, o.currency)}</span>
+          <span className="lf-lab block leading-snug">{soldName(o)} · {amountOf(o.quantity, o.unit_code)} · {formatMoney(o.amount, o.currency)}</span>
         </span>
         <ChevronRight className="h-6 w-6 shrink-0" aria-hidden="true" />
       </button>
@@ -77,14 +77,14 @@ export function SaleTab() {
 
   const goodsCard = (g: MyGoods) => {
     const each = basePrice(g.price, g.base_per_unit);
-    const name = cropName(null, g.crop_id);
+    const name = soldName(g);
     const soldOut = Number(g.left) <= 0;
     const mineEdit = edit?.id === g.id ? edit : null;
     const typed = mineEdit ? numberOrNull(mineEdit.value) : null;
     return (
       <li key={g.id} className={`space-y-3 rounded-[26px] border bg-card p-3 ${g.asks ? 'border-warning' : 'border-border'}`}>
         <div className="flex items-center gap-3">
-          <CropImage cropId={g.crop_id} cropName={name} className="h-[76px] w-[76px] shrink-0 rounded-2xl" />
+          <GoodsImage goods={g.goods} cropId={g.crop_id} className="h-[76px] w-[76px] shrink-0 rounded-2xl" />
           <div className="min-w-0 flex-1">
             <p className="lf-head leading-tight text-foreground break-words">{name}</p>
             <p className="lf-head leading-tight text-primary">{priceOf(g.price, g.unit_code, g.currency)}</p>
@@ -99,6 +99,20 @@ export function SaleTab() {
           <p className="lf-lab pt-1 text-foreground">{soldOut ? t('sale.goods.soldOut') : t('sale.goods.left', { left: amountOf(g.left, g.unit_code), total: plainNumber(Number(g.total)) })}</p>
           {!soldOut && !g.shown && !g.asks && <p className="lf-cap text-muted-foreground">{t('sale.goods.hidden')}</p>}
         </div>
+
+        {(g.goods_choices?.length ?? 0) > 0 && !mineEdit && (
+          <div className="space-y-2 rounded-[20px] bg-warning-soft p-3">
+            <p className="lf-lab text-foreground">{t('sale.goods.which')}</p>
+            <div className="grid grid-cols-2 gap-2">
+              {g.goods_choices!.map((c) => (
+                <button key={c.code} type="button" disabled={off} onClick={() => run(() => produceService.change(g.id, 'GOODS', c.code))} className="flex min-w-0 flex-col items-center gap-1 rounded-[18px] border border-border bg-card p-2 text-center active:scale-[0.98] disabled:opacity-60">
+                  <GoodsImage goods={c} cropId={g.crop_id} className="h-16 w-20" />
+                  <span className="lf-cap w-full break-words font-bold leading-tight text-foreground">{soldName({ goods: c, crop_id: g.crop_id })}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         {g.asks && !mineEdit && (
           <div className="space-y-2 rounded-[20px] bg-warning-soft p-3">

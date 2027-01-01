@@ -5,10 +5,10 @@ import { ChevronRight, Truck } from 'lucide-react';
 import '@/living/living.css';
 import { PageShell } from '@/components/layout/PageShell';
 import { Button } from '@/components/ui/button';
-import { CropImage } from '@/components/crops/CropImage';
 import { ReachCard } from '@/components/identity/ReachCard';
+import { GoodsImage } from '@/components/sale/GoodsImage';
 import { ScoreMark } from '@/components/sale/OrderParts';
-import { useCropNames } from '@/hooks/useCropNames';
+import { useGoodsNames } from '@/hooks/useGoodsNames';
 import type { useNearGoods } from '@/hooks/useProduce';
 import { useBoughtOrders } from '@/hooks/useProduce';
 import { useAccountStore } from '@/stores/accountStore';
@@ -24,14 +24,17 @@ const PAGE = 12;
 export function NearbyGoods({ near, error, isOnline, reload }: Pick<ReturnType<typeof useNearGoods>, 'near' | 'error' | 'isOnline' | 'reload'>) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const cropName = useCropNames();
+  const soldName = useGoodsNames();
   const account = useAccountStore((s) => s.account);
   const { orders } = useBoughtOrders();
   const [group, setGroup] = useState<string | null>(null);
   const [shown, setShown] = useState(PAGE);
   const items = useMemo(() => near?.items ?? [], [near]);
-  const groups = useMemo(() => [...new Map(items.map((i) => [i.group, i.crop_id]))], [items]);
-  const list = group ? items.filter((i) => i.group === group) : items;
+  // his own goods, when he is a farmer too, stand first: he sees what customers see
+  const all = useMemo(() => [...(near?.mine ?? []), ...items], [near, items]);
+  const own = useMemo(() => new Set((near?.mine ?? []).map((i) => i.id)), [near]);
+  const groups = useMemo(() => [...new Map(all.map((i) => [i.group, i]))], [all]);
+  const list = group && groups.some(([g]) => g === group) ? all.filter((i) => i.group === group) : all;
   const active = (orders ?? []).filter((o) => orderPlace(o, 'CUSTOMER') !== 'past');
 
   return (
@@ -49,7 +52,7 @@ export function NearbyGoods({ near, error, isOnline, reload }: Pick<ReturnType<t
         <button type="button" onClick={() => navigate(CUSTOMER_ROUTES.orders)} className="lf-ink flex w-full items-center gap-3 rounded-[24px] p-3.5 text-start active:scale-[0.99]">
           <span className="min-w-0 flex-1">
             <span className="lf-head lf-ink-key block leading-tight">{t('sale.customer.yourOrders', { count: active.length })}</span>
-            <span className="lf-lab block">{t(`sale.customer.now.${orderPlace(active[0], 'CUSTOMER')}`)} · {cropName(null, active[0].crop_id)}</span>
+            <span className="lf-lab block">{t(`sale.customer.now.${orderPlace(active[0], 'CUSTOMER')}`)} · {soldName(active[0])}</span>
           </span>
           <ChevronRight className="h-6 w-6 shrink-0" aria-hidden="true" />
         </button>
@@ -66,10 +69,10 @@ export function NearbyGoods({ near, error, isOnline, reload }: Pick<ReturnType<t
 
       {groups.length > 1 && (
         <div className="grid grid-cols-4 gap-2" role="group" aria-label={t('sale.customer.kinds')}>
-          {[[null, null] as [string | null, string | null], ...groups.slice(0, 7)].map(([key, crop]) => (
+          {[[null, null] as [string | null, null], ...groups].map(([key, first]) => (
             <button key={key ?? 'all'} type="button" aria-pressed={group === key} onClick={() => { setGroup(key); setShown(PAGE); }}
               className={cn('flex min-w-0 flex-col items-center gap-1 rounded-[20px] border bg-card px-1 py-2 text-center active:scale-[0.98]', group === key ? 'border-primary ring-1 ring-inset ring-primary' : 'border-border')}>
-              {crop ? <CropImage cropId={crop} cropName="" thumbOnly className="h-11 w-11" /> : <img src={THING_PICTURE.basket} alt="" className="h-11 w-full object-contain" />}
+              {first ? <GoodsImage goods={first.goods} cropId={first.crop_id} thumbOnly className="h-11 w-11" /> : <img src={THING_PICTURE.basket} alt="" className="h-11 w-full object-contain" />}
               <span className="lf-cap w-full break-words font-bold leading-tight text-foreground">{key ? t(`sale.groupShort.${key}`, { defaultValue: key }) : t('sale.customer.all')}</span>
             </button>
           ))}
@@ -87,11 +90,12 @@ export function NearbyGoods({ near, error, isOnline, reload }: Pick<ReturnType<t
       <ul className="grid grid-cols-2 gap-2.5">
         {list.slice(0, shown).map((g) => {
           const main = shownPrice(g);
-          const name = cropName(null, g.crop_id);
+          const name = soldName(g);
           return (
             <li key={g.id} className="min-w-0">
               <button type="button" onClick={() => navigate(CUSTOMER_ROUTES.goods(g.id))} className="flex h-full w-full min-w-0 flex-col rounded-[26px] border border-border bg-card p-2.5 text-start active:scale-[0.98]">
-                <CropImage cropId={g.crop_id} cropName="" className="mx-auto h-[104px] w-[104px]" />
+                {own.has(g.id) && <span className="lf-cap mb-1 self-start rounded-full bg-warning-soft px-2.5 py-0.5 font-bold text-foreground">{t('sale.customer.own')}</span>}
+                <GoodsImage goods={g.goods} cropId={g.crop_id} className={cn('mx-auto h-[104px]', g.goods?.picture ? 'w-full' : 'w-[104px]')} />
                 <span className="lf-head block leading-tight text-foreground break-words">{name}</span>
                 <span className="lf-head block leading-tight text-primary">{priceOf(main.price, main.unit, g.currency)}</span>
                 {main.perKilo && <span className="lf-cap block leading-snug text-muted-foreground">{t('sale.customer.holds', { unit: amountOf(1, g.unit_code), base: amountOf(g.base_per_unit, g.base) })}</span>}

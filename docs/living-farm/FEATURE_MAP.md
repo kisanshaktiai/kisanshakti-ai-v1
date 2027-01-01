@@ -706,3 +706,11 @@ Two links corrected (2026-11-30):
 - **Account book** (`AccountBook`, `/app/account-book`): the same `financial_transactions` that Analytics reads. Sales, finished services and delivered shop orders are written by the server, once each. A finished service without a known price is listed, never guessed. A line is taken out, not erased.
 - **On a server without the migration** the Sale tab and the account say that they start soon, and the customer home keeps its earlier page.
 - `src/components/marketplace/*` (the earlier trial of a market) is not used by any page now.
+
+## What exactly is sold: 177 goods (1 January 2027)
+- One crop can be several goods (chickpea: leaves, green plant with pods, dry grain, dal). `SellGoods` asks one picture question only when a crop has more than one.
+- Goods that are no crop of the crops table (ginger, dill, flowers, milk, fodder) are sold too; `crop_id` is then null.
+- Everything about goods is data in `produce_goods` (migration 20270101090000): names by language, picture, measures, days until "still there?", mandi feed names, and `basis` (where it is shown that farmers sell it). A new one needs a row only; its picture may be a full https address.
+- `GoodsImage` and `useGoodsNames` are the only places that turn goods into a picture and a name. Pictures: `public/goods-pictures/`, not precached.
+- A customer who is the farmer himself gets his own goods in `near.mine`: shown with a label, never with an order button.
+- Goods put on sale before this get `goods_choices`; the farmer is asked once.

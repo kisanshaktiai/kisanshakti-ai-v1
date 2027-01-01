@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { BigNumber, Field, INPUT_CLASS, PrimaryAction, ProviderPage, Question, SaveError, TileGrid } from '@/components/provider/ProviderUi';
 import { useMyCredit } from '@/hooks/useCredit';
 import { useCropNames } from '@/hooks/useCropNames';
+import { useGoodsNames } from '@/hooks/useGoodsNames';
 import { useLands } from '@/hooks/useLands';
 import { useOfflineStatus } from '@/hooks/useOfflineStatus';
 import { EXPENSE_KINDS, farmAccountService, INCOME_KINDS, type AccountBook as Book, type AccountEntry, type EntryType, type UnpricedJob } from '@/services/farmAccountService';
@@ -37,6 +38,7 @@ export default function AccountBook() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const cropName = useCropNames();
+  const soldName = useGoodsNames();
   const isOnline = useOfflineStatus();
   const { lands } = useLands();
   const { due, currency: creditCurrency } = useMyCredit();
@@ -77,7 +79,7 @@ export default function AccountBook() {
   const start = (d: Partial<Draft>) => { setSaveError(null); setDraft({ id: crypto.randomUUID(), type: 'expense', category: '', amount: '', date: dayValue(0), landId: '', note: '', ...d }); document.querySelector('main')?.scrollTo({ top: 0 }); };
 
   const lineTitle = (e: AccountEntry) => e.source_kind === 'SERVICE_REQUEST' && (e.service_code || e.service_family) ? catalogueLabel('category', e.service_code ?? e.service_family)
-    : e.type === 'income' && e.crop_name ? cropName(e.crop_name) : e.note || kind(e.category);
+    : e.goods ? soldName({ goods: e.goods }) : e.type === 'income' && e.crop_name ? cropName(e.crop_name) : e.note || kind(e.category);
   const lineSub = (e: AccountEntry) => [formatDay(e.date), e.source_kind ? t(`sale.account.from.${e.source_kind}`) : kind(e.category), landName(e.land_id)].filter(Boolean).join(' · ');
 
   // ---------------------------------------------------------------- writing a line

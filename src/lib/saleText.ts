@@ -1,6 +1,6 @@
 import i18n from '@/i18n/config';
 import type { MarketPrice } from '@/hooks/useMarketPriceIntelligence';
-import type { GoodsScore, NearGoods, ProduceBase, ProduceOrder } from '@/services/produceService';
+import type { Goods, GoodsScore, NearGoods, ProduceBase, ProduceOrder } from '@/services/produceService';
 import { formatMoney, numberLocale } from '@/lib/providerText';
 import { plainNumber } from '@/lib/farmServicesText';
 
@@ -9,9 +9,15 @@ import { plainNumber } from '@/lib/farmServicesText';
  * "sale" bundle; the measures themselves come from the database.
  */
 
-const UNIT_PICTURES = new Set(['KG', 'CRATE', 'SACK', 'BOX', 'QUINTAL', 'DOZEN', 'PIECE', 'BUNCH']);
-/** The picture of a measure; a loaded tempo for a tonne and for a measure added later. */
-export const unitPicture = (code: string) => `/service-pictures/${UNIT_PICTURES.has(code) ? `unit_${code.toLowerCase()}` : 'tempo'}.webp`;
+const UNIT_PICTURES = new Set(['KG', 'CRATE', 'SACK', 'BOX', 'QUINTAL', 'DOZEN', 'PIECE', 'BUNCH', 'PENDI', 'LITRE', 'HUNDRED']);
+/** Measures that are the plain measure under another word: nothing is worked out for them. */
+const PLAIN = new Set(['PENDI']);
+/** The picture of a measure; scales for grams, a loaded tempo for a tonne and for a measure added later. */
+export const unitPicture = (code: string) => `/service-pictures/${UNIT_PICTURES.has(code) ? `unit_${code.toLowerCase()}` : code === 'GRAM' ? 'unit_kg' : 'tempo'}.webp`;
+/** The goods' own picture, or null when the photo of the crop is used. */
+export const goodsPicture = (goods: Goods | null | undefined) => (!goods?.picture ? null : /^https:\/\//.test(goods.picture) ? goods.picture : `/goods-pictures/${goods.picture}.webp`);
+/** Goods that can be half a measure: weighed or poured. */
+export const canBeHalf = (base: ProduceBase) => base === 'KG' || base === 'LITRE';
 
 export const unitName = (code: string, fallback?: string) => i18n.t(`sale.unit.${code}`, { defaultValue: fallback ?? code });
 
@@ -38,7 +44,7 @@ export function shownPrice(goods: Pick<NearGoods, 'price' | 'base' | 'base_per_u
 /** "200 kilos · 2 quintals": the same goods in the plain measure, and in quintals once there is one. Empty when nothing new is said. */
 export function inBase(baseQuantity: number, base: ProduceBase, unit: string): string {
   const parts: string[] = [];
-  if (unit !== base) parts.push(amountOf(baseQuantity, base));
+  if (unit !== base && !PLAIN.has(unit)) parts.push(amountOf(baseQuantity, base));
   if (base === 'KG' && unit !== 'QUINTAL' && unit !== 'TONNE' && baseQuantity >= 100) parts.push(amountOf(baseQuantity / 100, 'QUINTAL'));
   return parts.join(' · ');
 }

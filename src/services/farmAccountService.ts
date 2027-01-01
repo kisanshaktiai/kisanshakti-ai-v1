@@ -4,7 +4,7 @@
  * delivered shop orders are written by the server; the farmer can correct or
  * take out a line and write his own.
  */
-import { callSale } from '@/services/produceService';
+import { callSale, type Goods } from '@/services/produceService';
 
 export type EntryType = 'income' | 'expense';
 /** Kinds of expense are the codes of expense_component_master. */
@@ -19,6 +19,8 @@ export interface AccountEntry {
   date: string;
   land_id: string | null;
   crop_name: string | null;
+  /** What was sold, for a line written by a sale on the app. */
+  goods?: Goods | null;
   note: string | null;
   payment_method: string | null;
   entry_source: string | null;

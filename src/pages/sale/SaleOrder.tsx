@@ -6,7 +6,7 @@ import '@/living/living.css';
 import { Button } from '@/components/ui/button';
 import { BothSay, RateForm, RatingsGiven, ScoreMark } from '@/components/sale/OrderParts';
 import { PrimaryAction, ProviderPage, SaveError, StatusBadge } from '@/components/provider/ProviderUi';
-import { useCropNames } from '@/hooks/useCropNames';
+import { useGoodsNames } from '@/hooks/useGoodsNames';
 import { useMySale } from '@/hooks/useProduce';
 import { produceService, type FarmerStep } from '@/services/produceService';
 import { distanceText, phoneLink } from '@/lib/farmServicesText';
@@ -20,7 +20,7 @@ export default function SaleOrder() {
   const { t } = useTranslation();
   const { orderId } = useParams();
   const navigate = useNavigate();
-  const cropName = useCropNames();
+  const soldName = useGoodsNames();
   const { mine, error, isOnline, reload } = useMySale();
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -53,7 +53,7 @@ export default function SaleOrder() {
               {order.score && <ScoreMark average={order.score.rating_average} />}
             </div>
             <p className="lf-big text-foreground">{amountOf(order.quantity, order.unit_code)}</p>
-            <p className="lf-head text-foreground">{cropName(null, order.crop_id)}</p>
+            <p className="lf-head text-foreground">{soldName(order)}</p>
             {means && <p className="lf-lab text-foreground">{t('sale.means', { text: means })}</p>}
             <img src={unitPicture(order.unit_code)} alt="" className="mx-auto my-2 h-[124px] w-auto object-contain" />
             <div className="lf-ink flex items-center justify-between gap-3 rounded-[24px] px-4 py-3">

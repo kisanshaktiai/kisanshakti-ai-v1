@@ -68,7 +68,7 @@ beforeEach(() => {
 describe('farmer puts goods on sale', () => {
   it('asks the kilos of a crate and sends the measure, never a price per kilo of its own', async () => {
     await show('/app/market/sell');
-    await waitFor(() => screen.getByText('tomato')); fireEvent.click(button('tomato'));
+    await waitFor(() => screen.getByText('sale.group.vegetables')); fireEvent.click(button('sale.group.vegetables')); fireEvent.click(button('tomato'));
     fireEvent.click(button('sale.unit.CRATE'));
     type('quantity', '10'); expect(button('provider.common.next').disabled).toBe(true);
     type('kilos', '20'); fireEvent.click(button('provider.common.next'));
@@ -79,13 +79,59 @@ describe('farmer puts goods on sale', () => {
   });
   it('asks the village when no land of his has one', async () => {
     answers.produce_catalogue = { ...catalogue, places: [] };
-    await show('/app/market/sell'); await waitFor(() => screen.getByText('tomato')); fireEvent.click(button('tomato')); fireEvent.click(button('sale.unit.KG'));
+    await show('/app/market/sell'); await waitFor(() => screen.getByText('sale.group.vegetables')); fireEvent.click(button('sale.group.vegetables')); fireEvent.click(button('tomato')); fireEvent.click(button('sale.unit.KG'));
     type('quantity', '5'); fireEvent.click(button('provider.common.next')); type('price', '20'); fireEvent.click(button('provider.common.next'));
     expect(screen.getByText('village-picker')).toBeTruthy(); expect(button('sale.home.add').disabled).toBe(true);
   });
   it('says plainly that selling has not started on a server without it', async () => {
     answers.produce_my_sale = { code: 'PGRST202', message: 'x' };
     await show('/app/market'); await waitFor(() => screen.getByText('sale.home.notStarted')); expect(screen.queryByText('sale.home.add')).toBeNull();
+  });
+});
+
+describe('one crop sold in several forms, and goods that are no crop', () => {
+  const g = (code: string, crop_id: string | null, group: string, units: string[], feed: string[] = []) => ({ code, crop_id, group, units, names: { en: code.toLowerCase() }, hints: { en: `hint ${code}` }, feed_names: feed, picture: code.toLowerCase() });
+  const many = {
+    ...catalogue, mine: [{ crop_id: 'gram', land_id: 'l-1', land_name: 'Field', harvested: false }],
+    units: [...catalogue.units, { code: 'PENDI', label_en: 'Sheaf', base: 'BUNCH', base_per_unit: 1, common: false }, { code: 'LITRE', label_en: 'Litre', base: 'LITRE', base_per_unit: 1, common: false }],
+    crops: [...catalogue.crops, { id: 'gram', group: 'pulses', units: ['KG'] }, { id: 'cotton', group: 'cash_crops', units: ['KG'] }],
+    goods: [g('LEAF', 'gram', 'vegetables', ['KG']), g('PLANT', 'gram', 'vegetables', ['PENDI', 'KG']), g('GRAIN', 'gram', 'pulses', ['KG'], ['feed grain']), g('KAPAS', 'cotton', 'cash_crops', ['KG']), g('MILK', null, 'farm_made', ['LITRE'])],
+  };
+  beforeEach(() => { answers.produce_catalogue = many; });
+  const finish = async (unit: string, quantity: string) => {
+    fireEvent.click(button(`sale.unit.${unit}`)); type('quantity', quantity); fireEvent.click(button('provider.common.next')); type('price', '8'); fireEvent.click(button('provider.common.next'));
+    await act(async () => { fireEvent.click(button('sale.home.add')); });
+    return calls('produce_item_add')[0].p;
+  };
+  it('asks which form, and sends it with its own measure', async () => {
+    await show('/app/market/sell'); await waitFor(() => screen.getByText('gram')); fireEvent.click(button('gram'));
+    expect(screen.getByText('sale.what.form')).toBeTruthy(); expect(screen.getByText('hint PLANT')).toBeTruthy(); fireEvent.click(button('plant'));
+    expect(screen.queryByText('sale.unit.LITRE')).toBeNull();
+    expect(await finish('PENDI', '25')).toMatchObject({ crop_id: 'gram', goods_code: 'PLANT', unit_code: 'PENDI', quantity: '25', land_id: 'l-1' });
+  });
+  it('does not ask when there is only one form', async () => {
+    await show('/app/market/sell'); await waitFor(() => screen.getByText('sale.group.cash_crops')); fireEvent.click(button('sale.group.cash_crops')); fireEvent.click(button('cotton'));
+    expect(screen.queryByText('sale.what.form')).toBeNull(); expect(await finish('KG', '5')).toMatchObject({ crop_id: 'cotton', goods_code: 'KAPAS' });
+  });
+  it('sells half a litre of goods that are no crop', async () => {
+    await show('/app/market/sell'); await waitFor(() => screen.getByText('sale.group.farm_made')); fireEvent.click(button('sale.group.farm_made')); fireEvent.click(button('milk'));
+    expect(await finish('LITRE', '4.5')).toMatchObject({ crop_id: null, goods_code: 'MILK', quantity: '4.5' });
+  });
+  it('a search for the crop finds all its forms at once', async () => {
+    await show('/app/market/sell'); await waitFor(() => screen.getByText('sale.what.mine'));
+    fireEvent.change(screen.getByPlaceholderText('sale.what.search'), { target: { value: 'gram' } }); expect(['leaf', 'plant', 'grain'].every((n) => screen.getByText(n))).toBe(true); expect(screen.queryByText('tomato')).toBeNull();
+  });
+  it('shows the mandi rate of exactly these goods', async () => {
+    const asked: string[] = []; const before = mocks.prices.fetchRankedPrices;
+    mocks.prices.fetchRankedPrices = (async ({ crop }: { crop: string }) => { asked.push(crop); return { data: [] }; }) as unknown as typeof before;
+    await show('/app/market/sell'); await waitFor(() => screen.getByText('gram')); fireEvent.click(button('gram')); await act(async () => { fireEvent.click(button('leaf')); });
+    expect(asked).toEqual([]); fireEvent.click(screen.getAllByRole('button')[0]);
+    await act(async () => { fireEvent.click(button('grain')); }); expect(asked).toEqual(['feed grain']); mocks.prices.fetchRankedPrices = before;
+  });
+  it('asks once which form goods are that were put on sale before', async () => {
+    answers.produce_my_sale = { currency: 'INR', score, orders: [], items: [{ ...goods, crop_id: 'gram', goods: null, goods_choices: [{ code: 'LEAF', names: { en: 'leaf' }, picture: 'leaf' }, { code: 'GRAIN', names: { en: 'grain' }, picture: null }] }] };
+    await show('/app/market'); await waitFor(() => screen.getByText('sale.goods.which')); await act(async () => { fireEvent.click(button('grain')); });
+    expect(calls('produce_item_change')[0]).toEqual({ p_item_id: 'g-1', p_change: 'GOODS', p_value: 'GRAIN' });
   });
 });
 
@@ -109,6 +155,10 @@ describe('farmer answers a customer', () => {
 });
 
 describe('customer', () => {
+  it('sees his own goods without an order button', async () => {
+    answers.produce_near = { is_set: true, horizon_days: 60, items: [], mine: [{ ...goods, goods: { code: 'PLANT', names: { en: 'green plant' }, picture: 'plant' } }] };
+    await show('/customer/goods/g-1'); await waitFor(() => screen.getByText('sale.customer.ownNote')); expect(screen.getAllByText('green plant').length).toBeGreaterThan(0); expect(screen.queryByText('sale.customer.ask')).toBeNull(); expect(document.getElementById('want')).toBeNull();
+  });
   it('orders loose kilos at the price he saw', async () => {
     await show('/customer/goods/g-1'); await waitFor(() => screen.getByText('sale.customer.ask')); fireEvent.click(button('sale.unit.KG')); type('want', '15');
     await act(async () => { fireEvent.click(button('sale.customer.ask')); });
