@@ -1,5 +1,6 @@
 // CHANGE LOG
 // 2026-12-07 06:43 UTC — Serve independent analytics sections through verified ownership; no browser table reads.
+// 2026-12-31 16:30 UTC — A line the farmer took out of his account (voided_at) is not counted.
 import type { GuardedContext } from '../_shared/tenantAccessGuard.ts';
 import { corsHeaders } from '../_shared/cors.ts';
 import { retryDatabaseRead } from '../_shared/readResilience.ts';
@@ -88,7 +89,11 @@ export async function handleAnalytics(req: Request, ctx: GuardedContext): Promis
     }),
     section('decisions', () => all(() => owned('farm_decision', 'land_id,decision_key,category,status,created_at').in('status', ['DUE', 'WATCH', 'INFO', 'BLOCKED']).order('id'))),
     section('soil', () => latest('soil_health', 'land_id,test_date,source,ph_level,nitrogen_kg_per_ha,phosphorus_kg_per_ha,potassium_kg_per_ha,organic_carbon', 'test_date')),
-    section('transactions', () => all(() => owned('financial_transactions', 'id,land_id,schedule_id,amount,currency,transaction_type,category,transaction_date,entry_source').gte('transaction_date', since).lte('transaction_date', today).order('id'))),
+    // '*' because voided_at exists only after migration 20261231160000; only the listed fields leave the server.
+    section('transactions', async () => (await all(() => owned('financial_transactions', '*').gte('transaction_date', since).lte('transaction_date', today).order('id')))
+      .filter(r => !r.voided_at)
+      .map(({ id, land_id, schedule_id, amount, currency, transaction_type, category, transaction_date, entry_source }) =>
+        ({ id, land_id, schedule_id, amount, currency, transaction_type, category, transaction_date, entry_source }))),
   ]);
   const forLands = (rows: any[]) => rows.filter(r => landIds.has(r.land_id));
   return json({ lands, schedules: ownedSchedules, economics: forLands(economics), farmState, weather, ndvi,

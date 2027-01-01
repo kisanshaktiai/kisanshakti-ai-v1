@@ -337,6 +337,17 @@
         "LAND_READY": "Land was ready",
         "EASY_TO_FIND": "Easy to find",
         "POLITE": "Polite"
+      },
+      "CUSTOMER_TO_GOODS": {
+        "FRESH": "Fresh",
+        "RIGHT_WEIGHT": "Right weight",
+        "GOOD_QUALITY": "Good quality",
+        "FAIR_RATE": "Fair price"
+      },
+      "FARMER_TO_CUSTOMER": {
+        "PAID_ON_TIME": "Paid on time",
+        "CAME_ON_TIME": "Came on time",
+        "POLITE": "Polite"
       }
     },
     "both": {

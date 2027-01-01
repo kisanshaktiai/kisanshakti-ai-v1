@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import '@/living/living.css';
 import { useTranslation } from 'react-i18next';
-import { Briefcase, Home, IdCard, Inbox, User } from 'lucide-react';
+import { Briefcase, Home, IdCard, Inbox, ShoppingBasket, User } from 'lucide-react';
 import { LanguageSelector } from '@/components/LanguageSelector';
 import { SpeakPageButton } from '@/components/header/SpeakPageButton';
 import { ScrollContext } from '@/components/layout/ScrollContext';
@@ -13,6 +13,7 @@ import { useAccountReach } from '@/hooks/useAccountReach';
 import { useProviderFlag } from '@/hooks/useProviderFlag';
 import { useProviderRequestsInbox } from '@/hooks/useProviderRequestsInbox';
 import { useAccountStore } from '@/stores/accountStore';
+import { useProduceStore } from '@/stores/produceStore';
 import { WORKSPACE_HOME, activeRolesOf, type AccountRole } from '@/lib/accountRoles';
 
 interface WorkspaceLayoutProps {
@@ -23,7 +24,7 @@ interface WorkspaceLayoutProps {
  * Shell of the Provider and Customer workspaces: header with the round picture of the workspace (a tap on it changes workspace, for people with several roles), the
  * base village with radius as a button, the read-aloud button and the language, one scroll container, and a bottom navigation with Home and
  * Profile — plus "Requests" (with the number of new ones), "My card" and "My business"
- * in the Provider workspace while the provider_workspace flag is on. Built beside AppLayout with the same layout utilities; it mounts no
+ * in the Provider workspace while the provider_workspace flag is on, and "Orders" in the Customer workspace. Built beside AppLayout with the same layout utilities; it mounts no
  * farmer provider, so no farmer data is requested from these workspaces.
  */
 export function WorkspaceLayout({ role }: WorkspaceLayoutProps) {
@@ -43,6 +44,9 @@ export function WorkspaceLayout({ role }: WorkspaceLayoutProps) {
   const { inbox } = useProviderRequestsInbox(providerWorkspaceOn);
   const newRequests = providerWorkspaceOn ? inbox?.new.length ?? 0 : 0;
 
+  // The customer's orders have a place once the server has the produce sale.
+  const saleOn = useProduceStore((s) => s.available) === true && role === 'CUSTOMER';
+
   useEffect(() => {
     mainRef.current?.scrollTo({ top: 0, left: 0 });
   }, [location.pathname]);
@@ -56,6 +60,7 @@ export function WorkspaceLayout({ role }: WorkspaceLayoutProps) {
           { path: `${home}/business`, icon: Briefcase, labelKey: 'provider.nav.business', end: false, count: 0 },
         ]
       : []),
+    ...(saleOn ? [{ path: `${home}/orders`, icon: ShoppingBasket, labelKey: 'sale.customer.nav', end: false, count: 0 }] : []),
     { path: `${home}/profile`, icon: User, labelKey: 'nav.profile', end: false, count: 0 },
   ];
 

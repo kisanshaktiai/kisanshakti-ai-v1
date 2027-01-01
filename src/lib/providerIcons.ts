@@ -1,6 +1,6 @@
 import {
   Banknote, Compass, Droplets, Hammer, Landmark, PawPrint, Recycle, Shovel, Shrub, Smartphone,
-  SprayCan, Sprout, Tractor, TreePine, Truck, Users, Warehouse, Wheat, Wrench, createLucideIcon, type LucideIcon, Clock, ThumbsUp, IndianRupee, Smile, MapPin, Check,
+  SprayCan, Sprout, Tractor, TreePine, Truck, Users, Warehouse, Wheat, Wrench, createLucideIcon, type LucideIcon, Clock, ThumbsUp, IndianRupee, Smile, MapPin, Check, Leaf, Scale,
 } from 'lucide-react';
 
 /**
@@ -101,6 +101,10 @@ const RATING_TAG_ICONS: Record<string, LucideIcon> = {
   PAID_ON_TIME: IndianRupee,
   LAND_READY: Sprout,
   EASY_TO_FIND: MapPin,
+  CAME_ON_TIME: Clock,
+  FRESH: Leaf,
+  RIGHT_WEIGHT: Scale,
+  GOOD_QUALITY: ThumbsUp,
 };
 
 export function ratingTagIcon(code: string): LucideIcon {

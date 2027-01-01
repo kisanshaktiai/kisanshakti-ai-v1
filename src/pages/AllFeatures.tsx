@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowRight, Bell, BookOpen, ChevronRight, CreditCard, Lock, Play, PlayCircle, Sparkles } from 'lucide-react';
+import { ArrowRight, Bell, BookOpen, ChevronRight, CreditCard, Lock, Play, PlayCircle, Sparkles, Wallet } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useFeatures } from '@/hooks/useFeatures';
 import { useFarmServicesFlag } from '@/hooks/useFarmServicesFlag';
@@ -25,6 +25,7 @@ const GROUP_OF_CATEGORY: Record<string, Group> = {
 
 /** Screens that have a route but are not in the feature registry. */
 const MORE: Array<{ path: string; icon: LucideIcon; labelKey: string; group: Group }> = [
+  { path: '/app/account-book', icon: Wallet, labelKey: 'sale.account.title', group: 'market' },
   { path: '/app/videos', icon: PlayCircle, labelKey: 'living.all.videos', group: 'market' },
   { path: '/app/advisory', icon: BookOpen, labelKey: 'living.all.advisory', group: 'market' },
   { path: '/app/subscription', icon: CreditCard, labelKey: 'living.all.subscription', group: 'account' },

@@ -337,6 +337,17 @@
         "LAND_READY": "खेत तैयार था",
         "EASY_TO_FIND": "खेत आसानी से मिला",
         "POLITE": "अच्छा व्यवहार"
+      },
+      "CUSTOMER_TO_GOODS": {
+        "FRESH": "ताज़ा",
+        "RIGHT_WEIGHT": "सही वज़न",
+        "GOOD_QUALITY": "अच्छा माल",
+        "FAIR_RATE": "सही भाव"
+      },
+      "FARMER_TO_CUSTOMER": {
+        "PAID_ON_TIME": "समय पर पैसे",
+        "CAME_ON_TIME": "समय पर आया",
+        "POLITE": "अच्छा व्यवहार"
       }
     },
     "both": {
