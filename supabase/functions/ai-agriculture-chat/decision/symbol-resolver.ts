@@ -6,6 +6,7 @@ import {
   getObservationMaster as _idxGetMaster,
   observationIndexReady as _idxReady,
 } from '../utils/db-ssot/observation-index.ts';
+import { observationAliasRows, observationMasterRows, observationSourceIsPartial } from '../utils/db-ssot/observation-source.ts';
 
 export interface ResolvedObservationSymbol {
   raw_symbol: string;
@@ -220,6 +221,24 @@ export async function resolveObservationSymbols(
   return out;
 }
 
+const ALIAS_KEYS = ['alias_code', 'alias_normalized', 'alias_text'] as const;
+/** The sign lists already in memory, by exact text, as the three database lookups find them. Built again when the lists are loaded again. */
+let memory: { from: unknown; by: Record<string, Map<string, any[]>>; master: Set<string> } | null = null;
+function signsInMemory() {
+  if (observationSourceIsPartial()) return null;
+  const rows = observationAliasRows();
+  if (memory?.from !== rows) {
+    const by: Record<string, Map<string, any[]>> = {};
+    for (const col of ALIAS_KEYS) {
+      const m = new Map<string, any[]>();
+      for (const r of rows as any[]) { const k = r[col]; if (k) { const l = m.get(k); if (l) l.push(r); else m.set(k, [r]); } }
+      by[col] = m;
+    }
+    memory = { from: rows, by, master: new Set(observationMasterRows().map((r) => String(r.observation_code))) };
+  }
+  return memory;
+}
+
 // Batched canonical map for graph matching. This is identity resolution only:
 export async function resolveObservationSymbolMap(
   supabase: any,
@@ -237,7 +256,9 @@ export async function resolveObservationSymbolMap(
   if (!supabase || variants.length === 0) return out;
 
   const aliasRows: any[] = [];
-  for (const column of ['alias_code', 'alias_normalized', 'alias_text']) {
+  const mem = signsInMemory();
+  if (mem) for (const column of ALIAS_KEYS) for (const v of variants) aliasRows.push(...(mem.by[column].get(v) ?? []));
+  else for (const column of ALIAS_KEYS) {
     for (const batch of chunk(variants, 250)) {
       try {
         const { data, error } = await supabase
@@ -264,7 +285,9 @@ export async function resolveObservationSymbolMap(
   }
 
   const masterCandidates = Array.from(new Set([...variants, ...canonicalCandidates]));
-  for (const batch of chunk(masterCandidates, 250)) {
+  if (mem) {
+    for (const code of masterCandidates) if (mem.master.has(code)) for (const v of formatVariants(code)) out.set(v, code);
+  } else for (const batch of chunk(masterCandidates, 250)) {
     try {
       const { data, error } = await supabase
         .from('observation_master')

@@ -583,6 +583,14 @@ import { getUiString } from '../i18n/ui-strings.ts';
 import { getRuleById, getRulesForCrop } from '../data/rule-repository.ts';
 
 const turnMemoStorage = new AsyncLocalStorage<Map<string, Promise<any>>>();
+
+/** Starts the reference loads of a turn before the turn itself. Each load is shared, so the turn waits for the same one. Never throws. */
+export async function warmReferenceData(supabase: any): Promise<void> {
+  try {
+    await _loadObservationSource(supabase);
+    await Promise.allSettled([_preloadPhase1Caches(supabase), _preloadObservationIndex(supabase), _preloadSystemConfig(supabase), loadTaxonomies(supabase)]);
+  } catch (e) { console.warn(`[WARM_UP] ${(e as Error).message}`); }
+}
 import {
   loadTaxonomies,
   isTaxonomyLoaded,
@@ -1053,7 +1061,16 @@ export class AIAgentOrchestrator {
   }
 
   /** The signs the farmer states, may mean or denies in this message (agents/stated-sign-grounder.ts). Null when it failed. */
-  private async readStatedSigns(farmerMessage: string, landContext: any, canonicalContext: any, language: unknown, traceId: string) {
+  private readStatedSigns(farmerMessage: string, landContext: any, canonicalContext: any, language: unknown, traceId: string) {
+    const memo = turnMemoStorage.getStore(); // one reading per message and turn, also when it was started early
+    const key = `signs|${farmerMessage}`;
+    const old = memo?.get(key);
+    if (old) return old as ReturnType<typeof this.readStatedSignsOnce>;
+    const p = this.readStatedSignsOnce(farmerMessage, landContext, canonicalContext, language, traceId);
+    memo?.set(key, p);
+    return p;
+  }
+  private async readStatedSignsOnce(farmerMessage: string, landContext: any, canonicalContext: any, language: unknown, traceId: string) {
     try {
       const { understandStatedSigns } = await import('./stated-sign-grounder.ts');
       const { loadDecisionPolicy } = await import('../decision/decision-policy.ts');
@@ -1102,7 +1119,14 @@ export class AIAgentOrchestrator {
   }
 
   /** What the farmer asks about this land (decision/land-room.ts). Null when it could not be read. */
-  private async readLandAsk(farmerMessage: string, traceId: string): Promise<LandAsk | null> {
+  private readLandAsk(farmerMessage: string, traceId: string): Promise<LandAsk | null> {
+    const memo = turnMemoStorage.getStore(); const key = `land|${farmerMessage}`;
+    const old = memo?.get(key) as Promise<LandAsk | null> | undefined;
+    if (old) return old;
+    const p = this.readLandAskOnce(farmerMessage, traceId); memo?.set(key, p);
+    return p;
+  }
+  private async readLandAskOnce(farmerMessage: string, traceId: string): Promise<LandAsk | null> {
     try {
       const [crops, meta] = await Promise.all([loadCropNames(this.supabase),
         this.supabase.from('observation_intent_master').select('intent_code, clarification_mode').eq('is_active', true).limit(300)]);
@@ -4137,6 +4161,14 @@ export class AIAgentOrchestrator {
         crop_vocabulary_hint: cropVocabularyBlock || undefined
       } : (cropVocabularyBlock ? { crop_vocabulary_hint: cropVocabularyBlock } as any : undefined);
       
+      // Both readings of the message are needed for a free text on a land with a crop, and neither needs the other: start them together.
+      if ((landContext as any)?.current_crop && String(farmerMessage ?? '').trim() && (options as any).__evidenceReentry !== true &&
+          !options.photoDiagnosisId && !(this as any).__typedReplySigns) {
+        // no sign in the message: it is most likely a question about the land, so that reading starts now and not after the question type
+        void this.readStatedSigns(farmerMessage, landContext, canonicalContext, options.language, traceId).then((r) => {
+          if (options.landId && r?.ran && r.accepted.length + r.to_confirm.length + r.denied.length === 0) void this.readLandAsk(farmerMessage, traceId);
+        });
+      }
       let semanticExtraction: SemanticExtraction = await extractSemanticMeaning(
         processedFarmerMessage, 
         normalizedInput.detected_language,

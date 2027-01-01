@@ -4,6 +4,8 @@ console.log(`[ai-agriculture-chat] BOOT ${BUILD_TAG}`);
 console.log('[GRAPH_GATE_BUILD] rev=mandatory-graph-gate-v1 hasMandatoryGate=true hasSequenceGuard=true hasOrchestratorExit=true');
 
 
+import './runtime/reference-read-cache.ts'; // first: every client made later reads through it
+import { takeReferenceStats } from './runtime/reference-read-cache.ts';
 // XHR polyfill removed to reduce bundle size - Deno fetch is used everywhere
 import { NARRATION_VOICE_RULES, isScriptClean, stripSelfIntroduction } from './utils/narration-voice.ts';
 import { toAsciiDigits } from './agents/explainer.ts';
@@ -40,7 +42,7 @@ import {
 import { initializeTranslationCache } from './i18n/translation-loader.ts';
 
 // Import orchestrator
-import { AIAgentOrchestrator, requiresAgronomicReasoningIntent } from './agents/orchestrator.ts';
+import { AIAgentOrchestrator, requiresAgronomicReasoningIntent, warmReferenceData } from './agents/orchestrator.ts';
 import type { OrchestratorResponse } from './agents/orchestrator.ts';
 import { blockStageWriteIfLocked, isBiologicalStateLocked } from './agents/biological-state.ts';
 // PHOTO EVIDENCE (2026-09-23): central capture tool routes + decision link-back.
@@ -388,22 +390,19 @@ async function persistRuntimeTraceSafetyNet(params: {
 }
 
 serve(async (req) => {
+  // Before anything else, also on the browser's preflight call: start the reference loads, so they are ready or under way when the
+  // question comes. The self-check only writes a log line; the farmer no longer waits for it (it took about 2 seconds).
+  {
+    const sb = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+    const ready = Promise.allSettled([warmReferenceData(sb),
+      runPipelineSelfCheck({ supabase: sb }).catch((e) => console.error('[PIPELINE_SELF_CHECK] threw', e instanceof Error ? e.message : e))]);
+    try { (globalThis as any).EdgeRuntime?.waitUntil?.(ready); } catch { /* the loads go on without it */ }
+  }
+
   // Handle CORS preflight
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
-
-  // PHASE F: Cold-start self-check (memoized — runs once per cold start).
-  try {
-    const sb = createClient(
-      Deno.env.get('SUPABASE_URL')!,
-      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
-    );
-    await runPipelineSelfCheck({ supabase: sb });
-  } catch (e) {
-    console.error('[PIPELINE_SELF_CHECK] threw', e instanceof Error ? e.message : e);
-  }
-
 
   const startTime = Date.now();
   const traceId = generateTraceId();
@@ -3438,6 +3437,8 @@ serve(async (req) => {
 
     // R6 — turn boundary marker: final farmer-visible outcome of this turn.
     {
+      const _rs = takeReferenceStats();
+      console.log(`[REFERENCE_READS] trace=${traceId} read=${_rs.read} from_memory=${_rs.hit} shared=${_rs.shared}`);
       const _rp: any = responsePayload as any;
       const _endSsot = getSessionSSOT(orchestratorResponse, orch);
       console.log(
