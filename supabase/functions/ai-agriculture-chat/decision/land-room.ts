@@ -181,6 +181,9 @@ export async function askOfLand(message: string, crops: ReadonlyMap<string, stri
   catch { console.warn(`[LAND_ROOM] trace=${traceId} answer_not_json`); return null; }
 }
 
+/** The stored variety, or null when the field only repeats the crop's own name. */
+export const realVariety = (v: unknown, ...crop: unknown[]): string | null => { const s = String(v ?? '').trim(); return s && !crop.some((c) => low(c).replace(/_/g, ' ') === low(s).replace(/_/g, ' ')) ? s : null; };
+
 async function rows(p: any): Promise<any[]> { const { data, error } = await p; if (error) throw new Error(error.message); return data ?? []; }
 
 /** Crop code → its names (English, Marathi, Hindi). */
@@ -219,7 +222,7 @@ export async function loadLandRecord(supabase: any, ctx: any, landId: string, la
   return {
     land_id: landId, area: num(l.area_acres), soil: l.soil_type || null, water: l.water_source || null, irrigated: typeof w?.is_irrigated === 'boolean' ? w.is_irrigated : null,
     region: region[0]?.region_code ? String(region[0].region_code).toUpperCase() : null, zone: s.zone_of_university[String(region[0]?.university_code ?? '')] ?? null,
-    crop: cropCode ? { code: cropCode, variety: variety[0]?.[`label_${lang}`] || variety[0]?.name || sched.crop_variety || null, sown: sched.sowing_date ? String(sched.sowing_date).slice(0, 10) : null,
+    crop: cropCode ? { code: cropCode, variety: variety[0]?.[`label_${lang}`] || variety[0]?.name || realVariety(sched.crop_variety, cropCode, sched.crop_name), sown: sched.sowing_date ? String(sched.sowing_date).slice(0, 10) : null,
       das: typeof ctx?.days_since_sowing === 'number' ? ctx.days_since_sowing : null, stage: ctx?.growth_stage ?? null, free_from: free, cycle: ctx?.crop_cycle ?? null } : null,
     last: z ? { crop: code(z.crop_id, z.crop_name)!, sown: z.sowing_date, ended: z.ended_on, harvested: z.harvest_confirmed === true } : null,
     label: low(canonical(String(l.current_crop ?? ''))) || null,
@@ -267,6 +270,9 @@ export async function answerFromLand(a: { supabase: any; ctx: any; landId: strin
     const md = Number(free.slice(5, 7)) * 100 + Number(free.slice(8, 10)); const until = s.ratoon_until[0] * 100 + s.ratoon_until[1];
     const ratoon = r.crop?.code === 'sugarcane' && low(r.crop.cycle) !== 'ratoon' && r.region === 'IN-MH' && (md >= 901 || md <= until);
     console.log(`[LAND_ROOM] trace=${a.traceId} next_crop prev=${prev} free=${free} irrigated=${r.irrigated} zone=${r.zone} options=[${options.map((o) => `${o.crop}:${o.season}:${o.days}d:${o.listed ? 'listed' : 'time'}`).join(',')}] ratoon=${ratoon}`);
-    return reply('NEXT_CROP', nextCropLines(r, prev, free, options, ratoon, today, s, x.t, crop), options.map((o) => o.rule_id).filter((v): v is string => !!v));
+    // he named a crop that is not in this land: first what is known of it for this area, then what fits this land
+    const named = a.ask.crop && a.ask.crop !== r.crop?.code ? a.ask.crop : null;
+    const listed = named ? options.some((o) => o.crop === named) : false; const note = named && !listed ? x.t.named_crop_no_data : null;
+    return reply('NEXT_CROP', [...(note ? [fill(note, { crop: crop(named!) })] : []), ...nextCropLines(r, prev, free, options, ratoon, today, s, x.t, crop)], options.map((o) => o.rule_id).filter((v): v is string => !!v));
   } catch (e) { console.error(`[LAND_ROOM] trace=${a.traceId} failed err=${(e as Error).message}`); return null; }
 }

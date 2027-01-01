@@ -3,7 +3,7 @@ import { getConfigJson } from '../utils/db-ssot/system-config-cache.ts';
 
 export interface FactQuery {
   supabase: any; landId: string | null; cropCode: string; growthStage: string | null; das: number | null;
-  cultivationMethod: string | null; language: string; traceId: string;
+  cultivationMethod: string | null; cropCycle?: string | null; language: string; traceId: string;
 }
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -55,7 +55,7 @@ async function price(q: FactQuery): Promise<string[]> {
 }
 
 const FORECAST_DAYS = 5;
-async function forecast(q: FactQuery): Promise<string[]> {
+async function forecastDays(q: FactQuery): Promise<[string, any][]> {
   const cell = (await land(q))?.cell_key;
   if (!cell) return [];
   const got = await rows(q.supabase.from('weather_forecasts')
@@ -66,7 +66,10 @@ async function forecast(q: FactQuery): Promise<string[]> {
   for (const r of got) {
     if (num(r.temperature_min_celsius) === num(r.temperature_max_celsius)) continue; // a rest of a day, not a full day
     const d = new Date(new Date(r.forecast_time).getTime() + 5.5 * 3600_000).toISOString().slice(0, 10); if (!best.has(d)) best.set(d, r); }
-  const days = [...best.entries()].sort((a, b) => a[0].localeCompare(b[0])).slice(0, FORECAST_DAYS);
+  return [...best.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+}
+async function forecast(q: FactQuery): Promise<string[]> {
+  const days = (await forecastDays(q)).slice(0, FORECAST_DAYS);
   if (days.length === 0) return [];
   const line = ([d, r]: [string, any]) => {
     const p: string[] = [];
@@ -78,6 +81,56 @@ async function forecast(q: FactQuery): Promise<string[]> {
     return `- ${day(d)}: ${p.join(', ')}`;
   };
   return [`Weather forecast for your field:\n${days.map(line).join('\n')}`];
+}
+
+/** Pure. The days on which the forecast allows a spray, by the stored limits for wind and rain. Null limit = no stored limit, so nothing is said. */
+export function sprayDays(days: ReadonlyArray<[string, any]>, wind: number | null, rain: number | null): { good: [string, any][]; bad: { date: string; why: string }[] } | null {
+  if (wind === null || rain === null) return null;
+  const good: [string, any][] = []; const bad: { date: string; why: string }[] = [];
+  for (const [d, r] of days) {
+    const w = num(r.wind_speed_kmh), p = num(r.rain_probability_percent);
+    if (w === null || p === null) continue; // an unknown day is never called suitable
+    const why = [w > wind ? `wind ${Math.ceil(w)} km/h` : '', p > rain ? `rain chance ${Math.ceil(p)}%` : ''].filter(Boolean).join(', ');
+    if (why) bad.push({ date: d, why }); else good.push([d, r]);
+  }
+  return good.length + bad.length > 0 ? { good, bad } : null;
+}
+/** The strictest stored limit of the product kinds named in spray_day_products. */
+function strictest(key: string): number | null {
+  const limits = getConfigJson<Record<string, number>>(key, {}); const kinds = getConfigJson<string[]>('spray_day_products', Object.keys(limits ?? {}));
+  const n = kinds.map((k) => num(limits?.[k])).filter((v): v is number => v !== null);
+  return n.length > 0 ? Math.min(...n) : null;
+}
+async function sprayDay(q: FactQuery): Promise<string[]> {
+  const wind = strictest('spray_max_wind_kmh'), rain = strictest('spray_max_rain_probability_pct');
+  const got = sprayDays((await forecastDays(q)).slice(0, FORECAST_DAYS + 2), wind, rain);
+  if (!got) return [];
+  const say = ([d, r]: [string, any]) => `${dayYear(d)} (wind ${Math.round(num(r.wind_speed_kmh)!)} km/h, rain chance ${Math.round(num(r.rain_probability_percent)!)}%)`;
+  const limit = `A day is suitable when wind is up to ${wind} km/h and rain chance is up to ${rain}%.`;
+  const not = got.bad.length > 0 ? `\nNot suitable: ${got.bad.map((b) => `${day(b.date)} (${b.why})`).join('; ')}.` : '';
+  const head = got.good.length === 0 ? 'In the coming days the forecast shows no suitable day to spray this field.'
+    : `The first suitable day to spray this field is ${say(got.good[0])}.` + (got.good.length > 1 ? `\nAlso suitable: ${got.good.slice(1, 4).map(([d]) => day(d)).join(', ')}.` : '');
+  return [`${head}${not}\n${limit}`, 'Spray only when a pest or disease is really there. Tell me what you see on the crop, and I will tell you whether a spray is needed and which one.'];
+}
+
+const TASK_DAYS_AHEAD = 15;
+const TASKS_SHOWN = 4;
+/** Work in this land's own crop plan: what is late, and what comes next. Only names and dates; a dose is never read from here. */
+async function dueTasks(q: FactQuery): Promise<string[]> {
+  if (!q.landId) return [];
+  const s = (await rows(q.supabase.from('crop_schedules').select('id').eq('land_id', q.landId).eq('is_active', true).limit(1)))[0];
+  if (!s) return [];
+  const got = await rows(q.supabase.from('schedule_tasks').select('task_name, task_date, status').eq('schedule_id', s.id).in('status', ['pending', 'in_progress'])
+    .gte('task_date', indiaDate(-TASK_DAYS_AHEAD)).lte('task_date', indiaDate(TASK_DAYS_AHEAD * 2)).order('task_date', { ascending: true }).limit(40));
+  const today = indiaDate(), soon = indiaDate(1); const on = (t: any) => String(t.task_date).slice(0, 10);
+  const list = (l: any[]) => l.slice(0, TASKS_SHOWN).map((t) => `- ${day(t.task_date)}: ${t.task_name}`).join('\n');
+  const late = got.filter((t) => on(t) < today), now = got.filter((t) => on(t) >= today && on(t) <= soon), next = got.filter((t) => on(t) > soon);
+  const out: string[] = [];
+  if (now.length > 0) out.push(`Work planned for today and tomorrow in this field:\n${list(now)}`);
+  else out.push('No work is planned in the app for this field today or tomorrow.');
+  if (late.length > 0) out.push(`Planned earlier and not marked as done. Do it if it is still left:\n${list(late)}`);
+  if (next.length > 0) out.push(`Next in the plan:\n${list(next)}`);
+  return out;
 }
 
 const VARIETIES_SHOWN = 6;
@@ -108,6 +161,22 @@ async function variety(q: FactQuery): Promise<string[]> {
     'Yield is what is printed for the variety under good care. It is not a promise for your field.'];
 }
 
+interface StageWindow { stage: string; from: string; to: string; side: boolean }
+/** The stages of THIS land with their dates: the same calendar that decides the stage (variety, then the state's season, then general). */
+async function landCalendar(q: FactQuery): Promise<StageWindow[]> {
+  if (!q.landId) return [];
+  const s = (await rows(q.supabase.from('crop_schedules').select('sowing_date, transplant_date, cultivation_method, variety_id').eq('land_id', q.landId).eq('is_active', true).limit(1)))[0];
+  if (!s?.sowing_date) return [];
+  const got = await rows(q.supabase.rpc('crop_stage_windows_for_land', { p_land_id: q.landId, p_crop_code: q.cropCode, p_crop_cycle: q.cropCycle ?? '',
+    p_cultivation_method: s.cultivation_method ?? q.cultivationMethod, p_variety_id: s.variety_id ?? null, p_sow_date: s.sowing_date, p_transplant_date: s.transplant_date ?? null }));
+  const own = Math.min(...got.map((w) => num(w.method_rank) ?? 0)); // rows of the land's own planting method win over the ones for any method
+  return got.filter((w) => w.start_date && (num(w.method_rank) ?? 0) === own)
+    .map((w) => ({ stage: String(w.growth_stage).toLowerCase(), from: String(w.start_date).slice(0, 10), to: String(w.end_date).slice(0, 10), side: w.is_concurrent === true }))
+    .sort((a, b) => a.from.localeCompare(b.from));
+}
+const dayYear = (iso: string): string => `${day(iso)} ${iso.slice(0, 4)}`;
+const daysTo = (iso: string): number => Math.round((Date.parse(`${iso}T00:00:00Z`) - Date.parse(`${indiaDate()}T00:00:00Z`)) / 86_400_000);
+
 async function stageRows(q: FactQuery): Promise<any[]> {
   const got = await rows(q.supabase.from('crop_stage_master').select('growth_stage, das_min, das_max, cultivation_method, crop_cycle, is_active, canonical_stage_id').eq('crop_code', q.cropCode).limit(200));
   const m = String(q.cultivationMethod ?? '').toLowerCase();
@@ -116,19 +185,31 @@ async function stageRows(q: FactQuery): Promise<any[]> {
 }
 async function stage(q: FactQuery): Promise<string[]> {
   if (!q.growthStage) return [];
+  const head = `Your ${word(q.cropCode)} is ${q.das !== null ? `${q.das} days old and ` : ''}at the ${word(q.growthStage)} stage.`;
+  const calendar = await landCalendar(q);
+  if (calendar.length > 0) {
+    const then = calendar.find((w) => !w.side && w.from > indiaDate() && w.stage !== String(q.growthStage).toLowerCase());
+    return [head + (then ? ` The next stage is ${word(then.stage)}, from about ${dayYear(then.from)}, in about ${daysTo(then.from)} days.` : '')];
+  }
   const next = q.das === null ? null : (await stageRows(q)).find((s) => s.das_min > q.das!);
-  return [`Your ${word(q.cropCode)} is ${q.das !== null ? `${q.das} days old and ` : ''}at the ${word(q.growthStage)} stage.` +
+  return [head +
     (next ? ` The next stage is ${word(next.growth_stage)}, from about day ${next.das_min}, in about ${next.das_min - q.das!} days.` : '')];
 }
 async function harvestDate(q: FactQuery): Promise<string[]> {
   if (!q.landId || q.das === null) return [];
   const s = (await rows(q.supabase.from('crop_schedules').select('expected_harvest_date, sowing_date, is_active').eq('land_id', q.landId).eq('is_active', true).limit(1)))[0];
   const planned = s?.expected_harvest_date ? String(s.expected_harvest_date).slice(0, 10) : null;
-  const h = (await stageRows(q)).find((r) => String(r.growth_stage).toLowerCase() === 'harvest');
   const out: string[] = [];
-  if (h && h.das_min > q.das) out.push(`Your ${word(q.cropCode)} is ${q.das} days old. Harvest stage starts from about day ${h.das_min}, so about ${h.das_min - q.das} days are left.`);
+  const own = (await landCalendar(q)).find((w) => w.stage === 'harvest');
+  const h = own ? null : (await stageRows(q)).find((r) => String(r.growth_stage).toLowerCase() === 'harvest');
+  if (own && own.from > indiaDate()) out.push(`Your ${word(q.cropCode)} is ${q.das} days old. Harvest time starts from about ${dayYear(own.from)}, so about ${daysTo(own.from)} days are left.`);
+  else if (own) out.push(`Your ${word(q.cropCode)} is ${q.das} days old. Its harvest time has started, from about ${dayYear(own.from)}.`);
+  else if (h && h.das_min > q.das) out.push(`Your ${word(q.cropCode)} is ${q.das} days old. Harvest stage starts from about day ${h.das_min}, so about ${h.das_min - q.das} days are left.`);
   else if (h) out.push(`Your ${word(q.cropCode)} is ${q.das} days old. Harvest stage starts from about day ${h.das_min}, so it has been reached.`);
-  if (planned && planned >= indiaDate()) out.push(`Harvest date planned in the app: ${day(planned)}.`);
+  if (planned && planned >= indiaDate() && planned !== own?.from) out.push(`Harvest date planned in the app: ${dayYear(planned)}.`);
+  // the weather of these days matters only when the harvest is near
+  const near = own?.from ?? planned;
+  if (near && daysTo(near) <= FORECAST_DAYS * 2) out.push(...await forecast(q));
   return out;
 }
 
@@ -166,7 +247,7 @@ async function waitingPeriod(q: FactQuery): Promise<string[]> {
     `Find the product you sprayed. If you used more than one, wait for the longest. If your product is not on this list, wait for ${label}.`];
 }
 
-const READERS: Record<string, (q: FactQuery) => Promise<string[]>> = { price, forecast, variety, stage, harvest_date: harvestDate, field_view: fieldView, waiting_period: waitingPeriod };
+const READERS: Record<string, (q: FactQuery) => Promise<string[]>> = { price, forecast, spray_day: sprayDay, due_tasks: dueTasks, variety, stage, harvest_date: harvestDate, field_view: fieldView, waiting_period: waitingPeriod };
 
 /** The facts set up for this question type. A reader that fails is logged and gives nothing. */
 export async function readQuestionFacts(intent: string, q: FactQuery): Promise<{ blocks: string[]; sources: string[]; asked: string[] }> {

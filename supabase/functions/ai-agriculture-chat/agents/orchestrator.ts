@@ -4241,7 +4241,7 @@ export class AIAgentOrchestrator {
               supabase: this.supabase, question: farmerMessage, intent: _qIntent, cropCode: String(_qCrop).toLowerCase(),
               growthStage: (landContext as any)?.biological_state?.growth_stage ?? (landContext as any)?.growth_stage ?? null,
               das: typeof (landContext as any)?.days_since_sowing === 'number' ? (landContext as any).days_since_sowing : null,
-              cultivationMethod: this.landCultivationMethod(landContext), regionCode: (landContext as any)?.region_code ?? null,
+              cultivationMethod: this.landCultivationMethod(landContext), cropCycle: (landContext as any)?.biological_state?.crop_cycle ?? null, regionCode: (landContext as any)?.region_code ?? null,
               landId: (options.landId ?? (landContext as any)?.land_id ?? (landContext as any)?.id ?? null) as string | null,
               language: options.language || 'mr', traceId,
             };
@@ -4254,7 +4254,17 @@ export class AIAgentOrchestrator {
             const _hasSign = ((_signs?.accepted?.length ?? 0) + (_signs?.to_confirm?.length ?? 0)) > 0;
             console.log(`[QUESTION_LANE_ENTRY] trace=${traceId} intent=${_qIntent} states_a_sign=${_hasSign} schedule_rule_due=${_due}`);
             const _next = (landRoomSettings()?.next_crop_types ?? []).includes(_qIntent) ? { ask: 'next_crop', facts: [], crop: null, type: null } as LandAsk : null;
-            const _ask = _landAsk && (_landAsk.ask === 'land' || _landAsk.ask === 'next_crop') ? _landAsk : _next;
+            const _ask = _landAsk && (_landAsk.ask === 'land' || _landAsk.ask === 'next_crop') ? _landAsk : _next ? { ..._next, crop: _landAsk?.crop ?? null } : null;
+            // He asks about a crop that is not the one in this land: the standing crop's advice is no answer to that.
+            if (_landAsk?.ask === 'advice' && _landAsk.crop && _landAsk.crop !== _qIn.cropCode && !_hasSign) {
+              const _other = { ..._qIn, cropCode: _landAsk.crop, intent: _landAsk.type ?? _qIntent, growthStage: null, das: null, cultivationMethod: null, cropCycle: null };
+              const _otherRead = await answerQuestion(_other, questionMinFit());
+              console.log(`[OTHER_CROP] trace=${traceId} standing=${_qIn.cropCode} asked=${_landAsk.crop} type=${_other.intent} blocks=${_otherRead?.blocks.length ?? 'n/a'}`);
+              const _or = (_otherRead?.blocks.length ?? 0) > 0
+                ? await this.questionReply(_other, _otherRead, { landContext, lockedCropContext, sessionId, farmerId, agentsUsed, startTime })
+                : await this.landRoomReply({ farmerMessage, sessionId, farmerId, options, landContext, traceId, agentsUsed, startTime, ask: { ..._landAsk, ask: 'next_crop' }, lockedCropContext });
+              if (_or) { _or.metadata.intent_code = _other.intent; return _or; }
+            }
             if (_ask && !_hasSign) {
               const _lr = await this.landRoomReply({ farmerMessage, sessionId, farmerId, options, landContext, traceId, agentsUsed, startTime, ask: _ask, lockedCropContext });
               if (_lr) { _lr.metadata.intent_code = _qIntent; return _lr; }
@@ -4278,7 +4288,10 @@ export class AIAgentOrchestrator {
         isAdvisoryRoute(currentIntentForGate);
 
       
-      if (!hasMeaningfulCodes(mappedCodes) && isSymptomBasedIntent && !isZeroCodeGateExempt &&
+      // A photo without words, in which no sign was seen: the farmer wants to know if something is wrong, so the signs are asked.
+      const _photoWithoutSign = !!photoEvidence && !String(farmerMessage ?? '').trim() &&
+        photoEvidence.confirmed_observations.length === 0 && photoEvidence.tentative_observations.length === 0;
+      if (((!hasMeaningfulCodes(mappedCodes) && isSymptomBasedIntent && !isZeroCodeGateExempt) || _photoWithoutSign) &&
           (this as any).__typedReplyToOpenCards !== 'SIGNS') {
         console.log(`\n🚫 [ZERO_CODE_GATE] ObservationCodeMapper returned zero codes for symptom intent ${currentIntentForGate}`);
         console.log(`   → Forcing CLARIFICATION path, will NOT enter symbolic brain`);
@@ -4293,7 +4306,8 @@ export class AIAgentOrchestrator {
         
         // 2026-12-31 — the question comes from the translated UI texts, in the farmer's language (it was a fixed English
         // sentence with a fixed list of symptoms). The cards under it are built from the causes that fit this crop today.
-        const _askText = (l: string) => `${getUiString('clarify.need_more_info', l)} ${getUiString('clarify.what_do_you_see', l)}`.trim();
+        const _askText = (l: string) => _photoWithoutSign ? getUiString('photo.no_sign_seen', l)
+          : `${getUiString('clarify.need_more_info', l)} ${getUiString('clarify.what_do_you_see', l)}`.trim();
         const _askLang = String((typeof userLang !== 'undefined' ? userLang : (options.language || 'mr')) || 'mr').toLowerCase();
         const clarificationMr = _askText('mr');
         const clarificationHi = _askText('hi');

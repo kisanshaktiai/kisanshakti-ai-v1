@@ -31,6 +31,7 @@ export type UiStringKey =
   | 'advisory.reason_header'
   | 'clarify.need_more_info'
   | 'clarify.what_do_you_see'
+  | 'photo.no_sign_seen'
   | 'data_audit.header'
   | 'data_audit.sources'
   | 'data_audit.quality'
@@ -144,6 +145,11 @@ const SEED: Record<UiStringKey, Record<string, string>> = {
     mr: 'तुम्हाला नेमकं काय दिसतंय?',
     hi: 'आपको वास्तव में क्या दिख रहा है?',
     en: 'What exactly do you see?',
+  },
+  'photo.no_sign_seen': {
+    mr: 'मी तुमचा फोटो पाहिला. त्यात रोग, कीड किंवा कमतरतेचे स्पष्ट लक्षण दिसत नाही. शेतात यापैकी काही दिसत असेल तर ते निवडा, किंवा बाधित पानाचा किंवा खोडाचा जवळून फोटो पाठवा.',
+    hi: 'मैंने आपकी फोटो देखी। उसमें रोग, कीट या कमी का कोई साफ लक्षण नहीं दिख रहा। खेत में इनमें से कुछ दिख रहा हो तो उसे चुनें, या प्रभावित पत्ती या तने की पास से फोटो भेजें।',
+    en: 'I looked at your photo. No clear sign of a disease, pest or deficiency can be seen in it. If you see any of these in the field, choose it, or send a close photo of the affected leaf or stem.',
   },
   'data_audit.header': { mr: 'डेटा तपासणी', hi: 'डेटा जाँच', en: 'Data check' },
   'data_audit.sources': { mr: 'स्रोत', hi: 'स्रोत', en: 'Sources' },

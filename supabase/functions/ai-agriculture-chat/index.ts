@@ -1848,6 +1848,7 @@ serve(async (req) => {
     console.log(`\n📝 [${traceId}] ═══ PHASE 5: LLM RESPONSE FORMATTING ═══`);
     
     let responseContent: string;
+    let _canned = false; // true while the reply is a fixed gate text and not the decided advice
     let llmFormatterOutput: LLMFormatterOutput | null = null;
     let aiModelUsed: string | undefined;
     
@@ -2186,6 +2187,7 @@ serve(async (req) => {
 
           } else {
             // Note: docs/changelog.
+            _canned = true; // replaced below by the decided rule's own card when there is one
             responseContent = generateObservationOnlyResponse(
               detectedLanguage,
               finalCropName,
@@ -2878,7 +2880,7 @@ serve(async (req) => {
       if (advisorCard?.source?.product_withheld === true) _adviceHeld = true;
 
       // Note: docs/changelog.
-      if (advisorCard && (advisorCard.source?.explained_by === 'LLM' || advisorCard.source?.explained_by === 'LLM_REPAIRED'
+      if (advisorCard && (_canned || advisorCard.source?.explained_by === 'LLM' || advisorCard.source?.explained_by === 'LLM_REPAIRED'
         || advisorCard.source?.evidence_level === 'LIKELY' || advisorCard.source?.product_withheld === true)) {
         const _cardText = [advisorCard.greeting, advisorCard.what_happened, advisorCard.why, advisorCard.how_to_fix,
           ...(advisorCard.how_lines ?? []), ...(advisorCard.extras ?? []).map((e: any) => e?.text).filter(Boolean)]

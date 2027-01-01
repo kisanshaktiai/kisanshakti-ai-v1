@@ -113,6 +113,7 @@ export function installOfflineBackend(dbDir: string, base: string, script: { fn:
         const land = args.p_land_id ?? args._land_id ?? args.p_land ?? args.land_id;
         if (name === 'resolve_crop_phenology_for_land') return json(byLand('phen', land));
         if (name === 'resolve_crop_context') return json(byLand('rpc_resolve_crop_context', land));
+        if (name === 'crop_stage_windows_for_land') return json(byLand('rpc_windows', land));
         if (name === 'check_farmer_quota') return json({ allowed: true });
         if (name === 'rate_limit_hit') return json({ allowed: true, remaining: 19, reset_at: new Date(Date.now() + 6e4).toISOString() });
         return json([]);

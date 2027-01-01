@@ -211,3 +211,8 @@ export function __resetObservationSource(): void {
   state.partialMaster = false;
   state.partialAliases = false;
 }
+
+/** True when nothing is loaded yet or a page is missing, so a caller must not take the lists as complete. */
+export function observationSourceIsPartial(): boolean {
+  return state.loadedAt === null || state.partialMaster || state.partialAliases || state.master.length === 0 || state.aliases.length === 0;
+}

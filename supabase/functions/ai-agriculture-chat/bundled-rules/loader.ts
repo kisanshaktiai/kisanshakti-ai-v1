@@ -12,6 +12,7 @@
 
 
 import { createClient } from 'npm:@supabase/supabase-js@2.57.2';
+import { loadObservationSource, observationAliasRows, observationMasterRows, observationSourceIsPartial } from '../utils/db-ssot/observation-source.ts';
 import { type BundledRule, type BundleMetadata, BUNDLE_METADATA } from './all-rules.ts';
 import { getCropCodeVariants } from '../utils/crop-code-normalizer.ts';
 import { stagesEquivalent } from '../runtime/stage-family-shim.ts';
@@ -981,8 +982,11 @@ export async function loadAllRules(): Promise<ExecutableRule[]> {
         
         // Load observation aliases — observation_aliases has ~14,023 rows
         const PAGE = 1000;
-        const aliases: Array<{ alias_code: string; canonical_code: string; active?: boolean }> = [];
-        for (let from = 0; ; from += PAGE) {
+        // Both lists are already in memory for this isolate; the page walk below runs only when that load was not complete.
+        await loadObservationSource(supabase);
+        const shared = !observationSourceIsPartial();
+        const aliases: Array<{ alias_code: string; canonical_code: string; active?: boolean }> = shared ? [...observationAliasRows()] as any[] : [];
+        for (let from = 0; !shared; from += PAGE) {
           const { data: page, error: pageErr } = await supabase
             .from('observation_aliases')
             .select('alias_code, canonical_code, active')
@@ -1018,8 +1022,8 @@ export async function loadAllRules(): Promise<ExecutableRule[]> {
 
         // PHASE 7: Load observation_master codes for validation
         if (!cachedObservationCodes || now >= obsCacheExpiry) {
-          const obsCodes: Array<{ observation_code: string }> = [];
-          for (let from = 0; ; from += PAGE) {
+          const obsCodes: Array<{ observation_code: string }> = shared ? observationMasterRows().filter((m) => m.is_active === true && m.observation_code) as any[] : [];
+          for (let from = 0; !shared; from += PAGE) {
             const { data: page, error: pageErr } = await supabase
               .from('observation_master')
               .select('observation_code')

@@ -12,7 +12,7 @@ import { filterScheduleCandidatesByIntent, selectContextRules } from './context-
 
 export interface QuestionInput {
   supabase: any; question: string; intent: string; cropCode: string; growthStage: string | null; das: number | null;
-  cultivationMethod: string | null; regionCode: string | null; landId: string | null; language: string; traceId: string;
+  cultivationMethod: string | null; cropCycle?: string | null; regionCode: string | null; landId: string | null; language: string; traceId: string;
 }
 export type When = 'now' | 'later' | 'earlier' | 'any_time';
 export interface RuleOption { rule_id: string; category: string; text: string; when: When; from_day: number | null; priority: number;
