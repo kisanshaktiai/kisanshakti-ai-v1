@@ -14579,6 +14579,82 @@ export type Database = {
         }
         Relationships: []
       }
+      env_observations_202704: {
+        Row: {
+          cell_key: string | null
+          confidence: number | null
+          created_at: string | null
+          dist_kind: string | null
+          entity_key: string | null
+          horizon_hours: number | null
+          issue_time: string
+          land_id: string | null
+          obs_id: number
+          obs_version: number | null
+          prior_version: number | null
+          property_code: string
+          qc_flags: string[] | null
+          qc_level: number | null
+          raw_unit: string | null
+          raw_value: number | null
+          revision_reason: string | null
+          source_id: string
+          superseded_by: number | null
+          u_std: number | null
+          valid_time: string
+          value: number
+        }
+        ComputedFields: never
+        Insert: {
+          cell_key?: string | null
+          confidence?: number | null
+          created_at?: string | null
+          dist_kind?: string | null
+          entity_key?: never
+          horizon_hours?: never
+          issue_time: string
+          land_id?: string | null
+          obs_id?: never
+          obs_version?: number | null
+          prior_version?: number | null
+          property_code: string
+          qc_flags?: string[] | null
+          qc_level?: number | null
+          raw_unit?: string | null
+          raw_value?: number | null
+          revision_reason?: string | null
+          source_id: string
+          superseded_by?: number | null
+          u_std?: number | null
+          valid_time: string
+          value: number
+        }
+        Update: {
+          cell_key?: string | null
+          confidence?: number | null
+          created_at?: string | null
+          dist_kind?: string | null
+          entity_key?: never
+          horizon_hours?: never
+          issue_time?: string
+          land_id?: string | null
+          obs_id?: never
+          obs_version?: number | null
+          prior_version?: number | null
+          property_code?: string
+          qc_flags?: string[] | null
+          qc_level?: number | null
+          raw_unit?: string | null
+          raw_value?: number | null
+          revision_reason?: string | null
+          source_id?: string
+          superseded_by?: number | null
+          u_std?: number | null
+          valid_time?: string
+          value?: number
+        }
+        Relationships: []
+      }
       env_observations_hist: {
         Row: {
           cell_key: string | null
@@ -17420,10 +17496,13 @@ export type Database = {
           receipt_url: string | null
           schedule_id: string | null
           season: string | null
+          source_id: string | null
+          source_kind: string | null
           tenant_id: string
           transaction_date: string
           transaction_type: string
           updated_at: string
+          voided_at: string | null
         }
         ComputedFields: never
         Insert: {
@@ -17444,10 +17523,13 @@ export type Database = {
           receipt_url?: string | null
           schedule_id?: string | null
           season?: string | null
+          source_id?: string | null
+          source_kind?: string | null
           tenant_id: string
           transaction_date: string
           transaction_type: string
           updated_at?: string
+          voided_at?: string | null
         }
         Update: {
           amount?: number
@@ -17467,10 +17549,13 @@ export type Database = {
           receipt_url?: string | null
           schedule_id?: string | null
           season?: string | null
+          source_id?: string | null
+          source_kind?: string | null
           tenant_id?: string
           transaction_date?: string
           transaction_type?: string
           updated_at?: string
+          voided_at?: string | null
         }
         Relationships: [
           {
@@ -18570,6 +18655,7 @@ export type Database = {
         Row: {
           context_notes: string | null
           created_at: string
+          farmer_step: string | null
           hypothesis_id: string
           link_role: string | null
           priority: number | null
@@ -18580,6 +18666,7 @@ export type Database = {
         Insert: {
           context_notes?: string | null
           created_at?: string
+          farmer_step?: string | null
           hypothesis_id: string
           link_role?: string | null
           priority?: number | null
@@ -18589,6 +18676,7 @@ export type Database = {
         Update: {
           context_notes?: string | null
           created_at?: string
+          farmer_step?: string | null
           hypothesis_id?: string
           link_role?: string | null
           priority?: number | null
@@ -30245,6 +30333,248 @@ export type Database = {
           },
         ]
       }
+      produce_goods: {
+        Row: {
+          ask_days: number | null
+          basis: string | null
+          code: string
+          crop_value: string | null
+          feed_names: string[]
+          group_key: string
+          hints: Json | null
+          is_active: boolean
+          names: NonNullable<Json>
+          picture: string | null
+          sort_order: number
+          units: string[]
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          ask_days?: number | null
+          basis?: string | null
+          code: string
+          crop_value?: string | null
+          feed_names?: string[]
+          group_key: string
+          hints?: Json | null
+          is_active?: boolean
+          names: NonNullable<Json>
+          picture?: string | null
+          sort_order?: number
+          units: string[]
+          updated_at?: string
+        }
+        Update: {
+          ask_days?: number | null
+          basis?: string | null
+          code?: string
+          crop_value?: string | null
+          feed_names?: string[]
+          group_key?: string
+          hints?: Json | null
+          is_active?: boolean
+          names?: NonNullable<Json>
+          picture?: string | null
+          sort_order?: number
+          units?: string[]
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      produce_items: {
+        Row: {
+          base_per_unit: number
+          confirmed_at: string
+          created_at: string
+          crop_id: string | null
+          currency: string
+          delivery: boolean
+          farmer_id: string
+          goods_code: string | null
+          id: string
+          land_id: string | null
+          lat: number
+          lon: number
+          pickup: boolean
+          place_name: string
+          price: number
+          ready_on: string
+          sells_loose: boolean
+          status: string
+          stock_base: number
+          tenant_id: string
+          unit_code: string
+          updated_at: string
+          village_id: string | null
+          produce_item_card: Json | null
+        }
+        ComputedFields: "produce_item_card"
+        Insert: {
+          base_per_unit: number
+          confirmed_at?: string
+          created_at?: string
+          crop_id?: string | null
+          currency: string
+          delivery: boolean
+          farmer_id: string
+          goods_code?: string | null
+          id?: string
+          land_id?: string | null
+          lat: number
+          lon: number
+          pickup: boolean
+          place_name: string
+          price: number
+          ready_on: string
+          sells_loose?: boolean
+          status?: string
+          stock_base: number
+          tenant_id: string
+          unit_code: string
+          updated_at?: string
+          village_id?: string | null
+        }
+        Update: {
+          base_per_unit?: number
+          confirmed_at?: string
+          created_at?: string
+          crop_id?: string | null
+          currency?: string
+          delivery?: boolean
+          farmer_id?: string
+          goods_code?: string | null
+          id?: string
+          land_id?: string | null
+          lat?: number
+          lon?: number
+          pickup?: boolean
+          place_name?: string
+          price?: number
+          ready_on?: string
+          sells_loose?: boolean
+          status?: string
+          stock_base?: number
+          tenant_id?: string
+          unit_code?: string
+          updated_at?: string
+          village_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "produce_items_crop_id_fkey"
+            columns: ["crop_id"]
+            isOneToOne: false
+            referencedRelation: "crops"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "produce_items_crop_id_fkey"
+            columns: ["crop_id"]
+            isOneToOne: false
+            referencedRelation: "v_crop_varieties"
+            referencedColumns: ["crop_id"]
+          },
+          {
+            foreignKeyName: "produce_items_farmer_id_fkey"
+            columns: ["farmer_id"]
+            isOneToOne: false
+            referencedRelation: "farmers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "produce_items_farmer_id_fkey"
+            columns: ["farmer_id"]
+            isOneToOne: false
+            referencedRelation: "ndvi_full_view"
+            referencedColumns: ["farmer_id"]
+          },
+          {
+            foreignKeyName: "produce_items_goods_code_fkey"
+            columns: ["goods_code"]
+            isOneToOne: false
+            referencedRelation: "produce_goods"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "produce_items_land_id_fkey"
+            columns: ["land_id"]
+            isOneToOne: false
+            referencedRelation: "land_agent_context"
+            referencedColumns: ["land_id"]
+          },
+          {
+            foreignKeyName: "produce_items_land_id_fkey"
+            columns: ["land_id"]
+            isOneToOne: false
+            referencedRelation: "land_boundary_overlaps"
+            referencedColumns: ["land_a_id"]
+          },
+          {
+            foreignKeyName: "produce_items_land_id_fkey"
+            columns: ["land_id"]
+            isOneToOne: false
+            referencedRelation: "land_boundary_overlaps"
+            referencedColumns: ["land_b_id"]
+          },
+          {
+            foreignKeyName: "produce_items_land_id_fkey"
+            columns: ["land_id"]
+            isOneToOne: false
+            referencedRelation: "land_tile_coverage"
+            referencedColumns: ["land_id"]
+          },
+          {
+            foreignKeyName: "produce_items_land_id_fkey"
+            columns: ["land_id"]
+            isOneToOne: false
+            referencedRelation: "lands"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "produce_items_land_id_fkey"
+            columns: ["land_id"]
+            isOneToOne: false
+            referencedRelation: "v_gdd_pipeline_health"
+            referencedColumns: ["land_id"]
+          },
+          {
+            foreignKeyName: "produce_items_land_id_fkey"
+            columns: ["land_id"]
+            isOneToOne: false
+            referencedRelation: "v_land_economics"
+            referencedColumns: ["land_id"]
+          },
+          {
+            foreignKeyName: "produce_items_land_id_fkey"
+            columns: ["land_id"]
+            isOneToOne: false
+            referencedRelation: "v_land_region"
+            referencedColumns: ["land_id"]
+          },
+          {
+            foreignKeyName: "produce_items_land_id_fkey"
+            columns: ["land_id"]
+            isOneToOne: false
+            referencedRelation: "vw_soil_summary"
+            referencedColumns: ["land_id"]
+          },
+          {
+            foreignKeyName: "produce_items_unit_code_fkey"
+            columns: ["unit_code"]
+            isOneToOne: false
+            referencedRelation: "produce_units"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "produce_items_village_id_fkey"
+            columns: ["village_id"]
+            isOneToOne: false
+            referencedRelation: "villages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       produce_listings: {
         Row: {
           available_until: string | null
@@ -30331,6 +30661,244 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      produce_orders: {
+        Row: {
+          accepted_at: string | null
+          amount: number
+          base_quantity: number
+          closed_at: string | null
+          closed_by: string | null
+          created_at: string
+          crop_id: string | null
+          currency: string
+          customer_got_at: string | null
+          customer_id: string
+          customer_not_got_at: string | null
+          customer_paid_at: string | null
+          customer_place: string | null
+          customer_rated_at: string | null
+          customer_rating: number | null
+          customer_tags: string[]
+          distance_km: number | null
+          done_at: string | null
+          farmer_given_at: string | null
+          farmer_id: string
+          farmer_paid_at: string | null
+          farmer_rated_at: string | null
+          farmer_rating: number | null
+          goods_code: string | null
+          goods_rating: number | null
+          goods_tags: string[]
+          id: string
+          item_id: string
+          needed_on: string
+          payment_method: string | null
+          quantity: number
+          status: string
+          unit_code: string
+          unit_price: number
+          updated_at: string
+          way: string
+        }
+        ComputedFields: never
+        Insert: {
+          accepted_at?: string | null
+          amount: number
+          base_quantity: number
+          closed_at?: string | null
+          closed_by?: string | null
+          created_at?: string
+          crop_id?: string | null
+          currency: string
+          customer_got_at?: string | null
+          customer_id: string
+          customer_not_got_at?: string | null
+          customer_paid_at?: string | null
+          customer_place?: string | null
+          customer_rated_at?: string | null
+          customer_rating?: number | null
+          customer_tags?: string[]
+          distance_km?: number | null
+          done_at?: string | null
+          farmer_given_at?: string | null
+          farmer_id: string
+          farmer_paid_at?: string | null
+          farmer_rated_at?: string | null
+          farmer_rating?: number | null
+          goods_code?: string | null
+          goods_rating?: number | null
+          goods_tags?: string[]
+          id?: string
+          item_id: string
+          needed_on: string
+          payment_method?: string | null
+          quantity: number
+          status?: string
+          unit_code: string
+          unit_price: number
+          updated_at?: string
+          way: string
+        }
+        Update: {
+          accepted_at?: string | null
+          amount?: number
+          base_quantity?: number
+          closed_at?: string | null
+          closed_by?: string | null
+          created_at?: string
+          crop_id?: string | null
+          currency?: string
+          customer_got_at?: string | null
+          customer_id?: string
+          customer_not_got_at?: string | null
+          customer_paid_at?: string | null
+          customer_place?: string | null
+          customer_rated_at?: string | null
+          customer_rating?: number | null
+          customer_tags?: string[]
+          distance_km?: number | null
+          done_at?: string | null
+          farmer_given_at?: string | null
+          farmer_id?: string
+          farmer_paid_at?: string | null
+          farmer_rated_at?: string | null
+          farmer_rating?: number | null
+          goods_code?: string | null
+          goods_rating?: number | null
+          goods_tags?: string[]
+          id?: string
+          item_id?: string
+          needed_on?: string
+          payment_method?: string | null
+          quantity?: number
+          status?: string
+          unit_code?: string
+          unit_price?: number
+          updated_at?: string
+          way?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "produce_orders_crop_id_fkey"
+            columns: ["crop_id"]
+            isOneToOne: false
+            referencedRelation: "crops"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "produce_orders_crop_id_fkey"
+            columns: ["crop_id"]
+            isOneToOne: false
+            referencedRelation: "v_crop_varieties"
+            referencedColumns: ["crop_id"]
+          },
+          {
+            foreignKeyName: "produce_orders_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "produce_orders_farmer_id_fkey"
+            columns: ["farmer_id"]
+            isOneToOne: false
+            referencedRelation: "farmers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "produce_orders_farmer_id_fkey"
+            columns: ["farmer_id"]
+            isOneToOne: false
+            referencedRelation: "ndvi_full_view"
+            referencedColumns: ["farmer_id"]
+          },
+          {
+            foreignKeyName: "produce_orders_goods_code_fkey"
+            columns: ["goods_code"]
+            isOneToOne: false
+            referencedRelation: "produce_goods"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "produce_orders_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "produce_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "produce_orders_payment_method_fkey"
+            columns: ["payment_method"]
+            isOneToOne: false
+            referencedRelation: "provider_payment_methods"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "produce_orders_unit_code_fkey"
+            columns: ["unit_code"]
+            isOneToOne: false
+            referencedRelation: "produce_units"
+            referencedColumns: ["code"]
+          },
+        ]
+      }
+      produce_sale_rules: {
+        Row: {
+          can_sell: boolean
+          ref: string
+          scope: string
+          units: string[]
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          can_sell?: boolean
+          ref: string
+          scope: string
+          units: string[]
+          updated_at?: string
+        }
+        Update: {
+          can_sell?: boolean
+          ref?: string
+          scope?: string
+          units?: string[]
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      produce_units: {
+        Row: {
+          base: string
+          base_per_unit: number | null
+          code: string
+          is_active: boolean
+          is_common: boolean
+          label_en: string
+          sort_order: number
+        }
+        ComputedFields: never
+        Insert: {
+          base: string
+          base_per_unit?: number | null
+          code: string
+          is_active?: boolean
+          is_common?: boolean
+          label_en: string
+          sort_order?: number
+        }
+        Update: {
+          base?: string
+          base_per_unit?: number | null
+          code?: string
+          is_active?: boolean
+          is_common?: boolean
+          label_en?: string
+          sort_order?: number
+        }
+        Relationships: []
       }
       product_analytics: {
         Row: {
@@ -30950,6 +31518,179 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "service_provider_profiles"
             referencedColumns: ["account_id"]
+          },
+        ]
+      }
+      provider_credit_entries: {
+        Row: {
+          account_id: string
+          amount: number
+          category_code: string | null
+          created_at: string
+          decided_at: string | null
+          entry_on: string
+          farmer_answer: string | null
+          farmer_answered_at: string | null
+          id: string
+          kind: string
+          payment_method: string | null
+          person_id: string
+          quantity: number | null
+          quantity_unit: string | null
+          request_id: string | null
+          status: string
+          title: string | null
+          written_by: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_id: string
+          amount: number
+          category_code?: string | null
+          created_at?: string
+          decided_at?: string | null
+          entry_on: string
+          farmer_answer?: string | null
+          farmer_answered_at?: string | null
+          id?: string
+          kind: string
+          payment_method?: string | null
+          person_id: string
+          quantity?: number | null
+          quantity_unit?: string | null
+          request_id?: string | null
+          status?: string
+          title?: string | null
+          written_by?: string
+        }
+        Update: {
+          account_id?: string
+          amount?: number
+          category_code?: string | null
+          created_at?: string
+          decided_at?: string | null
+          entry_on?: string
+          farmer_answer?: string | null
+          farmer_answered_at?: string | null
+          id?: string
+          kind?: string
+          payment_method?: string | null
+          person_id?: string
+          quantity?: number | null
+          quantity_unit?: string | null
+          request_id?: string | null
+          status?: string
+          title?: string | null
+          written_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "provider_credit_entries_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "service_provider_profiles"
+            referencedColumns: ["account_id"]
+          },
+          {
+            foreignKeyName: "provider_credit_entries_category_code_fkey"
+            columns: ["category_code"]
+            isOneToOne: false
+            referencedRelation: "service_categories"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "provider_credit_entries_payment_method_fkey"
+            columns: ["payment_method"]
+            isOneToOne: false
+            referencedRelation: "provider_payment_methods"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "provider_credit_entries_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: false
+            referencedRelation: "provider_credit_people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "provider_credit_entries_quantity_unit_fkey"
+            columns: ["quantity_unit"]
+            isOneToOne: false
+            referencedRelation: "pricing_units"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "provider_credit_entries_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "service_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      provider_credit_people: {
+        Row: {
+          account_id: string
+          created_at: string
+          farmer_id: string | null
+          id: string
+          is_hidden: boolean
+          mobile: string | null
+          name: string
+          promise_on: string | null
+          reminded_at: string | null
+          updated_at: string
+          village: string | null
+          provider_credit_mobile: string | null
+        }
+        ComputedFields: "provider_credit_mobile"
+        Insert: {
+          account_id: string
+          created_at?: string
+          farmer_id?: string | null
+          id?: string
+          is_hidden?: boolean
+          mobile?: string | null
+          name: string
+          promise_on?: string | null
+          reminded_at?: string | null
+          updated_at?: string
+          village?: string | null
+        }
+        Update: {
+          account_id?: string
+          created_at?: string
+          farmer_id?: string | null
+          id?: string
+          is_hidden?: boolean
+          mobile?: string | null
+          name?: string
+          promise_on?: string | null
+          reminded_at?: string | null
+          updated_at?: string
+          village?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "provider_credit_people_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "service_provider_profiles"
+            referencedColumns: ["account_id"]
+          },
+          {
+            foreignKeyName: "provider_credit_people_farmer_id_fkey"
+            columns: ["farmer_id"]
+            isOneToOne: false
+            referencedRelation: "farmers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "provider_credit_people_farmer_id_fkey"
+            columns: ["farmer_id"]
+            isOneToOne: false
+            referencedRelation: "ndvi_full_view"
+            referencedColumns: ["farmer_id"]
           },
         ]
       }
@@ -36094,6 +36835,7 @@ export type Database = {
           created_at: string
           icon_path: string | null
           is_active: boolean
+          is_other: boolean
           label_en: string
           parent_code: string | null
           sort_order: number
@@ -36105,6 +36847,7 @@ export type Database = {
           created_at?: string
           icon_path?: string | null
           is_active?: boolean
+          is_other?: boolean
           label_en: string
           parent_code?: string | null
           sort_order?: number
@@ -36115,6 +36858,7 @@ export type Database = {
           created_at?: string
           icon_path?: string | null
           is_active?: boolean
+          is_other?: boolean
           label_en?: string
           parent_code?: string | null
           sort_order?: number
@@ -36383,7 +37127,9 @@ export type Database = {
           currency: string
           done_at: string | null
           family_code: string
+          farmer_done_at: string | null
           farmer_id: string
+          farmer_not_done_at: string | null
           farmer_rating: number | null
           farmer_rating_tags: string[]
           farmer_tenant_id: string
@@ -36394,6 +37140,7 @@ export type Database = {
           nursery_batch_id: string | null
           nursery_product_id: string | null
           provider_account_id: string | null
+          provider_done_at: string | null
           provider_rated_at: string | null
           provider_rating: number | null
           provider_rating_tags: string[]
@@ -36405,8 +37152,9 @@ export type Database = {
           status: string
           target_account_id: string | null
           updated_at: string
+          farm_account_service_amount: number | null
         }
-        ComputedFields: never
+        ComputedFields: "farm_account_service_amount"
         Insert: {
           accepted_offer_id?: string | null
           agreed_date?: string | null
@@ -36420,7 +37168,9 @@ export type Database = {
           currency?: string
           done_at?: string | null
           family_code: string
+          farmer_done_at?: string | null
           farmer_id: string
+          farmer_not_done_at?: string | null
           farmer_rating?: number | null
           farmer_rating_tags?: string[]
           farmer_tenant_id: string
@@ -36431,6 +37181,7 @@ export type Database = {
           nursery_batch_id?: string | null
           nursery_product_id?: string | null
           provider_account_id?: string | null
+          provider_done_at?: string | null
           provider_rated_at?: string | null
           provider_rating?: number | null
           provider_rating_tags?: string[]
@@ -36456,7 +37207,9 @@ export type Database = {
           currency?: string
           done_at?: string | null
           family_code?: string
+          farmer_done_at?: string | null
           farmer_id?: string
+          farmer_not_done_at?: string | null
           farmer_rating?: number | null
           farmer_rating_tags?: string[]
           farmer_tenant_id?: string
@@ -36467,6 +37220,7 @@ export type Database = {
           nursery_batch_id?: string | null
           nursery_product_id?: string | null
           provider_account_id?: string | null
+          provider_done_at?: string | null
           provider_rated_at?: string | null
           provider_rating?: number | null
           provider_rating_tags?: string[]
@@ -38946,6 +39700,202 @@ export type Database = {
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      symptom_reference_photo: {
+        Row: {
+          attribution_text: string | null
+          compare_group: string | null
+          created_at: string
+          credit_text: string | null
+          crop_code: string
+          expert_approved: boolean
+          growth_stages: string[]
+          hypothesis_id: string | null
+          id: string
+          image_height_px: number | null
+          image_width_px: number | null
+          is_active: boolean
+          is_farmer_servable: boolean | null
+          licence_code: string | null
+          licence_url: string | null
+          observation_code: string | null
+          permission_ref: string | null
+          permission_status: string
+          photo_code: string
+          plant_part: string | null
+          priority: number
+          review_note: string | null
+          review_status: string
+          reviewed_at: string | null
+          shot_role: string
+          source_id: string | null
+          source_image_url: string | null
+          source_page_ref: string | null
+          source_page_url: string | null
+          storage_bucket: string
+          storage_path: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          attribution_text?: string | null
+          compare_group?: string | null
+          created_at?: string
+          credit_text?: string | null
+          crop_code: string
+          expert_approved?: boolean
+          growth_stages?: string[]
+          hypothesis_id?: string | null
+          id?: string
+          image_height_px?: number | null
+          image_width_px?: number | null
+          is_active?: boolean
+          is_farmer_servable?: never
+          licence_code?: string | null
+          licence_url?: string | null
+          observation_code?: string | null
+          permission_ref?: string | null
+          permission_status?: string
+          photo_code: string
+          plant_part?: string | null
+          priority?: number
+          review_note?: string | null
+          review_status?: string
+          reviewed_at?: string | null
+          shot_role?: string
+          source_id?: string | null
+          source_image_url?: string | null
+          source_page_ref?: string | null
+          source_page_url?: string | null
+          storage_bucket?: string
+          storage_path?: string | null
+          updated_at?: string
+        }
+        Update: {
+          attribution_text?: string | null
+          compare_group?: string | null
+          created_at?: string
+          credit_text?: string | null
+          crop_code?: string
+          expert_approved?: boolean
+          growth_stages?: string[]
+          hypothesis_id?: string | null
+          id?: string
+          image_height_px?: number | null
+          image_width_px?: number | null
+          is_active?: boolean
+          is_farmer_servable?: never
+          licence_code?: string | null
+          licence_url?: string | null
+          observation_code?: string | null
+          permission_ref?: string | null
+          permission_status?: string
+          photo_code?: string
+          plant_part?: string | null
+          priority?: number
+          review_note?: string | null
+          review_status?: string
+          reviewed_at?: string | null
+          shot_role?: string
+          source_id?: string | null
+          source_image_url?: string | null
+          source_page_ref?: string | null
+          source_page_url?: string | null
+          storage_bucket?: string
+          storage_path?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "symptom_reference_photo_crop_code_fkey"
+            columns: ["crop_code"]
+            isOneToOne: false
+            referencedRelation: "crop_code_registry"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "symptom_reference_photo_crop_code_fkey"
+            columns: ["crop_code"]
+            isOneToOne: false
+            referencedRelation: "v_crop_codes"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "symptom_reference_photo_hypothesis_id_fkey"
+            columns: ["hypothesis_id"]
+            isOneToOne: false
+            referencedRelation: "hypotheses"
+            referencedColumns: ["hypothesis_id"]
+          },
+          {
+            foreignKeyName: "symptom_reference_photo_hypothesis_id_fkey"
+            columns: ["hypothesis_id"]
+            isOneToOne: false
+            referencedRelation: "hypotheses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "symptom_reference_photo_hypothesis_id_fkey"
+            columns: ["hypothesis_id"]
+            isOneToOne: false
+            referencedRelation: "hypothesis_master"
+            referencedColumns: ["hypothesis_id"]
+          },
+          {
+            foreignKeyName: "symptom_reference_photo_hypothesis_id_fkey"
+            columns: ["hypothesis_id"]
+            isOneToOne: false
+            referencedRelation: "v_unfirable_hypotheses"
+            referencedColumns: ["hypothesis_id"]
+          },
+          {
+            foreignKeyName: "symptom_reference_photo_observation_code_fkey"
+            columns: ["observation_code"]
+            isOneToOne: false
+            referencedRelation: "observation_master"
+            referencedColumns: ["observation_code"]
+          },
+          {
+            foreignKeyName: "symptom_reference_photo_source_id_fkey"
+            columns: ["source_id"]
+            isOneToOne: false
+            referencedRelation: "knowledge_sources"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      symptom_reference_photo_translations: {
+        Row: {
+          caption: string
+          created_at: string
+          id: string
+          language_code: string
+          photo_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          caption: string
+          created_at?: string
+          id?: string
+          language_code: string
+          photo_id: string
+        }
+        Update: {
+          caption?: string
+          created_at?: string
+          id?: string
+          language_code?: string
+          photo_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "symptom_reference_photo_translations_photo_id_fkey"
+            columns: ["photo_id"]
+            isOneToOne: false
+            referencedRelation: "symptom_reference_photo"
             referencedColumns: ["id"]
           },
         ]
@@ -47760,6 +48710,86 @@ export type Database = {
         ComputedFields: never
         Relationships: []
       }
+      v_reference_photo_review: {
+        Row: {
+          cause_name_en: string | null
+          crop_code: string | null
+          hypothesis_id: string | null
+          licence_code: string | null
+          open_this_page: string | null
+          photo_code: string | null
+          signs_to_choose_from: string | null
+          what_to_check: string | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "symptom_reference_photo_crop_code_fkey"
+            columns: ["crop_code"]
+            isOneToOne: false
+            referencedRelation: "crop_code_registry"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "symptom_reference_photo_crop_code_fkey"
+            columns: ["crop_code"]
+            isOneToOne: false
+            referencedRelation: "v_crop_codes"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "symptom_reference_photo_hypothesis_id_fkey"
+            columns: ["hypothesis_id"]
+            isOneToOne: false
+            referencedRelation: "hypotheses"
+            referencedColumns: ["hypothesis_id"]
+          },
+          {
+            foreignKeyName: "symptom_reference_photo_hypothesis_id_fkey"
+            columns: ["hypothesis_id"]
+            isOneToOne: false
+            referencedRelation: "hypotheses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "symptom_reference_photo_hypothesis_id_fkey"
+            columns: ["hypothesis_id"]
+            isOneToOne: false
+            referencedRelation: "hypothesis_master"
+            referencedColumns: ["hypothesis_id"]
+          },
+          {
+            foreignKeyName: "symptom_reference_photo_hypothesis_id_fkey"
+            columns: ["hypothesis_id"]
+            isOneToOne: false
+            referencedRelation: "v_unfirable_hypotheses"
+            referencedColumns: ["hypothesis_id"]
+          },
+        ]
+      }
+      v_reference_photo_wanted: {
+        Row: {
+          causes: string | null
+          causes_using_sign: number | null
+          crop_code: string | null
+          is_required_sign: boolean | null
+          observation_code: string | null
+          photos_in_progress: number | null
+          photos_ready: number | null
+          plant_part: string | null
+          sign_text_en: string | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "hypothesis_master_crop_code_scope_fk"
+            columns: ["crop_code"]
+            isOneToOne: false
+            referencedRelation: "crop_scope_master"
+            referencedColumns: ["scope_code"]
+          },
+        ]
+      }
       v_rice_rule_certification: {
         Row: {
           category: string | null
@@ -49523,6 +50553,16 @@ export type Database = {
         Returns: undefined
       }
       apply_stage_transitions: { Args: { p_land_id: string }; Returns: Json }
+      approve_reference_photo: {
+        Args: {
+          p_captions?: Json
+          p_growth_stages?: string[]
+          p_observation_code: string
+          p_photo_code: string
+          p_storage_path?: string
+        }
+        Returns: string
+      }
       archive_tenant_data: {
         Args: {
           p_archive_location: string
@@ -50102,6 +51142,42 @@ export type Database = {
         Args: { resources: Json; task_type: string }
         Returns: number
       }
+      farm_account_book: {
+        Args: { p_from: string; p_to: string }
+        Returns: Json
+      }
+      farm_account_farmer: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          farmer_id: string
+          tenant_id: string
+        }[]
+      }
+      farm_account_policy: { Args: Record<PropertyKey, never>; Returns: Json }
+      farm_account_save: { Args: { p: Json }; Returns: boolean }
+      farm_account_service_amount: {
+        Args: {
+          r: Omit<
+            Database["public"]["Tables"]["service_requests"]["Row"],
+            Database["public"]["Tables"]["service_requests"]["ComputedFields"]
+          >
+        }
+        Returns: number
+      }
+      farm_account_sync: {
+        Args: { p_farmer_id: string; p_tenant_id: string }
+        Returns: undefined
+      }
+      farm_account_take_out: {
+        Args: { p_entry_id: string; p_out: boolean }
+        Returns: boolean
+      }
+      farm_credit_answer: {
+        Args: { p_entry_id: string; p_right: boolean }
+        Returns: Json
+      }
+      farm_credit_mine: { Args: Record<PropertyKey, never>; Returns: Json }
+      farm_credit_paid: { Args: { p: Json }; Returns: Json }
       farm_service_confirm: {
         Args: {
           p_actor: string
@@ -50114,6 +51190,15 @@ export type Database = {
       farm_service_farmer_score: {
         Args: { p_farmer_id: string }
         Returns: Json
+      }
+      farm_service_finish: {
+        Args: {
+          p_actor: string
+          p_actor_id: string
+          p_details?: Json
+          p_request_id: string
+        }
+        Returns: undefined
       }
       farm_service_land_distance: {
         Args: { p_account_id: string; p_land_id: string }
@@ -50130,6 +51215,7 @@ export type Database = {
         Returns: undefined
       }
       farm_service_my_score: { Args: Record<PropertyKey, never>; Returns: Json }
+      farm_service_no_answer: { Args: { p_said_at: string }; Returns: boolean }
       farm_service_offer_accept: { Args: { p_offer_id: string }; Returns: Json }
       farm_service_offer_decline: {
         Args: { p_offer_id: string }
@@ -50176,6 +51262,10 @@ export type Database = {
       }
       farm_service_requests_mine: {
         Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      farm_service_work_confirm: {
+        Args: { p_done: boolean; p_request_id: string }
         Returns: Json
       }
       farm_services_enabled: {
@@ -51415,6 +52505,88 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: string
       }
+      produce_ask_days:
+        | { Args: { p_crop_id: string }; Returns: number }
+        | { Args: { p_crop_id: string; p_goods_code: string }; Returns: number }
+      produce_catalogue: { Args: Record<PropertyKey, never>; Returns: Json }
+      produce_close_silent: {
+        Args: { p_customer_id: string; p_farmer_id: string }
+        Returns: undefined
+      }
+      produce_customer: { Args: Record<PropertyKey, never>; Returns: string }
+      produce_customer_score: { Args: { p_customer_id: string }; Returns: Json }
+      produce_farmer: { Args: Record<PropertyKey, never>; Returns: string }
+      produce_goods_card: { Args: { p_goods_code: string }; Returns: Json }
+      produce_goods_count: { Args: { p_crop_id: string }; Returns: number }
+      produce_goods_rule: {
+        Args: { p_crop_id: string; p_goods_code: string }
+        Returns: {
+          crop_id: string
+          group_key: string
+          units: string[]
+        }[]
+      }
+      produce_item_add: { Args: { p: Json }; Returns: Json }
+      produce_item_card: {
+        Args: {
+          i: Omit<
+            Database["public"]["Tables"]["produce_items"]["Row"],
+            Database["public"]["Tables"]["produce_items"]["ComputedFields"]
+          >
+        }
+        Returns: Json
+      }
+      produce_item_change: {
+        Args: { p_change: string; p_item_id: string; p_value?: string }
+        Returns: Json
+      }
+      produce_land_place: { Args: { p_land_id: string }; Returns: string }
+      produce_my_orders: { Args: Record<PropertyKey, never>; Returns: Json }
+      produce_my_sale: { Args: Record<PropertyKey, never>; Returns: Json }
+      produce_near: { Args: Record<PropertyKey, never>; Returns: Json }
+      produce_number: {
+        Args: {
+          p_code: string
+          p_max: number
+          p_scale?: number
+          p_text: string
+        }
+        Returns: number
+      }
+      produce_order_card: {
+        Args: {
+          o: Omit<
+            Database["public"]["Tables"]["produce_orders"]["Row"],
+            Database["public"]["Tables"]["produce_orders"]["ComputedFields"]
+          >
+          p_side: string
+        }
+        Returns: Json
+      }
+      produce_order_create: { Args: { p: Json }; Returns: Json }
+      produce_order_customer: {
+        Args: { p?: Json; p_order_id: string; p_step: string }
+        Returns: Json
+      }
+      produce_order_farmer: {
+        Args: { p?: Json; p_order_id: string; p_step: string }
+        Returns: Json
+      }
+      produce_payment_method: { Args: { p_code: string }; Returns: string }
+      produce_policy: { Args: Record<PropertyKey, never>; Returns: Json }
+      produce_rule: {
+        Args: { p_crop_id: string }
+        Returns: {
+          can_sell: boolean
+          group_key: string
+          units: string[]
+        }[]
+      }
+      produce_score: {
+        Args: { p_farmer_id: string; p_item_id?: string }
+        Returns: Json
+      }
+      produce_try_finish: { Args: { p_order_id: string }; Returns: undefined }
       provider_add_blackout: {
         Args: { p_from: string; p_reason_code?: string; p_to: string }
         Returns: Json
@@ -51430,6 +52602,85 @@ export type Database = {
         Args: { p_blackout_id: string }
         Returns: Json
       }
+      provider_credit_account: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      provider_credit_add: { Args: { p: Json }; Returns: Json }
+      provider_credit_amount: {
+        Args: { p_text: string; p_zero_ok?: boolean }
+        Returns: number
+      }
+      provider_credit_answer: {
+        Args: { p_entry_id: string; p_received: boolean }
+        Returns: Json
+      }
+      provider_credit_balance: {
+        Args: { p_person_id: string }
+        Returns: number
+      }
+      provider_credit_book: { Args: Record<PropertyKey, never>; Returns: Json }
+      provider_credit_cancel: { Args: { p_entry_id: string }; Returns: Json }
+      provider_credit_day_limit: {
+        Args: { p_account_id: string }
+        Returns: undefined
+      }
+      provider_credit_had_job: {
+        Args: { p_account_id: string; p_farmer_id: string }
+        Returns: boolean
+      }
+      provider_credit_hide_person: {
+        Args: { p_person_id: string }
+        Returns: Json
+      }
+      provider_credit_job: { Args: { p: Json }; Returns: Json }
+      provider_credit_lines: {
+        Args: { p_limit: number; p_person_id: string }
+        Returns: Json
+      }
+      provider_credit_method: { Args: { p_code: string }; Returns: string }
+      provider_credit_mobile: {
+        Args: {
+          p: Omit<
+            Database["public"]["Tables"]["provider_credit_people"]["Row"],
+            Database["public"]["Tables"]["provider_credit_people"]["ComputedFields"]
+          >
+        }
+        Returns: string
+      }
+      provider_credit_own_person: {
+        Args: { p_account_id: string; p_person_id: string }
+        Returns: {
+          account_id: string
+          created_at: string
+          farmer_id: string | null
+          id: string
+          is_hidden: boolean
+          mobile: string | null
+          name: string
+          promise_on: string | null
+          reminded_at: string | null
+          updated_at: string
+          village: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "provider_credit_people"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      provider_credit_person: { Args: { p_person_id: string }; Returns: Json }
+      provider_credit_person_card: {
+        Args: { p_person_id: string }
+        Returns: Json
+      }
+      provider_credit_policy: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      provider_credit_reminded: { Args: { p_person_id: string }; Returns: Json }
+      provider_credit_save_person: { Args: { p: Json }; Returns: Json }
       provider_job_done: { Args: { p_request_id: string }; Returns: Json }
       provider_remove_equipment: {
         Args: { p_equipment_id: string }
@@ -51649,6 +52900,10 @@ export type Database = {
       refresh_organization_analytics: {
         Args: { p_tenant_id: string }
         Returns: undefined
+      }
+      reject_reference_photo: {
+        Args: { p_photo_code: string; p_reason: string }
+        Returns: string
       }
       remove_onboarding_workflow: {
         Args: { p_workflow_id: string }
