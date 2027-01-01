@@ -160,6 +160,9 @@
     "chat_shell": {
       "select_one": "Select one option",
       "select_multiple": "Select all that apply",
+      "reference_photo_view": "View photo",
+      "reference_photo_hint": "Compare this photo with your field",
+      "reference_photo_credit": "Photo",
       "send_selected": "Send ({{count}} selected)",
       "diagnostic_title": "Help us identify the cause",
       "diagnostic_hint": "Select what you observe in your field"

@@ -600,7 +600,8 @@ export function EnhancedAIChatInterface() {
             label: typeof o === 'string' ? o : o.label,
             value: typeof o === 'string' ? o : (o.value || o.label),
             description: typeof o === 'object' ? o.description : undefined,
-            observation_key: typeof o === 'object' ? o.observation_key : undefined
+            observation_key: typeof o === 'object' ? o.observation_key : undefined,
+            reference_photo: typeof o === 'object' ? o.reference_photo : undefined
           })),
           selectionType: metadata.clarification_options.selectionType || 'SINGLE_CHOICE'
         } : undefined,
@@ -1589,7 +1590,8 @@ export function EnhancedAIChatInterface() {
           label: typeof o === 'string' ? o : o.label,
           value: typeof o === 'string' ? o : (o.value || o.label),
           description: typeof o === 'object' ? o.description : undefined,
-          observation_key: typeof o === 'object' ? (o.observation_key || o.value) : undefined
+          observation_key: typeof o === 'object' ? (o.observation_key || o.value) : undefined,
+          reference_photo: typeof o === 'object' ? o.reference_photo : undefined
         })),
         selectionType: (data.metadata?.selectionType || 'SINGLE_CHOICE') as 'SINGLE_CHOICE' | 'MULTIPLE_CHOICE'
       } : (preferencePrompt?.options?.length ? {

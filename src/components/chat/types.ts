@@ -27,6 +27,16 @@ export interface CitationRefs {
   items: Array<{ documentId: string; title: string; publisher: string; pages: number[] }>;
 }
 
+/** An approved teaching photo of the sign on a card (added by the chat function). */
+export interface ReferencePhoto {
+  url: string;
+  caption?: string | null;
+  credit?: string;
+  licence?: string | null;
+  licence_url?: string | null;
+  source_page_url?: string | null;
+}
+
 export interface Message {
   id: string;
   role: 'user' | 'assistant';
@@ -116,7 +126,7 @@ export interface Message {
   };
   clarificationOptions?: {
     question?: string;
-    options?: Array<{ label: string; value?: string; description?: string; observation_key?: string }>;
+    options?: Array<{ label: string; value?: string; description?: string; observation_key?: string; reference_photo?: ReferencePhoto }>;
     selectionType?: 'SINGLE_CHOICE' | 'MULTIPLE_CHOICE';
   };
   status?: MessageStatus;

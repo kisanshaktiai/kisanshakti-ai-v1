@@ -49,6 +49,7 @@ import { recordDecisionForDiagnosis } from './photo/perception-engine.ts';
 import { getRuntimeTraceCollector, resetRuntimeTraceCollector } from './runtime/runtime-trace-collector.ts';
 import { ensureObservationSelectorContract, attemptDbClarificationRescue } from './runtime/observation-selector-contract.ts';
 import { getSessionSSOT } from './runtime/session-ssot.ts';
+import { attachReferencePhotos } from './runtime/reference-photos.ts';
 import { selectSchedulePosition, type SchedulePosition } from './decision/context-rule-selector.ts';
 import { loadFieldWaterCheck } from './decision/field-water-check.ts';
 
@@ -2794,6 +2795,14 @@ serve(async (req) => {
     // Note: docs/changelog.
     let advisorCard: any = null;
     let _adviceHeld = false; // 2026-12-27 — true when product and dose were held back on this turn
+    // Approved teaching photos on the sign cards: before the answer is saved, so a reloaded chat shows them too.
+    {
+      const _ps: any = getSessionSSOT(orchestratorResponse, orch);
+      await attachReferencePhotos(orchestratorResponse.question?.options as any[] | undefined, {
+        supabase, cropCode: _ps?.crop_code, growthStage: _ps?.growth_stage, language: detectedLanguage, traceId,
+      });
+    }
+
     // Store user message with preprocessed_content (English normalized)
     try {
       await supabase.from('ai_chat_messages').insert({
@@ -5300,7 +5309,8 @@ function transformOrchestratorResponse(
             graph_version: typeof o === 'object' ? o?.graph_version : undefined,
             source: typeof o === 'object' ? o?.source : undefined,
             description: typeof o === 'object' ? o?.description : undefined,
-            diagnostic_power: typeof o === 'object' ? o?.diagnostic_power : undefined
+            diagnostic_power: typeof o === 'object' ? o?.diagnostic_power : undefined,
+            reference_photo: typeof o === 'object' ? o?.reference_photo : undefined
           })),
           selectionType: (response.metadata as any)?.selectionType || 'SINGLE_CHOICE',
           trace_id: (response.metadata as any)?.trace_id,

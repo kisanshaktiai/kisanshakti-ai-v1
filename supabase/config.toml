@@ -80,3 +80,6 @@ verify_jwt = false
 
 [functions.farmer-auth]
 verify_jwt = false
+
+[functions.reference-photo-import]
+verify_jwt = false

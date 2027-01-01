@@ -19,6 +19,8 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { useTranslation } from 'react-i18next';
 import { safeServerText } from '@/lib/i18nGuard';
 import { cn } from '@/lib/utils';
+import { ReferencePhotoThumb } from './ReferencePhotoThumb';
+import type { ReferencePhoto } from './types';
 import { 
   Check, HelpCircle, ChevronRight, Camera,
   Bug, Droplets, Leaf, Wind, Sun, AlertTriangle,
@@ -64,6 +66,8 @@ export interface ClarificationOption {
   cause?: string;
   /** FIX #1: Rule ID for direct rule loading on confirmation */
   rule_id?: string;
+  /** Real photo of this sign, when an approved one exists */
+  reference_photo?: ReferencePhoto;
 }
 
 type SelectionType = 'SINGLE_CHOICE' | 'MULTIPLE_CHOICE';
@@ -473,12 +477,11 @@ export function ClarificationOptionsUI({
       {/* Options List */}
       <div className="space-y-2">
         <AnimatePresence mode="popLayout">
-          {options.map((option, index) => (
+          {options.map((option, index) => {
             // In a tick-all question the photo card and the "none of these" card stay one-tap actions:
             // the photo card opens the camera, "none of these" is an answer by itself.
-            (isSingleChoice || isPhotoOption(option) || isNoneOption(option)) ? (
+            const card = (isSingleChoice || isPhotoOption(option) || isNoneOption(option)) ? (
               <SingleChoiceOption
-                key={option.label}
                 option={option}
                 index={index}
                 isSelected={false}
@@ -487,15 +490,22 @@ export function ClarificationOptionsUI({
               />
             ) : (
               <MultiChoiceOption
-                key={option.label}
                 option={option}
                 index={index}
                 isSelected={selectedOptions.has(option.label)}
                 onToggle={() => handleMultiToggle(option.label)}
                 isDiagnostic={isDiagnostic}
               />
-            )
-          ))}
+            );
+            return (
+              <div key={option.label} className="flex items-stretch gap-2">
+                <div className="flex-1 min-w-0">{card}</div>
+                {option.reference_photo && (
+                  <ReferencePhotoThumb photo={option.reference_photo} signLabel={cleanOptionLabel(option.label)} />
+                )}
+              </div>
+            );
+          })}
         </AnimatePresence>
       </div>
       
