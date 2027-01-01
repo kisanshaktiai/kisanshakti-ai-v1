@@ -1,6 +1,6 @@
 -- Base reference photos from the web: wheat and sugarcane, first set (28 photos).
 --
--- RUN AFTER 20261231230000_reference_photo_tables.sql and 20270101090000_reference_photo_web_columns.sql.
+-- RUN AFTER 20261231230000_reference_photo_tables.sql and 20270101093000_reference_photo_web_columns.sql.
 --
 -- WHERE THEY COME FROM
 --   Wikimedia Commons, found by searching the scientific name of each pest and disease.

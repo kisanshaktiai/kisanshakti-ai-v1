@@ -1,6 +1,6 @@
 -- Reference photos: the review step (approve or reject a photo).
 --
--- RUN AFTER 20261231230000, 20270101090000 and 20270101100000.
+-- RUN AFTER 20261231230000, 20270101093000 and 20270101100000.
 --
 -- WHAT THIS ADDS (new objects only; no photo row is changed by running this file)
 --   1. View      v_reference_photo_review     photos waiting for review, each with the signs it may show.
