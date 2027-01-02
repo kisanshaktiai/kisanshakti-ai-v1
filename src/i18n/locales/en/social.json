@@ -7,7 +7,7 @@
   },
   "social": {
     "header": {
-      "title": "Farmer Community",
+      "title": "Community",
       "subtitle": "{{count}} farmers online",
       "search_placeholder": "Search posts, farmers..."
     },
@@ -194,6 +194,60 @@
       "helpful": "Helpful",
       "tried": "Tried this",
       "thanks": "Thank you"
+    },
+    "hub": {
+      "mine": "Mine",
+      "compose": "Ask or share with farmers across India",
+      "any_language": "Write or speak in your language. Every farmer reads it in his own.",
+      "kind": {
+        "question": "Question",
+        "experience": "Experience",
+        "practice": "Good practice"
+      },
+      "kinds": {
+        "question": "Questions",
+        "experience": "Experiences",
+        "practice": "Good practices"
+      },
+      "ask": {
+        "question": "Ask a question",
+        "experience": "Tell your experience",
+        "practice": "Share what works"
+      },
+      "prompt": {
+        "question": "What is happening in your field? Which crop is it?",
+        "experience": "What did you do, and what happened after it?",
+        "practice": "What works well on your farm? How do you do it?"
+      },
+      "read_in": "Read in",
+      "verified": "Verified farmer",
+      "speak": "Speak",
+      "listening": "Listening. Tap to stop",
+      "photo": "Photo",
+      "remove_photo": "Remove photo",
+      "open_photo": "Open photo",
+      "posting": "Posting…",
+      "posted": "Your post is now with farmers across India",
+      "reply": "Reply",
+      "replies": "Replies",
+      "write_reply": "Write a reply…",
+      "no_replies": "No reply yet. You can be the first to help.",
+      "remove": "Delete post",
+      "remove_ask": "Delete this post?",
+      "removed": "Deleted",
+      "report": "Report",
+      "reported": "Reported. You will not see it again.",
+      "saved_hint": "Tap the bookmark under a post to keep it here.",
+      "your_crop": "You grow this",
+      "new_week": "{{count}} new messages",
+      "load_failed": "This could not be loaded. Check your internet.",
+      "problem": {
+        "failed": "Not sent. Check your internet and try again.",
+        "blocked": "This cannot be posted because it breaks the community rules. Please change the words and try again.",
+        "blocked_advice": "This cannot be posted because the advice may harm people, animals or the crop. Please check it and write again.",
+        "rate_limited": "Too many in a short time. Please wait a few minutes.",
+        "photo": "This photo could not be opened. Please choose another one."
+      }
     }
   }
 }

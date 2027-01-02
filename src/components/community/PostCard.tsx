@@ -1,389 +1,189 @@
-import React, { useState, useEffect } from 'react';
-import { motion } from 'framer-motion';
+import { memo, useState } from 'react';
+import { Bookmark, Flag, MessageCircle, MoreHorizontal, Share2, Square, Trash2, Volume2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import {
-  Volume2, VolumeX, Globe, MessageCircle, Share2, Bookmark,
-  MoreHorizontal, CheckCircle2, Award, Mic, Pause,
-  Sparkles, ChevronDown, ChevronUp, Flag,
-} from 'lucide-react';
-import { cn } from '@/lib/utils';
-import { Button } from '@/components/ui/button';
-import { useTranslateText } from '@/hooks/useTranslateText';
-import { useCommunityTTS } from '@/hooks/useCommunityTTS';
-import { useSavePost } from '@/hooks/useCommunityPosts';
-import { useToggleReaction, useUserReactions, ReactionType } from '@/hooks/usePostReactions';
-import { useReportPost } from '@/hooks/useCommunityComments';
-import { CommunityPost } from '@/types/community';
 import { toast } from 'sonner';
-import { CommentsSheet } from './CommentsSheet';
 import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { FarmerAvatar } from './FarmerAvatar';
-import { ReportReasonSheet, ReportReason } from './ReportReasonSheet';
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { usePostActions, useRefreshCommunity } from '@/hooks/useCommunity';
+import { useSpeech } from '@/hooks/useSpeech';
+import { cn } from '@/lib/utils';
+import { communityApi } from '@/services/communityApi';
+import type { CommunityPost, ReportReason } from '@/types/community';
+import { Byline } from './Byline';
+import { CommentsSheet } from './CommentsSheet';
+import { dirOf, KINDS, REACTIONS } from './communityLook';
 import { ImageLightbox } from './ImageLightbox';
+import { LanguageSwitch } from './LanguageSwitch';
+import { ReportReasonSheet } from './ReportReasonSheet';
 
-interface PostCardProps {
+interface Props {
   post: CommunityPost;
-  viewLanguage: string;
-  isLiked?: boolean;
-  isSaved?: boolean;
-  onHashtagTap?: (tag: string) => void;
+  language: string;
+  translation: string | null;
+  translating: boolean;
+  onTag: (tag: string) => void;
 }
 
-const REACTIONS: { key: ReactionType; emoji: string }[] = [
-  { key: 'helpful', emoji: '🙏' },
-  { key: 'tried', emoji: '🌾' },
-  { key: 'thanks', emoji: '💚' },
-];
+const LONG_TEXT = 260;
+const round = 'grid h-11 w-11 shrink-0 place-items-center rounded-full text-muted-foreground active:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
-export const PostCard: React.FC<PostCardProps> = ({
-  post,
-  viewLanguage,
-  isSaved: initialIsSaved = false,
-  onHashtagTap,
-}) => {
+export const PostCard = memo(function PostCard({ post, language, translation, translating, onTag }: Props) {
   const { t } = useTranslation();
-  const [isExpanded, setIsExpanded] = useState(false);
-  const [showOriginal, setShowOriginal] = useState(false);
-  const [isSaved, setIsSaved] = useState(initialIsSaved);
-  const [localReactions, setLocalReactions] = useState<Record<ReactionType, number>>({
-    helpful: post.reactions.helpful,
-    tried: post.reactions.tried,
-    thanks: post.reactions.thanks,
-  });
-  const [userReactionsList, setUserReactionsList] = useState<ReactionType[]>([]);
-  const [commentsOpen, setCommentsOpen] = useState(false);
-  const [reportOpen, setReportOpen] = useState(false);
-  const [lightboxSrc, setLightboxSrc] = useState<string | null>(null);
+  const [side, setSide] = useState<'from' | 'to'>('to');
+  const [open, setOpen] = useState(false);
+  const [sheet, setSheet] = useState<'comments' | 'report' | 'delete' | 'photo' | null>(null);
+  const { react, save, patch } = usePostActions();
+  const refresh = useRefreshCommunity();
+  const { speak, stop, isSpeaking, isLoading } = useSpeech();
 
-  const savePostMutation = useSavePost();
-  const toggleReactionMutation = useToggleReaction();
-  const reportPostMutation = useReportPost();
+  const original = post.content ?? '';
+  const translatable = !!post.language && post.language !== language && !!original.trim();
+  const translated = translatable && side === 'to' && !!translation;
+  const shown = translated ? translation! : original;
+  const shownLanguage = translated ? language : post.language ?? language;
+  const kind = KINDS.find((k) => k.key === post.kind);
+  const photo = post.images[0];
 
-  const { data: allUserReactions } = useUserReactions();
-
-  useEffect(() => {
-    if (allUserReactions && allUserReactions[post.id]) {
-      setUserReactionsList(allUserReactions[post.id]);
-    }
-  }, [allUserReactions, post.id]);
-
-  const { translatedText, isTranslating } = useTranslateText(
-    post.originalContent,
-    post.originalLanguage,
-    viewLanguage
-  );
-
-  const { speak, stop, isSpeaking, isLoading: ttsLoading } = useCommunityTTS();
-
-  const needsTranslation = post.originalLanguage !== viewLanguage;
-  const displayContent = showOriginal
-    ? post.originalContent
-    : translatedText || post.originalContent;
-
-  const handleTTS = () => {
-    if (isSpeaking) stop();
-    else speak(displayContent, viewLanguage);
-  };
-
-  const handleReaction = (key: ReactionType) => {
-    const has = userReactionsList.includes(key);
-    if (has) {
-      setUserReactionsList((p) => p.filter((r) => r !== key));
-      setLocalReactions((p) => ({ ...p, [key]: Math.max(0, p[key] - 1) }));
-    } else {
-      setUserReactionsList((p) => [...p, key]);
-      setLocalReactions((p) => ({ ...p, [key]: p[key] + 1 }));
-    }
-    toggleReactionMutation.mutate({ postId: post.id, reactionType: key, hasReaction: has });
-  };
-
-  const handleSave = () => {
-    const wasSaved = isSaved;
-    setIsSaved(!wasSaved);
-    savePostMutation.mutate(
-      { postId: post.id, isSaved: wasSaved },
-      { onError: () => setIsSaved(wasSaved) }
-    );
-  };
-
-  const handleShare = async () => {
+  const share = async () => {
     try {
-      if (navigator.share) {
-        await navigator.share({
-          title: `${post.authorName}'s farming tip`,
-          text: post.originalContent.substring(0, 100),
-          url: window.location.href,
-        });
-      } else {
-        await navigator.clipboard.writeText(post.originalContent);
-        toast.success(t('social.post.share_copied') || 'Copied');
-      }
-    } catch {
-      /* cancelled */
-    }
+      if (navigator.share) await navigator.share({ text: shown, url: `${window.location.origin}/app/community` });
+      else { await navigator.clipboard.writeText(shown); toast.success(t('social.post.share_copied')); }
+    } catch { /* closed by the farmer */ }
   };
-
-  const handleReportSubmit = (reason: ReportReason) => {
-    reportPostMutation.mutate(
-      { postId: post.id, reason },
-      {
-        onSuccess: () => {
-          toast.success(t('social.report.thanks') || 'Reported. Thank you.', {
-            action: { label: t('common.undo') || 'Undo', onClick: () => {} },
-            duration: 5000,
-          });
-        },
-      }
-    );
+  const remove = async () => {
+    try {
+      if (!(await communityApi.remove('post', post.id))) throw new Error('not removed');
+      patch(post.id, () => null);
+      toast.success(t('social.hub.removed'));
+    } catch { toast.error(t('social.hub.problem.failed')); }
+  };
+  const report = async (reason: ReportReason) => {
+    try {
+      await communityApi.report('post', post.id, reason);
+      patch(post.id, () => null);
+      toast.success(t('social.hub.reported'));
+    } catch { toast.error(t('social.hub.problem.failed')); }
   };
 
   return (
-    <>
-      <article
-        className={cn(
-          'relative bg-card rounded-3xl border border-border overflow-hidden',
-          '',
-          isSaved && 'ring-2 ring-primary/30'
-        )}
-      >
-        {/* Author */}
-        <div className="flex items-center justify-between p-4 pb-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="relative flex-shrink-0">
-              <FarmerAvatar name={post.authorName} seed={post.authorId} size="md" />
-              {post.authorBadge && (
-                <div
-                  className={cn(
-                    'absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full flex items-center justify-center border-2 border-card',
-                    post.authorBadge === 'expert' && 'bg-warning',
-                    post.authorBadge === 'verified' && 'bg-info'
-                  )}
-                >
-                  {post.authorBadge === 'expert' && (
-                    <Award className="w-3 h-3 text-warning-foreground" />
-                  )}
-                  {post.authorBadge === 'verified' && (
-                    <CheckCircle2 className="w-3 h-3 text-info-foreground" />
-                  )}
-                </div>
-              )}
-            </div>
-
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <h3 className="font-semibold text-foreground truncate">{post.authorName}</h3>
-                {post.hasVoiceNote && (
-                  <span className="flex items-center gap-1 px-1.5 py-0.5 bg-primary/10 rounded-full">
-                    <Mic className="w-3 h-3 text-primary" />
-                    <span className="lf-fs-cap text-primary font-medium">
-                      {t('social.post.voice') || 'Voice'}
-                    </span>
-                  </span>
-                )}
-              </div>
-              <p className="lf-cap text-muted-foreground truncate">
-                {[post.authorLocation, post.timestamp].filter(Boolean).join(' • ')}
-              </p>
-            </div>
-          </div>
-
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" className="rounded-full flex-shrink-0">
-                <MoreHorizontal className="w-5 h-5 text-muted-foreground" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => setReportOpen(true)} className="text-destructive">
-                <Flag className="w-4 h-4 mr-2" />
-                {t('social.post.report') || 'Report post'}
+    <article className="overflow-hidden rounded-[var(--lf-r)] border border-border bg-card [contain-intrinsic-size:auto_340px] [content-visibility:auto]">
+      <header className="flex items-center gap-1 py-3 pl-4 pr-1.5 rtl:pl-1.5 rtl:pr-4">
+        <Byline author={post.author} at={post.created_at} mine={post.mine} />
+        <DropdownMenu>
+          <DropdownMenuTrigger aria-label={t('common.more')} className={round}><MoreHorizontal className="h-5 w-5" aria-hidden /></DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            {post.mine ? (
+              <DropdownMenuItem onSelect={() => setSheet('delete')} className="lf-lab min-h-12 gap-2 text-destructive">
+                <Trash2 className="h-5 w-5" aria-hidden />{t('social.hub.remove')}
               </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
+            ) : (
+              <DropdownMenuItem onSelect={() => setSheet('report')} className="lf-lab min-h-12 gap-2 text-destructive">
+                <Flag className="h-5 w-5" aria-hidden />{t('social.post.report')}
+              </DropdownMenuItem>
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </header>
 
-        {/* Content */}
-        <div className="px-4 pb-3">
-          {needsTranslation && (
-            <div className="flex items-center gap-2 mb-2">
-              {isTranslating ? (
-                <div className="flex items-center gap-2 lf-cap text-muted-foreground">
-                  <motion.div
-                    animate={{ rotate: 360 }}
-                    transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
-                  >
-                    <Sparkles className="w-3.5 h-3.5 text-primary" />
-                  </motion.div>
-                  <span>{t('social.post.translating') || 'Translating…'}</span>
-                </div>
-              ) : (
-                <button
-                  onClick={() => setShowOriginal(!showOriginal)}
-                  className="flex min-h-11 items-center gap-1.5 lf-cap text-primary"
-                >
-                  <Globe className="w-3.5 h-3.5" />
-                  <span>
-                    {showOriginal
-                      ? t('social.post.show_translated') || 'Show translated'
-                      : t('social.post.show_original') || 'Show original'}
-                  </span>
-                </button>
-              )}
-            </div>
+      {(kind || translatable) && (
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 pb-2.5">
+          {kind && (
+            <span className="lf-cap inline-flex items-center gap-1.5 font-semibold text-foreground">
+              <kind.icon className="h-4 w-4" style={{ color: `hsl(var(${kind.tone}))` }} aria-hidden />
+              {t(`social.hub.kind.${kind.key}`)}
+            </span>
           )}
+          {translatable && (
+            <LanguageSwitch from={post.language!} to={language} showing={side} onShow={setSide} busy={translating && side === 'to'} label={t('social.hub.read_in')} />
+          )}
+        </div>
+      )}
 
-          <p className={cn('text-foreground leading-relaxed', !isExpanded && 'line-clamp-3')}>
-            {displayContent}
+      {original && (
+        <div className="px-4 pb-3">
+          <p lang={shownLanguage} dir={dirOf(shownLanguage)} className={cn('lf-read whitespace-pre-wrap text-foreground [overflow-wrap:anywhere]', !open && shown.length > LONG_TEXT && 'line-clamp-6')}>
+            {shown}
           </p>
-
-          {post.originalContent.length > 150 && (
-            <button
-              onClick={() => setIsExpanded(!isExpanded)}
-              className="flex items-center gap-1 mt-1 text-sm text-primary font-medium"
-            >
-              {isExpanded ? (
-                <>
-                  <span>{t('social.post.show_less') || 'Show less'}</span>
-                  <ChevronUp className="w-4 h-4" />
-                </>
-              ) : (
-                <>
-                  <span>{t('social.post.read_more') || 'Read more'}</span>
-                  <ChevronDown className="w-4 h-4" />
-                </>
-              )}
+          {shown.length > LONG_TEXT && (
+            <button type="button" onClick={() => setOpen((v) => !v)} className="lf-lab min-h-11 text-primary">
+              {t(open ? 'social.post.show_less' : 'social.post.read_more')}
             </button>
           )}
-
-          {post.tags.length > 0 && (
-            <div className="flex flex-wrap gap-2 mt-3">
-              {post.tags.map((tag, i) => (
-                <button
-                  key={i}
-                  onClick={() => onHashtagTap?.(tag)}
-                  className="min-h-11 max-w-full truncate px-3 py-1 bg-muted text-foreground lf-cap rounded-full active:scale-95 transition-transform"
-                >
-                  #{tag}
-                </button>
-              ))}
-            </div>
-          )}
         </div>
+      )}
 
-        {/* Image */}
-        {post.imageUrl && (
-          <button
-            onClick={() => setLightboxSrc(post.imageUrl!)}
-            className="block w-full px-4 pb-3"
-          >
-            <div className="aspect-[4/3] rounded-2xl overflow-hidden bg-muted">
-              <img
-                src={post.imageUrl}
-                alt="Post"
-                loading="lazy"
-                className="w-full h-full object-cover"
-              />
-            </div>
+      {photo && (
+        <button type="button" onClick={() => setSheet('photo')} className="block w-full bg-muted" aria-label={t('social.hub.open_photo')}>
+          <img src={photo} alt="" loading="lazy" decoding="async" className="aspect-[4/3] w-full object-cover" />
+        </button>
+      )}
+
+      {post.tags.length > 0 && (
+        <div className="flex flex-wrap gap-x-3 px-4 pt-1">
+          {post.tags.map((tag) => (
+            <button key={tag} type="button" onClick={() => onTag(tag)} className="lf-cap min-h-11 max-w-full truncate font-semibold text-primary">#{tag}</button>
+          ))}
+        </div>
+      )}
+
+      <div className="grid grid-cols-3 gap-2 px-3 pt-2">
+        {REACTIONS.map(({ key, icon: Icon }) => {
+          const on = post.my_reactions.includes(key);
+          return (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={on}
+              onClick={() => react.mutate({ id: post.id, type: key, on: !on })}
+              className={cn(
+                'flex min-h-12 min-w-0 flex-col items-center justify-center rounded-2xl px-1 py-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                on ? 'bg-primary/10 text-primary ring-1 ring-primary/40' : 'bg-muted/60 text-foreground',
+              )}
+            >
+              <span className="flex items-center gap-1.5">
+                <Icon className={cn('h-4 w-4 shrink-0', on && 'fill-current')} aria-hidden />
+                {post[key] > 0 && <span className="lf-cap font-bold tabular-nums" style={{ lineHeight: 1.2 }}>{post[key]}</span>}
+              </span>
+              <span className="lf-cap line-clamp-1 max-w-full [overflow-wrap:anywhere]" style={{ lineHeight: 1.45 }}>{t(`social.reactions.${key}`)}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      <footer className="flex items-center px-2 py-1.5">
+        <button type="button" onClick={() => setSheet('comments')} className="lf-lab mr-auto flex min-h-11 min-w-0 items-center gap-2 rounded-full px-3 text-foreground active:bg-muted rtl:ml-auto rtl:mr-0">
+          <MessageCircle className="h-5 w-5 shrink-0" aria-hidden />
+          <span className="truncate">{t('social.hub.reply')}</span>
+          {post.comments > 0 && <span className="tabular-nums text-muted-foreground">{post.comments}</span>}
+        </button>
+        {original && (
+          <button type="button" onClick={() => (isSpeaking ? stop() : void speak(shown, shownLanguage))} disabled={isLoading} aria-pressed={isSpeaking} aria-label={t('social.post.listen')} className={cn(round, isSpeaking && 'text-primary')}>
+            {isSpeaking ? <Square className="h-4 w-4 fill-current" aria-hidden /> : <Volume2 className={cn('h-5 w-5', isLoading && 'opacity-40')} aria-hidden />}
           </button>
         )}
+        <button type="button" onClick={() => void share()} aria-label={t('social.post.share')} className={round}><Share2 className="h-5 w-5" aria-hidden /></button>
+        <button type="button" onClick={() => save.mutate({ id: post.id, on: !post.saved })} aria-pressed={post.saved} aria-label={t('social.post.save')} className={cn(round, post.saved && 'text-primary')}>
+          <Bookmark className={cn('h-5 w-5', post.saved && 'fill-current')} aria-hidden />
+        </button>
+      </footer>
 
-        {/* Action Bar */}
-        <div className="px-4 pb-3">
-          <div className="flex flex-wrap items-center justify-between py-2 border-t border-border gap-x-2 gap-y-1">
-            {/* Reactions */}
-            <div className="flex items-center gap-1 flex-shrink min-w-0">
-              {REACTIONS.map((reaction) => {
-                const active = userReactionsList.includes(reaction.key);
-                return (
-                  <motion.button
-                    key={reaction.key}
-                    whileTap={{ scale: 0.92 }}
-                    onClick={() => handleReaction(reaction.key)}
-                    aria-label={t(`social.reactions.${reaction.key}`)}
-                    className={cn(
-                      'flex min-h-11 items-center gap-1 px-2 py-1.5 rounded-full text-sm transition-colors',
-                      active ? 'bg-primary/15 text-primary' : 'text-muted-foreground'
-                    )}
-                  >
-                    <span className="text-base leading-none">{reaction.emoji}</span>
-                    <span className="font-medium lf-cap">{localReactions[reaction.key]}</span>
-                  </motion.button>
-                );
-              })}
-            </div>
-
-            {/* Actions */}
-            <div className="ml-auto flex items-center gap-0.5 flex-shrink-0">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setCommentsOpen(true)}
-                className="rounded-full gap-1 px-2 text-muted-foreground h-11"
-              >
-                <MessageCircle className="w-4 h-4" />
-                <span className="lf-cap">{post.commentCount}</span>
-              </Button>
-
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={handleTTS}
-                disabled={ttsLoading}
-                className={cn(
-                  'rounded-full h-11 w-10',
-                  isSpeaking ? 'text-primary' : 'text-muted-foreground'
-                )}
-                aria-label={t('social.post.listen')}
-              >
-                {ttsLoading ? (
-                  <Sparkles className="w-4 h-4 animate-spin" />
-                ) : isSpeaking ? (
-                  <Pause className="w-4 h-4" />
-                ) : (
-                  <Volume2 className="w-4 h-4" />
-                )}
-              </Button>
-
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={handleShare}
-                className="rounded-full h-11 w-10 text-muted-foreground"
-                aria-label={t('social.post.share')}
-              >
-                <Share2 className="w-4 h-4" />
-              </Button>
-
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={handleSave}
-                className={cn(
-                  'rounded-full h-11 w-10',
-                  isSaved ? 'text-primary' : 'text-muted-foreground'
-                )}
-                aria-label={t('social.post.save')}
-              >
-                <Bookmark className={cn('w-4 h-4', isSaved && 'fill-current')} />
-              </Button>
-            </div>
-          </div>
-        </div>
-      </article>
-
-      <CommentsSheet
-        postId={post.id}
-        isOpen={commentsOpen}
-        onClose={() => setCommentsOpen(false)}
-      />
-      <ReportReasonSheet
-        open={reportOpen}
-        onClose={() => setReportOpen(false)}
-        onSubmit={handleReportSubmit}
-      />
-      <ImageLightbox src={lightboxSrc} onClose={() => setLightboxSrc(null)} />
-    </>
+      {sheet === 'comments' && (
+        <CommentsSheet postId={post.id} language={language} onClose={() => setSheet(null)}
+          onCount={(n) => patch(post.id, (p) => ({ ...p, comments: Math.max(0, p.comments + n) }))} />
+      )}
+      <ReportReasonSheet open={sheet === 'report'} onClose={() => setSheet(null)} onSubmit={(r) => void report(r)} />
+      <ImageLightbox src={sheet === 'photo' ? photo : null} onClose={() => setSheet(null)} />
+      <AlertDialog open={sheet === 'delete'} onOpenChange={(v) => !v && setSheet(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader><AlertDialogTitle>{t('social.hub.remove_ask')}</AlertDialogTitle></AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
+            <AlertDialogAction onClick={() => { void remove().then(() => refresh('topics')); }}>{t('social.hub.remove')}</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </article>
   );
-};
+});

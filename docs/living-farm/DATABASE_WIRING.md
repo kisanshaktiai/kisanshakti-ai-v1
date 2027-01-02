@@ -312,6 +312,22 @@ No database function call, argument or store is changed. The request still sends
 
 **Seen, not changed (logic):** `AskForWork.tsx` hides lands that have no `center_lat` / `center_lon`, with no line telling the farmer why a land is missing from the choice.
 
+## Community (rebuilt 2027-01-02)
+
+One feed for farmers of every state and every tenant. Identity is the session token only; no farmer or tenant id is sent. Needs migration `20270102120000_community_all_india_secure.sql` and the `community-moderate` function of the same date. The section below this one describes the page before.
+
+| What the farmer sees | Read or written through | Tables |
+|---|---|---|
+| Feed, My posts, Saved, search, kind and hashtag filters | `community_feed` (15 at a time) | `social_posts`, `post_reactions`, `post_saves`, `post_reports`; author name, district, state from `farmers`, `lands` |
+| Topic chips | `community_topics` (hashtags of the last 30 days) | `social_posts` |
+| Helpful, Tried, Thanks, Save | `community_react`, `community_save`; counts kept by triggers | `post_reactions`, `post_saves` |
+| Replies | `community_comments`; written by `community-moderate` `comment` | `post_comments` |
+| Post (text, voice, photo) | `community-moderate` `publish` → moderation → photo to the `social-posts` bucket | `social_posts` (`metadata.kind`) |
+| Language switch on each text | the stored translation that comes with the list; missing ones from `community-moderate` `translate`, then stored | `translations` of each table |
+| Crop groups (own crops first), farmer groups | `community_groups`, `community_join`, `community_group_messages`; written by `message`, `create_group` | `crop_groups`, `group_chats`, `group_chat_members`, `group_chat_messages` |
+| Delete own, report | `community_remove` (hides, never deletes), `community_report` | `post_reports`, `content_reports` |
+| "New posts available", new group messages | broadcast ping without content, then a normal read; groups also re-read every 20 s | none |
+
 ## Community (refined 2026-11-28)
 
 Rendered at 320 px (Marathi) and 393 px (English) inside a layout shaped like the app (fixed header, scrolling main, dock), with test rows for `social_posts`, `post_likes`, `post_saves`, `post_reactions`, `crop_groups`, `group_chats`, `group_chat_members`. All five tabs were opened, filled and empty. No query, mutation or hook is changed.

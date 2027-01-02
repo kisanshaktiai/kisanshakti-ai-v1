@@ -1,6 +1,8 @@
 import React, { useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { useTranslation } from 'react-i18next';
 
 interface Props {
   src: string | null;
@@ -9,6 +11,7 @@ interface Props {
 }
 
 export const ImageLightbox: React.FC<Props> = ({ src, onClose, alt }) => {
+  const { t } = useTranslation();
   useEffect(() => {
     if (!src) return;
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -20,7 +23,7 @@ export const ImageLightbox: React.FC<Props> = ({ src, onClose, alt }) => {
     };
   }, [src, onClose]);
 
-  return (
+  return createPortal(
     <AnimatePresence>
       {src && (
         <motion.div
@@ -32,8 +35,8 @@ export const ImageLightbox: React.FC<Props> = ({ src, onClose, alt }) => {
         >
           <button
             onClick={onClose}
-            className="absolute top-4 right-4 p-3 rounded-full bg-overlay-light/10 text-overlay-light"
-            aria-label="Close"
+            className="absolute right-4 top-[calc(1rem+var(--safe-top,0px))] p-3 rounded-full bg-overlay-light/10 text-overlay-light"
+            aria-label={t('common.close')}
           >
             <X className="w-6 h-6" />
           </button>
@@ -43,12 +46,13 @@ export const ImageLightbox: React.FC<Props> = ({ src, onClose, alt }) => {
             dragElastic={0.4}
             onDragEnd={(_, info) => Math.abs(info.offset.y) > 100 && onClose()}
             src={src}
-            alt={alt || 'Image'}
+            alt={alt || ''}
             className="max-w-full max-h-full object-contain"
             onClick={(e) => e.stopPropagation()}
           />
         </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
 };

@@ -28,7 +28,7 @@ Farmer-app repo, branch `living-farm-ui`. "Old look" means the page is untouched
 | `/app/diagnostics/environment` | old look, working | from its parent page, as before |
 | `/app/ai-chat` | Living Farm look (2026-11-29) | same page as chat |
 | `/app/chat` | Living Farm look throughout (2026-11-29), see "Chat" below | voice button → Type; All |
-| `/app/community` | refined 2026-11-28 (one bottom bar, tabs, action row, translated labels), working | All |
+| `/app/community` | rebuilt 2027-01-02 (all-India feed, language switch on every text, moderated writing; see DATABASE_WIRING) | All |
 | `/app/analytics` | refined 2026-11-28 (text size, touch targets), working | All |
 | `/app/schedule` | land step and schedule view refined; crop input step still as before | Day: "Full schedule" and "Make a schedule"; task pin and chip on Field; All |
 | `/app/ai-dashboard` | old look, English only, no link to it found in the app | route only |
@@ -722,10 +722,3 @@ Two links corrected (2026-11-30):
 - **Safety** (`SaleSafety`): the first `first_deals` deals of two people show "meet, no money before"; before "money received" the farmer is told to look in his own account. `OrderProblem` sends a report (`produce_reports`) and can stop a person (`account_blocks`). A report never stops an account by itself; a person has to check it.
 - **Not coming**: "customer did not come" and "farmer cannot give" are counted; more than the limit in the window gives a rest. All numbers are in `system_config.produce_market_policy`.
 - **On a server without migration 20270102090000** there is no door, no rules page and no token; the sale works as before.
-
-## One token for every booking, and its record (2 January 2027)
-- **Token** (migration `20270102150000`): `KIS000012-57` is the farmer's code and the count of all his bookings. The count never starts again, so no two bookings have the same full token. People say only the count. A trigger gives it and keeps it; a farmer without a farmer code gets a seller code (`S000001`).
-- **Record** (`BookingRecord`, `produce_order_events`): who did what and when, also what is easily lost (an old sale time, "I did not get it"). Written by triggers, never changed or erased. A problem is shown only to the one who reported it.
-- **Farmer** (`Bookings`): bookings day by day with their token; the token typed in shows that one booking with "goods given".
-- **Office**: admin panel, page Farm Sale Bookings (`/super-admin/farm-sales`), functions `produce_admin_*`. Each opening of a booking is written to `admin_audit_logs`.
-- **On a server without the migration** the token is shown as before, without the full number and without the record.

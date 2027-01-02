@@ -1,88 +1,37 @@
-import React, { useState } from 'react';
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
-import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
-import { Loader2, Send } from 'lucide-react';
-import { relativeTime } from '@/lib/relativeTime';
-import { usePostComments, useCreateComment } from '@/hooks/useCommunityComments';
 import { useTranslation } from 'react-i18next';
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { useComments, useTranslations } from '@/hooks/useCommunity';
+import { communityApi } from '@/services/communityApi';
+import { ReplyBar } from './ReplyBar';
+import { ReplyRow } from './ReplyRow';
+import { ListSkeleton, LoadProblem, Nothing } from './ListStates';
 
-interface CommentsSheetProps {
-  postId: string | null;
-  isOpen: boolean;
-  onClose: () => void;
-}
+interface Props { postId: string; language: string; onClose: () => void; onCount: (change: number) => void }
 
-export const CommentsSheet: React.FC<CommentsSheetProps> = ({ postId, isOpen, onClose }) => {
-  const { t, i18n } = useTranslation();
-  const [draft, setDraft] = useState('');
-  const { data: comments = [], isLoading } = usePostComments(isOpen ? postId : null);
-  const createComment = useCreateComment();
-
-  const handleSend = () => {
-    if (!postId || !draft.trim()) return;
-    createComment.mutate(
-      { postId, content: draft },
-      { onSuccess: () => setDraft('') },
-    );
-  };
+export function CommentsSheet({ postId, language, onClose, onCount }: Props) {
+  const { t } = useTranslation();
+  const { data, isLoading, isError, refetch } = useComments(postId, language, true);
+  const { translationOf, isTranslating } = useTranslations('comment', data, language);
 
   return (
-    <Sheet open={isOpen} onOpenChange={(o) => !o && onClose()}>
-      <SheetContent side="bottom" className="h-[80vh] flex flex-col p-0 rounded-t-3xl">
-        <SheetHeader className="px-4 py-3 border-b">
-          <SheetTitle>{t('social.comments.title') || 'Comments'}</SheetTitle>
-        </SheetHeader>
-
-        <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3">
-          {isLoading ? (
-            <div className="flex justify-center py-12">
-              <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
-            </div>
-          ) : comments.length === 0 ? (
-            <p className="text-center text-sm text-muted-foreground py-12">
-              {t('social.comments.empty') || 'Be the first to comment'}
-            </p>
+    <Sheet open onOpenChange={(v) => !v && onClose()}>
+      <SheetContent side="bottom" className="flex h-[86dvh] flex-col gap-0 overflow-hidden p-0 pb-0">
+        <SheetHeader className="shrink-0 border-b border-border px-4 py-3.5 text-start"><SheetTitle className="lf-head">{t('social.hub.replies')}</SheetTitle></SheetHeader>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-3">
+          {isLoading ? <ListSkeleton small /> : isError ? <LoadProblem onRetry={() => void refetch()} /> : !data?.length ? (
+            <Nothing title={t('social.hub.no_replies')} />
           ) : (
-            comments.map((c) => (
-              <div key={c.id} className="flex gap-3">
-                <div className="w-9 h-9 rounded-full bg-primary/20 flex items-center justify-center text-lg flex-shrink-0">
-                  👨‍🌾
-                </div>
-                <div className="flex-1 bg-muted/40 rounded-2xl px-3 py-2">
-                  <div className="flex items-baseline gap-2 mb-0.5">
-                    <span className="text-sm font-semibold text-foreground">
-                      {c.farmer?.farmer_name || 'Farmer'}
-                    </span>
-                    <span className="lf-fs-cap text-muted-foreground">
-                      {relativeTime(c.created_at, i18n.language)}
-                    </span>
-                  </div>
-                  <p className="text-sm text-foreground whitespace-pre-wrap">{c.content}</p>
-                </div>
-              </div>
-            ))
+            <ul className="mx-auto max-w-2xl space-y-2.5">
+              {data.map((c) => (
+                <ReplyRow key={c.id} what="comment" reply={c} language={language} translation={translationOf(c)} translating={isTranslating(c)}
+                  onGone={() => { onCount(-1); void refetch(); }} />
+              ))}
+            </ul>
           )}
         </div>
-
-        <div className="border-t p-3 flex items-end gap-2 bg-background">
-          <Textarea
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            placeholder={t('social.comments.placeholder') || 'Write a comment…'}
-            rows={1}
-            className="resize-none min-h-[44px] rounded-2xl"
-          />
-          <Button
-            onClick={handleSend}
-            disabled={!draft.trim() || createComment.isPending}
-            size="icon"
-            className="rounded-full h-11 w-11 flex-shrink-0"
-          >
-            {createComment.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-          </Button>
-        </div>
+        <ReplyBar language={language} placeholder={t('social.hub.write_reply')}
+          onSend={async (text) => { await communityApi.comment(postId, text, language); onCount(1); await refetch(); }} />
       </SheetContent>
     </Sheet>
   );
-};
+}

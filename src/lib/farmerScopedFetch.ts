@@ -13,7 +13,7 @@ import { useAccountStore } from '@/stores/accountStore';
 const FARMER_FUNCTIONS = new Set([
   'schedules-api', 'env-intelligence', 'ai-smart-schedule', 'ai-crop-scan',
   'ai-agriculture-chat', 'ai-general-chat', 'proactive-question-seed',
-  'voice-navigation-agent',
+  'voice-navigation-agent', 'community-moderate', 'community-caption-suggest',
 ]);
 /** The sign-in service also serves every role; only these actions are farmer-only. */
 const AUTH_FUNCTIONS = new Set(['tenant-config', 'farmer-auth']);
@@ -23,7 +23,7 @@ const FARMER_AUTH_ACTIONS = new Set([
 ]);
 /** POST actions that only read (or finish on the server anyway), so they may be cancelled. */
 const CANCELLABLE_ACTIONS = new Set([
-  'yield_goal_options', 'method_suitability', 'planting_layout_options', 'narrate',
+  'translate', 'yield_goal_options', 'method_suitability', 'planting_layout_options', 'narrate',
   'getFarmerProfile', 'getSubscriptionOverview',
 ]);
 

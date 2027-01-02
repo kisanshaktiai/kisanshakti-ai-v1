@@ -54,3 +54,7 @@
 ## Device permissions
 - The permission-intro record lives in src/services/permissionLedger.ts (Capacitor Preferences mirrored to localStorage, per device, kept on logout); route decisions go through shouldShowPermissionIntro, which also skips when the OS already reports every permission answered. Why: WebView storage can be evicted and the OS, not the app, owns permission state.
 - Automatic location reads (app start, screen load) pass `allowPrompt: false` to LocationService.getCurrentLocation; only a farmer's tap may raise a system prompt. Why: Android re-shows the dialog on every launch after one refusal.
+
+## Community
+- Community text is written only by the `community-moderate` edge function and read only through `community_*` database functions; never add a direct table write or trust x-farmer-id. Why: the feed is shared by all tenants, so moderation and identity cannot be left to the browser.
+- A translation is stored on the row once per language (`community_store_translation`); never translate a list item from text sent by the client. Why: one AI call serves every later reader, and the function cannot be used as a free translator.
