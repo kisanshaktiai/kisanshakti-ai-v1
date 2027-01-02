@@ -725,6 +725,9 @@ class SyncService {
           console.log(`✅ [Sync] Fetched ${schedules?.length || 0} schedules from server via API (delta=${!!schedulesSince})`);
         } catch (error) {
           console.error('❌ [Sync] Failed to fetch schedules via API:', error);
+          // Same rule as lands: a failed or cancelled read is not an empty
+          // list, so the saved schedules stay on the phone.
+          return;
         }
 
         // PHASE 3C: Only wipe local schedules on full-sync (no since cursor).
