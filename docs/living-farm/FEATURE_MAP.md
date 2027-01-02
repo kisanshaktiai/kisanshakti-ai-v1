@@ -714,3 +714,11 @@ Two links corrected (2026-11-30):
 - `GoodsImage` and `useGoodsNames` are the only places that turn goods into a picture and a name. Pictures: `public/goods-pictures/`, not precached.
 - A customer who is the farmer himself gets his own goods in `near.mine`: shown with a label, never with an order button.
 - Goods put on sale before this get `goods_choices`; the farmer is asked once.
+
+## Sale with a place and a time, booking at once, rules and safety (1 January 2027)
+- **The farmer's sale is open or closed** (`produce_stalls`, one row per farmer). `SalePlace` (`/app/market/place`) asks where, on which days and at what time; saving opens the sale. Customers see goods only while it is open. A map point is taken only from the phone's own GPS (200 m or better).
+- **A booking is fixed at once**: the stock goes down, the customer gets a token number for that day, and both see name and number. Customers choose only from days on which the farmer sells (`bookingDays`), and the server checks the same. Orders from before this still wait for the farmer's yes.
+- **Rules and permission** (`MarketRules`, `market_terms`, `account_agreements`): two questions, once per version. The texts and versions are rows in the database; an agreement is never changed or erased, and keeps the hash of the text that was shown. Taking the permission back closes the sale.
+- **Safety** (`SaleSafety`): the first `first_deals` deals of two people show "meet, no money before"; before "money received" the farmer is told to look in his own account. `OrderProblem` sends a report (`produce_reports`) and can stop a person (`account_blocks`). A report never stops an account by itself; a person has to check it.
+- **Not coming**: "customer did not come" and "farmer cannot give" are counted; more than the limit in the window gives a rest. All numbers are in `system_config.produce_market_policy`.
+- **On a server without migration 20270102090000** there is no door, no rules page and no token; the sale works as before.

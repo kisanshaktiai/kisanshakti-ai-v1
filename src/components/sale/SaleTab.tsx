@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Check, ChevronRight, Plus, Trash2 } from 'lucide-react';
+import { Check, ChevronRight, Clock, MapPin, Plus, ShieldCheck, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { BigNumber, SaveError } from '@/components/provider/ProviderUi';
@@ -10,17 +10,18 @@ import { ScoreMark } from '@/components/sale/OrderParts';
 import { useGoodsNames } from '@/hooks/useGoodsNames';
 import { useMySale } from '@/hooks/useProduce';
 import { produceService, type MyGoods, type ProduceOrder } from '@/services/produceService';
-import { formatMoney, numberOrNull } from '@/lib/providerText';
+import { formatDay, formatMoney, numberOrNull } from '@/lib/providerText';
 import { plainNumber } from '@/lib/farmServicesText';
-import { SALE_ROUTES } from '@/lib/saleRoutes';
-import { amountOf, basePrice, orderPlace, priceOf, saleErrorMessage, unitName } from '@/lib/saleText';
+import { rulesThen, SALE_ROUTES } from '@/lib/saleRoutes';
+import { amountOf, basePrice, dayText, hasAgreed, hoursText, orderPlace, priceOf, saleErrorMessage, statusKey, unitName, weekdaysText } from '@/lib/saleText';
 import { THING_PICTURE } from '@/lib/servicePictures';
 
 const PAST_STEP = 5;
 
 /**
- * The Sale tab of the Market page: customers who wait for an answer, the way
- * to put goods on sale, the goods that are on sale, and what was sold. On a
+ * The Sale tab of the Market page: whether his sale is open, where and when;
+ * the bookings day by day; the way to put goods on sale, the goods that are on
+ * sale, and what was sold. On a
  * server without the sale it says plainly that selling has not started.
  */
 export function SaleTab() {
@@ -59,7 +60,14 @@ export function SaleTab() {
   }
 
   const of = (place: string) => mine.orders.filter((o) => orderPlace(o, 'FARMER') === place);
-  const waiting = of('ask'), running = of('open'), rate = of('rate'), past = of('past');
+  const waiting = of('ask'), rate = of('rate'), past = of('past');
+  // the bookings of one day stand together, in the order of their tokens
+  const running = of('open').sort((a, b) => a.needed_on.localeCompare(b.needed_on) || (a.token ?? 0) - (b.token ?? 0));
+  const days = [...new Set(running.map((o) => o.needed_on))].map((day) => ({ day, list: running.filter((o) => o.needed_on === day) }));
+  const { stall } = mine;
+  const agreed = hasAgreed(mine.agreed);
+  // on a server without places the sale has no door
+  const hasDoor = stall !== undefined && (mine.items.length > 0 || !!stall?.is_open);
 
   const orderRow = (o: ProduceOrder, line: string, strong = false) => (
     <li key={o.id}>
@@ -97,7 +105,7 @@ export function SaleTab() {
         <div>
           <div className="h-2.5 overflow-hidden rounded-full bg-muted" aria-hidden="true"><span className="block h-full rounded-full bg-primary" style={{ width: `${g.total > 0 ? Math.min(100, (Number(g.left) / Number(g.total)) * 100) : 0}%` }} /></div>
           <p className="lf-lab pt-1 text-foreground">{soldOut ? t('sale.goods.soldOut') : t('sale.goods.left', { left: amountOf(g.left, g.unit_code), total: plainNumber(Number(g.total)) })}</p>
-          {!soldOut && !g.shown && !g.asks && <p className="lf-cap text-muted-foreground">{t('sale.goods.hidden')}</p>}
+          {!soldOut && !g.shown && !g.asks && (stall === undefined || stall?.is_open) && <p className="lf-cap text-muted-foreground">{t('sale.goods.hidden')}</p>}
         </div>
 
         {(g.goods_choices?.length ?? 0) > 0 && !mineEdit && (
@@ -155,13 +163,45 @@ export function SaleTab() {
 
   return (
     <div className="space-y-4 pb-6">
-      {waiting.length + running.length + rate.length > 0 && (
+      {hasDoor && (stall?.is_open ? (
+        <section className="space-y-3 rounded-[28px] border-2 border-success bg-card p-3.5">
+          <div className="flex items-center gap-3">
+            <h2 className="lf-big min-w-0 flex-1 text-foreground">{t('sale.stall.open')}</h2>
+            <Switch checked disabled={off} aria-label={t('sale.stall.switch')} onCheckedChange={() => run(() => produceService.openStall(false))} className="h-8 w-14 shrink-0 [&>span]:h-7 [&>span]:w-7 [&>span]:data-[state=checked]:translate-x-6" />
+          </div>
+          <ul className="lf-lab space-y-2 text-foreground">
+            <li className="flex items-start gap-2.5"><MapPin className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />{[stall.place, stall.spot].filter(Boolean).join(' · ')}</li>
+            <li className="flex items-start gap-2.5"><Clock className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />{weekdaysText(stall.weekdays)} · {hoursText(stall)}</li>
+          </ul>
+          {stall.rest_until && <p className="lf-lab rounded-[20px] bg-warning-soft p-3 text-foreground">{t('sale.stall.rest', { date: formatDay(stall.rest_until) })}</p>}
+          <Button variant="outline" className="h-12 w-full whitespace-normal rounded-full px-3 text-base font-bold leading-tight" disabled={off} onClick={() => navigate(SALE_ROUTES.place)}>{t('sale.stall.change')}</Button>
+        </section>
+      ) : (
+        <section className="space-y-3 rounded-[28px] bg-warning-soft p-3.5">
+          <div className="flex items-center gap-2">
+            <div className="min-w-0 flex-1"><h2 className="lf-big text-foreground">{t('sale.stall.closed')}</h2><p className="lf-lab text-foreground">{t('sale.stall.closedSub')}</p></div>
+            <img src={THING_PICTURE.clock} alt="" className="h-[84px] w-[28%] shrink-0 object-contain" />
+          </div>
+          <Button className="h-14 w-full rounded-full text-lg font-bold" disabled={off} onClick={() => (!agreed ? navigate(rulesThen('FARMER', 'place')) : stall ? run(() => produceService.openStall(true)) : navigate(SALE_ROUTES.place))}>{t('sale.stall.start')}</Button>
+          {stall && <Button variant="ghost" className="h-12 w-full whitespace-normal rounded-full px-3 text-base font-bold leading-tight" disabled={off} onClick={() => navigate(SALE_ROUTES.place)}>{t('sale.stall.change')}</Button>}
+        </section>
+      ))}
+
+      {waiting.length + rate.length > 0 && (
         <ul className="space-y-2">
           {waiting.map((o) => orderRow(o, t('sale.order.customerWaits'), true))}
-          {running.map((o) => orderRow(o, t(o.farmer_given_at ? 'sale.order.moneyWaits' : 'sale.order.giveGoods')))}
           {rate.map((o) => orderRow(o, t('sale.order.rateCustomer')))}
         </ul>
       )}
+      {days.map(({ day, list }) => (
+        <section key={day} className="space-y-2">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+            <h2 className="lf-head text-foreground">{dayText(day).name} · {dayText(day).date}</h2>
+            <p className="lf-lab tabular-nums text-foreground">{t('sale.home.bookings', { count: list.length })} · {formatMoney(list.reduce((sum, o) => sum + Number(o.amount), 0), mine.currency)}</p>
+          </div>
+          <ul className="space-y-2">{list.map((o) => orderRow(o, [o.token ? t('sale.booking.token', { n: o.token }) : '', t(o.farmer_given_at ? 'sale.order.moneyWaits' : 'sale.order.giveGoods')].filter(Boolean).join(' · ')))}</ul>
+        </section>
+      ))}
 
       <section className="lf-paint lf-paint-sun p-3.5">
         <div className="flex items-center gap-1">
@@ -171,7 +211,7 @@ export function SaleTab() {
           </div>
           <img src={THING_PICTURE.market} alt="" className="h-[108px] w-[42%] shrink-0 object-contain" />
         </div>
-        <Button className="mt-3 h-14 w-full rounded-full text-lg font-bold" disabled={!isOnline} onClick={() => navigate(SALE_ROUTES.add)}><Plus className="mr-1.5 h-6 w-6 shrink-0" aria-hidden="true" />{t('sale.home.add')}</Button>
+        <Button className="mt-3 h-14 w-full rounded-full text-lg font-bold" disabled={!isOnline} onClick={() => navigate(agreed ? SALE_ROUTES.add : rulesThen('FARMER', 'sell'))}><Plus className="mr-1.5 h-6 w-6 shrink-0" aria-hidden="true" />{t('sale.home.add')}</Button>
       </section>
 
       <SaveError message={actionError} />
@@ -192,11 +232,12 @@ export function SaleTab() {
         </span>
         <img src={THING_PICTURE.ledger} alt="" className="h-[88px] w-[34%] shrink-0 object-contain" />
       </button>
+      {mine.agreed && <Button variant="ghost" className="h-12 w-full gap-2 rounded-full text-base font-bold" onClick={() => navigate(SALE_ROUTES.rules)}><ShieldCheck className="h-5 w-5" aria-hidden="true" />{t('sale.rules.link')}</Button>}
 
       {past.length > 0 && (
         <section className="space-y-2.5">
           <h2 className="lf-head text-foreground">{t('sale.home.past')}</h2>
-          <ul className="space-y-2">{past.slice(0, pastShown).map((o) => orderRow(o, t(`sale.status.${o.expired ? 'EXPIRED' : o.status}`)))}</ul>
+          <ul className="space-y-2">{past.slice(0, pastShown).map((o) => orderRow(o, t(statusKey(o))))}</ul>
           {past.length > pastShown && <Button variant="ghost" className="h-12 w-full rounded-full text-base font-bold" onClick={() => setPastShown((n) => n + PAST_STEP)}>{t('sale.more')}</Button>}
         </section>
       )}

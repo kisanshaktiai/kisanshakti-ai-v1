@@ -1,9 +1,10 @@
 /**
  * Farmers sell their own produce to customers near them (migrations
- * 20261231160000 and 20270101090000). Every call is one database function that knows the person
+ * 20261231160000, 20270101090000 and 20270102090000). Every call is one database function that knows the person
  * from the session token: a farmer sees his own goods and orders, a customer
- * the goods inside his area and his own orders. Name and number come only in
- * an order the farmer said yes to.
+ * the goods inside his area and his own bookings. Goods are shown while the
+ * farmer's sale is open, and a booking is fixed at once. Name and number come
+ * only in a fixed booking.
  *
  * New goods and new orders carry an id made on the phone, so a tap that is
  * sent twice on a weak network is written once.
@@ -56,6 +57,25 @@ export interface SaleCatalogue {
 export interface GoodsScore { rating_count: number; rating_average: number | null; farmer_average: number | null; sold: number }
 export interface CustomerScore { rating_count: number; rating_average: number | null; bought: number }
 
+/** When a farmer sells; weekday 0 = Sunday, times as "HH:MM". */
+export interface SaleHours { weekdays: number[]; from: string; to: string }
+/** Where and when the farmer sells, as he sees it himself. */
+export interface Stall extends SaleHours {
+  is_open: boolean;
+  land_id: string | null;
+  village_id: string | null;
+  place: string;
+  /** A landmark in his own words. */
+  spot: string | null;
+  has_pin: boolean;
+  lat: number | null;
+  lon: number | null;
+  /** His goods are not shown up to this day: too many bookings he could not keep. */
+  rest_until: string | null;
+}
+/** What this person agreed to, for the version in use. */
+export interface Agreed { terms: boolean; contact: boolean; terms_at?: string | null; contact_at?: string | null }
+
 interface GoodsBase {
   id: string;
   crop_id: string | null;
@@ -90,7 +110,11 @@ export interface NearGoods extends GoodsBase {
   stock_base: number;
   distance_km: number;
   farmer_score: GoodsScore;
+  /** Not sent by an older server; then every day can be chosen. */
+  sale?: SaleHours;
 }
+
+export type ReportReason = 'NOT_THERE' | 'GOODS_BAD' | 'LESS_WEIGHT' | 'PRICE_CHANGED' | 'NOT_PAID' | 'ASKED_ADVANCE' | 'NUMBER_MISUSE' | 'BAD_BEHAVIOUR';
 
 export interface ProduceOrder {
   id: string;
@@ -120,6 +144,22 @@ export interface ProduceOrder {
   payment_method: string | null;
   done_at: string | null;
   closed_by: 'FARMER' | 'CUSTOMER' | null;
+  /** Why a fixed booking ended without a deal. */
+  close_reason?: 'NOT_CAME' | 'FARMER_CANNOT' | 'NO_WORD' | null;
+  /** Counts the bookings of this farmer for this day. */
+  token?: number | null;
+  /** Hours and landmark of a fixed booking; changed: different from when it was booked. */
+  sale?: { from: string; to: string; spot: string | null; changed: boolean } | null;
+  /** 1, 2, 3 for the first deals of these two people; null later. */
+  deal?: number | null;
+  first_deals?: number;
+  /** The farmer may say now that the customer did not come. */
+  may_miss?: boolean;
+  can_report?: boolean;
+  /** Problems this person reported on the booking, with the answer once there is one. */
+  reports?: { reason: ReportReason; status: 'OPEN' | 'ANSWERED'; answer: string | null; created_at: string }[];
+  /** This person stopped dealing with the other one. */
+  blocked?: boolean;
   name?: string | null;
   mobile?: string | null;
   lat?: number | null;
@@ -135,8 +175,10 @@ export interface ProduceOrder {
   score?: CustomerScore;
 }
 
-export interface MySale { currency: string; score: GoodsScore; items: MyGoods[]; orders: ProduceOrder[] }
-export interface NearList { is_set: boolean; horizon_days?: number; items: NearGoods[];
+export interface MySale { currency: string; score: GoodsScore; items: MyGoods[]; orders: ProduceOrder[];
+  /** null: no place set yet. Not sent by an older server. */
+  stall?: Stall | null; agreed?: Agreed }
+export interface NearList { is_set: boolean; horizon_days?: number; booking_days?: number; agreed?: Agreed; items: NearGoods[];
   /** The customer's own goods, when he is a farmer too: shown, not ordered. */
   mine?: NearGoods[] }
 
@@ -145,11 +187,30 @@ export interface NewGoods {
   unit_code: string; kg_per_unit: string | null; quantity: string; price: string; sells_loose: boolean;
   ready_on: string; pickup: boolean; delivery: boolean;
 }
+export interface NewStall extends SaleHours { land_id: string | null; village_id: string | null; spot: string; lat: number | null; lon: number | null }
+
+export type MarketRole = 'FARMER' | 'CUSTOMER';
+export interface TermsBody {
+  lead: string;
+  sub: string;
+  rules: { icon: string; text: string; sub?: string }[];
+  clauses: { title: string; text: string }[];
+}
+/** The rules with the agreement, and the permission to show name and number, as the database keeps them. */
+export interface MarketTerms extends Agreed {
+  version: number;
+  help_phone: string | null;
+  help_email: string | null;
+  fraud_phone: string | null;
+  rules: { language: string; body: TermsBody };
+  permission: { language: string; body: TermsBody };
+}
 export interface NewOrder { id: string; item_id: string; quantity: string; loose: boolean; way: 'PICKUP' | 'DELIVERY'; needed_on: string; seen_price: number }
 
 export const SALE_CODES = [
   'NOT_AUTHENTICATED', 'CUSTOMER_ROLE_NOT_ACTIVE', 'SALE_DISABLED', 'SALE_INPUT_INVALID', 'SALE_CROP_NOT_ALLOWED', 'SALE_UNIT_INVALID', 'SALE_WEIGHT_INVALID',
   'SALE_QUANTITY_INVALID', 'SALE_PRICE_INVALID', 'SALE_PRICE_CHANGED', 'SALE_DATE_INVALID', 'SALE_PLACE_NEEDED', 'SALE_AREA_NEEDED', 'SALE_LIMIT_REACHED',
+  'SALE_TERMS_NEEDED', 'SALE_TERMS_CHANGED', 'SALE_TIME_INVALID', 'SALE_PIN_FAR', 'SALE_MISSED_TOO_OFTEN',
   'SALE_ITEM_NOT_FOUND', 'SALE_ORDER_NOT_FOUND', 'SALE_ORDER_CLOSED', 'SALE_ORDER_RUNNING', 'SALE_STOCK_SHORT', 'SALE_RATING_CLOSED', 'RATING_INVALID', 'RATING_TAG_UNKNOWN',
   'ACCOUNT_DISABLED', 'ACCOUNT_INPUT_INVALID', 'ACCOUNT_AMOUNT_INVALID', 'ACCOUNT_DATE_INVALID', 'ACCOUNT_LIMIT_REACHED', 'ACCOUNT_ENTRY_NOT_FOUND', 'ACCOUNT_ENTRY_LOCKED',
 ] as const;
@@ -198,7 +259,7 @@ async function orders(name: string, args?: Record<string, unknown>): Promise<Pro
   return result.orders;
 }
 
-export type FarmerStep = 'YES' | 'NO' | 'GIVEN' | 'PAID' | 'CANCEL' | 'RATE';
+export type FarmerStep = 'YES' | 'NO' | 'GIVEN' | 'PAID' | 'CANCEL' | 'NOT_CAME' | 'RATE';
 export type CustomerStep = 'GOT' | 'NOT_GOT' | 'PAID' | 'CANCEL' | 'RATE';
 export type GoodsChange = 'STILL_HERE' | 'STOCK' | 'PRICE' | 'PAUSE' | 'RESUME' | 'END' | 'GOODS';
 
@@ -208,6 +269,8 @@ export const produceService = {
   mine: () => sale('produce_my_sale'),
   add: (goods: NewGoods) => sale('produce_item_add', { p: goods }),
   change: (itemId: string, change: GoodsChange, value?: string) => sale('produce_item_change', { p_item_id: itemId, p_change: change, p_value: value ?? null }),
+  saveStall: (stall: NewStall) => sale('produce_stall_save', { p: stall }),
+  openStall: (open: boolean) => sale('produce_stall_open', { p_open: open }),
   farmerStep: (orderId: string, step: FarmerStep, p: Record<string, unknown> = {}) => sale('produce_order_farmer', { p_order_id: orderId, p_step: step, p }),
 
   // the customer
@@ -224,4 +287,24 @@ export const produceService = {
   bought: () => orders('produce_my_orders'),
   order: (order: NewOrder) => orders('produce_order_create', { p: order }),
   customerStep: (orderId: string, step: CustomerStep, p: Record<string, unknown> = {}) => orders('produce_order_customer', { p_order_id: orderId, p_step: step, p }),
+
+  // both: the rules, a problem, and not dealing with somebody again
+  terms: (role: MarketRole, language: string) => callSale<MarketTerms>('produce_terms', { p_role: role, p_language: language }),
+  /** Writes what was on the screen: its version and its language. */
+  async agree(role: MarketRole, kind: 'TERMS' | 'CONTACT', agreed: boolean, version: number, language: string): Promise<MarketTerms> {
+    const terms = await callSale<MarketTerms>('produce_agree', { p_role: role, p_kind: kind, p_agreed: agreed, p_version: version, p_language: language });
+    const now: Agreed = { terms: terms.terms, contact: terms.contact };
+    useProduceStore.setState((s) => (role === 'FARMER'
+      ? { mine: s.mine && { ...s.mine, agreed: now, stall: s.mine.stall && !now.contact ? { ...s.mine.stall, is_open: false } : s.mine.stall } }
+      : { near: s.near && { ...s.near, agreed: now } }));
+    return terms;
+  },
+  async report(role: MarketRole, orderId: string, reason: ReportReason, block: boolean): Promise<void> {
+    const args = { p_order_id: orderId, p_side: role, p_reason: reason, p_block: block };
+    await (role === 'FARMER' ? sale('produce_report', args) : orders('produce_report', args));
+  },
+  async block(role: MarketRole, orderId: string, on: boolean): Promise<void> {
+    const args = { p_order_id: orderId, p_side: role, p_on: on };
+    await (role === 'FARMER' ? sale('produce_block', args) : orders('produce_block', args));
+  },
 };

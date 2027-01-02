@@ -1,8 +1,8 @@
 import i18n from '@/i18n/config';
 import type { MarketPrice } from '@/hooks/useMarketPriceIntelligence';
-import type { Goods, GoodsScore, NearGoods, ProduceBase, ProduceOrder } from '@/services/produceService';
-import { formatMoney, numberLocale } from '@/lib/providerText';
-import { plainNumber } from '@/lib/farmServicesText';
+import type { Agreed, Goods, GoodsScore, NearGoods, ProduceBase, ProduceOrder, SaleHours } from '@/services/produceService';
+import { formatMoney, numberLocale, weekdayName } from '@/lib/providerText';
+import { dayValue, plainNumber } from '@/lib/farmServicesText';
 
 /**
  * Words, amounts and pictures of the produce sale. Every word comes from the
@@ -48,6 +48,46 @@ export function inBase(baseQuantity: number, base: ProduceBase, unit: string): s
   if (base === 'KG' && unit !== 'QUINTAL' && unit !== 'TONNE' && baseQuantity >= 100) parts.push(amountOf(baseQuantity / 100, 'QUINTAL'));
   return parts.join(' · ');
 }
+
+const dayPart = (hour: number) => (hour < 4 || hour >= 20 ? 'night' : hour < 12 ? 'morning' : hour < 16 ? 'noon' : 'evening');
+/** "7 to 9 in the morning", said the way people say it. */
+export function hoursText(hours: Pick<SaleHours, 'from' | 'to'>): string {
+  const parts = (clock: string) => {
+    const [h, m] = clock.split(':').map(Number);
+    return { part: dayPart(h), time: `${h % 12 || 12}${m ? `:${String(m).padStart(2, '0')}` : ''}` };
+  };
+  const a = parts(hours.from), b = parts(hours.to);
+  return i18n.t('sale.time.range', { from: i18n.t(`sale.time.from.${a.part}`, { time: a.time }), to: i18n.t(`sale.time.${a.part === b.part ? 'same' : 'from'}.${b.part}`, { time: b.time }) });
+}
+/** "Every day", or the days he sells, Monday first. */
+export const weekdaysText = (weekdays: number[]) =>
+  weekdays.length === 7 ? i18n.t('sale.stall.everyDay') : [1, 2, 3, 4, 5, 6, 0].filter((d) => weekdays.includes(d)).map(weekdayName).join(', ');
+
+const localDay = (value: string) => new Date(`${value.slice(0, 10)}T00:00:00`);
+/** "Today", "Tomorrow", else the weekday and the date. */
+export function dayText(value: string): { name: string; date: string } {
+  const date = new Intl.DateTimeFormat(numberLocale(), { day: 'numeric', month: 'short' }).format(localDay(value));
+  return { name: value === dayValue(0) ? i18n.t('sale.give.today') : value === dayValue(1) ? i18n.t('sale.give.tomorrow') : weekdayName(localDay(value).getDay()), date };
+}
+/** The next days on which these goods can be taken: he sells that day and his time is not over. */
+export function bookingDays(goods: Pick<NearGoods, 'ready_on' | 'sale'>, ahead: number, limit = 6): string[] {
+  const now = new Date();
+  const clock = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+  const today = dayValue(0);
+  const first = goods.ready_on > today ? Math.round((localDay(goods.ready_on).getTime() - localDay(today).getTime()) / 86_400_000) : 0;
+  const days: string[] = [];
+  for (let i = first; i <= first + ahead && days.length < limit; i += 1) {
+    const day = dayValue(i);
+    if (goods.sale && (!goods.sale.weekdays.includes(localDay(day).getDay()) || (i === 0 && clock >= goods.sale.to))) continue;
+    days.push(day);
+  }
+  return days;
+}
+
+/** The rules and the permission are both agreed. A server without them asks for nothing. */
+export const hasAgreed = (agreed: Agreed | undefined) => !agreed || (agreed.terms && agreed.contact);
+/** The word for how an order stands; a booking that ended without a deal says why. */
+export const statusKey = (o: Pick<ProduceOrder, 'status' | 'expired' | 'close_reason'>) => `sale.status.${o.expired ? 'EXPIRED' : o.close_reason ?? o.status}`;
 
 /** Error text of a sale or account call. */
 export function saleErrorMessage(error: unknown): string {

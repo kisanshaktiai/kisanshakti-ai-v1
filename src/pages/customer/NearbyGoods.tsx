@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ChevronRight, Truck } from 'lucide-react';
+import { ChevronRight, Clock, Truck } from 'lucide-react';
 import '@/living/living.css';
 import { PageShell } from '@/components/layout/PageShell';
 import { Button } from '@/components/ui/button';
@@ -14,7 +14,7 @@ import { useBoughtOrders } from '@/hooks/useProduce';
 import { useAccountStore } from '@/stores/accountStore';
 import { distanceText } from '@/lib/farmServicesText';
 import { CUSTOMER_ROUTES } from '@/lib/saleRoutes';
-import { amountOf, bestScore, orderPlace, priceOf, shownPrice } from '@/lib/saleText';
+import { amountOf, bestScore, bookingDays, dayText, hoursText, orderPlace, priceOf, shownPrice } from '@/lib/saleText';
 import { THING_PICTURE } from '@/lib/servicePictures';
 import { cn } from '@/lib/utils';
 
@@ -91,6 +91,7 @@ export function NearbyGoods({ near, error, isOnline, reload }: Pick<ReturnType<t
         {list.slice(0, shown).map((g) => {
           const main = shownPrice(g);
           const name = soldName(g);
+          const next = g.sale && bookingDays(g, near?.booking_days ?? 14, 1)[0];
           return (
             <li key={g.id} className="min-w-0">
               <button type="button" onClick={() => navigate(CUSTOMER_ROUTES.goods(g.id))} className="flex h-full w-full min-w-0 flex-col rounded-[26px] border border-border bg-card p-2.5 text-start active:scale-[0.98]">
@@ -100,6 +101,7 @@ export function NearbyGoods({ near, error, isOnline, reload }: Pick<ReturnType<t
                 <span className="lf-head block leading-tight text-primary">{priceOf(main.price, main.unit, g.currency)}</span>
                 {main.perKilo && <span className="lf-cap block leading-snug text-muted-foreground">{t('sale.customer.holds', { unit: amountOf(1, g.unit_code), base: amountOf(g.base_per_unit, g.base) })}</span>}
                 <span className="lf-cap block leading-snug text-muted-foreground">{distanceText(g.distance_km)} · {g.place}</span>
+                {next && <span className="lf-cap flex items-start gap-1 leading-snug text-foreground"><Clock className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />{dayText(next).name}, {hoursText(g.sale!)}</span>}
                 <span className="mt-auto flex items-center justify-between gap-1 pt-1"><ScoreMark average={bestScore(g).rating_average} />{g.delivery && <Truck className="h-5 w-5 shrink-0 text-primary" aria-label={t('sale.customer.brings')} />}</span>
               </button>
             </li>
