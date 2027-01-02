@@ -1,6 +1,10 @@
 // =====================================================
 // config.ts — DATABASE-DRIVEN RUNTIME CONFIGURATION
 // CHANGE LOG (newest first)
+// 2027-01-02 — MethodParams gains fieldOutlook (+ its version) and et0Hargreaves
+//   (FIELD_OUTLOOK and ET0_HARGREAVES, approved only): the limits of the daily
+//   field outlook (field-outlook.ts) and the ET0 coefficients of a forecast day.
+//   Absent → no outlook is recorded. Nothing else changes.
 // 2026-10-04 — MethodParams gains satWater (SAT_WATER_CORROBORATION, approved
 //   only): the satellite canopy-moisture / surface-water limits the evaluator
 //   uses to agree or disagree with the soil-water bucket. Absent → no verdict.
@@ -82,22 +86,27 @@ export interface MethodParams {
   infiltration: Record<string, any> | null; // SOIL_INFILTRATION_CAPS@approved
   satWater: Record<string, any> | null;     // SAT_WATER_CORROBORATION@approved
   depthGuide: Record<string, any> | null;   // IRRIGATION_DEPTH_GUIDE_IN@approved (depth of one irrigation)
+  fieldOutlook: Record<string, any> | null; // FIELD_OUTLOOK@approved (daily field outlook, record only)
+  fieldOutlookVersion: string | null;
+  et0Hargreaves: Record<string, any> | null; // ET0_HARGREAVES@approved (ET0 of a forecast day)
 }
 
 export async function loadApprovedMethodParams(supabase: any): Promise<MethodParams> {
   const { data } = await supabase
     .from('sci_method_registry')
     .select('method_id, version, params')
-    .in('method_id', ['IRRIGATION_METHOD_PARAMS', 'ALERT_URGENCY_THRESHOLDS', 'SOIL_INFILTRATION_CAPS', 'SAT_WATER_CORROBORATION', DEPTH_GUIDE_METHOD_ID])
+    .in('method_id', ['IRRIGATION_METHOD_PARAMS', 'ALERT_URGENCY_THRESHOLDS', 'SOIL_INFILTRATION_CAPS', 'SAT_WATER_CORROBORATION', DEPTH_GUIDE_METHOD_ID, 'FIELD_OUTLOOK', 'ET0_HARGREAVES'])
     .eq('review_status', 'approved')
     .order('version', { ascending: false });
-  const out: MethodParams = { irrigation: null, urgency: null, infiltration: null, satWater: null, depthGuide: null };
+  const out: MethodParams = { irrigation: null, urgency: null, infiltration: null, satWater: null, depthGuide: null, fieldOutlook: null, fieldOutlookVersion: null, et0Hargreaves: null };
   for (const row of (data || [])) {
     if (row.method_id === 'IRRIGATION_METHOD_PARAMS' && !out.irrigation) out.irrigation = row.params;
     if (row.method_id === 'ALERT_URGENCY_THRESHOLDS' && !out.urgency) out.urgency = row.params;
     if (row.method_id === 'SOIL_INFILTRATION_CAPS' && !out.infiltration) out.infiltration = row.params;
     if (row.method_id === 'SAT_WATER_CORROBORATION' && !out.satWater) out.satWater = row.params;
     if (row.method_id === DEPTH_GUIDE_METHOD_ID && !out.depthGuide) out.depthGuide = row.params;
+    if (row.method_id === 'FIELD_OUTLOOK' && !out.fieldOutlook) { out.fieldOutlook = row.params; out.fieldOutlookVersion = String(row.version ?? ''); }
+    if (row.method_id === 'ET0_HARGREAVES' && !out.et0Hargreaves) out.et0Hargreaves = row.params;
   }
   return out;
 }

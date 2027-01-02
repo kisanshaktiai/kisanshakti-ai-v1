@@ -31,8 +31,20 @@ import { resolveCropCanonical } from '../_shared/crop-resolver.ts';
 import { authorizeEvaluator } from './internal-auth.ts';
 import { cropCycleGate, type CropCycleHoldReason } from './crop-cycle.ts';
 import { recordWaterVerdicts } from './water-verdict-store.ts';
+import { recordFieldOutlooks, type FieldOutlookLand } from './field-outlook-store.ts';
 import { loadStageDepthRules, stageDepth, type DepthRange } from '../_shared/irrigation-depth.ts';
 import type { IrrigationSetup } from '../_shared/irrigation-system-output.ts';
+
+// =====================================================
+// 2027-01-02 — FIELD OUTLOOK, RECORD ONLY (field-outlook.ts, field-outlook-store.ts).
+// After the water verdict, the run stores one outlook per land with a crop: the
+// next days' weather from the newest forecast issue, the day the readily available
+// water runs out (the soil water account carried forward), the canopy against its
+// own passes with same-date scene drops left out, and whether greenness rose since
+// planting. OFF until sci_method_registry has an approved FIELD_OUTLOOK row.
+// No rule, alert, card or expiry changes: the engine_version stays v134. The only
+// other edit is one column (transplant_date) added to the land_crop_season read.
+// =====================================================
 
 // =====================================================
 // v134 — HARVEST WINDOW (2026-11-20). First live day: the same run that raised
@@ -594,7 +606,7 @@ async function processOneTenant(
     // 2026-12-29: what the depth of one irrigation depends on — the same season row the daily water
     // engine reads, the farmer's equipment, and the depths the universities print.
     supabase.from('land_crop_season')
-      .select('land_id, crop_cycle, cultivation_method, sowing_date')
+      .select('land_id, crop_cycle, cultivation_method, sowing_date, transplant_date')
       .in('land_id', landIds).eq('status', 'open').is('merged_into_season_id', null)
       .order('sowing_date', { ascending: false }),
     supabase.from('land_irrigation_setup').select('*').in('land_id', landIds),
@@ -618,7 +630,7 @@ async function processOneTenant(
     });
   }
 
-  const seasonByLand = new Map<string, { crop_cycle: string | null; cultivation_method: string | null }>();
+  const seasonByLand = new Map<string, { crop_cycle: string | null; cultivation_method: string | null; sowing_date?: string | null; transplant_date?: string | null }>();
   for (const r of (seasonRes.data || [])) if (!seasonByLand.has(r.land_id)) seasonByLand.set(r.land_id, r); // newest first
   const setupByLand = new Map<string, IrrigationSetup>((setupRes.data || []).map((r: any) => [r.land_id, r]));
   const stageNameById = new Map<string, string>((stageMasterRes.data || []).map((r: any) => [r.id, r.growth_stage]));
@@ -807,6 +819,19 @@ async function processOneTenant(
   // 2026-12-25: the one water verdict of every land with a crop, stored once a day (record only —
   // no alert reads it yet). See water-verdict-store.ts.
   await recordWaterVerdicts(supabase, todayStr, landContexts, methods, cfg.derived_max_age_days);
+
+  // 2027-01-02: the field outlook of every land with a crop, stored once a day (record only — no
+  // alert reads it yet). The day the crop was put on the field is the season's transplanting date
+  // when there is one, else its sowing date, else the schedule's sowing date.
+  const outlookLandInfo = new Map<string, FieldOutlookLand>();
+  for (const land of lands) {
+    const season = seasonByLand.get(land.id);
+    outlookLandInfo.set(land.id, {
+      lat: land.center_lat ?? null, lon: land.center_lon ?? null,
+      plantingDate: season?.transplant_date ?? season?.sowing_date ?? scheduleMap.get(land.id)?.sowing_date ?? null,
+    });
+  }
+  await recordFieldOutlooks(supabase, new Date(), landContexts, outlookLandInfo, ndmiHistoryMap, methods, cfg.derived_max_age_days);
 
   // v134 H2: lands in their harvest countdown get the harvest card only.
   const harvestPlan = landContexts.length > 0 ? await loadHarvestPlan(supabase, todayStr) : null;
