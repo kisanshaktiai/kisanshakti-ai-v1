@@ -52,6 +52,7 @@ const SaleOrder = lazy(() => import("./pages/sale/SaleOrder"));
 const SalePlace = lazy(() => import("./pages/sale/SalePlace"));
 const MarketRules = lazy(() => import("./pages/sale/MarketRules"));
 const OrderProblem = lazy(() => import("./pages/sale/OrderProblem"));
+const BookingRecord = lazy(() => import("./pages/sale/BookingRecord"));
 const AccountBook = lazy(() => import("./pages/sale/AccountBook"));
 const GoodsPage = lazy(() => import("./pages/customer/GoodsPage"));
 const CustomerOrders = lazy(() => import("./pages/customer/CustomerOrders"));
@@ -444,6 +445,7 @@ const router = createBrowserRouter([
       { path: "market/sell", element: <Suspense fallback={<PageLoader />}><SellGoods /></Suspense> },
       { path: "market/sell/order/:orderId", element: <Suspense fallback={<PageLoader />}><SaleOrder /></Suspense> },
       { path: "market/sell/order/:orderId/problem", element: <Suspense fallback={<PageLoader />}><OrderProblem role="FARMER" /></Suspense> },
+      { path: "market/sell/order/:orderId/record", element: <Suspense fallback={<PageLoader />}><BookingRecord role="FARMER" /></Suspense> },
       { path: "market/place", element: <Suspense fallback={<PageLoader />}><SalePlace /></Suspense> },
       { path: "market/rules", element: <Suspense fallback={<PageLoader />}><MarketRules role="FARMER" /></Suspense> },
       { path: "account-book", element: <Suspense fallback={<PageLoader />}><AccountBook /></Suspense> },
@@ -556,6 +558,7 @@ const router = createBrowserRouter([
       { path: "goods/:itemId", element: <Suspense fallback={<PageLoader />}><GoodsPage /></Suspense> },
       { path: "orders", element: <Suspense fallback={<PageLoader />}><CustomerOrders /></Suspense> },
       { path: "orders/:orderId/problem", element: <Suspense fallback={<PageLoader />}><OrderProblem role="CUSTOMER" /></Suspense> },
+      { path: "orders/:orderId/record", element: <Suspense fallback={<PageLoader />}><BookingRecord role="CUSTOMER" /></Suspense> },
       { path: "rules", element: <Suspense fallback={<PageLoader />}><MarketRules role="CUSTOMER" /></Suspense> },
       { path: "profile", element: <Suspense fallback={<PageLoader />}><WorkspaceProfile /></Suspense> },
     ],

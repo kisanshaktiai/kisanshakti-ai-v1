@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { PrimaryAction, ProviderPage, SaveError, StatusBadge } from '@/components/provider/ProviderUi';
 import { GoodsImage } from '@/components/sale/GoodsImage';
 import { BothSay, RateForm, RatingsGiven } from '@/components/sale/OrderParts';
+import { RecordLink, TokenCard } from '@/components/sale/BookingToken';
 import { FirstDeals, ProblemLink } from '@/components/sale/SaleSafety';
 import { useGoodsNames } from '@/hooks/useGoodsNames';
 import { useBoughtOrders } from '@/hooks/useProduce';
@@ -14,7 +15,7 @@ import { produceService, type CustomerStep, type ProduceOrder } from '@/services
 import { phoneLink } from '@/lib/farmServicesText';
 import { formatDay, formatMoney } from '@/lib/providerText';
 import { CUSTOMER_ROUTES } from '@/lib/saleRoutes';
-import { amountOf, dayText, hoursText, orderPlace, saleErrorMessage, statusKey } from '@/lib/saleText';
+import { amountOf, hoursText, orderPlace, saleErrorMessage, statusKey } from '@/lib/saleText';
 import { THING_PICTURE } from '@/lib/servicePictures';
 
 const PAST_STEP = 5;
@@ -53,13 +54,7 @@ export default function CustomerOrders() {
 
   const card = (o: ProduceOrder) => (
     <li key={o.id} className="space-y-3 rounded-[28px] border border-border bg-card p-3">
-      {o.status === 'ACCEPTED' && o.token && !o.customer_got_at && (
-        <section className="lf-ink rounded-[24px] p-3.5 text-center">
-          <p className="lf-cap lf-ink-soft">{t('sale.booking.yourToken')}</p>
-          <p className="lf-ink-key text-[44px] font-extrabold leading-tight tabular-nums">{o.token}</p>
-          <p className="lf-head">{dayText(o.needed_on).name} · {dayText(o.needed_on).date}</p>
-        </section>
-      )}
+      {o.status === 'ACCEPTED' && o.token && !o.customer_got_at && <TokenCard order={o} />}
       {head(o)}
       {o.status === 'ACCEPTED' && o.sale && !o.customer_got_at && (
         <ul className="lf-lab space-y-2 rounded-[20px] bg-muted/60 p-3 text-foreground">
@@ -97,6 +92,7 @@ export default function CustomerOrders() {
           </div>
         </div>
       ) : <Button variant="ghost" className="h-12 w-full rounded-full text-base font-bold" disabled={off} onClick={() => setCancelling(o.id)}>{t('sale.order.cancel')}</Button>)}
+      <RecordLink order={o} me="CUSTOMER" />
       <ProblemLink order={o} me="CUSTOMER" />
     </li>
   );
@@ -123,6 +119,7 @@ export default function CustomerOrders() {
                     {head(o)}
                     <StatusBadge tone={o.status === 'DONE' ? 'good' : 'off'}>{t(statusKey(o))}</StatusBadge>
                     {o.status === 'DONE' && <RatingsGiven order={o} side="CUSTOMER" />}
+                    <RecordLink order={o} me="CUSTOMER" />
                     <ProblemLink order={o} me="CUSTOMER" />
                   </li>
                 ))}

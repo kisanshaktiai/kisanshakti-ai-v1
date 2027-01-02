@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { BigNumber, SaveError } from '@/components/provider/ProviderUi';
 import { GoodsImage } from '@/components/sale/GoodsImage';
+import { Bookings } from '@/components/sale/Bookings';
 import { ScoreMark } from '@/components/sale/OrderParts';
 import { useGoodsNames } from '@/hooks/useGoodsNames';
 import { useMySale } from '@/hooks/useProduce';
@@ -13,7 +14,7 @@ import { produceService, type MyGoods, type ProduceOrder } from '@/services/prod
 import { formatDay, formatMoney, numberOrNull } from '@/lib/providerText';
 import { plainNumber } from '@/lib/farmServicesText';
 import { rulesThen, SALE_ROUTES } from '@/lib/saleRoutes';
-import { amountOf, basePrice, dayText, hasAgreed, hoursText, orderPlace, priceOf, saleErrorMessage, statusKey, unitName, weekdaysText } from '@/lib/saleText';
+import { amountOf, basePrice, hasAgreed, hoursText, orderPlace, priceOf, saleErrorMessage, statusKey, unitName, weekdaysText } from '@/lib/saleText';
 import { THING_PICTURE } from '@/lib/servicePictures';
 
 const PAST_STEP = 5;
@@ -61,9 +62,6 @@ export function SaleTab() {
 
   const of = (place: string) => mine.orders.filter((o) => orderPlace(o, 'FARMER') === place);
   const waiting = of('ask'), rate = of('rate'), past = of('past');
-  // the bookings of one day stand together, in the order of their tokens
-  const running = of('open').sort((a, b) => a.needed_on.localeCompare(b.needed_on) || (a.token ?? 0) - (b.token ?? 0));
-  const days = [...new Set(running.map((o) => o.needed_on))].map((day) => ({ day, list: running.filter((o) => o.needed_on === day) }));
   const { stall } = mine;
   const agreed = hasAgreed(mine.agreed);
   // on a server without places the sale has no door
@@ -76,7 +74,7 @@ export function SaleTab() {
         <GoodsImage goods={o.goods} cropId={o.crop_id} className="h-14 w-14 shrink-0 rounded-2xl bg-card" />
         <span className="min-w-0 flex-1">
           <span className={`lf-head block leading-tight ${strong ? 'lf-ink-key' : 'text-foreground'}`}>{line}</span>
-          <span className="lf-lab block leading-snug">{soldName(o)} · {amountOf(o.quantity, o.unit_code)} · {formatMoney(o.amount, o.currency)}</span>
+          <span className="lf-lab block leading-snug">{o.booking_no ? `${t('sale.booking.token', { n: o.token })} · ` : ''}{soldName(o)} · {amountOf(o.quantity, o.unit_code)} · {formatMoney(o.amount, o.currency)}</span>
         </span>
         <ChevronRight className="h-6 w-6 shrink-0" aria-hidden="true" />
       </button>
@@ -193,15 +191,7 @@ export function SaleTab() {
           {rate.map((o) => orderRow(o, t('sale.order.rateCustomer')))}
         </ul>
       )}
-      {days.map(({ day, list }) => (
-        <section key={day} className="space-y-2">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-            <h2 className="lf-head text-foreground">{dayText(day).name} · {dayText(day).date}</h2>
-            <p className="lf-lab tabular-nums text-foreground">{t('sale.home.bookings', { count: list.length })} · {formatMoney(list.reduce((sum, o) => sum + Number(o.amount), 0), mine.currency)}</p>
-          </div>
-          <ul className="space-y-2">{list.map((o) => orderRow(o, [o.token ? t('sale.booking.token', { n: o.token }) : '', t(o.farmer_given_at ? 'sale.order.moneyWaits' : 'sale.order.giveGoods')].filter(Boolean).join(' · ')))}</ul>
-        </section>
-      ))}
+      <Bookings orders={mine.orders} currency={mine.currency} busy={busy} isOnline={isOnline} onGiven={(id) => run(() => produceService.farmerStep(id, 'GIVEN'))} />
 
       <section className="lf-paint lf-paint-sun p-3.5">
         <div className="flex items-center gap-1">

@@ -8,6 +8,7 @@ export const SALE_ROUTES = {
   place: '/app/market/place',
   rules: '/app/market/rules',
   problem: (id: string) => `/app/market/sell/order/${encodeURIComponent(id)}/problem`,
+  record: (id: string) => `/app/market/sell/order/${encodeURIComponent(id)}/record`,
   account: '/app/account-book',
 } as const;
 
@@ -17,6 +18,7 @@ export const CUSTOMER_ROUTES = {
   orders: '/customer/orders',
   rules: '/customer/rules',
   problem: (id: string) => `/customer/orders/${encodeURIComponent(id)}/problem`,
+  record: (id: string) => `/customer/orders/${encodeURIComponent(id)}/record`,
 } as const;
 
 /** The rules page, and where it goes on to once both are agreed: "sell", "place", or the goods a customer was booking. */

@@ -28,6 +28,7 @@ import CustomerOrders from '@/pages/customer/CustomerOrders';
 import SalePlace from '@/pages/sale/SalePlace';
 import MarketRules from '@/pages/sale/MarketRules';
 import OrderProblem from '@/pages/sale/OrderProblem';
+import BookingRecord from '@/pages/sale/BookingRecord';
 import { useProduceStore } from '@/stores/produceStore';
 
 const score = { rating_count: 0, rating_average: null, farmer_average: null, sold: 0 };
@@ -50,6 +51,8 @@ const show = async (path: string) => {
         <Route path="/app/market/sell" element={<SellGoods />} />
         <Route path="/app/market/sell/order/:orderId" element={<SaleOrder />} />
         <Route path="/app/account-book" element={<AccountBook />} />
+        <Route path="/app/market/sell/order/:orderId/record" element={<BookingRecord role="FARMER" />} />
+        <Route path="/customer/orders/:orderId/record" element={<BookingRecord role="CUSTOMER" />} />
         <Route path="/app/market/place" element={<SalePlace />} />
         <Route path="/app/market/rules" element={<MarketRules role="FARMER" />} />
         <Route path="/app/market/sell/order/:orderId/problem" element={<OrderProblem role="FARMER" />} />
@@ -206,7 +209,7 @@ describe('place, time, rules and booking', () => {
   });
   it('an open sale can be closed, and the bookings of a day stand in the order of their tokens', async () => {
     mine({ orders: [{ ...order, id: 'o-2', status: 'ACCEPTED', token: 2 }, { ...order, status: 'ACCEPTED', token: 1 }] }); await show('/app/market'); await waitFor(() => screen.getByText('sale.stall.open'));
-    expect(screen.getAllByText(/sale\.booking\.token/)).toHaveLength(2); await act(async () => { fireEvent.click(screen.getByRole('switch', { name: 'sale.stall.switch' })); }); expect(calls('produce_stall_open')[0]).toEqual({ p_open: false });
+    expect(screen.getAllByLabelText(/sale\.booking\.token/).map((e) => e.textContent)).toEqual(['1', '2']); await act(async () => { fireEvent.click(screen.getByRole('switch', { name: 'sale.stall.switch' })); }); expect(calls('produce_stall_open')[0]).toEqual({ p_open: false });
   });
   it('a server without places shows no door at all', async () => {
     await show('/app/market'); await waitFor(() => screen.getByText('sale.home.add')); expect(screen.queryByText('sale.stall.closed')).toBeNull(); expect(screen.queryByText('sale.stall.open')).toBeNull();
@@ -250,6 +253,34 @@ describe('place, time, rules and booking', () => {
     fireEvent.click(button('sale.problem.reason.NOT_PAID')); fireEvent.click(screen.getByRole('switch')); await act(async () => { fireEvent.click(button('sale.problem.send')); });
     expect(calls('produce_report')[0]).toMatchObject({ p_order_id: 'o-1', p_side: 'FARMER', p_reason: 'NOT_PAID', p_block: true });
   });
+});
+
+describe('token and record', () => {
+  const day = (k: number) => { const d = new Date(); d.setDate(d.getDate() + k); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  const b = (id: string, token: number, more: object = {}) => ({ ...order, id, status: 'ACCEPTED', token, booking_no: `KIS000012-${token}`, name: `C${token}`, mobile: '9000000000', needed_on: day(0), ...more });
+  const mine = (orders: object[]) => { answers.produce_my_sale = { currency: 'INR', score, items: [goods], orders }; };
+
+  it('typing the token shows that one booking, and "given" is one tap', async () => {
+    mine([b('o-2', 57), b('o-1', 55), b('o-3', 58, { needed_on: day(1) })]); await show('/app/market'); await waitFor(() => screen.getByLabelText('sale.booking.find'));
+    expect(screen.getAllByLabelText(/sale\.booking\.token/).map((e) => e.textContent)).toEqual(['55', '57', '58']);
+    fireEvent.change(screen.getByLabelText('sale.booking.find'), { target: { value: '5a7' } }); await waitFor(() => screen.getByText('C57')); expect(screen.queryByText('C55')).toBeNull();
+    await act(async () => { fireEvent.click(button('sale.order.given')); }); expect(calls('produce_order_farmer')[0]).toMatchObject({ p_order_id: 'o-2', p_step: 'GIVEN' });
+  });
+  it('a token nobody has says so, and an earlier booking is found without "given"', async () => {
+    mine([b('o-2', 57), b('o-1', 55), b('o-9', 12, { status: 'DONE', my_stars: 5 })]); await show('/app/market'); await waitFor(() => screen.getByLabelText('sale.booking.find'));
+    fireEvent.change(screen.getByLabelText('sale.booking.find'), { target: { value: '99' } }); expect(screen.getByText(/sale\.booking\.notFound/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('sale.booking.find'), { target: { value: '12' } }); expect(screen.getByText('C12')).toBeTruthy(); expect(screen.queryByText('sale.order.given')).toBeNull();
+  });
+  it('one booking needs no search', async () => { mine([b('o-1', 55)]); await show('/app/market'); await waitFor(() => screen.getByText('C55')); expect(screen.queryByLabelText('sale.booking.find')).toBeNull(); });
+  it('the customer sees the large token and the full one', async () => {
+    answers.produce_my_orders = { orders: [b('o-1', 57)] }; await show('/customer/orders'); await waitFor(() => screen.getByText('sale.booking.yourToken')); expect(screen.getAllByText((_, e) => e?.tagName === 'SPAN' && e.textContent === 'KIS000012-57').length).toBeGreaterThan(0);
+    answers.produce_order_record = { id: 'o-1', booking_no: 'KIS000012-57', token: 57, status: 'ACCEPTED', events: [{ at: '2027-01-02T03:44:00Z', who: 'CUSTOMER', what: 'BOOKED', detail: { quantity: 2, unit_code: 'KG', amount: 120, currency: 'INR' } }, { at: '2027-01-03T02:00:00Z', who: 'FARMER', what: 'GIVEN', detail: {} }, { at: '2027-01-03T02:10:00Z', who: 'CUSTOMER', what: 'NOT_GOT', detail: {} }, { at: '2027-01-03T02:20:00Z', who: 'SYSTEM', what: 'SOMETHING_LATER', detail: {} }] };
+    await act(async () => { fireEvent.click(screen.getByText('sale.record.link')); }); await waitFor(() => screen.getByText('sale.record.what.BOOKED')); expect(calls('produce_order_record')[0]).toEqual({ p_order_id: 'o-1', p_side: 'CUSTOMER' });
+    // "not received" takes back "given": it is still to come
+    expect(screen.getAllByText('sale.record.what.GIVEN')).toHaveLength(2); expect(screen.getByText('sale.record.what.NOT_GOT')).toBeTruthy(); expect(screen.getByText('sale.record.what.MONEY')).toBeTruthy();
+  });
+  it('the record opened by itself also keeps the bookings tab in the bar', async () => { answers.produce_order_record = { id: 'o-1', booking_no: 'KIS000012-57', token: 57, status: 'DONE', events: [] }; useProduceStore.setState({ available: null }); await show('/customer/orders/o-1/record'); await waitFor(() => expect(useProduceStore.getState().available).toBe(true)); });
+  it('without a full number there is no record to open', async () => { answers.produce_my_orders = { orders: [b('o-1', 1, { booking_no: undefined })] }; await show('/customer/orders'); await waitFor(() => screen.getByText('sale.booking.yourToken')); expect(screen.queryByText('sale.record.link')).toBeNull(); });
 });
 
 describe('account book', () => {

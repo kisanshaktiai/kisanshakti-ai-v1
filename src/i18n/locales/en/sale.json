@@ -381,7 +381,9 @@
         "noon": "{{time}} pm",
         "evening": "{{time}} pm",
         "night": "{{time}} at night"
-      }
+      },
+      "today": "Today",
+      "tomorrow": "Tomorrow"
     },
     "stall": {
       "open": "Your sale is open",
@@ -463,7 +465,12 @@
     "booking": {
       "token": "Token {{n}}",
       "yourToken": "Your token number",
-      "changed": "The farmer changed the place or time after you booked. Please look again."
+      "changed": "The farmer changed the place or time after you booked. Please look again.",
+      "say": "Tell the farmer: token {{n}}",
+      "find": "Customer's token",
+      "findClear": "Clear",
+      "found": "This is the booking",
+      "notFound": "No booking with token {{n}}. Please look at the number again."
     },
     "problem": {
       "title": "What went wrong?",
@@ -491,6 +498,35 @@
       "blocked": "You have stopped this person.",
       "unblock": "Allow again",
       "send": "Send the complaint"
+    },
+    "record": {
+      "link": "Record of this booking",
+      "fullToken": "Full token number",
+      "final": "Nobody can change or erase this record. For a complaint, tell us the full token number.",
+      "by": {
+        "CASH": "Cash",
+        "UPI": "UPI"
+      },
+      "what": {
+        "BOOKED": "The customer booked",
+        "ACCEPTED": "The farmer said yes",
+        "DECLINED": "The farmer said no",
+        "PLACE_CHANGED": "The farmer changed the place or time",
+        "GIVEN": "The farmer gave the goods",
+        "GOT": "The customer got the goods",
+        "NOT_GOT": "The customer says: goods not received",
+        "PAID": "The customer paid",
+        "MONEY": "The farmer got the money",
+        "DONE": "The deal is complete",
+        "NOT_CAME": "The customer did not come",
+        "FARMER_CANNOT": "The farmer could not give the goods",
+        "NO_WORD": "Nobody said anything, so it was closed",
+        "CANCELLED_CUSTOMER": "The customer cancelled",
+        "CANCELLED_FARMER": "The farmer cancelled",
+        "CANCELLED_SYSTEM": "Cancelled",
+        "PROBLEM": "You reported a problem",
+        "ANSWERED": "Our answer"
+      }
     }
   }
 }

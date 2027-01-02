@@ -146,8 +146,10 @@ export interface ProduceOrder {
   closed_by: 'FARMER' | 'CUSTOMER' | null;
   /** Why a fixed booking ended without a deal. */
   close_reason?: 'NOT_CAME' | 'FARMER_CANNOT' | 'NO_WORD' | null;
-  /** Counts the bookings of this farmer for this day. */
+  /** Counts all bookings of this farmer and never starts again; the number people say. */
   token?: number | null;
+  /** Farmer code and token, e.g. for a complaint: no other booking has it. */
+  booking_no?: string | null;
   /** Hours and landmark of a fixed booking; changed: different from when it was booked. */
   sale?: { from: string; to: string; spot: string | null; changed: boolean } | null;
   /** 1, 2, 3 for the first deals of these two people; null later. */
@@ -205,6 +207,14 @@ export interface MarketTerms extends Agreed {
   rules: { language: string; body: TermsBody };
   permission: { language: string; body: TermsBody };
 }
+/** One step of a booking as it was written when it happened. */
+export interface BookingEvent {
+  at: string;
+  who: 'CUSTOMER' | 'FARMER' | 'OFFICE' | 'SYSTEM';
+  what: string;
+  detail: { quantity?: number; unit_code?: string; amount?: number; currency?: string; place?: string | null; weekdays?: number[]; from?: string | null; to?: string | null; payment_method?: string | null; reason?: ReportReason; answer?: string };
+}
+export interface BookingRecord { id: string; booking_no: string; token: number; status: ProduceOrder['status']; events: BookingEvent[] }
 export interface NewOrder { id: string; item_id: string; quantity: string; loose: boolean; way: 'PICKUP' | 'DELIVERY'; needed_on: string; seen_price: number }
 
 export const SALE_CODES = [
@@ -302,6 +312,12 @@ export const produceService = {
   async report(role: MarketRole, orderId: string, reason: ReportReason, block: boolean): Promise<void> {
     const args = { p_order_id: orderId, p_side: role, p_reason: reason, p_block: block };
     await (role === 'FARMER' ? sale('produce_report', args) : orders('produce_report', args));
+  },
+  /** Everything that happened with a booking, for one of its two people. */
+  async record(role: MarketRole, orderId: string): Promise<BookingRecord> {
+    const record = await callSale<BookingRecord>('produce_order_record', { p_order_id: orderId, p_side: role });
+    useProduceStore.setState({ available: true });
+    return record;
   },
   async block(role: MarketRole, orderId: string, on: boolean): Promise<void> {
     const args = { p_order_id: orderId, p_side: role, p_on: on };

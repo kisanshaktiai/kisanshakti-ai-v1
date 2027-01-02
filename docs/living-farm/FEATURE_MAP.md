@@ -722,3 +722,10 @@ Two links corrected (2026-11-30):
 - **Safety** (`SaleSafety`): the first `first_deals` deals of two people show "meet, no money before"; before "money received" the farmer is told to look in his own account. `OrderProblem` sends a report (`produce_reports`) and can stop a person (`account_blocks`). A report never stops an account by itself; a person has to check it.
 - **Not coming**: "customer did not come" and "farmer cannot give" are counted; more than the limit in the window gives a rest. All numbers are in `system_config.produce_market_policy`.
 - **On a server without migration 20270102090000** there is no door, no rules page and no token; the sale works as before.
+
+## One token for every booking, and its record (2 January 2027)
+- **Token** (migration `20270102150000`): `KIS000012-57` is the farmer's code and the count of all his bookings. The count never starts again, so no two bookings have the same full token. People say only the count. A trigger gives it and keeps it; a farmer without a farmer code gets a seller code (`S000001`).
+- **Record** (`BookingRecord`, `produce_order_events`): who did what and when, also what is easily lost (an old sale time, "I did not get it"). Written by triggers, never changed or erased. A problem is shown only to the one who reported it.
+- **Farmer** (`Bookings`): bookings day by day with their token; the token typed in shows that one booking with "goods given".
+- **Office**: admin panel, page Farm Sale Bookings (`/super-admin/farm-sales`), functions `produce_admin_*`. Each opening of a booking is written to `admin_audit_logs`.
+- **On a server without the migration** the token is shown as before, without the full number and without the record.

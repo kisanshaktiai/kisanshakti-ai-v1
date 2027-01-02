@@ -5,6 +5,7 @@ import { Check, Clock, Phone } from 'lucide-react';
 import '@/living/living.css';
 import { Button } from '@/components/ui/button';
 import { BothSay, RateForm, RatingsGiven, ScoreMark } from '@/components/sale/OrderParts';
+import { FullToken, RecordLink } from '@/components/sale/BookingToken';
 import { FirstDeals, MoneySafety, ProblemLink } from '@/components/sale/SaleSafety';
 import { PrimaryAction, ProviderPage, SaveError, StatusBadge } from '@/components/provider/ProviderUi';
 import { useGoodsNames } from '@/hooks/useGoodsNames';
@@ -49,7 +50,12 @@ export default function SaleOrder() {
       {order && (
         <div className="space-y-3">
           <section className="lf-paint lf-paint-leaf p-4">
-            {order.token && <p className="lf-ink lf-head lf-ink-key mb-2 inline-block rounded-full px-4 py-1.5">{t('sale.booking.token', { n: order.token })}</p>}
+            {order.token && (
+              <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+                <p className="lf-ink lf-head lf-ink-key rounded-full px-4 py-1.5">{t('sale.booking.token', { n: order.token })}</p>
+                <FullToken order={order} className="lf-cap text-foreground" />
+              </div>
+            )}
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               {order.place && <p className="lf-cap text-foreground">{order.place}{order.distance_km ? ` · ${distanceText(order.distance_km)}` : ''}</p>}
               {order.score && <ScoreMark average={order.score.rating_average} />}
@@ -119,6 +125,7 @@ export default function SaleOrder() {
             </>
           )}
           {place === 'past' && order.status !== 'DONE' && <div className="text-center"><StatusBadge tone="off">{t(statusKey(order))}</StatusBadge></div>}
+          <RecordLink order={order} me="FARMER" />
           <ProblemLink order={order} me="FARMER" />
         </div>
       )}

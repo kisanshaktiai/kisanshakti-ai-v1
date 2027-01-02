@@ -1,6 +1,6 @@
 import i18n from '@/i18n/config';
 import type { MarketPrice } from '@/hooks/useMarketPriceIntelligence';
-import type { Agreed, Goods, GoodsScore, NearGoods, ProduceBase, ProduceOrder, SaleHours } from '@/services/produceService';
+import type { Agreed, BookingEvent, Goods, GoodsScore, NearGoods, ProduceBase, ProduceOrder, SaleHours } from '@/services/produceService';
 import { formatMoney, numberLocale, weekdayName } from '@/lib/providerText';
 import { dayValue, plainNumber } from '@/lib/farmServicesText';
 
@@ -50,13 +50,13 @@ export function inBase(baseQuantity: number, base: ProduceBase, unit: string): s
 }
 
 const dayPart = (hour: number) => (hour < 4 || hour >= 20 ? 'night' : hour < 12 ? 'morning' : hour < 16 ? 'noon' : 'evening');
+const clockParts = (clock: string) => {
+  const [h, m] = clock.split(':').map(Number);
+  return { part: dayPart(h), time: `${h % 12 || 12}${m ? `:${String(m).padStart(2, '0')}` : ''}` };
+};
 /** "7 to 9 in the morning", said the way people say it. */
 export function hoursText(hours: Pick<SaleHours, 'from' | 'to'>): string {
-  const parts = (clock: string) => {
-    const [h, m] = clock.split(':').map(Number);
-    return { part: dayPart(h), time: `${h % 12 || 12}${m ? `:${String(m).padStart(2, '0')}` : ''}` };
-  };
-  const a = parts(hours.from), b = parts(hours.to);
+  const a = clockParts(hours.from), b = clockParts(hours.to);
   return i18n.t('sale.time.range', { from: i18n.t(`sale.time.from.${a.part}`, { time: a.time }), to: i18n.t(`sale.time.${a.part === b.part ? 'same' : 'from'}.${b.part}`, { time: b.time }) });
 }
 /** "Every day", or the days he sells, Monday first. */
@@ -67,7 +67,18 @@ const localDay = (value: string) => new Date(`${value.slice(0, 10)}T00:00:00`);
 /** "Today", "Tomorrow", else the weekday and the date. */
 export function dayText(value: string): { name: string; date: string } {
   const date = new Intl.DateTimeFormat(numberLocale(), { day: 'numeric', month: 'short' }).format(localDay(value));
-  return { name: value === dayValue(0) ? i18n.t('sale.give.today') : value === dayValue(1) ? i18n.t('sale.give.tomorrow') : weekdayName(localDay(value).getDay()), date };
+  return { name: value === dayValue(0) ? i18n.t('sale.time.today') : value === dayValue(1) ? i18n.t('sale.time.tomorrow') : weekdayName(localDay(value).getDay()), date };
+}
+/** "2 Jan, 9:14 in the morning": when something happened, by the clock of this phone. */
+export function momentText(at: string): string {
+  const when = new Date(at);
+  const c = clockParts(`${when.getHours()}:${when.getMinutes()}`);
+  return `${new Intl.DateTimeFormat(numberLocale(), { day: 'numeric', month: 'short' }).format(when)}, ${i18n.t(`sale.time.from.${c.part}`, { time: c.time })}`;
+}
+/** What is still to happen with a running booking. "I did not get it" takes back "given". */
+export function stepsToCome(events: Pick<BookingEvent, 'what'>[]): string[] {
+  const last = (what: string) => events.map((e) => e.what).lastIndexOf(what);
+  return ['GIVEN', 'GOT', 'PAID', 'MONEY'].filter((what) => last(what) < 0 || (what === 'GIVEN' && last('NOT_GOT') > last('GIVEN')));
 }
 /** The next days on which these goods can be taken: he sells that day and his time is not over. */
 export function bookingDays(goods: Pick<NearGoods, 'ready_on' | 'sale'>, ahead: number, limit = 6): string[] {

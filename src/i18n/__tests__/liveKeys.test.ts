@@ -213,6 +213,11 @@ const KEYS = [
   'sale.problem.callSub', 'sale.problem.reply', 'sale.problem.waits', 'sale.problem.block', 'sale.problem.blockHint.FARMER', 'sale.problem.blockHint.CUSTOMER',
   'sale.problem.blocked', 'sale.problem.unblock', 'sale.problem.send', 'sale.errors.SALE_TERMS_NEEDED', 'sale.errors.SALE_TERMS_CHANGED', 'sale.errors.SALE_TIME_INVALID',
   'sale.errors.SALE_PIN_FAR', 'sale.errors.SALE_MISSED_TOO_OFTEN',
+  'sale.time.today', 'sale.time.tomorrow', 'sale.booking.say', 'sale.booking.find', 'sale.booking.findClear', 'sale.booking.found', 'sale.booking.notFound', 'sale.record.link',
+  'sale.record.fullToken', 'sale.record.final', 'sale.record.by.CASH', 'sale.record.by.UPI', 'sale.record.what.BOOKED', 'sale.record.what.ACCEPTED',
+  'sale.record.what.DECLINED', 'sale.record.what.PLACE_CHANGED', 'sale.record.what.GIVEN', 'sale.record.what.GOT', 'sale.record.what.NOT_GOT', 'sale.record.what.PAID',
+  'sale.record.what.MONEY', 'sale.record.what.DONE', 'sale.record.what.NOT_CAME', 'sale.record.what.FARMER_CANNOT', 'sale.record.what.NO_WORD', 'sale.record.what.CANCELLED_CUSTOMER',
+  'sale.record.what.CANCELLED_FARMER', 'sale.record.what.CANCELLED_SYSTEM', 'sale.record.what.PROBLEM', 'sale.record.what.ANSWERED',
   'sale.errors.ACCOUNT_ENTRY_NOT_FOUND', 'farmServices.ratingTag.CUSTOMER_TO_GOODS.FRESH', 'farmServices.ratingTag.FARMER_TO_CUSTOMER.CAME_ON_TIME', 'analytics.business.category.fertilizers',
 ];
 
