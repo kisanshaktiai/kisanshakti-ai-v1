@@ -1,4 +1,5 @@
 import { dataIsolation } from './dataIsolationService';
+import { farmerScopedFetch } from '@/lib/farmerScopedFetch';
 import { SUPABASE_CONFIG, getSupabaseFunctionUrl } from '@/config/supabase';
 import type { ScheduleReviewDraft } from '@/components/schedule/ScheduleReviewDrafts';
 
@@ -74,9 +75,11 @@ class SchedulesApiService {
     
     for (let i = 0; i <= retries; i++) {
       try {
-        const response = await fetch(url, options);
+        const response = await farmerScopedFetch(url, options);
         return response;
       } catch (error) {
+        // Cancelled because the person left the Farmer workspace: do not retry.
+        if ((error as Error).name === 'AbortError') throw error;
         lastError = error as Error;
         console.warn(`🌐 [SchedulesAPI] Fetch failed (attempt ${i + 1}/${retries + 1}):`, error);
         

@@ -4,6 +4,7 @@
  * tenant/farmer isolation headers.
  */
 import { dataIsolation } from './dataIsolationService';
+import { farmerScopedFetch } from '@/lib/farmerScopedFetch';
 import { SUPABASE_CONFIG, getSupabaseFunctionUrl } from '@/config/supabase';
 
 const BASE = getSupabaseFunctionUrl('env-intelligence');
@@ -88,7 +89,7 @@ async function get<T>(path: string, params?: Record<string, string | number | un
   }
 
   const isolation = dataIsolation.getIsolationHeaders();
-  const res = await fetch(url.toString(), {
+  const res = await farmerScopedFetch(url.toString(), {
     method: 'GET',
     headers: {
       'Content-Type': 'application/json',

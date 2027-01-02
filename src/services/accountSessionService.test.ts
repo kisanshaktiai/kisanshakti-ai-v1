@@ -215,7 +215,13 @@ describe('accountSessionService', () => {
     );
     localStorage.setItem('authMobile', '9000000001');
     localStorage.setItem(REGISTER_ROLES_KEY, '["CUSTOMER"]');
+    // Farmer requests are already stopped when the server revokes the session.
+    let stoppedBeforeRevoke = false;
+    mocks.serverLogout.mockImplementationOnce(async () => {
+      stoppedBeforeRevoke = useAccountStore.getState().workspaceSwitching;
+    });
     await accountSessionService.logout();
+    expect(stoppedBeforeRevoke).toBe(true);
     expect(mocks.serverLogout).toHaveBeenCalledWith('tok-1');
     expect(mocks.auth.logout).toHaveBeenCalled();
     expect(mocks.clearCachedAuth).toHaveBeenCalled();

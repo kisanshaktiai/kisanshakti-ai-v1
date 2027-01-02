@@ -3,6 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 import type { Database } from './types';
 import { brokeredPreviewStorage } from './previewAuthStorage';
 import { SUPABASE_CONFIG } from '@/config/supabase';
+import { farmerScopedFetch } from '@/lib/farmerScopedFetch';
 
 // Keep every schedule read and function invocation on the SAME isolated
 // project as schedulesApi. The original generated client hardcoded production.
@@ -16,7 +17,8 @@ export const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABL
     autoRefreshToken: true,
   },
   global: {
-    headers: {}
+    headers: {},
+    fetch: farmerScopedFetch,
   }
 });
 
@@ -188,6 +190,7 @@ export const supabaseWithAuth = (farmerId?: string, tenantId?: string) => {
       persistSession: false,
     },
     global: {
+      fetch: farmerScopedFetch,
       headers: {
         'x-farmer-id': userId,
         'x-tenant-id': tenant,
