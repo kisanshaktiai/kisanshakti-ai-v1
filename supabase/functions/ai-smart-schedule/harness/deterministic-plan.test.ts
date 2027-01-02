@@ -43,7 +43,7 @@ Deno.test("plan holds every DB-scheduled practice even when the baseline has tha
   ok(ids.includes("FOLIAR_FEED"), `foliar feed missing: ${ids}`);
   ok(ids.includes("WEED_APPROVED"), `approved weed operation missing: ${ids}`);
   ok(out.tasks.some((t: any) => t.task_type === "weed_management"), "no weed_management card");
-  ok(out.tasks.find((t: any) => (t.rule_ids ?? []).includes("FOLIAR_FEED")).days_from_sowing === 55, "foliar feed not on its stated day");
+  ok(out.tasks.find((t: any) => (t.rule_ids ?? []).includes("FOLIAR_FEED"))?.days_from_sowing === 55, "foliar feed not on its stated day");
 });
 Deno.test("plan leaves out the programme's duplicate, unapproved dated rules and watch-only rules as cards", async () => {
   const out = await run();
