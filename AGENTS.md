@@ -45,6 +45,7 @@
 ## Session verification
 - Private auth-service requests fail locally without a session token; automatic profile-location fallbacks skip signed-out requests and discard results after token changes. Why: onboarding must not generate expected private-route 401s or reuse another session's address.
 - Session lookups retry transient DB read errors and return 503 server_unavailable; session_required (401) only for a missing, expired or inactive session. Why: clients log out on session_required, so a cold-start DB blip must not sign farmers out.
+- Farmer-only requests follow one workspace rule (src/lib/farmerScopedFetch.ts; landsApi for lands-api): refuse new ones outside Farmer, cancel pending reads on switch or sign-out, let sent saves finish; add any new farmer-only function or action there. Why: a late refusal surfaces as a sign-in crash.
 - PIN forms opt into success:false envelopes only for verified credential refusals and lockouts; preserve legacy HTTP statuses, all security checks and actual server errors. Why: expected form outcomes must not trigger runtime-crash reporting or grant a session.
 
 ## Chat response contracts

@@ -75,7 +75,9 @@
       "add": "Put goods on sale",
       "onSale": "Goods on sale",
       "none": "Nothing is on sale yet. Tap the green button.",
-      "past": "Earlier orders"
+      "past": "Earlier bookings",
+      "bookings_one": "{{count}} booking",
+      "bookings_other": "{{count}} bookings"
     },
     "step": {
       "1": "What will you sell?",
@@ -123,7 +125,7 @@
       "where": "From which land?",
       "village": "Which village is it in?",
       "villageHint": "Customers near this village will see it.",
-      "private": "Customers see only your village. Your name and phone number show only after you say yes."
+      "private": "Before a booking customers see only your village and time. After a booking you both see each other's name and phone number."
     },
     "way": {
       "PICKUP": "Customer comes to take it",
@@ -158,7 +160,7 @@
       "no": "No, I cannot",
       "noQuestion": "Say no to this customer?",
       "yesMeans": "After your yes, we keep {{amount}} for this customer. Then you both see each other's phone number.",
-      "cancel": "Cancel the order",
+      "cancel": "Cancel the booking",
       "cancelQuestion": "Do you want to cancel this?",
       "given": "I gave the goods",
       "gotMoney": "Did you get {{amount}}?",
@@ -167,15 +169,24 @@
       "moneyLater": "If not yet, come back here when you get it.",
       "inAccount": "This money is written in your account.",
       "waitsCustomer": "Waiting for the customer's yes.",
-      "notGotSaid": "The customer says the goods did not reach him. Please call him."
+      "notGotSaid": "The customer says the goods did not reach him. Please call him.",
+      "notCame": "The customer did not come",
+      "notCameQuestion": "Write that the customer did not come? The goods go back to your stock.",
+      "notCameYes": "Yes, he did not come",
+      "cannot": "I cannot give the goods",
+      "cannotQuestion": "Cancel this booking? The customer will see it. If bookings are cancelled again and again, your goods are hidden for some days.",
+      "cannotYes": "Yes, cancel"
     },
     "status": {
       "ASKED": "Asked",
-      "ACCEPTED": "Agreed",
+      "ACCEPTED": "Booked",
       "DONE": "Complete",
       "DECLINED": "Farmer said no",
       "CANCELLED": "Cancelled",
-      "EXPIRED": "No answer in time"
+      "EXPIRED": "No answer in time",
+      "NOT_CAME": "Customer did not come",
+      "FARMER_CANNOT": "Farmer could not give",
+      "NO_WORD": "Nobody said anything"
     },
     "both": {
       "you": "You",
@@ -203,15 +214,15 @@
       "goodsGot": "Stars your goods got"
     },
     "customer": {
-      "nav": "Orders",
+      "nav": "Bookings",
       "title": "Fresh goods straight from farmers",
       "count_one": "{{count}} item near you",
       "count_other": "{{count}} items near you",
-      "yourOrders_one": "{{count}} order is going on",
-      "yourOrders_other": "{{count}} orders are going on",
+      "yourOrders_one": "{{count}} booking is going on",
+      "yourOrders_other": "{{count}} bookings are going on",
       "now": {
         "ask": "Waiting for the farmer",
-        "open": "Farmer said yes",
+        "open": "Your booking is fixed",
         "rate": "Rate the goods"
       },
       "kinds": "Kinds of goods",
@@ -230,19 +241,21 @@
         "PICKUP": "I go and take it",
         "DELIVERY": "Farmer brings it to me"
       },
-      "ask": "Ask the farmer",
       "payHint": "See the goods first, then pay the farmer. Do not pay before that.",
-      "ordersTitle": "My orders",
+      "ordersTitle": "My bookings",
       "waitsFarmer": "The farmer has 2 days to answer. His number shows after his yes.",
       "route": "Way",
       "got": "I got the goods",
       "notGot": "I did not get it",
       "paid": "I paid {{amount}}",
-      "noOrders": "You have not asked for anything yet",
+      "noOrders": "You have not booked anything yet",
       "see": "See goods",
-      "past": "Earlier orders",
+      "past": "Earlier bookings",
       "own": "Your goods",
-      "ownNote": "These are your own goods. Customers see them like this."
+      "ownNote": "These are your own goods. Customers see them like this.",
+      "book": "Book",
+      "bookHint": "The booking is fixed at once and the goods are kept for you.",
+      "noDay": "The farmer does not sell in the coming days."
     },
     "account": {
       "title": "My account",
@@ -348,7 +361,136 @@
       "ACCOUNT_AMOUNT_INVALID": "Check the amount.",
       "ACCOUNT_DATE_INVALID": "Choose another day.",
       "ACCOUNT_LIMIT_REACHED": "Too many entries today. Write the rest tomorrow.",
-      "ACCOUNT_ENTRY_NOT_FOUND": "This entry was not found."
+      "ACCOUNT_ENTRY_NOT_FOUND": "This entry was not found.",
+      "SALE_TERMS_NEEDED": "First agree to the rules.",
+      "SALE_TERMS_CHANGED": "The rules have changed. Please read them again.",
+      "SALE_TIME_INVALID": "Choose the days. The closing time must be after the opening time.",
+      "SALE_PIN_FAR": "The spot on the map is far from this village. Save it again when you are there.",
+      "SALE_MISSED_TOO_OFTEN": "You did not come for some bookings, so you cannot book for a few days."
+    },
+    "time": {
+      "range": "{{from}} to {{to}}",
+      "from": {
+        "morning": "{{time}} am",
+        "noon": "{{time}} pm",
+        "evening": "{{time}} pm",
+        "night": "{{time}} at night"
+      },
+      "same": {
+        "morning": "{{time}} am",
+        "noon": "{{time}} pm",
+        "evening": "{{time}} pm",
+        "night": "{{time}} at night"
+      }
+    },
+    "stall": {
+      "open": "Your sale is open",
+      "closed": "Your sale is closed",
+      "closedSub": "Customers see your goods and book only after you open it.",
+      "start": "Open my sale",
+      "switch": "Open or close my sale",
+      "change": "Change place and time",
+      "everyDay": "Every day",
+      "rest": "You could not keep some bookings. Your goods are not shown until {{date}}.",
+      "title": "Where and when do you sell?",
+      "where": "Where should the customer come?",
+      "otherVillage": "Another village",
+      "spot": "A place people know",
+      "spotExample": "In front of the village office",
+      "spotPrivate": "Before a booking customers see only the village, the days and the time. The exact place shows after a booking.",
+      "pinWhy": "Are you standing there now? Save the spot, and customers get the right way on the map.",
+      "pin": "I am there now",
+      "pinFinding": "Finding the spot…",
+      "pinDone": "The spot is saved for the map.",
+      "pinAgain": "Save the spot again",
+      "pinFailed": "The phone did not find the spot. Switch location on and try again in the open.",
+      "days": "On which days do you sell?",
+      "time": "At what time?",
+      "from": "Opens",
+      "to": "Closes",
+      "usual": {
+        "morning": "Morning",
+        "evening": "Evening",
+        "wholeDay": "Whole day"
+      },
+      "booked_one": "{{count}} customer has already booked. If you change the place or time, please call him.",
+      "booked_other": "{{count}} customers have already booked. If you change the place or time, please call them."
+    },
+    "rules": {
+      "link": "Rules and permission",
+      "title": {
+        "FARMER": "Rules for selling",
+        "CUSTOMER": "Rules for buying"
+      },
+      "before": {
+        "FARMER": "Before you start selling",
+        "CUSTOMER": "Before your first booking"
+      },
+      "once": "Read or listen once",
+      "whole": "Read the whole agreement",
+      "tick": "I have read or heard the rules. I am 18 years or older.",
+      "agree": "I agree",
+      "permissionTitle": "Permission to show your details",
+      "allow": "I allow it",
+      "notNow": "Not now",
+      "agreedOn": "Agreed on {{date}}",
+      "help": "Complaints and help",
+      "takeBack": "Take the permission back",
+      "takeBackQuestion": {
+        "FARMER": "Then your sale closes and no new bookings come. Take it back?",
+        "CUSTOMER": "Then you cannot make new bookings. Take it back?"
+      },
+      "takeBackYes": "Yes, take it back"
+    },
+    "safe": {
+      "first": "First deals · {{n}} of {{total}}",
+      "meet": "Meet each other for this deal",
+      "noAdvance": {
+        "CUSTOMER": "Do not send money before",
+        "FARMER": "Do not ask for money before"
+      },
+      "noAdvanceSub": {
+        "CUSTOMER": "See the goods first, then pay",
+        "FARMER": "The customer pays after seeing the goods"
+      },
+      "daylight": "Meet by day, where other people are",
+      "account": "See the money in your own account",
+      "accountSub": "Do not trust only a screenshot",
+      "qr": "Never scan a QR code to receive money",
+      "pin": "Do not enter your UPI PIN",
+      "pinSub": "The PIN is only for paying"
+    },
+    "booking": {
+      "token": "Token {{n}}",
+      "yourToken": "Your token number",
+      "changed": "The farmer changed the place or time after you booked. Please look again."
+    },
+    "problem": {
+      "title": "What went wrong?",
+      "link": "Report a problem",
+      "reason": {
+        "NOT_THERE": "The farmer was not there",
+        "GOODS_BAD": "The goods were not right",
+        "LESS_WEIGHT": "The weight was less",
+        "PRICE_CHANGED": "He asked a different price",
+        "NOT_PAID": "The money did not come",
+        "ASKED_ADVANCE": "Asked for advance money, QR or PIN",
+        "NUMBER_MISUSE": "My number was misused",
+        "BAD_BEHAVIOUR": "Bad behaviour or threat"
+      },
+      "moneyGone": "If money is already gone, call at once",
+      "call": "Call {{phone}}",
+      "callSub": "National helpline for cyber cheating",
+      "reply": "You get our answer within 48 hours, here on this booking.",
+      "waits": "Reported on {{date}}. The answer comes here.",
+      "block": "Stop this person",
+      "blockHint": {
+        "FARMER": "This person will not see your goods again.",
+        "CUSTOMER": "You will not see this person's goods again."
+      },
+      "blocked": "You have stopped this person.",
+      "unblock": "Allow again",
+      "send": "Send the complaint"
     }
   }
 }

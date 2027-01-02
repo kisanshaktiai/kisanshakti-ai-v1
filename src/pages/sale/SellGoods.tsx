@@ -13,11 +13,11 @@ import { useGoodsNames } from '@/hooks/useGoodsNames';
 import { useLands } from '@/hooks/useLands';
 import { useMarketPriceIntelligence } from '@/hooks/useMarketPriceIntelligence';
 import { useSaleCatalogue } from '@/hooks/useProduce';
-import { produceService, type SaleGoods } from '@/services/produceService';
+import { produceService, SaleError, type SaleGoods } from '@/services/produceService';
 import { loadCropIndex, resolveCrop } from '@/lib/cropNames';
 import { dayValue } from '@/lib/farmServicesText';
 import { formatDay, formatMoney, numberOrNull } from '@/lib/providerText';
-import { SALE_ROUTES } from '@/lib/saleRoutes';
+import { rulesThen, SALE_ROUTES } from '@/lib/saleRoutes';
 import { amountOf, basePrice, canBeHalf, inBase, mandiRates, priceOf, saleErrorMessage, unitName, unitPicture, type MandiRate } from '@/lib/saleText';
 import { THING_PICTURE } from '@/lib/servicePictures';
 import { cn } from '@/lib/utils';
@@ -151,13 +151,17 @@ export default function SellGoods() {
     if (!sold || !unitRow) return;
     setBusy(true); setSaveError(null);
     try {
-      await produceService.add({
+      const { stall } = await produceService.add({
         id: id.current, crop_id: cropId, goods_code: goodsCode, land_id: landId, village_id: landId ? null : place.village_id ?? null,
         unit_code: unitRow.code, kg_per_unit: asksKilos ? kilos : null, quantity, price, sells_loose: loose,
         ready_on: readyOn, pickup: ways.includes('PICKUP'), delivery: ways.includes('DELIVERY'),
       });
-      navigate(SALE_ROUTES.home, { replace: true });
-    } catch (e) { setSaveError(saleErrorMessage(e)); } finally { setBusy(false); }
+      // the first time he also says where and when he sells; customers see the goods after that
+      navigate(stall === null ? SALE_ROUTES.place : SALE_ROUTES.home, { replace: true });
+    } catch (e) {
+      if (e instanceof SaleError && e.code === 'SALE_TERMS_NEEDED') navigate(rulesThen('FARMER', 'sell'));
+      else setSaveError(saleErrorMessage(e));
+    } finally { setBusy(false); }
   };
 
   const back = () => { setSaveError(null); if (step > 1) setStep(step - 1); else if (asking) setAsking(null); else if (openGroup) setOpenGroup(null); else navigate(SALE_ROUTES.home); };

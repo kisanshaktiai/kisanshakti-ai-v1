@@ -1,24 +1,25 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Check, MapPin, Phone } from 'lucide-react';
+import { Check, Clock, MapPin, Phone, ShieldCheck } from 'lucide-react';
 import '@/living/living.css';
 import { Button } from '@/components/ui/button';
 import { PrimaryAction, ProviderPage, SaveError, StatusBadge } from '@/components/provider/ProviderUi';
 import { GoodsImage } from '@/components/sale/GoodsImage';
 import { BothSay, RateForm, RatingsGiven } from '@/components/sale/OrderParts';
+import { FirstDeals, ProblemLink } from '@/components/sale/SaleSafety';
 import { useGoodsNames } from '@/hooks/useGoodsNames';
 import { useBoughtOrders } from '@/hooks/useProduce';
 import { produceService, type CustomerStep, type ProduceOrder } from '@/services/produceService';
 import { phoneLink } from '@/lib/farmServicesText';
 import { formatDay, formatMoney } from '@/lib/providerText';
 import { CUSTOMER_ROUTES } from '@/lib/saleRoutes';
-import { amountOf, orderPlace, saleErrorMessage } from '@/lib/saleText';
+import { amountOf, dayText, hoursText, orderPlace, saleErrorMessage, statusKey } from '@/lib/saleText';
 import { THING_PICTURE } from '@/lib/servicePictures';
 
 const PAST_STEP = 5;
 
-/** The customer's orders: what waits, whom to call, "I got it", "I paid", and stars for the goods. */
+/** The customer's bookings: token, day, hours and place, whom to call, "I got it", "I paid", and stars for the goods. */
 export default function CustomerOrders() {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -52,7 +53,21 @@ export default function CustomerOrders() {
 
   const card = (o: ProduceOrder) => (
     <li key={o.id} className="space-y-3 rounded-[28px] border border-border bg-card p-3">
+      {o.status === 'ACCEPTED' && o.token && !o.customer_got_at && (
+        <section className="lf-ink rounded-[24px] p-3.5 text-center">
+          <p className="lf-cap lf-ink-soft">{t('sale.booking.yourToken')}</p>
+          <p className="lf-ink-key text-[44px] font-extrabold leading-tight tabular-nums">{o.token}</p>
+          <p className="lf-head">{dayText(o.needed_on).name} · {dayText(o.needed_on).date}</p>
+        </section>
+      )}
       {head(o)}
+      {o.status === 'ACCEPTED' && o.sale && !o.customer_got_at && (
+        <ul className="lf-lab space-y-2 rounded-[20px] bg-muted/60 p-3 text-foreground">
+          <li className="flex items-start gap-2.5"><Clock className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />{hoursText(o.sale)}</li>
+          {o.way === 'PICKUP' && <li className="flex items-start gap-2.5"><MapPin className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />{[o.place, o.sale.spot].filter(Boolean).join(' · ')}</li>}
+          {o.sale.changed && <li className="rounded-2xl bg-warning-soft p-2.5">{t('sale.booking.changed')}</li>}
+        </ul>
+      )}
       {o.status === 'ASKED' && <p className="lf-lab rounded-[20px] bg-muted/60 p-3 text-foreground">{t('sale.customer.waitsFarmer')}</p>}
       {o.mobile && (
         <div className="flex gap-2">
@@ -62,6 +77,7 @@ export default function CustomerOrders() {
           )}
         </div>
       )}
+      {!o.customer_got_at && <FirstDeals order={o} me="CUSTOMER" />}
       {(o.status === 'ACCEPTED' || o.status === 'DONE') && <BothSay order={o} me="CUSTOMER" />}
       {o.status === 'ACCEPTED' && !o.customer_got_at && (
         <div className="space-y-2">
@@ -81,6 +97,7 @@ export default function CustomerOrders() {
           </div>
         </div>
       ) : <Button variant="ghost" className="h-12 w-full rounded-full text-base font-bold" disabled={off} onClick={() => setCancelling(o.id)}>{t('sale.order.cancel')}</Button>)}
+      <ProblemLink order={o} me="CUSTOMER" />
     </li>
   );
 
@@ -104,14 +121,16 @@ export default function CustomerOrders() {
                 {past.slice(0, pastShown).map((o) => (
                   <li key={o.id} className="space-y-2 rounded-[24px] border border-border bg-card p-3">
                     {head(o)}
-                    <StatusBadge tone={o.status === 'DONE' ? 'good' : 'off'}>{t(`sale.status.${o.expired ? 'EXPIRED' : o.status}`)}</StatusBadge>
+                    <StatusBadge tone={o.status === 'DONE' ? 'good' : 'off'}>{t(statusKey(o))}</StatusBadge>
                     {o.status === 'DONE' && <RatingsGiven order={o} side="CUSTOMER" />}
+                    <ProblemLink order={o} me="CUSTOMER" />
                   </li>
                 ))}
               </ul>
               {past.length > pastShown && <Button variant="ghost" className="h-12 w-full rounded-full text-base font-bold" onClick={() => setPastShown((n) => n + PAST_STEP)}>{t('sale.more')}</Button>}
             </section>
           )}
+          <Button variant="ghost" className="h-12 w-full gap-2 rounded-full text-base font-bold" onClick={() => navigate(CUSTOMER_ROUTES.rules)}><ShieldCheck className="h-5 w-5" aria-hidden="true" />{t('sale.rules.link')}</Button>
         </div>
       )}
     </ProviderPage>

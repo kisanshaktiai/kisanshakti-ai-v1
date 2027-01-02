@@ -1,10 +1,9 @@
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { CalendarDays, MapPin, Package } from 'lucide-react';
+import { CalendarDays, Clock, MapPin, Package } from 'lucide-react';
 import '@/living/living.css';
-import { Input } from '@/components/ui/input';
-import { BigNumber, INPUT_CLASS, PrimaryAction, ProviderPage, Question, SaveError, TileGrid } from '@/components/provider/ProviderUi';
+import { BigNumber, PrimaryAction, ProviderPage, Question, SaveError, TileGrid } from '@/components/provider/ProviderUi';
 import { GoodsImage } from '@/components/sale/GoodsImage';
 import { ScoreMark } from '@/components/sale/OrderParts';
 import { useGoodsNames } from '@/hooks/useGoodsNames';
@@ -12,11 +11,11 @@ import { useNearGoods } from '@/hooks/useProduce';
 import { produceService, SaleError } from '@/services/produceService';
 import { dayValue, distanceText } from '@/lib/farmServicesText';
 import { formatDay, formatMoney, numberOrNull } from '@/lib/providerText';
-import { CUSTOMER_ROUTES } from '@/lib/saleRoutes';
-import { amountOf, basePrice, inBase, priceOf, saleErrorMessage, shownPrice, unitName, unitPicture } from '@/lib/saleText';
+import { CUSTOMER_ROUTES, rulesThen } from '@/lib/saleRoutes';
+import { amountOf, basePrice, bookingDays, dayText, hasAgreed, hoursText, inBase, priceOf, saleErrorMessage, shownPrice, unitName, unitPicture, weekdaysText } from '@/lib/saleText';
 import { THING_PICTURE } from '@/lib/servicePictures';
 
-/** One farmer's goods: how much, which day, how it comes, and the question to the farmer. */
+/** One farmer's goods: when he sells, how much, which day, and the booking, which is fixed at once. */
 export default function GoodsPage() {
   const { t } = useTranslation();
   const { itemId } = useParams();
@@ -46,16 +45,19 @@ export default function GoodsPage() {
   const mayBeHalf = ['KG', 'QUINTAL', 'TONNE', 'GRAM', 'LITRE'].includes(unit);
   const fine = count != null && count > 0 && !tooMuch && (mayBeHalf || Number.isInteger(count));
   const first = goods && goods.ready_on > dayValue(0) ? goods.ready_on : dayValue(0);
-  const neededOn = day || first;
+  const days = useMemo(() => (goods ? bookingDays(goods, near?.booking_days ?? 14) : []), [goods, near?.booking_days]);
+  const neededOn = days.includes(day) ? day : days[0] ?? '';
   const chosenWay = way ?? (goods?.pickup ? 'PICKUP' : 'DELIVERY');
 
   const send = async () => {
     if (!goods || !count) return;
+    if (!hasAgreed(near?.agreed)) { navigate(rulesThen('CUSTOMER', goods.id)); return; }
     setBusy(true); setSaveError(null);
     try {
       await produceService.order({ id: id.current, item_id: goods.id, quantity, loose: isLoose, way: chosenWay, needed_on: neededOn, seen_price: price });
       navigate(CUSTOMER_ROUTES.orders, { replace: true });
     } catch (e) {
+      if (e instanceof SaleError && e.code === 'SALE_TERMS_NEEDED') { navigate(rulesThen('CUSTOMER', goods.id)); return; }
       setSaveError(saleErrorMessage(e));
       if (e instanceof SaleError && ['SALE_PRICE_CHANGED', 'SALE_STOCK_SHORT', 'SALE_ITEM_NOT_FOUND'].includes(e.code)) void reload();
     } finally { setBusy(false); }
@@ -66,7 +68,7 @@ export default function GoodsPage() {
       footer={goods && !own ? (
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-3 px-1" aria-live="polite"><span className="lf-lab text-foreground">{fine ? amountOf(count!, unit) : ''}</span><span className="lf-big tabular-nums text-foreground">{fine ? formatMoney(Math.round(count! * price * 100) / 100, goods.currency) : ''}</span></div>
-          <PrimaryAction busy={busy} disabled={!fine || !isOnline} onClick={send}>{t('sale.customer.ask')}</PrimaryAction>
+          <PrimaryAction busy={busy} disabled={!fine || !neededOn || !isOnline} onClick={send}>{t('sale.customer.book')}</PrimaryAction>
         </div>
       ) : undefined}>
       {near && !goods && <p className="lf-lab py-8 text-center text-foreground">{t('sale.errors.SALE_ITEM_NOT_FOUND')}</p>}
@@ -82,7 +84,8 @@ export default function GoodsPage() {
           </div>
           <ul className="lf-lab space-y-2 rounded-[24px] border border-border bg-card p-3.5 text-foreground">
             <li className="flex items-start gap-2.5"><MapPin className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />{goods.place} · {distanceText(goods.distance_km)}</li>
-            <li className="flex items-start gap-2.5"><CalendarDays className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />{t('sale.customer.readyOn', { date: formatDay(first) })}</li>
+            {goods.sale && <li className="flex items-start gap-2.5"><Clock className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" /><span className="min-w-0">{hoursText(goods.sale)}<span className="lf-cap block text-muted-foreground">{weekdaysText(goods.sale.weekdays)}</span></span></li>}
+            {(!goods.sale || first > dayValue(0)) && <li className="flex items-start gap-2.5"><CalendarDays className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />{t('sale.customer.readyOn', { date: formatDay(first) })}</li>}
             <li className="flex items-start gap-2.5"><Package className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />{t('sale.customer.left', { amount: onlyLoose ? amountOf(Number(goods.stock_base), goods.base) : amountOf(goods.left, goods.unit_code) })}</li>
             <li className="flex flex-wrap gap-x-4 gap-y-1 border-t border-border pt-2"><span className="flex items-center gap-1.5">{t('sale.rating.goods')}<ScoreMark average={goods.score.rating_average} /></span><span className="flex items-center gap-1.5">{t('sale.rating.farmer')}<ScoreMark average={goods.farmer_score.farmer_average} /></span></li>
           </ul>
@@ -101,7 +104,9 @@ export default function GoodsPage() {
           {tooMuch && <p className="lf-cap text-center font-bold text-destructive">{t('sale.errors.SALE_STOCK_SHORT')}</p>}
           <section className="space-y-2">
             <Question>{t('sale.customer.whichDay')}</Question>
-            <Input type="date" aria-label={t('sale.customer.whichDay')} value={neededOn} min={first} max={dayValue(near?.horizon_days ?? 30)} onChange={(e) => setDay(e.target.value)} className={INPUT_CLASS} disabled={busy} />
+            {days.length > 0
+              ? <TileGrid label={t('sale.customer.whichDay')} columns={3} selected={[neededOn]} onToggle={setDay} disabled={busy} options={days.map((d) => { const { name, date } = dayText(d); return { value: d, label: name, detail: date }; })} />
+              : <p className="lf-lab rounded-[24px] bg-warning-soft p-3.5 text-foreground">{t('sale.customer.noDay')}</p>}
           </section>
           {goods.pickup && goods.delivery && (
             <section className="space-y-2">
@@ -112,7 +117,7 @@ export default function GoodsPage() {
           )}
           {!(goods.pickup && goods.delivery) && <p className="lf-lab text-center text-foreground">{t(`sale.customer.way.${chosenWay}`)}</p>}
           <SaveError message={saveError} />
-          <p className="lf-cap px-2 text-center text-muted-foreground">{t('sale.customer.payHint')}</p>
+          <p className="lf-cap px-2 text-center text-muted-foreground">{t('sale.customer.bookHint')} {t('sale.customer.payHint')}</p>
           </>)}
         </div>
       )}

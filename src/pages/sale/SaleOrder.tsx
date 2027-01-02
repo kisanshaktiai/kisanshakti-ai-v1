@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Check, Phone } from 'lucide-react';
+import { Check, Clock, Phone } from 'lucide-react';
 import '@/living/living.css';
 import { Button } from '@/components/ui/button';
 import { BothSay, RateForm, RatingsGiven, ScoreMark } from '@/components/sale/OrderParts';
+import { FirstDeals, MoneySafety, ProblemLink } from '@/components/sale/SaleSafety';
 import { PrimaryAction, ProviderPage, SaveError, StatusBadge } from '@/components/provider/ProviderUi';
 import { useGoodsNames } from '@/hooks/useGoodsNames';
 import { useMySale } from '@/hooks/useProduce';
@@ -12,10 +13,10 @@ import { produceService, type FarmerStep } from '@/services/produceService';
 import { distanceText, phoneLink } from '@/lib/farmServicesText';
 import { formatDay, formatMoney } from '@/lib/providerText';
 import { SALE_ROUTES } from '@/lib/saleRoutes';
-import { amountOf, inBase, orderPlace, priceOf, saleErrorMessage, unitPicture } from '@/lib/saleText';
+import { amountOf, hoursText, inBase, orderPlace, priceOf, saleErrorMessage, statusKey, unitPicture } from '@/lib/saleText';
 import { THING_PICTURE } from '@/lib/servicePictures';
 
-/** One customer's order in the farmer's hands: yes or no, goods given, money received, stars. */
+/** One customer's booking in the farmer's hands: goods given, money received, stars, or nobody came. An order from before bookings still asks yes or no. */
 export default function SaleOrder() {
   const { t } = useTranslation();
   const { orderId } = useParams();
@@ -24,7 +25,7 @@ export default function SaleOrder() {
   const { mine, error, isOnline, reload } = useMySale();
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
-  const [asking, setAsking] = useState<'NO' | 'CANCEL' | null>(null);
+  const [asking, setAsking] = useState<'NO' | 'CANCEL' | 'NOT_CAME' | null>(null);
 
   const order = mine?.orders.find((o) => o.id === orderId) ?? null;
   const step = async (name: FarmerStep, p?: Record<string, unknown>) => {
@@ -48,6 +49,7 @@ export default function SaleOrder() {
       {order && (
         <div className="space-y-3">
           <section className="lf-paint lf-paint-leaf p-4">
+            {order.token && <p className="lf-ink lf-head lf-ink-key mb-2 inline-block rounded-full px-4 py-1.5">{t('sale.booking.token', { n: order.token })}</p>}
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               {order.place && <p className="lf-cap text-foreground">{order.place}{order.distance_km ? ` · ${distanceText(order.distance_km)}` : ''}</p>}
               {order.score && <ScoreMark average={order.score.rating_average} />}
@@ -64,17 +66,17 @@ export default function SaleOrder() {
 
           <div className="flex items-center gap-3 rounded-[24px] border border-border bg-card p-3">
             <img src={THING_PICTURE.calendar} alt="" className="h-14 w-14 shrink-0 object-contain" />
-            <div className="min-w-0"><p className="lf-head text-foreground">{formatDay(order.needed_on)}</p><p className="lf-cap text-muted-foreground">{t(`sale.way.${order.way}`)}</p></div>
+            <div className="min-w-0"><p className="lf-head text-foreground">{formatDay(order.needed_on)}</p>{order.sale && <p className="lf-lab flex items-center gap-1.5 text-foreground"><Clock className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />{hoursText(order.sale)}</p>}<p className="lf-cap text-muted-foreground">{t(`sale.way.${order.way}`)}</p></div>
           </div>
           <SaveError message={actionError} />
 
           {place === 'ask' && !asking && <p className="lf-lab rounded-[24px] border border-border bg-card p-3.5 text-foreground">{t('sale.order.yesMeans', { amount: amountOf(order.quantity, order.unit_code) })}</p>}
           {asking && (
             <div className="space-y-2.5 rounded-[24px] border border-border bg-card p-3.5">
-              <p className="lf-lab text-center text-foreground">{t(asking === 'NO' ? 'sale.order.noQuestion' : 'sale.order.cancelQuestion')}</p>
+              <p className="lf-lab text-center text-foreground">{t(asking === 'NO' ? 'sale.order.noQuestion' : asking === 'NOT_CAME' ? 'sale.order.notCameQuestion' : 'sale.order.cannotQuestion')}</p>
               <div className="grid grid-cols-2 gap-2">
                 <Button variant="outline" className="h-12 rounded-full text-base font-bold" disabled={busy} onClick={() => setAsking(null)}>{t('sale.goBack')}</Button>
-                <Button className="h-12 whitespace-normal rounded-full px-2 text-base font-bold leading-tight" disabled={off} onClick={async () => { if (await step(asking)) navigate(SALE_ROUTES.home); }}>{t(asking === 'NO' ? 'sale.order.no' : 'sale.order.cancel')}</Button>
+                <Button className="h-12 whitespace-normal rounded-full px-2 text-base font-bold leading-tight" disabled={off} onClick={async () => { if (await step(asking)) navigate(SALE_ROUTES.home); }}>{t(asking === 'NO' ? 'sale.order.no' : asking === 'NOT_CAME' ? 'sale.order.notCameYes' : 'sale.order.cannotYes')}</Button>
               </div>
             </div>
           )}
@@ -86,6 +88,8 @@ export default function SaleOrder() {
             </a>
           )}
 
+          <FirstDeals order={order} me="FARMER" />
+
           {(place === 'open' || order.status === 'DONE') && (
             <>
               <BothSay order={order} me="FARMER" />
@@ -93,13 +97,15 @@ export default function SaleOrder() {
               {place === 'open' && !order.farmer_given_at && !asking && (
                 <>
                   <PrimaryAction icon={Check} busy={busy} disabled={off} onClick={() => step('GIVEN')}>{t('sale.order.given')}</PrimaryAction>
-                  {!order.customer_got_at && !order.farmer_paid_at && !order.customer_paid_at && <Button variant="ghost" className="h-12 w-full rounded-full text-base font-bold" disabled={off} onClick={() => setAsking('CANCEL')}>{t('sale.order.cancel')}</Button>}
+                  {order.may_miss && <Button variant="outline" className="h-12 w-full rounded-full text-base font-bold" disabled={off} onClick={() => setAsking('NOT_CAME')}>{t('sale.order.notCame')}</Button>}
+                  {!order.customer_got_at && !order.farmer_paid_at && !order.customer_paid_at && <Button variant="ghost" className="h-12 w-full rounded-full text-base font-bold" disabled={off} onClick={() => setAsking('CANCEL')}>{t('sale.order.cannot')}</Button>}
                 </>
               )}
               {(order.farmer_given_at || order.status === 'DONE') && !order.farmer_paid_at && (
                 <section className="lf-paint lf-paint-sun p-3.5">
                   <div className="flex items-center gap-2"><h2 className="lf-big min-w-0 flex-1 text-foreground">{t('sale.order.gotMoney', { amount: formatMoney(order.amount, order.currency) })}</h2><img src={THING_PICTURE.money} alt="" className="h-[84px] w-[32%] shrink-0 object-contain" /></div>
                   <div className="mt-3 space-y-2">
+                    <MoneySafety />
                     <PrimaryAction busy={busy} disabled={off} onClick={() => step('PAID', { payment_method: 'CASH' })}>{t('sale.order.cash')}</PrimaryAction>
                     <Button variant="outline" className="h-12 w-full rounded-full bg-card text-base font-bold" disabled={off} onClick={() => step('PAID', { payment_method: 'UPI' })}>{t('sale.order.upi')}</Button>
                   </div>
@@ -112,7 +118,8 @@ export default function SaleOrder() {
               <RatingsGiven order={order} side="FARMER" />
             </>
           )}
-          {place === 'past' && order.status !== 'DONE' && <div className="text-center"><StatusBadge tone="off">{t(`sale.status.${order.expired ? 'EXPIRED' : order.status}`)}</StatusBadge></div>}
+          {place === 'past' && order.status !== 'DONE' && <div className="text-center"><StatusBadge tone="off">{t(statusKey(order))}</StatusBadge></div>}
+          <ProblemLink order={order} me="FARMER" />
         </div>
       )}
     </ProviderPage>

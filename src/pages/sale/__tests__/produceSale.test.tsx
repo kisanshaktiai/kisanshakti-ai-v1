@@ -3,10 +3,11 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
 const mocks = vi.hoisted(() => ({
-  rpc: vi.fn(), prices: { fetchCrops: async () => [], fetchRankedPrices: async () => ({ data: [] }) }, cropName: (_: unknown, id?: string | null) => id ?? '',
+  here: { lat: 16.8, lon: 74.1, accuracy: 20, source: 'gps' }, rpc: vi.fn(), prices: { fetchCrops: async () => [], fetchRankedPrices: async () => ({ data: [] }) }, cropName: (_: unknown, id?: string | null) => id ?? '',
 }));
 vi.mock('react-i18next', () => { const t = (key: string) => key; const i18n = { language: 'en' }; return { useTranslation: () => ({ t, i18n }) }; });
 vi.mock('@/i18n/config', () => ({ default: { t: (key: string, o?: { n?: string; price?: string }) => [key, o?.n, o?.price].filter(Boolean).join(' '), exists: () => true, language: 'en' } }));
+vi.mock('@/services/LocationService', () => ({ default: { getCurrentLocation: async () => mocks.here } }));
 vi.mock('@/hooks/useOfflineStatus', () => ({ useOfflineStatus: () => true }));
 vi.mock('@/hooks/useLands', () => ({ useLands: () => ({ lands: [] }) }));
 vi.mock('@/hooks/useCropNames', () => ({ useCropNames: () => mocks.cropName }));
@@ -24,6 +25,9 @@ import SaleOrder from '@/pages/sale/SaleOrder';
 import AccountBook from '@/pages/sale/AccountBook';
 import GoodsPage from '@/pages/customer/GoodsPage';
 import CustomerOrders from '@/pages/customer/CustomerOrders';
+import SalePlace from '@/pages/sale/SalePlace';
+import MarketRules from '@/pages/sale/MarketRules';
+import OrderProblem from '@/pages/sale/OrderProblem';
 import { useProduceStore } from '@/stores/produceStore';
 
 const score = { rating_count: 0, rating_average: null, farmer_average: null, sold: 0 };
@@ -46,6 +50,11 @@ const show = async (path: string) => {
         <Route path="/app/market/sell" element={<SellGoods />} />
         <Route path="/app/market/sell/order/:orderId" element={<SaleOrder />} />
         <Route path="/app/account-book" element={<AccountBook />} />
+        <Route path="/app/market/place" element={<SalePlace />} />
+        <Route path="/app/market/rules" element={<MarketRules role="FARMER" />} />
+        <Route path="/app/market/sell/order/:orderId/problem" element={<OrderProblem role="FARMER" />} />
+        <Route path="/customer/rules" element={<MarketRules role="CUSTOMER" />} />
+        <Route path="/customer/orders/:orderId/problem" element={<OrderProblem role="CUSTOMER" />} />
         <Route path="/customer/goods/:itemId" element={<GoodsPage />} />
         <Route path="/customer/orders" element={<CustomerOrders />} />
       </Routes>
@@ -157,16 +166,16 @@ describe('farmer answers a customer', () => {
 describe('customer', () => {
   it('sees his own goods without an order button', async () => {
     answers.produce_near = { is_set: true, horizon_days: 60, items: [], mine: [{ ...goods, goods: { code: 'PLANT', names: { en: 'green plant' }, picture: 'plant' } }] };
-    await show('/customer/goods/g-1'); await waitFor(() => screen.getByText('sale.customer.ownNote')); expect(screen.getAllByText('green plant').length).toBeGreaterThan(0); expect(screen.queryByText('sale.customer.ask')).toBeNull(); expect(document.getElementById('want')).toBeNull();
+    await show('/customer/goods/g-1'); await waitFor(() => screen.getByText('sale.customer.ownNote')); expect(screen.getAllByText('green plant').length).toBeGreaterThan(0); expect(screen.queryByText('sale.customer.book')).toBeNull(); expect(document.getElementById('want')).toBeNull();
   });
   it('orders loose kilos at the price he saw', async () => {
-    await show('/customer/goods/g-1'); await waitFor(() => screen.getByText('sale.customer.ask')); fireEvent.click(button('sale.unit.KG')); type('want', '15');
-    await act(async () => { fireEvent.click(button('sale.customer.ask')); });
+    await show('/customer/goods/g-1'); await waitFor(() => screen.getByText('sale.customer.book')); fireEvent.click(button('sale.unit.KG')); type('want', '15');
+    await act(async () => { fireEvent.click(button('sale.customer.book')); });
     expect(calls('produce_order_create')[0].p).toMatchObject({ item_id: 'g-1', quantity: '15', loose: true, seen_price: 18, way: 'PICKUP' });
   });
   it('cannot ask for more than is left, or for half a crate', async () => {
-    await show('/customer/goods/g-1'); await waitFor(() => screen.getByText('sale.customer.ask'));
-    type('want', '9'); expect(button('sale.customer.ask').disabled).toBe(true); type('want', '1.5'); expect(button('sale.customer.ask').disabled).toBe(true); type('want', '8'); expect(button('sale.customer.ask').disabled).toBe(false);
+    await show('/customer/goods/g-1'); await waitFor(() => screen.getByText('sale.customer.book'));
+    type('want', '9'); expect(button('sale.customer.book').disabled).toBe(true); type('want', '1.5'); expect(button('sale.customer.book').disabled).toBe(true); type('want', '8'); expect(button('sale.customer.book').disabled).toBe(false);
   });
   it('rates the goods and the farmer together, only after he got them', async () => {
     answers.produce_my_orders = { orders: [{ ...order, status: 'DONE', customer_got_at: 'x', customer_paid_at: 'x', farmer_given_at: 'x', farmer_paid_at: 'x' }] };
@@ -178,6 +187,68 @@ describe('customer', () => {
   });
   it('shows no rating form while the farmer has not answered', async () => {
     answers.produce_my_orders = { orders: [order] }; await show('/customer/orders'); await waitFor(() => screen.getByText('sale.customer.waitsFarmer')); expect(screen.queryByText('sale.rating.goodsQuestion')).toBeNull();
+  });
+});
+
+describe('place, time, rules and booking', () => {
+  const yes = { terms: true, contact: true }, no = { terms: false, contact: false };
+  const stall = { is_open: true, land_id: 'l-1', village_id: null, place: 'V', spot: 'temple', lat: null, lon: null, has_pin: false, weekdays: [1, 3], from: '07:00', to: '10:00', rest_until: null };
+  const sale = { weekdays: [0, 1, 2, 3, 4, 5, 6], from: '00:00', to: '23:59' };
+  const mine = (more: object) => { answers.produce_my_sale = { currency: 'INR', score, items: [goods], orders: [], agreed: yes, stall, ...more }; };
+  const text = { version: 1, terms: false, contact: false, terms_at: null, contact_at: null, help_phone: null, help_email: null, fraud_phone: '1930', rules: { language: 'en', body: { lead: 'only a link', sub: 'between two', rules: [{ icon: 'goods', text: 'rule one' }], clauses: [{ title: 'clause one', text: 'long text' }] } }, permission: { language: 'en', body: { lead: 'show my number', sub: '', rules: [], clauses: [] } } };
+
+  it('a closed sale says so, and sends him to the place first', async () => {
+    mine({ stall: null }); await show('/app/market'); await waitFor(() => screen.getByText('sale.stall.closed')); fireEvent.click(button('sale.stall.start')); await waitFor(() => screen.getByText('sale.stall.where'));
+  });
+  it('a closed sale with a saved place opens with one tap', async () => {
+    mine({ stall: { ...stall, is_open: false } }); await show('/app/market'); await waitFor(() => screen.getByText('sale.stall.closed')); await act(async () => { fireEvent.click(button('sale.stall.start')); });
+    expect(calls('produce_stall_open')[0]).toEqual({ p_open: true });
+  });
+  it('an open sale can be closed, and the bookings of a day stand in the order of their tokens', async () => {
+    mine({ orders: [{ ...order, id: 'o-2', status: 'ACCEPTED', token: 2 }, { ...order, status: 'ACCEPTED', token: 1 }] }); await show('/app/market'); await waitFor(() => screen.getByText('sale.stall.open'));
+    expect(screen.getAllByText(/sale\.booking\.token/)).toHaveLength(2); await act(async () => { fireEvent.click(screen.getByRole('switch', { name: 'sale.stall.switch' })); }); expect(calls('produce_stall_open')[0]).toEqual({ p_open: false });
+  });
+  it('a server without places shows no door at all', async () => {
+    await show('/app/market'); await waitFor(() => screen.getByText('sale.home.add')); expect(screen.queryByText('sale.stall.closed')).toBeNull(); expect(screen.queryByText('sale.stall.open')).toBeNull();
+  });
+  it('saves place, days and hours, with a point only from the phone itself', async () => {
+    mine({ stall: null }); await show('/app/market/place'); await waitFor(() => screen.getByText('sale.stall.where')); expect(button('sale.stall.start').disabled).toBe(true);
+    fireEvent.click(button('sale.stall.usual.morning')); mocks.here = { ...mocks.here, source: 'default' }; await act(async () => { fireEvent.click(button('sale.stall.pin')); }); expect(screen.getByText('sale.stall.pinFailed')).toBeTruthy();
+    mocks.here = { ...mocks.here, source: 'gps' }; await act(async () => { fireEvent.click(button('sale.stall.pin')); }); await act(async () => { fireEvent.click(button('sale.stall.start')); });
+    expect(calls('produce_stall_save')[0].p).toMatchObject({ land_id: 'l-1', village_id: null, lat: 16.8, lon: 74.1, from: '07:00', to: '10:00' });
+  });
+  it('he cannot close before he opens', async () => {
+    mine({ stall: { ...stall, from: '10:00', to: '07:00' } }); await show('/app/market/place'); await waitFor(() => screen.getByText('sale.errors.SALE_TIME_INVALID')); expect(button('sale.save').disabled).toBe(true);
+  });
+  it('a farmer who has not agreed meets the rules before he can add goods', async () => {
+    mine({ agreed: no, items: [], stall: null }); answers.produce_terms = text; await show('/app/market'); await waitFor(() => screen.getByText('sale.home.add')); fireEvent.click(button('sale.home.add')); await waitFor(() => screen.getByText('only a link'));
+    expect(button('sale.rules.agree').disabled).toBe(true); fireEvent.click(screen.getByRole('checkbox')); answers.produce_agree = { ...text, terms: true, terms_at: '2027-01-01T00:00:00Z' }; await act(async () => { fireEvent.click(button('sale.rules.agree')); });
+    expect(calls('produce_agree')[0]).toMatchObject({ p_role: 'FARMER', p_kind: 'TERMS', p_agreed: true, p_version: 1, p_language: 'en' });
+    // the permission to show the number is a question of its own
+    await waitFor(() => screen.getByText('show my number')); answers.produce_agree = { ...text, terms: true, contact: true }; await act(async () => { fireEvent.click(button('sale.rules.allow')); });
+    expect(calls('produce_agree')[1]).toMatchObject({ p_kind: 'CONTACT', p_agreed: true });
+  });
+  it('a customer who has not agreed meets the rules, and nothing is booked', async () => {
+    answers.produce_near = { is_set: true, horizon_days: 60, booking_days: 14, agreed: no, items: [{ ...goods, sale }] }; answers.produce_terms = text; await show('/customer/goods/g-1'); await waitFor(() => screen.getByText('sale.customer.book')); type('want', '1');
+    await act(async () => { fireEvent.click(button('sale.customer.book')); }); await waitFor(() => screen.getByText('only a link')); expect(calls('produce_order_create')).toHaveLength(0);
+  });
+  it('a customer can book only on a day on which the farmer sells', async () => {
+    const weekday = (new Date().getDay() + 2) % 7; answers.produce_near = { is_set: true, horizon_days: 60, booking_days: 14, agreed: yes, items: [{ ...goods, sale: { ...sale, weekdays: [weekday] } }] };
+    await show('/customer/goods/g-1'); await waitFor(() => screen.getByText('sale.customer.book')); expect(screen.getByRole('group', { name: 'sale.customer.whichDay' }).querySelectorAll('button')).toHaveLength(2); type('want', '1');
+    await act(async () => { fireEvent.click(button('sale.customer.book')); }); expect(new Date(`${calls('produce_order_create')[0].p.needed_on}T00:00:00`).getDay()).toBe(weekday);
+  });
+  it('the customer sees his token, the hours and the place', async () => {
+    answers.produce_my_orders = { orders: [{ ...order, status: 'ACCEPTED', token: 7, mobile: '9000000000', name: 'F', sale: { from: '07:00', to: '10:00', spot: 'temple', changed: true }, deal: 1, first_deals: 3, can_report: true }] }; await show('/customer/orders');
+    await waitFor(() => screen.getByText('7')); expect(screen.getByText('V · temple')).toBeTruthy(); expect(screen.getByText('sale.booking.changed')).toBeTruthy(); expect(screen.getByText('sale.safe.noAdvance.CUSTOMER')).toBeTruthy();
+  });
+  it('"did not come" is asked once more', async () => {
+    mine({ orders: [{ ...order, status: 'ACCEPTED', may_miss: true }] }); await show('/app/market/sell/order/o-1'); await waitFor(() => screen.getByText('sale.order.notCame')); fireEvent.click(button('sale.order.notCame')); expect(calls('produce_order_farmer')).toHaveLength(0);
+    await act(async () => { fireEvent.click(button('sale.order.notCameYes')); }); expect(calls('produce_order_farmer')[0]).toMatchObject({ p_step: 'NOT_CAME' });
+  });
+  it('a problem is sent with one tap, and the other person can be stopped', async () => {
+    mine({ orders: [{ ...order, status: 'ACCEPTED', can_report: true }] }); answers.produce_terms = text; await show('/app/market/sell/order/o-1/problem'); await waitFor(() => screen.getByText('sale.problem.reason.NOT_PAID')); expect(button('sale.problem.send').disabled).toBe(true);
+    fireEvent.click(button('sale.problem.reason.NOT_PAID')); fireEvent.click(screen.getByRole('switch')); await act(async () => { fireEvent.click(button('sale.problem.send')); });
+    expect(calls('produce_report')[0]).toMatchObject({ p_order_id: 'o-1', p_side: 'FARMER', p_reason: 'NOT_PAID', p_block: true });
   });
 });
 

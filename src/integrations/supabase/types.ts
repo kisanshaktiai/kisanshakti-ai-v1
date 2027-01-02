@@ -14,6 +14,83 @@ export type Database = {
   }
   public: {
     Tables: {
+      account_agreements: {
+        Row: {
+          account_id: string
+          agreed: boolean
+          created_at: string
+          device: string | null
+          id: string
+          kind: string
+          language: string
+          role: string
+          text_sha256: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          account_id: string
+          agreed: boolean
+          created_at?: string
+          device?: string | null
+          id?: string
+          kind: string
+          language: string
+          role: string
+          text_sha256: string
+          version: number
+        }
+        Update: {
+          account_id?: string
+          agreed?: boolean
+          created_at?: string
+          device?: string | null
+          id?: string
+          kind?: string
+          language?: string
+          role?: string
+          text_sha256?: string
+          version?: number
+        }
+        Relationships: []
+      }
+      account_blocks: {
+        Row: {
+          account_id: string
+          blocked_id: string
+          created_at: string
+          lifted_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          account_id: string
+          blocked_id: string
+          created_at?: string
+          lifted_at?: string | null
+        }
+        Update: {
+          account_id?: string
+          blocked_id?: string
+          created_at?: string
+          lifted_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "account_blocks_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "account_blocks_blocked_id_fkey"
+            columns: ["blocked_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       account_link_conflicts: {
         Row: {
           account_id: string | null
@@ -23618,6 +23695,31 @@ export type Database = {
           },
         ]
       }
+      market_terms: {
+        Row: {
+          body: NonNullable<Json>
+          created_at: string
+          kind: string
+          language: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          body: NonNullable<Json>
+          created_at?: string
+          kind: string
+          language: string
+          version: number
+        }
+        Update: {
+          body?: NonNullable<Json>
+          created_at?: string
+          kind?: string
+          language?: string
+          version?: number
+        }
+        Relationships: []
+      }
       marketplace_categories: {
         Row: {
           created_at: string | null
@@ -30667,6 +30769,7 @@ export type Database = {
           accepted_at: string | null
           amount: number
           base_quantity: number
+          close_reason: string | null
           closed_at: string | null
           closed_by: string | null
           created_at: string
@@ -30696,16 +30799,19 @@ export type Database = {
           payment_method: string | null
           quantity: number
           status: string
+          token_no: number | null
           unit_code: string
           unit_price: number
           updated_at: string
           way: string
+          produce_may_miss: boolean | null
         }
-        ComputedFields: never
+        ComputedFields: "produce_may_miss"
         Insert: {
           accepted_at?: string | null
           amount: number
           base_quantity: number
+          close_reason?: string | null
           closed_at?: string | null
           closed_by?: string | null
           created_at?: string
@@ -30735,6 +30841,7 @@ export type Database = {
           payment_method?: string | null
           quantity: number
           status?: string
+          token_no?: number | null
           unit_code: string
           unit_price: number
           updated_at?: string
@@ -30744,6 +30851,7 @@ export type Database = {
           accepted_at?: string | null
           amount?: number
           base_quantity?: number
+          close_reason?: string | null
           closed_at?: string | null
           closed_by?: string | null
           created_at?: string
@@ -30773,6 +30881,7 @@ export type Database = {
           payment_method?: string | null
           quantity?: number
           status?: string
+          token_no?: number | null
           unit_code?: string
           unit_price?: number
           updated_at?: string
@@ -30844,6 +30953,58 @@ export type Database = {
           },
         ]
       }
+      produce_reports: {
+        Row: {
+          answer: string | null
+          answered_at: string | null
+          created_at: string
+          id: string
+          order_id: string
+          reason: string
+          reporter_id: string
+          side: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          answer?: string | null
+          answered_at?: string | null
+          created_at?: string
+          id?: string
+          order_id: string
+          reason: string
+          reporter_id: string
+          side: string
+          status?: string
+        }
+        Update: {
+          answer?: string | null
+          answered_at?: string | null
+          created_at?: string
+          id?: string
+          order_id?: string
+          reason?: string
+          reporter_id?: string
+          side?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "produce_reports_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "produce_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "produce_reports_reporter_id_fkey"
+            columns: ["reporter_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       produce_sale_rules: {
         Row: {
           can_sell: boolean
@@ -30868,6 +31029,149 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      produce_stalls: {
+        Row: {
+          changed_at: string
+          created_at: string
+          end_time: string
+          farmer_id: string
+          has_pin: boolean
+          is_open: boolean
+          land_id: string | null
+          lat: number
+          lon: number
+          place_name: string
+          rest_until: string | null
+          spot: string | null
+          start_time: string
+          updated_at: string
+          village_id: string | null
+          weekdays: number[]
+        }
+        ComputedFields: never
+        Insert: {
+          changed_at?: string
+          created_at?: string
+          end_time: string
+          farmer_id: string
+          has_pin?: boolean
+          is_open?: boolean
+          land_id?: string | null
+          lat: number
+          lon: number
+          place_name: string
+          rest_until?: string | null
+          spot?: string | null
+          start_time: string
+          updated_at?: string
+          village_id?: string | null
+          weekdays: number[]
+        }
+        Update: {
+          changed_at?: string
+          created_at?: string
+          end_time?: string
+          farmer_id?: string
+          has_pin?: boolean
+          is_open?: boolean
+          land_id?: string | null
+          lat?: number
+          lon?: number
+          place_name?: string
+          rest_until?: string | null
+          spot?: string | null
+          start_time?: string
+          updated_at?: string
+          village_id?: string | null
+          weekdays?: number[]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "produce_stalls_farmer_id_fkey"
+            columns: ["farmer_id"]
+            isOneToOne: true
+            referencedRelation: "farmers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "produce_stalls_farmer_id_fkey"
+            columns: ["farmer_id"]
+            isOneToOne: true
+            referencedRelation: "ndvi_full_view"
+            referencedColumns: ["farmer_id"]
+          },
+          {
+            foreignKeyName: "produce_stalls_land_id_fkey"
+            columns: ["land_id"]
+            isOneToOne: false
+            referencedRelation: "land_agent_context"
+            referencedColumns: ["land_id"]
+          },
+          {
+            foreignKeyName: "produce_stalls_land_id_fkey"
+            columns: ["land_id"]
+            isOneToOne: false
+            referencedRelation: "land_boundary_overlaps"
+            referencedColumns: ["land_a_id"]
+          },
+          {
+            foreignKeyName: "produce_stalls_land_id_fkey"
+            columns: ["land_id"]
+            isOneToOne: false
+            referencedRelation: "land_boundary_overlaps"
+            referencedColumns: ["land_b_id"]
+          },
+          {
+            foreignKeyName: "produce_stalls_land_id_fkey"
+            columns: ["land_id"]
+            isOneToOne: false
+            referencedRelation: "land_tile_coverage"
+            referencedColumns: ["land_id"]
+          },
+          {
+            foreignKeyName: "produce_stalls_land_id_fkey"
+            columns: ["land_id"]
+            isOneToOne: false
+            referencedRelation: "lands"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "produce_stalls_land_id_fkey"
+            columns: ["land_id"]
+            isOneToOne: false
+            referencedRelation: "v_gdd_pipeline_health"
+            referencedColumns: ["land_id"]
+          },
+          {
+            foreignKeyName: "produce_stalls_land_id_fkey"
+            columns: ["land_id"]
+            isOneToOne: false
+            referencedRelation: "v_land_economics"
+            referencedColumns: ["land_id"]
+          },
+          {
+            foreignKeyName: "produce_stalls_land_id_fkey"
+            columns: ["land_id"]
+            isOneToOne: false
+            referencedRelation: "v_land_region"
+            referencedColumns: ["land_id"]
+          },
+          {
+            foreignKeyName: "produce_stalls_land_id_fkey"
+            columns: ["land_id"]
+            isOneToOne: false
+            referencedRelation: "vw_soil_summary"
+            referencedColumns: ["land_id"]
+          },
+          {
+            foreignKeyName: "produce_stalls_village_id_fkey"
+            columns: ["village_id"]
+            isOneToOne: false
+            referencedRelation: "villages"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       produce_units: {
         Row: {
@@ -50959,6 +51263,30 @@ export type Database = {
           variety_id: string
         }[]
       }
+      crop_stage_windows_for_land: {
+        Args: {
+          p_crop_code: string
+          p_crop_cycle: string
+          p_cultivation_method: string
+          p_land_id: string
+          p_sow_date: string
+          p_transplant_date: string
+          p_variety_id: string
+        }
+        Returns: {
+          calendar_source: string
+          day_from: number
+          day_ref: string
+          day_to: number
+          end_date: string
+          growth_stage: string
+          is_concurrent: boolean
+          method_rank: number
+          season: string
+          stage_uuid: string
+          start_date: string
+        }[]
+      }
       debug_auth_state: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -52505,15 +52833,35 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: string
       }
+      produce_agree: {
+        Args: {
+          p_agreed: boolean
+          p_kind: string
+          p_language: string
+          p_role: string
+          p_version: number
+        }
+        Returns: Json
+      }
       produce_ask_days:
         | { Args: { p_crop_id: string }; Returns: number }
         | { Args: { p_crop_id: string; p_goods_code: string }; Returns: number }
+      produce_block: {
+        Args: { p_on: boolean; p_order_id: string; p_side: string }
+        Returns: Json
+      }
+      produce_blocked: { Args: { p_a: string; p_b: string }; Returns: boolean }
       produce_catalogue: { Args: Record<PropertyKey, never>; Returns: Json }
+      produce_clock: { Args: Record<PropertyKey, never>; Returns: string }
       produce_close_silent: {
         Args: { p_customer_id: string; p_farmer_id: string }
         Returns: undefined
       }
       produce_customer: { Args: Record<PropertyKey, never>; Returns: string }
+      produce_customer_rest: {
+        Args: { p_customer_id: string }
+        Returns: string
+      }
       produce_customer_score: { Args: { p_customer_id: string }; Returns: Json }
       produce_farmer: { Args: Record<PropertyKey, never>; Returns: string }
       produce_goods_card: { Args: { p_goods_code: string }; Returns: Json }
@@ -52541,9 +52889,26 @@ export type Database = {
         Returns: Json
       }
       produce_land_place: { Args: { p_land_id: string }; Returns: string }
+      produce_may_miss: {
+        Args: {
+          o: Omit<
+            Database["public"]["Tables"]["produce_orders"]["Row"],
+            Database["public"]["Tables"]["produce_orders"]["ComputedFields"]
+          >
+        }
+        Returns: boolean
+      }
       produce_my_orders: { Args: Record<PropertyKey, never>; Returns: Json }
       produce_my_sale: { Args: Record<PropertyKey, never>; Returns: Json }
       produce_near: { Args: Record<PropertyKey, never>; Returns: Json }
+      produce_need_terms: {
+        Args: { p_account_id: string; p_role: string }
+        Returns: undefined
+      }
+      produce_next_token: {
+        Args: { p_day: string; p_farmer_id: string }
+        Returns: number
+      }
       produce_number: {
         Args: {
           p_code: string
@@ -52574,6 +52939,15 @@ export type Database = {
       }
       produce_payment_method: { Args: { p_code: string }; Returns: string }
       produce_policy: { Args: Record<PropertyKey, never>; Returns: Json }
+      produce_report: {
+        Args: {
+          p_block?: boolean
+          p_order_id: string
+          p_reason: string
+          p_side: string
+        }
+        Returns: Json
+      }
       produce_rule: {
         Args: { p_crop_id: string }
         Returns: {
@@ -52584,6 +52958,17 @@ export type Database = {
       }
       produce_score: {
         Args: { p_farmer_id: string; p_item_id?: string }
+        Returns: Json
+      }
+      produce_stall_card: { Args: { p_farmer_id: string }; Returns: Json }
+      produce_stall_open: { Args: { p_open: boolean }; Returns: Json }
+      produce_stall_save: { Args: { p: Json }; Returns: Json }
+      produce_terms: {
+        Args: { p_language?: string; p_role: string }
+        Returns: Json
+      }
+      produce_terms_state: {
+        Args: { p_account_id: string; p_role: string }
         Returns: Json
       }
       produce_try_finish: { Args: { p_order_id: string }; Returns: undefined }

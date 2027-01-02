@@ -242,6 +242,9 @@ export const accountSessionService = {
       useAccountStore.getState().token ??
       useAuthStore.getState().session?.token ??
       getSessionToken();
+    // Stop farmer requests before the server revokes the session; the
+    // account store's clear() below resets the flag.
+    useAccountStore.setState({ workspaceSwitching: true });
     try { await farmerAuthService.logout(token); } catch { /* offline — local state is still cleared */ }
 
     // Wipes the local database, clears headers and fires 'ks:auth-logout',

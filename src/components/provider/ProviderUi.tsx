@@ -257,7 +257,7 @@ export function TileGrid({ label, options, selected, onToggle, columns = 2, disa
             )}
           >
             {isOn && (
-              <span className="absolute right-1.5 top-1.5 grid h-5 w-5 place-items-center rounded-full bg-primary text-primary-foreground">
+              <span className={cn('absolute grid h-5 w-5 place-items-center rounded-full bg-primary text-primary-foreground', columns === 3 && !Icon && !picture ? '-right-1 -top-1' : 'right-1.5 top-1.5')}>
                 <Check className="h-3.5 w-3.5" aria-hidden="true" />
               </span>
             )}
